@@ -62,7 +62,8 @@ if [[ "$RUN_TESTS" == "true" ]]; then
       -scheme SkiResort3D \
       -destination "platform=iOS Simulator,${DEST}" \
       -derivedDataPath "$DERIVED_DATA" \
-      CODE_SIGNING_ALLOWED=NO
+      CODE_SIGNING_ALLOWED=NO \
+      ENABLE_DEBUG_DYLIB=NO
   else
     echo "[build_ios] WARNING: No available iPhone simulator found; skipping tests."
   fi

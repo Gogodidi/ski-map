@@ -60,7 +60,10 @@ jobs:
               echo "ERROR: WEB_REPO_TOKEN secret is required to clone private 3d_ski_resort_map_web and bundle WebAssets for a release build." >&2
               exit 1
             else
-              echo "NOTICE: WEB_REPO_TOKEN is not configured; skipping WebAssets sync for this compile-and-test verification run."
+              echo "NOTICE: WEB_REPO_TOKEN is not configured; creating placeholder WebAssets/Catalog for compile-and-test verification run."
+              mkdir -p SkiResort3D/Resources/WebAssets SkiResort3D/Resources/Catalog
+              printf '<!doctype html><html><body>CI Placeholder</body></html>\n' > SkiResort3D/Resources/WebAssets/index.html
+              printf '{"schemaVersion":1,"packBundleMode":"thin","totalResorts":0,"bundledPacks":0,"prefectures":[],"resorts":[]}\n' > SkiResort3D/Resources/Catalog/ios_resorts_catalog.json
             fi
           fi
 
