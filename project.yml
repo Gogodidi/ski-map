@@ -46,7 +46,7 @@ targets:
       - sdk: CoreLocation.framework
       - sdk: CoreMotion.framework
       - sdk: CryptoKit.framework
-      - sdk: Compression.framework
+      - sdk: libcompression.tbd
       - sdk: UniformTypeIdentifiers.framework
       - sdk: SafariServices.framework
       - sdk: libsqlite3.tbd
