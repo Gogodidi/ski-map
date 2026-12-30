@@ -67,7 +67,7 @@ final class MainViewModel: ObservableObject {
 
         recomputeUpdatablePacks()
 
-        settingsStore.objectWillChange
+        self.settingsStore.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
 
