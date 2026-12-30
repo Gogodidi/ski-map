@@ -131,7 +131,7 @@ jobs:
           VER="$(python3 -c 'import json; print(json.load(open("build/ios_version.json"))["versionName"])')"
           BUILD_NUM="$(python3 -c 'import json; print(json.load(open("build/ios_version.json"))["buildNumber"])')"
           SHA256="$(python3 -c 'import json; print(json.load(open("build/ios_version.json"))["sha256"])')"
-          SIZE_MB="$(python3 -c 'import json; print(f"{json.load(open(\"build/ios_version.json\"))[\"sizeBytes\"]/(1024*1024):.2f}")')"
+          SIZE_MB="$(python3 -c 'import json; s=json.load(open("build/ios_version.json"))["sizeBytes"]; print("{:.2f}".format(s/(1024*1024)))')"
           IPA_FILE="build/SkiResort3D-${SIGNING_MODE}.ipa"
           NOTES="Automated iOS ${SIGNING_MODE} release.\n\n- Tag: \`${TAG}\`\n- versionName: \`${VER}\`\n- buildNumber: \`${BUILD_NUM}\`\n- Size: \`${SIZE_MB} MB\`\n- SHA-256: \`${SHA256}\`"
           if [[ -n "$CUSTOM_NOTES" ]]; then
