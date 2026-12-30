@@ -50,6 +50,12 @@ targets:
       - sdk: UniformTypeIdentifiers.framework
       - sdk: SafariServices.framework
       - sdk: libsqlite3.tbd
+      - sdk: AVFoundation.framework
+      - sdk: CoreBluetooth.framework
+      - sdk: CoreImage.framework
+      - sdk: UserNotifications.framework
+      - sdk: PhotosUI.framework
+      - sdk: Charts.framework
     scheme:
       testTargets:
         - SkiResort3DTests

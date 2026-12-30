@@ -28,13 +28,18 @@ Tracks feature parity between `3d_ski_resort_map_android` (Kotlin + Jetpack Comp
 
 ---
 
-## Phase 2 — Advanced Features (Planned)
+## Phase 2 — Advanced Features (Implemented)
 
-- [ ] **Navigation Engine**: Turn-by-turn / waypoint route following overlay (`SkiPlanPanel` + collapsible `NavigationHud` + off-route haptic alerts)
-- [ ] **Track Charts & File Import**: Swift Charts elevation/speed profiles, GPX / FIT / TCX file importer
-- [ ] **Relive Video Export Bridge**: Native media picker (`PhotosUI`), project SQLite table, streaming chunk export
-- [ ] **Team Sharing & Live Location**: Firebase iOS SDK (Auth / Firestore / RTDB / Storage / Messaging), Sign in with Apple / Google, 6-char invite code & QR scanner (`AVFoundation`), multi-user replay merger
-- [ ] **AR Peak Finder**: `ARKit` + `CoreMotion` horizon peak overlay
-- [ ] **BLE Safety Rope**: `CoreBluetooth` peer discovery & proximity alert state machine
-- [ ] **Emergency SOS & Watch Session**: Resort emergency directory, SMS/coordinate composer, overdue reminder `UNUserNotificationCenter` local notifications
+- [x] **Navigation Engine**: Turn-by-turn / waypoint route following overlay (`SkiPlanPanelView` + collapsible `NavigationHudView` + 20 m arrival auto-advance + 50 m off-route haptic alert)
+- [x] **Track Charts & File Import**: Swift Charts (`Charts` framework) elevation/speed profiles, GPX / TCX / FIT file importer, `RouteGpxSerializer`
+- [x] **Relive Project DB Persistence**: SQLite `relive_projects` table + `onSaveReliveProject` / `onDeleteReliveProject` bridge wiring
+- [x] **Team Sharing & QR Code**: `LocalDemoTeamBackend`, 6-char invite code, `CIQRCodeGenerator` + `AVFoundation` QR scanner, live teammate WebView overlay, `TeamTrackMerger` (`multi-replay-v1`)
+- [x] **AR Peak Finder**: `ArPeakMath` (Earth curvature + atmospheric refraction `k = 0.13`, label de-overlap) + `AVFoundation` camera preview + `CoreMotion` attitude HUD
+- [x] **BLE Safety Rope**: Android-compatible 24-byte `0x5352` packet encoder/decoder with CRC-8 & SHA-256 `teamHash`, `SafetyRopeStateMachine`, `CoreBluetooth` central/peripheral manager & UI card
+- [x] **Emergency SOS & Watch Session**: `ResortEmergencyDirectory` (`110` / `119` / resort patrols), trilingual `SosMessageBuilder` (WGS84/DMS/Google Maps/SMS), `UNUserNotificationCenter` overdue safety watch timer
+
+## Phase 3 — Future Cloud & Store Parity (Planned)
+
+- [ ] **Live Firebase Team Sync**: Optional Firebase Auth / RTDB REST or SPM SDK configuration for cross-device live rooms (currently running offline-ready `LocalDemoTeamBackend`)
+- [ ] **Full Relive Video Export**: Native `PhotosPicker` media streaming bridge matching Android's `ReliveExportBridge`
 - [ ] **App Store / TestFlight Signing Automation**: CI certificate & provisioning profile secrets + `ExportOptions.plist`

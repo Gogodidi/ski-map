@@ -5,21 +5,49 @@ struct ExploreView: View {
 
     var body: some View {
         let lang = viewModel.settingsStore.settings.language.resolvedCode
+        let units = viewModel.settingsStore.settings.unitSystem
+        let s = viewModel.strings
         let url = PackRepository.buildWebAssetURL(view: .explore, localeCode: lang)
 
-        PooledSkiResortWebView(
-            slot: .explore,
-            pool: viewModel.webViewPool,
-            url: url,
-            callbacks: WebHostCallbacks(
-                onRequestOpenResort: { id, from in
-                    viewModel.openResort(id: id, from: from)
-                },
-                onRequestOpenPortal: {
-                    viewModel.selectedTab = .resorts
-                }
+        ZStack(alignment: .top) {
+            PooledSkiResortWebView(
+                slot: .explore,
+                pool: viewModel.webViewPool,
+                url: url,
+                callbacks: WebHostCallbacks(
+                    onRequestOpenResort: { id, from in
+                        viewModel.openResort(id: id, from: from)
+                    },
+                    onRequestOpenPortal: {
+                        viewModel.selectedTab = .resorts
+                    },
+                    onOpenWatch: {
+                        viewModel.showWatchSheet = true
+                    },
+                    onOpenSos: {
+                        viewModel.showSosSheet = true
+                    },
+                    onSaveReliveProject: { json in
+                        viewModel.saveReliveProjectFromWeb(json: json)
+                    },
+                    onDeleteReliveProject: { id in
+                        viewModel.deleteReliveProjectFromWeb(id: id)
+                    }
+                )
             )
-        )
-        .ignoresSafeArea(edges: .top)
+            .ignoresSafeArea(edges: .top)
+
+            if viewModel.navigationState.isActive {
+                NavigationHudView(
+                    navState: viewModel.navigationState,
+                    units: units,
+                    strings: s,
+                    onNextWaypoint: { viewModel.advanceNavigationWaypoint() },
+                    onStop: { viewModel.stopNavigation() }
+                )
+                .padding(.horizontal, 12)
+                .padding(.top, 8)
+            }
+        }
     }
 }

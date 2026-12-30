@@ -26,7 +26,7 @@ struct ContentView: View {
                     }
                     .tag(MainTab.records)
 
-                TeamPlaceholderView()
+                TeamView()
                     .tabItem {
                         Label(s.tabTeam, systemImage: "person.3.fill")
                     }
@@ -49,6 +49,18 @@ struct ContentView: View {
         }
         .sheet(item: $viewModel.pendingPackPrompt) { resort in
             PackDownloadSheet(resort: resort)
+                .environmentObject(viewModel)
+        }
+        .sheet(isPresented: $viewModel.showSosSheet) {
+            SosSheet()
+                .environmentObject(viewModel)
+        }
+        .sheet(isPresented: $viewModel.showWatchSheet) {
+            WatchSessionSheet()
+                .environmentObject(viewModel)
+        }
+        .fullScreenCover(isPresented: $viewModel.showArPeakFinder) {
+            ArPeakFinderView()
                 .environmentObject(viewModel)
         }
         .alert(s.updateFoundTitle, isPresented: $viewModel.showUpdateAlert, presenting: viewModel.availableUpdate) { _ in

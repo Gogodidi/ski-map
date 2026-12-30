@@ -155,6 +155,67 @@ struct AppStrings {
     var openReleasePage: String { t("前往下載", "ダウンロードを開く", "Open Release") }
     var skipVersion: String { t("略過此版本", "スキップ", "Skip") }
     var later: String { t("稍後", "あとで", "Later") }
+
+    // Phase 2: Navigation & Ski Plan
+    var navNextWp: String { t("下一點", "次の地点", "WP") }
+    var navArrived: String { t("已抵達終點", "目的地に到着", "Arrived") }
+    var navRemaining: String { t("剩餘距離", "残り距離", "Remaining") }
+    var navEta: String { t("預估時間", "予想時間", "ETA") }
+    var navSkipWp: String { t("下一個", "次へ", "Next WP") }
+    var navOffRoute: String { t("偏離路線", "ルート外", "Off Route") }
+    var planTitle: String { t("雪場路線規劃", "ルート計画", "Ski Plan") }
+    var planBrowse: String { t("瀏覽", "閲覧", "Browse") }
+    var planTap: String { t("點選", "タップ", "Tap") }
+    var planDraw: String { t("手繪", "描画", "Draw") }
+    var planUndo: String { t("復原", "戻す", "Undo") }
+    var planReverse: String { t("反轉", "反転", "Reverse") }
+    var planClear: String { t("清除", "クリア", "Clear") }
+    var planSave: String { t("儲存", "保存", "Save") }
+    var planEmptyHint: String { t("切換至「點選」或「手繪」在地圖標記路線", "「タップ」または「描画」でルートを作成", "Switch to Tap or Draw to add waypoints") }
+    var savedRoutes: String { t("已儲存路線", "保存済みルート", "Saved Routes") }
+    var startNavigation: String { t("開始導航", "ナビ開始", "Navigate") }
+    var importTrackFile: String { t("匯入 GPX / TCX / FIT", "GPX/TCX/FIT読込", "Import GPX/TCX/FIT") }
+
+    // Phase 2: Safety, SOS, Watch
+    var safetyToolsTitle: String { t("安全與 AR 工具", "安全・ARツール", "Safety & AR Tools") }
+    var sosTitle: String { t("SOS 緊急求助", "SOS 緊急要請", "SOS Emergency") }
+    var sosPreview: String { t("求助訊息預覽", "SOSメッセージ", "SOS Message") }
+    var copyMessage: String { t("複製訊息", "コピー", "Copy") }
+    var copied: String { t("已複製", "コピー済", "Copied") }
+    var share: String { t("分享", "共有", "Share") }
+    var sendSms: String { t("發送簡訊", "SMS送信", "Send SMS") }
+    var emergencyContacts: String { t("緊急聯絡電話", "緊急連絡先", "Emergency Contacts") }
+    var watchTitle: String { t("安全留守計時", "見守りタイマー", "Safety Watch") }
+    var watchActive: String { t("留守中", "見守り中", "Active") }
+    var watchLabel: String { t("行程名稱", "メモ", "Session") }
+    var watchRemaining: String { t("剩餘時間", "残り時間", "Remaining") }
+    var watchExtend: String { t("延長 30 分鐘", "30分延長", "Extend +30m") }
+    var watchStop: String { t("結束留守", "終了", "End Watch") }
+    var watchStartTitle: String { t("啟動安全留守", "見守り開始", "Start Watch Session") }
+    var watchStart: String { t("開始計時", "開始", "Start") }
+
+    // Phase 2: AR Peak Finder
+    var arTitle: String { t("AR 山峰識別", "AR 山座同定", "AR Peak Finder") }
+    var arCalibrate: String { t("方位微調", "方位補正", "Calibrate") }
+
+    // Phase 2: BLE Safety Rope
+    var bleTitle: String { t("BLE 安全繩 (離線)", "BLE セーフティロープ", "BLE Safety Rope") }
+    var bleCodePlaceholder: String { t("安全繩代碼", "コード", "Rope Code") }
+    var bleCodeLabel: String { t("代碼", "コード", "Code") }
+    var bleStart: String { t("啟動", "開始", "Start") }
+    var bleStop: String { t("停止", "停止", "Stop") }
+    var bleWait: String { t("等我一下", "待って", "Wait") }
+    var bleNoPeers: String { t("掃描附近隊友中...", "近くのメンバーを検索中...", "Scanning for nearby peers...") }
+
+    // Phase 2: Team
+    var teamTitle: String { t("團隊即時共享 (Demo)", "チーム共有 (Demo)", "Team Sharing (Demo)") }
+    var teamRoomNamePlaceholder: String { t("輸入隊伍名稱", "チーム名", "Team name") }
+    var teamCreate: String { t("建立隊伍", "チーム作成", "Create Team") }
+    var teamJoinCodePlaceholder: String { t("6碼邀請碼", "招待コード", "Invite code") }
+    var teamJoin: String { t("加入", "参加", "Join") }
+    var teamLeave: String { t("離開", "退出", "Leave") }
+    var teamShowQr: String { t("邀請 QR", "招待QR", "Share QR") }
+    var teamMultiReplay: String { t("多人重播", "全員再生", "Group Replay") }
 }
 
 enum UnitFormatter {

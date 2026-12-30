@@ -100,6 +100,29 @@ actor SkiResortDatabase {
         );
         """)
         execStatic(db, "CREATE INDEX IF NOT EXISTS idx_track_segments_track_seq ON track_segments(track_id, seq);")
+        execStatic(db, """
+        CREATE TABLE IF NOT EXISTS routes (
+            id TEXT PRIMARY KEY,
+            title TEXT NOT NULL,
+            activity_type TEXT NOT NULL,
+            resort_id TEXT,
+            waypoints_json TEXT NOT NULL,
+            total_distance_3d_m REAL NOT NULL,
+            ascent_m REAL NOT NULL,
+            descent_m REAL NOT NULL,
+            vertical_drop_m REAL NOT NULL,
+            estimated_duration_sec INTEGER NOT NULL,
+            created_at_ms INTEGER NOT NULL
+        );
+        """)
+        execStatic(db, """
+        CREATE TABLE IF NOT EXISTS relive_projects (
+            id TEXT PRIMARY KEY,
+            title TEXT NOT NULL,
+            payload_json TEXT NOT NULL,
+            updated_at_ms INTEGER NOT NULL
+        );
+        """)
     }
 
     func upsertTrack(_ track: TrackRecord) {
@@ -324,6 +347,122 @@ actor SkiResortDatabase {
         guard let db else { return }
         var stmt: OpaquePointer?
         guard sqlite3_prepare_v2(db, "DELETE FROM tracks WHERE id = ?;", -1, &stmt, nil) == SQLITE_OK else { return }
+        defer { sqlite3_finalize(stmt) }
+        bindText(stmt, 1, id)
+        sqlite3_step(stmt)
+    }
+
+    // MARK: - Saved Routes
+
+    func upsertRoute(_ route: RouteRecord) {
+        guard let db else { return }
+        let sql = """
+        INSERT OR REPLACE INTO routes (
+            id, title, activity_type, resort_id, waypoints_json,
+            total_distance_3d_m, ascent_m, descent_m, vertical_drop_m,
+            estimated_duration_sec, created_at_ms
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+        """
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return }
+        defer { sqlite3_finalize(stmt) }
+        bindText(stmt, 1, route.id)
+        bindText(stmt, 2, route.title)
+        bindText(stmt, 3, route.activityType)
+        bindOptionalText(stmt, 4, route.resortId)
+        bindText(stmt, 5, route.waypointsJson)
+        sqlite3_bind_double(stmt, 6, route.totalDistance3dM)
+        sqlite3_bind_double(stmt, 7, route.ascentM)
+        sqlite3_bind_double(stmt, 8, route.descentM)
+        sqlite3_bind_double(stmt, 9, route.verticalDropM)
+        sqlite3_bind_int64(stmt, 10, route.estimatedDurationSec)
+        sqlite3_bind_int64(stmt, 11, route.createdAtMs)
+        sqlite3_step(stmt)
+    }
+
+    func fetchRoutes() -> [RouteRecord] {
+        guard let db else { return [] }
+        let sql = """
+        SELECT id, title, activity_type, resort_id, waypoints_json,
+               total_distance_3d_m, ascent_m, descent_m, vertical_drop_m,
+               estimated_duration_sec, created_at_ms
+        FROM routes ORDER BY created_at_ms DESC;
+        """
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return [] }
+        defer { sqlite3_finalize(stmt) }
+        var results: [RouteRecord] = []
+        while sqlite3_step(stmt) == SQLITE_ROW {
+            results.append(
+                RouteRecord(
+                    id: readText(stmt, 0),
+                    title: readText(stmt, 1),
+                    activityType: readText(stmt, 2),
+                    resortId: readOptionalText(stmt, 3),
+                    waypointsJson: readText(stmt, 4),
+                    totalDistance3dM: sqlite3_column_double(stmt, 5),
+                    ascentM: sqlite3_column_double(stmt, 6),
+                    descentM: sqlite3_column_double(stmt, 7),
+                    verticalDropM: sqlite3_column_double(stmt, 8),
+                    estimatedDurationSec: sqlite3_column_int64(stmt, 9),
+                    createdAtMs: sqlite3_column_int64(stmt, 10)
+                )
+            )
+        }
+        return results
+    }
+
+    func deleteRoute(id: String) {
+        guard let db else { return }
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "DELETE FROM routes WHERE id = ?;", -1, &stmt, nil) == SQLITE_OK else { return }
+        defer { sqlite3_finalize(stmt) }
+        bindText(stmt, 1, id)
+        sqlite3_step(stmt)
+    }
+
+    // MARK: - Relive Projects
+
+    func upsertReliveProject(_ project: ReliveProjectRecord) {
+        guard let db else { return }
+        let sql = """
+        INSERT OR REPLACE INTO relive_projects (id, title, payload_json, updated_at_ms)
+        VALUES (?, ?, ?, ?);
+        """
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return }
+        defer { sqlite3_finalize(stmt) }
+        bindText(stmt, 1, project.id)
+        bindText(stmt, 2, project.title)
+        bindText(stmt, 3, project.payloadJson)
+        sqlite3_bind_int64(stmt, 4, project.updatedAtMs)
+        sqlite3_step(stmt)
+    }
+
+    func fetchReliveProjects() -> [ReliveProjectRecord] {
+        guard let db else { return [] }
+        let sql = "SELECT id, title, payload_json, updated_at_ms FROM relive_projects ORDER BY updated_at_ms DESC;"
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return [] }
+        defer { sqlite3_finalize(stmt) }
+        var results: [ReliveProjectRecord] = []
+        while sqlite3_step(stmt) == SQLITE_ROW {
+            results.append(
+                ReliveProjectRecord(
+                    id: readText(stmt, 0),
+                    title: readText(stmt, 1),
+                    payloadJson: readText(stmt, 2),
+                    updatedAtMs: sqlite3_column_int64(stmt, 3)
+                )
+            )
+        }
+        return results
+    }
+
+    func deleteReliveProject(id: String) {
+        guard let db else { return }
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "DELETE FROM relive_projects WHERE id = ?;", -1, &stmt, nil) == SQLITE_OK else { return }
         defer { sqlite3_finalize(stmt) }
         bindText(stmt, 1, id)
         sqlite3_step(stmt)

@@ -14,9 +14,24 @@ struct ActiveResortSession: Identifiable, Equatable {
     let resort: ResortItem
     let from: String?
     let replayTrack: ReplayTrackPayload?
+    let multiReplay: BridgeMultiReplayPayload?
+
+    init(
+        id: String,
+        resort: ResortItem,
+        from: String? = nil,
+        replayTrack: ReplayTrackPayload? = nil,
+        multiReplay: BridgeMultiReplayPayload? = nil
+    ) {
+        self.id = id
+        self.resort = resort
+        self.from = from
+        self.replayTrack = replayTrack
+        self.multiReplay = multiReplay
+    }
 
     static func == (lhs: ActiveResortSession, rhs: ActiveResortSession) -> Bool {
-        lhs.id == rhs.id && lhs.from == rhs.from && lhs.replayTrack == rhs.replayTrack
+        lhs.id == rhs.id && lhs.from == rhs.from && lhs.replayTrack == rhs.replayTrack && lhs.multiReplay == rhs.multiReplay
     }
 }
 
@@ -30,10 +45,19 @@ final class MainViewModel: ObservableObject {
     @Published var pendingPackPrompt: ResortItem?
     @Published var activeResortSession: ActiveResortSession?
     @Published var savedTracks: [TrackRecord] = []
+    @Published var savedRoutes: [RouteRecord] = []
     @Published var showSettings = false
+    @Published var showSosSheet = false
+    @Published var showWatchSheet = false
+    @Published var showArPeakFinder = false
+    @Published var showSkiPlanPanel = false
+    @Published var planInteractionMode: PlanInteractionMode = .browse
+    @Published var skiPlanWaypoints: [RouteWaypoint] = []
+    @Published var navigationState = NavigationState()
     @Published var availableUpdate: RemoteIOSVersion?
     @Published var showUpdateAlert = false
     @Published var updateStatusMessage: String?
+    @Published var importErrorMessage: String?
 
     let settingsStore: SettingsStore
     let packRepository: PackRepository
@@ -42,6 +66,9 @@ final class MainViewModel: ObservableObject {
     let database: SkiResortDatabase
     let locationManager: LocationRecordingManager
     let webViewPool: WebViewPool
+    let watchSessionManager: WatchSessionManager
+    let bleSafetyRope: BleSafetyRopeManager
+    let teamBackend: LocalDemoTeamBackend
 
     private var cancellables = Set<AnyCancellable>()
     private var downloadTasks: [String: Task<Void, Never>] = [:]
@@ -62,6 +89,9 @@ final class MainViewModel: ObservableObject {
         self.database = database
         self.locationManager = LocationRecordingManager(database: database, packRepository: packRepository)
         self.webViewPool = WebViewPool()
+        self.watchSessionManager = WatchSessionManager()
+        self.bleSafetyRope = BleSafetyRopeManager()
+        self.teamBackend = LocalDemoTeamBackend()
         self.catalog = packRepository.loadCatalog()
         self.remoteManifest = packDownloadManager.getCachedManifest()
 
@@ -71,14 +101,41 @@ final class MainViewModel: ObservableObject {
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
 
-        locationManager.$userLocation
+        self.watchSessionManager.$activeSession
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] loc in
-                self?.webViewPool.updateLocation(loc)
+            .sink { [weak self] session in
+                self?.webViewPool.pushWatchActive(session != nil)
+                self?.objectWillChange.send()
             }
             .store(in: &cancellables)
 
-        webViewPool.onPageFinished = { [weak self] slot in
+        self.teamBackend.$members
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self else { return }
+                self.webViewPool.pushTeammates(self.teamBackend.buildBridgePayloads())
+                self.objectWillChange.send()
+            }
+            .store(in: &cancellables)
+
+        self.locationManager.$userLocation
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] loc in
+                guard let self else { return }
+                self.webViewPool.updateLocation(loc)
+                self.bleSafetyRope.updateLocation(loc)
+                if let loc {
+                    self.teamBackend.updateMyLocation(loc)
+                    if self.navigationState.isActive {
+                        let next = NavigationEngine.update(state: self.navigationState, location: loc)
+                        self.navigationState = next
+                        self.syncNavOverlayToWeb()
+                    }
+                }
+            }
+            .store(in: &cancellables)
+
+        self.webViewPool.onPageFinished = { [weak self] slot in
             guard let self else { return }
             self.webViewPool.updateLocation(self.locationManager.userLocation, slot: slot)
         }
@@ -88,6 +145,7 @@ final class MainViewModel: ObservableObject {
         locationManager.requestLocationPermission()
         Task {
             await loadTracks()
+            await loadRoutes()
             await refreshRemoteManifest(force: false)
             await checkForAppUpdate(auto: true)
         }
@@ -99,6 +157,9 @@ final class MainViewModel: ObservableObject {
             openResort(id: resortId, from: "deeplink")
         } else if url.host == "explore" {
             selectedTab = .explore
+        } else if url.host == "join", let code = url.pathComponents.dropFirst().first {
+            joinTeam(code: code)
+            selectedTab = .team
         }
     }
 
@@ -113,7 +174,7 @@ final class MainViewModel: ObservableObject {
             remoteManifest = manifest
             recomputeUpdatablePacks()
         } catch {
-            // Silent offline fallback: keep cached manifest
+            // Silent offline fallback
         }
     }
 
@@ -136,11 +197,23 @@ final class MainViewModel: ObservableObject {
         return GeoUtils.findNearestResort(lat: loc.lat, lon: loc.lon, resorts: catalog.resorts)
     }
 
-    func openResort(id: String, from: String? = nil, replay: ReplayTrackPayload? = nil) {
+    func openResort(
+        id: String,
+        from: String? = nil,
+        replay: ReplayTrackPayload? = nil,
+        multiReplay: BridgeMultiReplayPayload? = nil
+    ) {
         guard let resort = catalog.resorts.first(where: { $0.id == id }) else { return }
         if packRepository.isPackAvailableOffline(resortId: resort.id) {
             webViewPool.pushReplay(replay)
-            activeResortSession = ActiveResortSession(id: resort.id, resort: resort, from: from, replayTrack: replay)
+            webViewPool.pushMultiReplay(multiReplay)
+            activeResortSession = ActiveResortSession(
+                id: resort.id,
+                resort: resort,
+                from: from,
+                replayTrack: replay,
+                multiReplay: multiReplay
+            )
         } else {
             pendingPackPrompt = resort
         }
@@ -161,7 +234,7 @@ final class MainViewModel: ObservableObject {
                     openResort(id: resort.id, from: "list")
                 }
             } catch {
-                // Status already updated to .error
+                // Status updated to .error
             }
         }
     }
@@ -176,6 +249,8 @@ final class MainViewModel: ObservableObject {
         _ = packDownloadManager.deleteDownloadedPack(resortId: resortId)
         refreshCatalog()
     }
+
+    // MARK: - Tracks & File Import
 
     func loadTracks() async {
         savedTracks = await database.fetchTracks()
@@ -193,6 +268,167 @@ final class MainViewModel: ObservableObject {
         await database.deleteTrack(id: id)
         await loadTracks()
     }
+
+    func importTrackFile(url: URL) {
+        Task {
+            do {
+                let imported = try TrackFileImporter.importFile(at: url, activityType: settingsStore.settings.defaultActivityType.rawValue)
+                await database.upsertTrack(imported.track)
+                for pt in imported.points {
+                    await database.insertPoint(pt)
+                }
+                await database.replaceSegments(trackId: imported.track.id, segments: imported.segments)
+                await loadTracks()
+            } catch {
+                importErrorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    // MARK: - Routes & Ski Plan
+
+    func loadRoutes() async {
+        savedRoutes = await database.fetchRoutes()
+    }
+
+    func deleteRoute(id: String) async {
+        await database.deleteRoute(id: id)
+        await loadRoutes()
+    }
+
+    func updateSkiPlanFromWeb(json: String) {
+        guard let data = json.data(using: .utf8),
+              let parsed = try? JSONDecoder().decode([RouteWaypoint].self, from: data) else { return }
+        skiPlanWaypoints = parsed
+    }
+
+    func importSkiPlanFromWeb(title: String, json: String) {
+        updateSkiPlanFromWeb(json: json)
+        saveCurrentSkiPlan(title: title)
+    }
+
+    func setPlanMode(_ mode: PlanInteractionMode) {
+        planInteractionMode = mode
+        webViewPool.setPlanInteractionMode(mode)
+    }
+
+    func sendSkiPlanAction(_ action: String) {
+        webViewPool.sendSkiPlanAction(action)
+    }
+
+    func saveCurrentSkiPlan(title: String? = nil) {
+        guard skiPlanWaypoints.count >= 2 else { return }
+        let metrics = NavigationEngine.estimateRouteMetrics(waypoints: skiPlanWaypoints, activityType: "ski")
+        let routeTitle = (title?.isEmpty == false ? title! : nil)
+            ?? activeResortSession.map { "\($0.resort.localizedName(for: settingsStore.settings.language.resolvedCode)) Plan" }
+            ?? "Ski Plan"
+        let route = RouteRecord(
+            id: UUID().uuidString,
+            title: routeTitle,
+            activityType: "ski",
+            resortId: activeResortSession?.resort.id,
+            waypointsJson: RouteRecord.encodeWaypoints(skiPlanWaypoints),
+            totalDistance3dM: metrics.totalDistance3dM,
+            ascentM: metrics.ascentM,
+            descentM: metrics.descentM,
+            verticalDropM: metrics.verticalDropM,
+            estimatedDurationSec: metrics.estimatedDurationSec,
+            createdAtMs: Int64(Date().timeIntervalSince1970 * 1000)
+        )
+        Task {
+            await database.upsertRoute(route)
+            await loadRoutes()
+        }
+    }
+
+    func startNavigation(route: RouteRecord) {
+        let wps = route.waypoints
+        guard !wps.isEmpty else { return }
+        navigationState = NavigationEngine.start(route: route, waypoints: wps)
+        if let loc = locationManager.userLocation {
+            navigationState = NavigationEngine.update(state: navigationState, location: loc)
+        }
+        syncNavOverlayToWeb()
+        if let rid = route.resortId {
+            openResort(id: rid, from: "nav")
+        } else {
+            selectedTab = .explore
+        }
+    }
+
+    func advanceNavigationWaypoint() {
+        navigationState = NavigationEngine.advanceWaypoint(state: navigationState)
+        syncNavOverlayToWeb()
+    }
+
+    func stopNavigation() {
+        navigationState = NavigationEngine.stop()
+        webViewPool.pushNavigationRoute(nil)
+    }
+
+    private func syncNavOverlayToWeb() {
+        guard navigationState.isActive, let route = navigationState.route else {
+            webViewPool.pushNavigationRoute(nil)
+            return
+        }
+        webViewPool.pushNavigationRoute(
+            BridgeNavOverlayPayload(
+                routeId: route.id,
+                title: route.title,
+                activityType: route.activityType,
+                waypoints: navigationState.waypoints,
+                activeWaypointIndex: navigationState.targetIndex
+            )
+        )
+    }
+
+    // MARK: - Relive Projects
+
+    func saveReliveProjectFromWeb(json: String) {
+        let obj = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any]
+        let id = (obj?["id"] as? String) ?? UUID().uuidString
+        let title = (obj?["title"] as? String) ?? "Relive Project"
+        let record = ReliveProjectRecord(
+            id: id,
+            title: title,
+            payloadJson: json,
+            updatedAtMs: Int64(Date().timeIntervalSince1970 * 1000)
+        )
+        Task { await database.upsertReliveProject(record) }
+    }
+
+    func deleteReliveProjectFromWeb(id: String) {
+        guard !id.isEmpty else { return }
+        Task { await database.deleteReliveProject(id: id) }
+    }
+
+    // MARK: - Team
+
+    func createTeam(name: String) {
+        _ = teamBackend.createRoom(name: name, myName: "Me", location: locationManager.userLocation)
+        webViewPool.pushTeammates(teamBackend.buildBridgePayloads())
+    }
+
+    func joinTeam(code: String) {
+        guard !code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        _ = teamBackend.joinRoom(code: code, myName: "Me", location: locationManager.userLocation)
+        webViewPool.pushTeammates(teamBackend.buildBridgePayloads())
+    }
+
+    func leaveTeam() {
+        teamBackend.leaveRoom()
+        webViewPool.pushTeammates([])
+    }
+
+    func launchTeamMultiReplay() {
+        guard let payload = teamBackend.buildDemoMultiReplay() else { return }
+        let targetResort = activeResortSession?.resort.id ?? nearestResort()?.resort.id ?? catalog.resorts.first?.id
+        if let rid = targetResort {
+            openResort(id: rid, from: "multi-replay", multiReplay: payload)
+        }
+    }
+
+    // MARK: - Recording & Replay
 
     func startRecording(activityType: RecordingActivityType) {
         let resort = activeResortSession?.resort
@@ -225,6 +461,8 @@ final class MainViewModel: ObservableObject {
             openResort(id: rid, from: "replay", replay: payload)
         }
     }
+
+    // MARK: - Updates
 
     func checkForAppUpdate(auto: Bool) async {
         let nowMs = Int64(Date().timeIntervalSince1970 * 1000)

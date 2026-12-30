@@ -8,6 +8,7 @@ struct Resort3DView: View {
 
     var body: some View {
         let lang = viewModel.settingsStore.settings.language.resolvedCode
+        let units = viewModel.settingsStore.settings.unitSystem
         let s = viewModel.strings
         let url = PackRepository.buildWebAssetURL(
             view: .resort,
@@ -33,15 +34,37 @@ struct Resort3DView: View {
                         viewModel.activeResortSession = nil
                         viewModel.selectedTab = .resorts
                     },
+                    onOpenSkiPlan: {
+                        viewModel.showSkiPlanPanel = true
+                    },
+                    onSkiPlanChanged: { json in
+                        viewModel.updateSkiPlanFromWeb(json: json)
+                    },
+                    onSkiPlanImported: { title, json in
+                        viewModel.importSkiPlanFromWeb(title: title, json: json)
+                    },
                     onCloseReplay: {
                         viewModel.webViewPool.pushReplay(nil)
+                        viewModel.webViewPool.pushMultiReplay(nil)
+                    },
+                    onOpenWatch: {
+                        viewModel.showWatchSheet = true
+                    },
+                    onOpenSos: {
+                        viewModel.showSosSheet = true
+                    },
+                    onSaveReliveProject: { json in
+                        viewModel.saveReliveProjectFromWeb(json: json)
+                    },
+                    onDeleteReliveProject: { id in
+                        viewModel.deleteReliveProjectFromWeb(id: id)
                     }
                 )
             )
             .ignoresSafeArea()
 
-            VStack {
-                HStack(spacing: 12) {
+            VStack(spacing: 8) {
+                HStack(spacing: 8) {
                     Button {
                         viewModel.activeResortSession = nil
                     } label: {
@@ -63,19 +86,72 @@ struct Resort3DView: View {
 
                     Spacer()
 
-                    Image(systemName: viewModel.locationManager.userLocation != nil ? "location.fill" : "location.slash")
-                        .font(.subheadline)
-                        .foregroundColor(viewModel.locationManager.userLocation != nil ? .green : .secondary)
-                        .padding(8)
-                        .background(.ultraThinMaterial)
-                        .clipShape(Circle())
+                    Button {
+                        viewModel.showSkiPlanPanel.toggle()
+                    } label: {
+                        Image(systemName: "point.topleft.down.curvedto.point.bottomright.up")
+                            .font(.subheadline)
+                            .padding(8)
+                            .background(.ultraThinMaterial)
+                            .clipShape(Circle())
+                    }
+
+                    Button {
+                        viewModel.showArPeakFinder = true
+                    } label: {
+                        Image(systemName: "camera.viewfinder")
+                            .font(.subheadline)
+                            .padding(8)
+                            .background(.ultraThinMaterial)
+                            .clipShape(Circle())
+                    }
+
+                    Button {
+                        viewModel.showSosSheet = true
+                    } label: {
+                        Image(systemName: "sos.circle.fill")
+                            .font(.subheadline)
+                            .foregroundColor(.red)
+                            .padding(8)
+                            .background(.ultraThinMaterial)
+                            .clipShape(Circle())
+                    }
                 }
                 .padding(.horizontal, 12)
                 .padding(.top, 8)
 
+                if viewModel.navigationState.isActive {
+                    NavigationHudView(
+                        navState: viewModel.navigationState,
+                        units: units,
+                        strings: s,
+                        onNextWaypoint: { viewModel.advanceNavigationWaypoint() },
+                        onStop: { viewModel.stopNavigation() }
+                    )
+                    .padding(.horizontal, 12)
+                }
+
                 Spacer()
 
-                if session.replayTrack != nil {
+                if viewModel.showSkiPlanPanel {
+                    SkiPlanPanelView(
+                        mode: viewModel.planInteractionMode,
+                        waypoints: viewModel.skiPlanWaypoints,
+                        units: units,
+                        strings: s,
+                        onModeChange: { viewModel.setPlanMode($0) },
+                        onUndo: { viewModel.sendSkiPlanAction("undo") },
+                        onReverse: { viewModel.sendSkiPlanAction("reverse") },
+                        onClear: { viewModel.sendSkiPlanAction("clear") },
+                        onSave: { viewModel.saveCurrentSkiPlan() },
+                        onClose: {
+                            viewModel.setPlanMode(.browse)
+                            viewModel.showSkiPlanPanel = false
+                        }
+                    )
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 16)
+                } else if session.replayTrack != nil || session.multiReplay != nil {
                     HStack(spacing: 20) {
                         Button {
                             isPlayingReplay.toggle()
@@ -95,6 +171,7 @@ struct Resort3DView: View {
 
                         Button {
                             viewModel.webViewPool.pushReplay(nil)
+                            viewModel.webViewPool.pushMultiReplay(nil)
                             viewModel.activeResortSession = nil
                         } label: {
                             Image(systemName: "xmark")

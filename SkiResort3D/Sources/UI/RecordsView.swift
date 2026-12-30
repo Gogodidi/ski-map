@@ -1,9 +1,11 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct RecordsView: View {
     @EnvironmentObject private var viewModel: MainViewModel
     @State private var selectedActivity: RecordingActivityType = .ski
     @State private var selectedTrack: TrackRecord?
+    @State private var showFileImporter = false
 
     var body: some View {
         let s = viewModel.strings
@@ -30,6 +32,14 @@ struct RecordsView: View {
                         }
                         .buttonStyle(.borderedProminent)
                         .tint(.red)
+
+                        Button {
+                            showFileImporter = true
+                        } label: {
+                            Label(s.importTrackFile, systemImage: "square.and.arrow.down")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
                     } else {
                         VStack(spacing: 12) {
                             HStack {
@@ -80,6 +90,38 @@ struct RecordsView: View {
                             }
                         }
                         .padding(.vertical, 4)
+                    }
+                }
+
+                if !viewModel.savedRoutes.isEmpty {
+                    Section(s.savedRoutes) {
+                        ForEach(viewModel.savedRoutes) { route in
+                            HStack {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(route.title)
+                                        .font(.subheadline.weight(.semibold))
+                                    HStack(spacing: 10) {
+                                        Text(UnitFormatter.formatDistance(route.totalDistance3dM, units: units))
+                                        Text(UnitFormatter.formatDuration(route.estimatedDurationSec))
+                                    }
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundColor(.secondary)
+                                }
+                                Spacer()
+                                Button(s.startNavigation) {
+                                    viewModel.startNavigation(route: route)
+                                }
+                                .font(.caption.weight(.semibold))
+                                .buttonStyle(.bordered)
+                            }
+                            .swipeActions(edge: .trailing) {
+                                Button(role: .destructive) {
+                                    Task { await viewModel.deleteRoute(id: route.id) }
+                                } label: {
+                                    Label(s.deleteTrack, systemImage: "trash")
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -139,6 +181,26 @@ struct RecordsView: View {
                 TrackDetailSheet(track: track)
                     .environmentObject(viewModel)
             }
+            .fileImporter(
+                isPresented: $showFileImporter,
+                allowedContentTypes: [.xml, .data],
+                allowsMultipleSelection: false
+            ) { result in
+                if case .success(let urls) = result, let first = urls.first {
+                    viewModel.importTrackFile(url: first)
+                }
+            }
+            .alert(
+                "Import Error",
+                isPresented: Binding(
+                    get: { viewModel.importErrorMessage != nil },
+                    set: { if !$0 { viewModel.importErrorMessage = nil } }
+                )
+            ) {
+                Button(s.confirm, role: .cancel) {}
+            } message: {
+                Text(viewModel.importErrorMessage ?? "")
+            }
         }
     }
 }
@@ -163,6 +225,7 @@ struct TrackDetailSheet: View {
     @Environment(\.dismiss) private var dismiss
     let track: TrackRecord
 
+    @State private var points: [TrackPoint] = []
     @State private var segments: [TrackSegment] = []
     @State private var exportedGpxURL: URL?
 
@@ -189,6 +252,12 @@ struct TrackDetailSheet: View {
                             s.elevationRange,
                             value: "\(UnitFormatter.formatElevation(minE, units: units)) – \(UnitFormatter.formatElevation(maxE, units: units))"
                         )
+                    }
+                }
+
+                if points.count >= 2 {
+                    Section {
+                        TrackChartsView(points: points, units: units, strings: s)
                     }
                 }
 
@@ -233,7 +302,7 @@ struct TrackDetailSheet: View {
             }
             .task {
                 segments = await viewModel.fetchTrackSegments(trackId: track.id)
-                let points = await viewModel.fetchTrackPoints(trackId: track.id)
+                points = await viewModel.fetchTrackPoints(trackId: track.id)
                 exportedGpxURL = try? GpxSerializer.writeTemporaryFile(track: track, points: points)
             }
         }

@@ -11,6 +11,9 @@ struct WebHostCallbacks {
     var onCloseReplay: () -> Void = {}
     var onOpenWatch: () -> Void = {}
     var onOpenSos: () -> Void = {}
+    var onSaveReliveProject: (String) -> Void = { _ in }
+    var onDeleteReliveProject: (String) -> Void = { _ in }
+    var onPickReliveMedia: () -> Void = {}
 }
 
 /// Injects `window.AndroidHost` shim so `3d_ski_resort_map_web` works unmodified inside `WKWebView`.
@@ -79,6 +82,12 @@ final class WebViewBridgeHandler: NSObject, WKScriptMessageHandler {
                 self.callbacks.onOpenWatch()
             case "onOpenSos":
                 self.callbacks.onOpenSos()
+            case "onSaveReliveProject":
+                self.callbacks.onSaveReliveProject(body["projectJson"] as? String ?? "{}")
+            case "onDeleteReliveProject":
+                self.callbacks.onDeleteReliveProject(body["id"] as? String ?? "")
+            case "onPickReliveMedia":
+                self.callbacks.onPickReliveMedia()
             default:
                 break
             }
@@ -113,5 +122,50 @@ final class WebViewBridgeHandler: NSObject, WKScriptMessageHandler {
         let valuePart = value.map { ",value:\($0)" } ?? ""
         let js = "window.SkiResortBridge && window.SkiResortBridge.controlReplay({action:'\(action)'\(valuePart)});"
         webView.evaluateJavaScript(js, completionHandler: nil)
+    }
+
+    static func pushTeammates(_ list: [BridgeTeammatePayload], to webView: WKWebView) {
+        guard let data = try? JSONEncoder().encode(list),
+              let json = String(data: data, encoding: .utf8) else { return }
+        webView.evaluateJavaScript("window.SkiResortBridge && window.SkiResortBridge.setTeammates(\(json));", completionHandler: nil)
+    }
+
+    static func pushMultiReplay(_ payload: BridgeMultiReplayPayload?, to webView: WKWebView) {
+        guard let payload else {
+            webView.evaluateJavaScript("window.SkiResortBridge && window.SkiResortBridge.setMultiReplay(null);", completionHandler: nil)
+            return
+        }
+        guard let data = try? JSONEncoder().encode(payload),
+              let json = String(data: data, encoding: .utf8) else { return }
+        webView.evaluateJavaScript("window.SkiResortBridge && window.SkiResortBridge.setMultiReplay(\(json));", completionHandler: nil)
+    }
+
+    static func pushNavigationRoute(_ route: BridgeNavOverlayPayload?, to webView: WKWebView) {
+        guard let route else {
+            webView.evaluateJavaScript("window.SkiResortBridge && window.SkiResortBridge.setNavigationRoute(null);", completionHandler: nil)
+            return
+        }
+        guard let data = try? JSONEncoder().encode(route),
+              let json = String(data: data, encoding: .utf8) else { return }
+        webView.evaluateJavaScript("window.SkiResortBridge && window.SkiResortBridge.setNavigationRoute(\(json));", completionHandler: nil)
+    }
+
+    static func pushWatchActive(_ active: Bool, to webView: WKWebView) {
+        webView.evaluateJavaScript("window.SkiResortBridge && window.SkiResortBridge.setWatchActive(\(active ? "true" : "false"));", completionHandler: nil)
+    }
+
+    static func setPlanInteractionMode(_ mode: PlanInteractionMode, to webView: WKWebView) {
+        webView.evaluateJavaScript("window.SkiResortBridge && window.SkiResortBridge.setPlanInteractionMode('\(mode.rawValue)');", completionHandler: nil)
+    }
+
+    static func sendSkiPlanAction(_ action: String, to webView: WKWebView) {
+        let fn: String
+        switch action {
+        case "undo": fn = "undoSkiPlan"
+        case "reverse": fn = "reverseSkiPlan"
+        case "clear": fn = "clearSkiPlan"
+        default: return
+        }
+        webView.evaluateJavaScript("window.SkiResortBridge && window.SkiResortBridge.\(fn)();", completionHandler: nil)
     }
 }

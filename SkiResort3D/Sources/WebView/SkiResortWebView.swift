@@ -18,6 +18,10 @@ final class WebViewPool: NSObject, WKNavigationDelegate {
     private var resortURL: URL?
 
     var pendingReplayTrack: ReplayTrackPayload?
+    var pendingMultiReplay: BridgeMultiReplayPayload?
+    var pendingNavRoute: BridgeNavOverlayPayload?
+    var pendingTeammates: [BridgeTeammatePayload] = []
+    var pendingWatchActive = false
     var onPageFinished: ((WebSlot) -> Void)?
 
     func acquire(slot: WebSlot, url: URL, callbacks: WebHostCallbacks) -> WKWebView {
@@ -76,6 +80,37 @@ final class WebViewPool: NSObject, WKNavigationDelegate {
         }
     }
 
+    func pushTeammates(_ list: [BridgeTeammatePayload]) {
+        pendingTeammates = list
+        if let wv = exploreWebView { WebViewBridgeHandler.pushTeammates(list, to: wv) }
+        if let wv = resortWebView { WebViewBridgeHandler.pushTeammates(list, to: wv) }
+    }
+
+    func pushMultiReplay(_ payload: BridgeMultiReplayPayload?) {
+        pendingMultiReplay = payload
+        if let wv = resortWebView { WebViewBridgeHandler.pushMultiReplay(payload, to: wv) }
+    }
+
+    func pushNavigationRoute(_ route: BridgeNavOverlayPayload?) {
+        pendingNavRoute = route
+        if let wv = exploreWebView { WebViewBridgeHandler.pushNavigationRoute(route, to: wv) }
+        if let wv = resortWebView { WebViewBridgeHandler.pushNavigationRoute(route, to: wv) }
+    }
+
+    func pushWatchActive(_ active: Bool) {
+        pendingWatchActive = active
+        if let wv = exploreWebView { WebViewBridgeHandler.pushWatchActive(active, to: wv) }
+        if let wv = resortWebView { WebViewBridgeHandler.pushWatchActive(active, to: wv) }
+    }
+
+    func setPlanInteractionMode(_ mode: PlanInteractionMode) {
+        if let wv = resortWebView { WebViewBridgeHandler.setPlanInteractionMode(mode, to: wv) }
+    }
+
+    func sendSkiPlanAction(_ action: String) {
+        if let wv = resortWebView { WebViewBridgeHandler.sendSkiPlanAction(action, to: wv) }
+    }
+
     private func makeWebView(bridge: WebViewBridgeHandler) -> WKWebView {
         let controller = WKUserContentController()
         let shim = WKUserScript(
@@ -107,11 +142,17 @@ final class WebViewPool: NSObject, WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        WebViewBridgeHandler.pushTeammates(pendingTeammates, to: webView)
+        WebViewBridgeHandler.pushNavigationRoute(pendingNavRoute, to: webView)
+        WebViewBridgeHandler.pushWatchActive(pendingWatchActive, to: webView)
         if webView === exploreWebView {
             onPageFinished?(.explore)
         } else if webView === resortWebView {
             if let replay = pendingReplayTrack {
                 WebViewBridgeHandler.pushReplayTrack(replay, to: webView)
+            }
+            if let multi = pendingMultiReplay {
+                WebViewBridgeHandler.pushMultiReplay(multi, to: webView)
             }
             onPageFinished?(.resort)
         }
