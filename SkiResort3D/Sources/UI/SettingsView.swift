@@ -49,6 +49,27 @@ struct SettingsView: View {
                     }
                 }
 
+                Section("Firebase RTDB (Cross-Platform Team)") {
+                    TextField(
+                        "https://<project>.firebaseio.com",
+                        text: Binding(
+                            get: { viewModel.settingsStore.settings.firebaseDatabaseURL },
+                            set: { viewModel.settingsStore.settings.firebaseDatabaseURL = $0 }
+                        )
+                    )
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.URL)
+
+                    SecureField(
+                        "Auth Token (optional)",
+                        text: Binding(
+                            get: { viewModel.settingsStore.settings.firebaseAuthToken },
+                            set: { viewModel.settingsStore.settings.firebaseAuthToken = $0 }
+                        )
+                    )
+                }
+
                 Section(s.offlineStorage) {
                     LabeledContent(s.offlineStorage, value: viewModel.totalOfflineStorageText())
                     LabeledContent("Packs", value: "\(viewModel.catalog.bundledPacks) / \(viewModel.catalog.totalResorts)")

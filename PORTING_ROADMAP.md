@@ -41,5 +41,5 @@ Tracks feature parity between `3d_ski_resort_map_android` (Kotlin + Jetpack Comp
 ## Phase 3 — Future Cloud & Store Parity (Planned)
 
 - [x] **Full Relive Video Export**: Native `PhotosPicker` media serving (`skiresort://app/relive-media/...`), `ReliveExportBridge` streaming base64 MP4 + GPX export, and `UIActivityViewController` Share Sheet
-- [ ] **Live Firebase Team Sync**: Optional Firebase Auth / RTDB REST or SPM SDK configuration for cross-device live rooms (currently running offline-ready `LocalDemoTeamBackend`)
+- [x] **Live Firebase Team Sync (REST)**: Zero-dependency `FirebaseRestTeamClient` matching Android's `teams/{teamId}/locations/{uid}` RTDB schema (falls back cleanly to `LocalDemoTeamBackend` when unconfigured)
 - [ ] **App Store / TestFlight Signing Automation**: CI certificate & provisioning profile secrets + `ExportOptions.plist`

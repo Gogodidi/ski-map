@@ -71,10 +71,13 @@ final class MainViewModel: ObservableObject {
     let watchSessionManager: WatchSessionManager
     let bleSafetyRope: BleSafetyRopeManager
     let teamBackend: LocalDemoTeamBackend
+    let firebaseTeamClient = FirebaseRestTeamClient()
     let reliveExportBridge = ReliveExportBridge()
 
     private var cancellables = Set<AnyCancellable>()
     private var downloadTasks: [String: Task<Void, Never>] = [:]
+    private var firebaseSyncTask: Task<Void, Never>?
+    private let myFirebaseUid = "ios-\(UUID().uuidString.prefix(8))"
 
     var strings: AppStrings {
         settingsStore.strings
@@ -438,19 +441,79 @@ final class MainViewModel: ObservableObject {
     // MARK: - Team
 
     func createTeam(name: String) {
-        _ = teamBackend.createRoom(name: name, myName: "Me", location: locationManager.userLocation)
+        let room = teamBackend.createRoom(name: name, myName: "Me", location: locationManager.userLocation)
         webViewPool.pushTeammates(teamBackend.buildBridgePayloads())
+        startFirebaseSyncIfConfigured(teamId: room.inviteCode)
     }
 
     func joinTeam(code: String) {
         guard !code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        _ = teamBackend.joinRoom(code: code, myName: "Me", location: locationManager.userLocation)
+        let room = teamBackend.joinRoom(code: code, myName: "Me", location: locationManager.userLocation)
         webViewPool.pushTeammates(teamBackend.buildBridgePayloads())
+        startFirebaseSyncIfConfigured(teamId: room.inviteCode)
     }
 
     func leaveTeam() {
+        let oldCode = teamBackend.activeRoom?.inviteCode
+        firebaseSyncTask?.cancel()
+        firebaseSyncTask = nil
+        if let code = oldCode {
+            let dbURL = settingsStore.settings.firebaseDatabaseURL
+            let token = settingsStore.settings.firebaseAuthToken
+            if !dbURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                let uid = myFirebaseUid
+                Task {
+                    try? await firebaseTeamClient.deleteMyLocation(baseURL: dbURL, teamId: code, uid: uid, authToken: token)
+                }
+            }
+        }
         teamBackend.leaveRoom()
         webViewPool.pushTeammates([])
+    }
+
+    private func startFirebaseSyncIfConfigured(teamId: String) {
+        firebaseSyncTask?.cancel()
+        let dbURL = settingsStore.settings.firebaseDatabaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !dbURL.isEmpty else { return }
+        let authToken = settingsStore.settings.firebaseAuthToken
+        let uid = myFirebaseUid
+        firebaseSyncTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self else { break }
+                if let loc = self.locationManager.userLocation {
+                    let payload = FirebaseLiveLocation(
+                        uid: uid,
+                        displayName: "iOS",
+                        colorHex: "#00B4D8",
+                        lat: loc.lat,
+                        lon: loc.lon,
+                        ele: loc.ele,
+                        headingDeg: loc.heading,
+                        speedMps: nil,
+                        updatedAtMs: Int64(Date().timeIntervalSince1970 * 1000)
+                    )
+                    try? await self.firebaseTeamClient.putMyLocation(baseURL: dbURL, teamId: teamId, location: payload, authToken: authToken)
+                }
+                if let remote = try? await self.firebaseTeamClient.fetchLocations(baseURL: dbURL, teamId: teamId, authToken: authToken) {
+                    let peers = remote.filter { $0.uid != uid }.map { m in
+                        BridgeTeammatePayload(
+                            id: m.uid,
+                            name: m.displayName,
+                            color: m.colorHex,
+                            lat: m.lat,
+                            lon: m.lon,
+                            ele: m.ele,
+                            heading: m.headingDeg,
+                            updatedAt: m.updatedAtMs
+                        )
+                    }
+                    if !peers.isEmpty {
+                        self.webViewPool.pushTeammates(peers)
+                    }
+                }
+                try? await Task.sleep(nanoseconds: 5_000_000_000)
+            }
+        }
     }
 
     func launchTeamMultiReplay() {
