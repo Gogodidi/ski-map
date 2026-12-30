@@ -23,7 +23,6 @@ targets:
     deploymentTarget: "16.0"
     sources:
       - path: SkiResort3D/Sources
-    resources:
       - path: SkiResort3D/Resources/WebAssets
         type: folder
         buildPhase: resources

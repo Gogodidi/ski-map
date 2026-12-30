@@ -51,11 +51,11 @@ final class MainViewModel: ObservableObject {
     }
 
     init(
-        settingsStore: SettingsStore = SettingsStore(),
+        settingsStore: SettingsStore? = nil,
         packRepository: PackRepository = .shared,
         database: SkiResortDatabase = .shared
     ) {
-        self.settingsStore = settingsStore
+        self.settingsStore = settingsStore ?? SettingsStore()
         self.packRepository = packRepository
         self.packDownloadManager = PackDownloadManager(repository: packRepository)
         self.updateManager = AppUpdateManager()

@@ -171,7 +171,7 @@ final class PackRepository {
     static func buildWebAssetURL(
         view: WebEngineView,
         resortId: String? = nil,
-        from: String? = null,
+        from: String? = nil,
         localeCode: String = "zh-TW"
     ) -> URL {
         var components = URLComponents()
