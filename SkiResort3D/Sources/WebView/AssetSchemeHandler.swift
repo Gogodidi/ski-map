@@ -41,6 +41,30 @@ final class AssetSchemeHandler: NSObject, WKURLSchemeHandler {
             ? "no-cache"
             : "public, max-age=86400"
 
+        // 0. Serve user-picked Relive media from Caches/relive-media/
+        if candidatePath.hasPrefix("relive-media/") {
+            let cachesRoot = (FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+                ?? FileManager.default.temporaryDirectory).standardizedFileURL
+            let mediaRoot = cachesRoot.appendingPathComponent("relive-media", isDirectory: true).standardizedFileURL
+            let resolved = cachesRoot.appendingPathComponent(candidatePath).standardizedFileURL
+            let mediaPrefix = mediaRoot.path.hasSuffix("/") ? mediaRoot.path : mediaRoot.path + "/"
+            if resolved.path.hasPrefix(mediaPrefix),
+               let data = try? Data(contentsOf: resolved) {
+                finishWithStatus(
+                    urlSchemeTask,
+                    taskId: taskId,
+                    url: url,
+                    status: 200,
+                    body: data,
+                    mimeType: mimeType,
+                    cacheControl: "private, max-age=3600"
+                )
+                return
+            }
+            finishWithStatus(urlSchemeTask, taskId: taskId, url: url, status: 404, body: Data(), mimeType: "text/plain")
+            return
+        }
+
         // 1. Prefer locally downloaded packs in Application Support/packs/
         if candidatePath.hasPrefix("packs/") {
             let root = repository.appSupportURL.standardizedFileURL

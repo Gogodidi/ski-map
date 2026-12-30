@@ -14,6 +14,9 @@ struct WebHostCallbacks {
     var onSaveReliveProject: (String) -> Void = { _ in }
     var onDeleteReliveProject: (String) -> Void = { _ in }
     var onPickReliveMedia: () -> Void = {}
+    var onReliveExportStart: (String) -> Void = { _ in }
+    var onReliveExportChunk: (String) -> Void = { _ in }
+    var onReliveExportFinish: () -> Void = {}
 }
 
 /// Injects `window.AndroidHost` shim so `3d_ski_resort_map_web` works unmodified inside `WKWebView`.
@@ -42,7 +45,7 @@ final class WebViewBridgeHandler: NSObject, WKScriptMessageHandler {
             onLoadReliveProjects: function() { return '[]'; },
             onDeleteReliveProject: function(id) { post('onDeleteReliveProject', { id: String(id || '') }); },
             onReliveExportStart: function(metaJson) { post('onReliveExportStart', { metaJson: String(metaJson || '{}') }); },
-            onReliveExportChunk: function(base64Chunk) {},
+            onReliveExportChunk: function(base64Chunk) { post('onReliveExportChunk', { base64Chunk: String(base64Chunk || '') }); },
             onReliveExportFinish: function() { post('onReliveExportFinish'); },
             onCloseReplay: function() { post('onCloseReplay'); },
             onOpenWatch: function() { post('onOpenWatch'); },
@@ -88,6 +91,12 @@ final class WebViewBridgeHandler: NSObject, WKScriptMessageHandler {
                 self.callbacks.onDeleteReliveProject(body["id"] as? String ?? "")
             case "onPickReliveMedia":
                 self.callbacks.onPickReliveMedia()
+            case "onReliveExportStart":
+                self.callbacks.onReliveExportStart(body["metaJson"] as? String ?? "{}")
+            case "onReliveExportChunk":
+                self.callbacks.onReliveExportChunk(body["base64Chunk"] as? String ?? "")
+            case "onReliveExportFinish":
+                self.callbacks.onReliveExportFinish()
             default:
                 break
             }
@@ -167,5 +176,15 @@ final class WebViewBridgeHandler: NSObject, WKScriptMessageHandler {
         default: return
         }
         webView.evaluateJavaScript("window.SkiResortBridge && window.SkiResortBridge.\(fn)();", completionHandler: nil)
+    }
+
+    static func pushPickedReliveMedia(url: String, kind: String, filename: String, to webView: WKWebView) {
+        let payload: [String: String] = ["url": url, "kind": kind, "filename": filename]
+        guard let data = try? JSONSerialization.data(withJSONObject: payload),
+              let json = String(data: data, encoding: .utf8) else { return }
+        webView.evaluateJavaScript(
+            "window.dispatchEvent(new CustomEvent('relive-media-picked', { detail: \(json) }));",
+            completionHandler: nil
+        )
     }
 }

@@ -111,6 +111,15 @@ final class WebViewPool: NSObject, WKNavigationDelegate {
         if let wv = resortWebView { WebViewBridgeHandler.sendSkiPlanAction(action, to: wv) }
     }
 
+    func pushPickedReliveMedia(url: String, kind: String, filename: String) {
+        if let wv = exploreWebView {
+            WebViewBridgeHandler.pushPickedReliveMedia(url: url, kind: kind, filename: filename, to: wv)
+        }
+        if let wv = resortWebView {
+            WebViewBridgeHandler.pushPickedReliveMedia(url: url, kind: kind, filename: filename, to: wv)
+        }
+    }
+
     private func makeWebView(bridge: WebViewBridgeHandler) -> WKWebView {
         let controller = WKUserContentController()
         let shim = WKUserScript(

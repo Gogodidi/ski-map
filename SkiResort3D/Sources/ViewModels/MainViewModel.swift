@@ -58,6 +58,8 @@ final class MainViewModel: ObservableObject {
     @Published var showUpdateAlert = false
     @Published var updateStatusMessage: String?
     @Published var importErrorMessage: String?
+    @Published var showReliveMediaPicker = false
+    @Published var shareExportItems: [URL]?
 
     let settingsStore: SettingsStore
     let packRepository: PackRepository
@@ -69,6 +71,7 @@ final class MainViewModel: ObservableObject {
     let watchSessionManager: WatchSessionManager
     let bleSafetyRope: BleSafetyRopeManager
     let teamBackend: LocalDemoTeamBackend
+    let reliveExportBridge = ReliveExportBridge()
 
     private var cancellables = Set<AnyCancellable>()
     private var downloadTasks: [String: Task<Void, Never>] = [:]
@@ -400,6 +403,36 @@ final class MainViewModel: ObservableObject {
     func deleteReliveProjectFromWeb(id: String) {
         guard !id.isEmpty else { return }
         Task { await database.deleteReliveProject(id: id) }
+    }
+
+    func handleReliveExportStart(_ metaJson: String) {
+        reliveExportBridge.start(metaJson: metaJson)
+    }
+
+    func handleReliveExportChunk(_ base64Chunk: String) {
+        reliveExportBridge.appendBase64Chunk(base64Chunk)
+    }
+
+    func handleReliveExportFinish() {
+        if let result = reliveExportBridge.finish(), !result.files.isEmpty {
+            shareExportItems = result.files
+        }
+    }
+
+    func handlePickedReliveMedia(data: Data, filename: String, kind: String) {
+        let safeName = ReliveExportBridge.sanitizeFileName(filename, fallback: "media.bin")
+        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        let dir = caches.appendingPathComponent("relive-media", isDirectory: true)
+        do {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            let fileURL = dir.appendingPathComponent(safeName)
+            try data.write(to: fileURL, options: .atomic)
+            let localURL = "skiresort://app/relive-media/\(safeName)"
+            webViewPool.pushPickedReliveMedia(url: localURL, kind: kind, filename: safeName)
+        } catch {
+            importErrorMessage = error.localizedDescription
+        }
     }
 
     // MARK: - Team

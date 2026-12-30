@@ -58,6 +58,18 @@ struct Resort3DView: View {
                     },
                     onDeleteReliveProject: { id in
                         viewModel.deleteReliveProjectFromWeb(id: id)
+                    },
+                    onPickReliveMedia: {
+                        viewModel.showReliveMediaPicker = true
+                    },
+                    onReliveExportStart: { meta in
+                        viewModel.handleReliveExportStart(meta)
+                    },
+                    onReliveExportChunk: { chunk in
+                        viewModel.handleReliveExportChunk(chunk)
+                    },
+                    onReliveExportFinish: {
+                        viewModel.handleReliveExportFinish()
                     }
                 )
             )
