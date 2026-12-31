@@ -14,7 +14,7 @@ interface ElevationProfileProps {
 const CHART_W = 860;
 const CHART_H = 176;
 const PAD_LEFT = 48;
-const PAD_RIGHT = 18;
+const PAD_RIGHT = 24;
 const PAD_TOP = 18;
 const PAD_BOTTOM = 26;
 
@@ -29,16 +29,19 @@ export function ElevationProfile({
   const format = useFormat();
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const [measuredSize, setMeasuredSize] = useState<{ w: number; h: number } | null>(null);
 
-  const chartW = compact ? 320 : CHART_W;
-  const chartH = compact ? 138 : CHART_H;
+  const defaultW = compact ? 320 : CHART_W;
+  const defaultH = compact ? 138 : CHART_H;
+  const chartW = Math.max(180, measuredSize?.w ?? defaultW);
+  const chartH = Math.max(compact ? 110 : 120, measuredSize?.h ?? defaultH);
   const padLeft = compact ? 40 : PAD_LEFT;
-  const padRight = compact ? 10 : PAD_RIGHT;
+  const padRight = compact ? 14 : PAD_RIGHT;
   const padTop = compact ? 14 : PAD_TOP;
   const padBottom = compact ? 22 : PAD_BOTTOM;
   const plotW = chartW - padLeft - padRight;
   const plotH = chartH - padTop - padBottom;
-  const xTickCount = compact ? 4 : 5;
+  const xTickCount = compact ? 4 : Math.max(4, Math.min(10, Math.round(plotW / 180)));
   const labelFontSize = compact ? 9.5 : 10.5;
 
   const flatData = useMemo(() => {
@@ -169,9 +172,41 @@ export function ElevationProfile({
     onHoverPoint(null);
   }, [onHoverPoint]);
 
+  const hasData = flatData !== null;
+
   useEffect(() => {
     setHoverIdx(null);
   }, [flatData]);
+
+  useEffect(() => {
+    if (!hasData) return;
+    const el = svgRef.current;
+    if (!el) return;
+
+    const updateSize = (w: number, h: number) => {
+      const nextW = Math.round(w);
+      if (nextW <= 0) return;
+      const nextH = Math.round(h);
+      const effectiveH = nextH >= 100 ? nextH : defaultH;
+      setMeasuredSize((prev) =>
+        prev && prev.w === nextW && prev.h === effectiveH
+          ? prev
+          : { w: nextW, h: effectiveH },
+      );
+    };
+
+    const rect = el.getBoundingClientRect();
+    updateSize(rect.width, rect.height);
+
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      updateSize(entry.contentRect.width, entry.contentRect.height);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [hasData, defaultH]);
 
   if (!flatData) {
     return <div className="planner-dock-empty">{msg.empty}</div>;
@@ -214,7 +249,7 @@ export function ElevationProfile({
         ref={svgRef}
         viewBox={`0 0 ${chartW} ${chartH}`}
         className="elevation-svg"
-        preserveAspectRatio={compact ? 'xMidYMid meet' : 'none'}
+        preserveAspectRatio="xMidYMid meet"
         onPointerMove={(e) => updatePointer(e.clientX)}
         onPointerDown={(e) => updatePointer(e.clientX)}
         onPointerLeave={handleLeave}
