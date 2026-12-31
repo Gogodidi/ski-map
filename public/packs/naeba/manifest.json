@@ -1,0 +1,221 @@
+{
+  "origin": {
+    "lat": 36.842,
+    "lon": 138.75
+  },
+  "bbox": {
+    "west": 138.66819,
+    "east": 138.83181,
+    "south": 36.77631,
+    "north": 36.90769
+  },
+  "resortSlugs": [
+    "naeba"
+  ],
+  "packVersion": "2026-12-26.1",
+  "home": {
+    "x": 2156,
+    "y": 1161,
+    "z": 5547,
+    "a": 1.826,
+    "t": 0.8
+  },
+  "cameraPresets": [
+    {
+      "id": "mt-naeba-from-top",
+      "labelKey": "view.mt-naeba-from-top",
+      "position": [
+        736.1,
+        1811.8,
+        5822.0
+      ],
+      "target": [
+        -5321.6,
+        2145.2,
+        -437.4
+      ],
+      "fov": 50,
+      "labels": [
+        "苗場山"
+      ]
+    },
+    {
+      "id": "tanigawa-from-top",
+      "labelKey": "view.tanigawa-from-top",
+      "position": [
+        736.1,
+        1811.8,
+        5822.0
+      ],
+      "target": [
+        16020.9,
+        1957.4,
+        530.0
+      ],
+      "fov": 50,
+      "labels": [
+        "谷川岳"
+      ]
+    },
+    {
+      "id": "resort-from-north",
+      "labelKey": "view.resort-from-north",
+      "position": [
+        4456.1,
+        1919.3,
+        2995.6
+      ],
+      "target": [
+        1781.6,
+        1200,
+        5880.3
+      ],
+      "fov": 50,
+      "labels": []
+    },
+    {
+      "id": "tashiro-area",
+      "labelKey": "view.tashiro-area",
+      "position": [
+        1359.9,
+        1428.1,
+        -419.7
+      ],
+      "target": [
+        -1240.1,
+        1421.5,
+        -719.7
+      ],
+      "fov": 50,
+      "labels": [
+        "苗場山"
+      ]
+    },
+    {
+      "id": "kagura-summit",
+      "labelKey": "view.kagura-summit",
+      "position": [
+        759.9,
+        1660.2,
+        -3719.7
+      ],
+      "target": [
+        -2140.1,
+        1541.3,
+        -2719.7
+      ],
+      "fov": 50,
+      "labels": [
+        "苗場山",
+        "谷川岳"
+      ]
+    },
+    {
+      "id": "mitsumata-area",
+      "labelKey": "view.mitsumata-area",
+      "position": [
+        3559.9,
+        1698.4,
+        -5919.7
+      ],
+      "target": [
+        759.9,
+        1079.9,
+        -5319.7
+      ],
+      "fov": 50,
+      "labels": [
+        "苗場山"
+      ]
+    }
+  ],
+  "contract": "ski3d-pack-v1",
+  "terrain": {
+    "heightmap": {
+      "url": "near.bin",
+      "width": 513,
+      "height": 513,
+      "encoding": "uint16-dm",
+      "min": 507.8,
+      "max": 2145.1,
+      "radius": 7168
+    },
+    "tiers": {
+      "phone": {
+        "url": "overview.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      },
+      "desktop": {
+        "url": "near.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      }
+    },
+    "backdrop": {
+      "heightmapUrl": "far.bin",
+      "textureUrl": "far.webp",
+      "extent": {
+        "west": 138.3851942614263,
+        "east": 139.1148057385737,
+        "south": 36.54907525912573,
+        "north": 37.13492474087427
+      },
+      "width": 513,
+      "radius": 32000,
+      "detail": {
+        "url": "peak.bin",
+        "x": -20250,
+        "z": 6000,
+        "size": 8000,
+        "width": 257
+      }
+    }
+  },
+  "layers": {
+    "landmarks": {
+      "url": "landmarks.json"
+    },
+    "buildings": {
+      "url": "buildings.json"
+    },
+    "vegetation": {
+      "url": "vegetation.json"
+    },
+    "pois": {
+      "url": "pois.json"
+    }
+  },
+  "attribution": [
+    {
+      "id": "gsi",
+      "labelKey": "credit.gsi",
+      "url": "https://maps.gsi.go.jp/development/ichiran.html",
+      "license": "GSI"
+    },
+    {
+      "id": "osm",
+      "labelKey": "credit.osm",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL-1.0"
+    },
+    {
+      "id": "wikidata",
+      "labelKey": "credit.wikidata",
+      "url": "https://www.wikidata.org/",
+      "license": "CC0"
+    }
+  ],
+  "sizes": {
+    "phoneBytes": 7124415,
+    "desktopBytes": 7442669
+  }
+}

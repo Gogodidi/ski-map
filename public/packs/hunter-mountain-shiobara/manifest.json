@@ -1,0 +1,176 @@
+{
+  "origin": {
+    "lat": 36.93062,
+    "lon": 139.76299
+  },
+  "bbox": {
+    "west": 139.71561,
+    "east": 139.81037,
+    "south": 36.89262,
+    "north": 36.96862
+  },
+  "resortSlugs": [
+    "hunter-mountain-shiobara"
+  ],
+  "packVersion": "2026-12-26.1",
+  "home": {
+    "x": 49,
+    "y": 1303,
+    "z": 44,
+    "a": -2.311,
+    "t": 0.48
+  },
+  "cameraPresets": [
+    {
+      "id": "resort-from-valley",
+      "labelKey": "view.resort-from-valley",
+      "position": [
+        -1280.9,
+        1863.3,
+        -1169.8
+      ],
+      "target": [
+        48.6,
+        1302.7,
+        43.6
+      ],
+      "fov": 50,
+      "labels": [
+        "男体山",
+        "高原山",
+        "鶏頂山"
+      ]
+    },
+    {
+      "id": "peak-from-top",
+      "labelKey": "view.peak-from-top",
+      "position": [
+        869.6,
+        1723.3,
+        795.0
+      ],
+      "target": [
+        -24214.2,
+        2484.2,
+        18359.4
+      ],
+      "fov": 50,
+      "labels": [
+        "男体山",
+        "女峰山",
+        "帝釈山",
+        "赤薙山"
+      ]
+    },
+    {
+      "id": "side-panorama",
+      "labelKey": "view.side-panorama",
+      "position": [
+        324.5,
+        1923.3,
+        -1727.3
+      ],
+      "target": [
+        48.6,
+        1342.7,
+        43.6
+      ],
+      "fov": 48,
+      "labels": [
+        "男体山",
+        "高原山",
+        "鶏頂山",
+        "女峰山"
+      ]
+    }
+  ],
+  "contract": "ski3d-pack-v1",
+  "terrain": {
+    "heightmap": {
+      "url": "near.bin",
+      "width": 513,
+      "height": 513,
+      "encoding": "uint16-dm",
+      "min": 597.2,
+      "max": 1793.2,
+      "radius": 4096
+    },
+    "tiers": {
+      "phone": {
+        "url": "overview.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      },
+      "desktop": {
+        "url": "near.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      }
+    },
+    "backdrop": {
+      "heightmapUrl": "far.bin",
+      "textureUrl": "far.webp",
+      "extent": {
+        "west": 139.39776057612406,
+        "east": 140.12821942387595,
+        "south": 36.63769525912573,
+        "north": 37.22354474087427
+      },
+      "width": 513,
+      "radius": 32000,
+      "detail": {
+        "url": "peak.bin",
+        "x": -28250,
+        "z": 14250,
+        "size": 8000,
+        "width": 257
+      }
+    }
+  },
+  "layers": {
+    "landmarks": {
+      "url": "landmarks.json"
+    },
+    "buildings": {
+      "url": "buildings.json"
+    },
+    "vegetation": {
+      "url": "vegetation.json"
+    },
+    "pois": {
+      "url": "pois.json"
+    }
+  },
+  "attribution": [
+    {
+      "id": "gsi",
+      "labelKey": "credit.gsi",
+      "url": "https://maps.gsi.go.jp/development/ichiran.html",
+      "license": "GSI"
+    },
+    {
+      "id": "osm",
+      "labelKey": "credit.osm",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL-1.0"
+    },
+    {
+      "id": "wikidata",
+      "labelKey": "credit.wikidata",
+      "url": "https://www.wikidata.org/",
+      "license": "CC0"
+    }
+  ],
+  "sizes": {
+    "phoneBytes": 6337118,
+    "desktopBytes": 6652892
+  }
+}

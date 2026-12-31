@@ -1,0 +1,176 @@
+{
+  "origin": {
+    "lat": 36.90325,
+    "lon": 138.80977
+  },
+  "bbox": {
+    "west": 138.76241,
+    "east": 138.85713,
+    "south": 36.86525,
+    "north": 36.94125
+  },
+  "resortSlugs": [
+    "kandatsu"
+  ],
+  "packVersion": "2026-12-26.1",
+  "home": {
+    "x": 39,
+    "y": 665,
+    "z": 9,
+    "a": 3.022,
+    "t": 0.48
+  },
+  "cameraPresets": [
+    {
+      "id": "resort-from-valley",
+      "labelKey": "view.resort-from-valley",
+      "position": [
+        254.3,
+        1228.6,
+        -1777.7
+      ],
+      "target": [
+        38.9,
+        664.9,
+        9.3
+      ],
+      "fov": 50,
+      "labels": [
+        "苗場山",
+        "仙ノ倉山",
+        "平標山"
+      ]
+    },
+    {
+      "id": "peak-from-top",
+      "labelKey": "view.peak-from-top",
+      "position": [
+        -284.7,
+        1088.6,
+        811.4
+      ],
+      "target": [
+        -10632.8,
+        2145.2,
+        6358.3
+      ],
+      "fov": 50,
+      "labels": [
+        "苗場山",
+        "仙ノ倉山",
+        "平標山",
+        "巻機山"
+      ]
+    },
+    {
+      "id": "side-panorama",
+      "labelKey": "view.side-panorama",
+      "position": [
+        1640.6,
+        1288.6,
+        -794.8
+      ],
+      "target": [
+        38.9,
+        704.9,
+        9.3
+      ],
+      "fov": 48,
+      "labels": [
+        "苗場山",
+        "仙ノ倉山",
+        "平標山",
+        "巻機山"
+      ]
+    }
+  ],
+  "contract": "ski3d-pack-v1",
+  "terrain": {
+    "heightmap": {
+      "url": "near.bin",
+      "width": 513,
+      "height": 513,
+      "encoding": "uint16-dm",
+      "min": 331.8,
+      "max": 1527.9,
+      "radius": 4096
+    },
+    "tiers": {
+      "phone": {
+        "url": "overview.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      },
+      "desktop": {
+        "url": "near.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      }
+    },
+    "backdrop": {
+      "heightmapUrl": "far.bin",
+      "textureUrl": "far.webp",
+      "extent": {
+        "west": 138.4446716281921,
+        "east": 139.17486837180786,
+        "south": 36.61032525912573,
+        "north": 37.19617474087427
+      },
+      "width": 513,
+      "radius": 32000,
+      "detail": {
+        "url": "peak.bin",
+        "x": -14750,
+        "z": 2250,
+        "size": 8000,
+        "width": 257
+      }
+    }
+  },
+  "layers": {
+    "landmarks": {
+      "url": "landmarks.json"
+    },
+    "buildings": {
+      "url": "buildings.json"
+    },
+    "vegetation": {
+      "url": "vegetation.json"
+    },
+    "pois": {
+      "url": "pois.json"
+    }
+  },
+  "attribution": [
+    {
+      "id": "gsi",
+      "labelKey": "credit.gsi",
+      "url": "https://maps.gsi.go.jp/development/ichiran.html",
+      "license": "GSI"
+    },
+    {
+      "id": "osm",
+      "labelKey": "credit.osm",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL-1.0"
+    },
+    {
+      "id": "wikidata",
+      "labelKey": "credit.wikidata",
+      "url": "https://www.wikidata.org/",
+      "license": "CC0"
+    }
+  ],
+  "sizes": {
+    "phoneBytes": 7697182,
+    "desktopBytes": 8016684
+  }
+}

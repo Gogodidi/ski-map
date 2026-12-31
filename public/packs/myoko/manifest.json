@@ -1,0 +1,182 @@
+{
+  "origin": {
+    "lat": 36.875,
+    "lon": 138.145
+  },
+  "bbox": {
+    "west": 138.09766,
+    "east": 138.19234,
+    "south": 36.837,
+    "north": 36.913
+  },
+  "resortSlugs": [
+    "myoko"
+  ],
+  "packVersion": "2026-12-26.1",
+  "home": {
+    "x": 757,
+    "y": 1052,
+    "z": -729,
+    "a": 1.203,
+    "t": 0.5
+  },
+  "cameraPresets": [
+    {
+      "id": "myoko-from-top",
+      "labelKey": "view.myoko-from-top",
+      "position": [
+        -2609.2,
+        1972.7,
+        -177.5
+      ],
+      "target": [
+        -2807.2,
+        2454,
+        -1809
+      ],
+      "fov": 50,
+      "labels": [
+        "妙高山"
+      ]
+    },
+    {
+      "id": "nojiri-from-top",
+      "labelKey": "view.nojiri-from-top",
+      "position": [
+        -2609.2,
+        2052.7,
+        -177.5
+      ],
+      "target": [
+        6233.5,
+        660,
+        4992.8
+      ],
+      "fov": 50,
+      "labels": []
+    },
+    {
+      "id": "resort-from-valley",
+      "labelKey": "view.resort-from-valley",
+      "position": [
+        5788.3,
+        1012.9,
+        554.8
+      ],
+      "target": [
+        -445.3,
+        1300,
+        0
+      ],
+      "fov": 50,
+      "labels": []
+    },
+    {
+      "id": "akakura-area",
+      "labelKey": "view.akakura-area",
+      "position": [
+        4600,
+        1450,
+        -2300
+      ],
+      "target": [
+        1450,
+        1080,
+        -2000
+      ],
+      "fov": 50,
+      "labels": [
+        "妙高山"
+      ]
+    }
+  ],
+  "contract": "ski3d-pack-v1",
+  "terrain": {
+    "heightmap": {
+      "url": "near.bin",
+      "width": 513,
+      "height": 513,
+      "encoding": "uint16-dm",
+      "min": 566.7,
+      "max": 2449.6,
+      "radius": 4096
+    },
+    "tiers": {
+      "phone": {
+        "url": "overview.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      },
+      "desktop": {
+        "url": "near.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      }
+    },
+    "backdrop": {
+      "heightmapUrl": "far.bin",
+      "textureUrl": "far.webp",
+      "extent": {
+        "west": 137.7800367079387,
+        "east": 138.50996329206131,
+        "south": 36.58207525912573,
+        "north": 37.16792474087427
+      },
+      "width": 513,
+      "radius": 32000,
+      "detail": {
+        "url": "peak.bin",
+        "x": -10750,
+        "z": -9250,
+        "size": 8000,
+        "width": 257
+      }
+    }
+  },
+  "layers": {
+    "landmarks": {
+      "url": "landmarks.json"
+    },
+    "buildings": {
+      "url": "buildings.json"
+    },
+    "vegetation": {
+      "url": "vegetation.json"
+    },
+    "pois": {
+      "url": "pois.json"
+    }
+  },
+  "attribution": [
+    {
+      "id": "gsi",
+      "labelKey": "credit.gsi",
+      "url": "https://maps.gsi.go.jp/development/ichiran.html",
+      "license": "GSI"
+    },
+    {
+      "id": "osm",
+      "labelKey": "credit.osm",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL-1.0"
+    },
+    {
+      "id": "wikidata",
+      "labelKey": "credit.wikidata",
+      "url": "https://www.wikidata.org/",
+      "license": "CC0"
+    }
+  ],
+  "sizes": {
+    "phoneBytes": 7017880,
+    "desktopBytes": 7340150
+  }
+}

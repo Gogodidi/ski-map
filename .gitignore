@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.part
+.DS_Store
+.env.local
+.env.*.local
+reference/
+Secret.txt
+*.lnk
+scripts/tmp/

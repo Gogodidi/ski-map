@@ -1,0 +1,176 @@
+{
+  "origin": {
+    "lat": 36.53541,
+    "lon": 138.33364
+  },
+  "bbox": {
+    "west": 138.2865,
+    "east": 138.38078,
+    "south": 36.49741,
+    "north": 36.57341
+  },
+  "resortSlugs": [
+    "sugadaira-kogen"
+  ],
+  "packVersion": "2026-12-26.1",
+  "home": {
+    "x": 30,
+    "y": 1390,
+    "z": 163,
+    "a": 2.487,
+    "t": 0.48
+  },
+  "cameraPresets": [
+    {
+      "id": "resort-from-valley",
+      "labelKey": "view.resort-from-valley",
+      "position": [
+        2408.1,
+        1924.7,
+        -2938.0
+      ],
+      "target": [
+        29.6,
+        1390.3,
+        162.5
+      ],
+      "fov": 50,
+      "labels": [
+        "浅間山",
+        "四阿山",
+        "烏帽子岳"
+      ]
+    },
+    {
+      "id": "peak-from-top",
+      "labelKey": "view.peak-from-top",
+      "position": [
+        -2484.6,
+        1753.9,
+        2445.1
+      ],
+      "target": [
+        16932.9,
+        2568.0,
+        14296.7
+      ],
+      "fov": 50,
+      "labels": [
+        "浅間山",
+        "四阿山",
+        "烏帽子岳",
+        "前掛山"
+      ]
+    },
+    {
+      "id": "side-panorama",
+      "labelKey": "view.side-panorama",
+      "position": [
+        3911.2,
+        2168.6,
+        431.3
+      ],
+      "target": [
+        29.6,
+        1430.3,
+        162.5
+      ],
+      "fov": 48,
+      "labels": [
+        "浅間山",
+        "四阿山",
+        "烏帽子岳",
+        "根子岳"
+      ]
+    }
+  ],
+  "contract": "ski3d-pack-v1",
+  "terrain": {
+    "heightmap": {
+      "url": "near.bin",
+      "width": 513,
+      "height": 513,
+      "encoding": "uint16-dm",
+      "min": 665.6,
+      "max": 1833.5,
+      "radius": 4096
+    },
+    "tiers": {
+      "phone": {
+        "url": "overview.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      },
+      "desktop": {
+        "url": "near.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      }
+    },
+    "backdrop": {
+      "heightmapUrl": "far.bin",
+      "textureUrl": "far.webp",
+      "extent": {
+        "west": 137.97028580637553,
+        "east": 138.69699419362448,
+        "south": 36.24248525912573,
+        "north": 36.82833474087427
+      },
+      "width": 513,
+      "radius": 32000,
+      "detail": {
+        "url": "peak.bin",
+        "x": 13000,
+        "z": 10250,
+        "size": 8000,
+        "width": 257
+      }
+    }
+  },
+  "layers": {
+    "landmarks": {
+      "url": "landmarks.json"
+    },
+    "buildings": {
+      "url": "buildings.json"
+    },
+    "vegetation": {
+      "url": "vegetation.json"
+    },
+    "pois": {
+      "url": "pois.json"
+    }
+  },
+  "attribution": [
+    {
+      "id": "gsi",
+      "labelKey": "credit.gsi",
+      "url": "https://maps.gsi.go.jp/development/ichiran.html",
+      "license": "GSI"
+    },
+    {
+      "id": "osm",
+      "labelKey": "credit.osm",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL-1.0"
+    },
+    {
+      "id": "wikidata",
+      "labelKey": "credit.wikidata",
+      "url": "https://www.wikidata.org/",
+      "license": "CC0"
+    }
+  ],
+  "sizes": {
+    "phoneBytes": 6719352,
+    "desktopBytes": 7054236
+  }
+}

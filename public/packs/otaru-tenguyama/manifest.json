@@ -1,0 +1,176 @@
+{
+  "origin": {
+    "lat": 43.1736,
+    "lon": 140.97128
+  },
+  "bbox": {
+    "west": 140.93669,
+    "east": 141.00587,
+    "south": 43.14829,
+    "north": 43.19891
+  },
+  "resortSlugs": [
+    "otaru-tenguyama"
+  ],
+  "packVersion": "2026-12-26.1",
+  "home": {
+    "x": 27,
+    "y": 352,
+    "z": -64,
+    "a": 2.725,
+    "t": 0.48
+  },
+  "cameraPresets": [
+    {
+      "id": "resort-from-valley",
+      "labelKey": "view.resort-from-valley",
+      "position": [
+        755.1,
+        793.7,
+        -1709.9
+      ],
+      "target": [
+        26.9,
+        352.3,
+        -63.7
+      ],
+      "fov": 50,
+      "labels": [
+        "余市岳",
+        "朝里岳",
+        "手稲山"
+      ]
+    },
+    {
+      "id": "peak-from-top",
+      "labelKey": "view.peak-from-top",
+      "position": [
+        -141.1,
+        653.7,
+        522.4
+      ],
+      "target": [
+        3936.8,
+        1488.0,
+        15629.0
+      ],
+      "fov": 50,
+      "labels": [
+        "余市岳",
+        "朝里岳",
+        "手稲山",
+        "白井岳"
+      ]
+    },
+    {
+      "id": "side-panorama",
+      "labelKey": "view.side-panorama",
+      "position": [
+        1793.7,
+        853.7,
+        -364.7
+      ],
+      "target": [
+        26.9,
+        392.3,
+        -63.7
+      ],
+      "fov": 48,
+      "labels": [
+        "余市岳",
+        "朝里岳",
+        "手稲山",
+        "塩谷丸山"
+      ]
+    }
+  ],
+  "contract": "ski3d-pack-v1",
+  "terrain": {
+    "heightmap": {
+      "url": "near.bin",
+      "width": 513,
+      "height": 513,
+      "encoding": "uint16-dm",
+      "min": 1.7,
+      "max": 654.7,
+      "radius": 2688
+    },
+    "tiers": {
+      "phone": {
+        "url": "overview.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      },
+      "desktop": {
+        "url": "near.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      }
+    },
+    "backdrop": {
+      "heightmapUrl": "far.bin",
+      "textureUrl": "far.webp",
+      "extent": {
+        "west": 140.57095427613055,
+        "east": 141.37160572386946,
+        "south": 42.88067525912573,
+        "north": 43.46652474087427
+      },
+      "width": 513,
+      "radius": 32000,
+      "detail": {
+        "url": "peak.bin",
+        "x": 0,
+        "z": 11750,
+        "size": 8000,
+        "width": 257
+      }
+    }
+  },
+  "layers": {
+    "landmarks": {
+      "url": "landmarks.json"
+    },
+    "buildings": {
+      "url": "buildings.json"
+    },
+    "vegetation": {
+      "url": "vegetation.json"
+    },
+    "pois": {
+      "url": "pois.json"
+    }
+  },
+  "attribution": [
+    {
+      "id": "gsi",
+      "labelKey": "credit.gsi",
+      "url": "https://maps.gsi.go.jp/development/ichiran.html",
+      "license": "GSI"
+    },
+    {
+      "id": "osm",
+      "labelKey": "credit.osm",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL-1.0"
+    },
+    {
+      "id": "wikidata",
+      "labelKey": "credit.wikidata",
+      "url": "https://www.wikidata.org/",
+      "license": "CC0"
+    }
+  ],
+  "sizes": {
+    "phoneBytes": 8985698,
+    "desktopBytes": 9289130
+  }
+}

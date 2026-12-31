@@ -1,0 +1,169 @@
+{
+  "origin": {
+    "lat": 36.7,
+    "lon": 137.818
+  },
+  "bbox": {
+    "west": 137.77076,
+    "east": 137.86524,
+    "south": 36.662,
+    "north": 36.738
+  },
+  "resortSlugs": [
+    "hakuba-happo-one"
+  ],
+  "packVersion": "2026-12-26.1",
+  "home": {
+    "x": 967,
+    "y": 1122,
+    "z": 143,
+    "a": 1.888,
+    "t": 0.5
+  },
+  "cameraPresets": [
+    {
+      "id": "hakuba-sanzan-from-top",
+      "labelKey": "view.hakuba-sanzan-from-top",
+      "position": [
+        -1671.3,
+        1858.0,
+        336.2
+      ],
+      "target": [
+        -5307.1,
+        2932.3,
+        -6489.7
+      ],
+      "fov": 50,
+      "labels": [
+        "白馬岳",
+        "杓子岳",
+        "白馬鑓ヶ岳"
+      ]
+    },
+    {
+      "id": "karamatsu-from-top",
+      "labelKey": "view.karamatsu-from-top",
+      "position": [
+        -1671.3,
+        2278.0,
+        336.2
+      ],
+      "target": [
+        -5650.9,
+        2695.9,
+        1415.8
+      ],
+      "fov": 50,
+      "labels": [
+        "唐松岳",
+        "五竜岳"
+      ]
+    },
+    {
+      "id": "resort-from-village",
+      "labelKey": "view.resort-from-village",
+      "position": [
+        4641.2,
+        1185.7,
+        -0.0
+      ],
+      "target": [
+        -535.5,
+        1300,
+        -0.0
+      ],
+      "fov": 50,
+      "labels": []
+    }
+  ],
+  "contract": "ski3d-pack-v1",
+  "terrain": {
+    "heightmap": {
+      "url": "near.bin",
+      "width": 513,
+      "height": 513,
+      "encoding": "uint16-dm",
+      "min": 687.3,
+      "max": 2387.7,
+      "radius": 4096
+    },
+    "tiers": {
+      "phone": {
+        "url": "overview.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      },
+      "desktop": {
+        "url": "near.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      }
+    },
+    "backdrop": {
+      "heightmapUrl": "far.bin",
+      "textureUrl": "far.webp",
+      "extent": {
+        "west": 137.45386929340134,
+        "east": 138.18213070659868,
+        "south": 36.40707525912573,
+        "north": 36.99292474087427
+      },
+      "width": 513,
+      "radius": 32000,
+      "detail": {
+        "url": "peak.bin",
+        "x": -21750,
+        "z": 9750,
+        "size": 8000,
+        "width": 257
+      }
+    }
+  },
+  "layers": {
+    "landmarks": {
+      "url": "landmarks.json"
+    },
+    "buildings": {
+      "url": "buildings.json"
+    },
+    "vegetation": {
+      "url": "vegetation.json"
+    },
+    "pois": {
+      "url": "pois.json"
+    }
+  },
+  "attribution": [
+    {
+      "id": "gsi",
+      "labelKey": "credit.gsi",
+      "url": "https://maps.gsi.go.jp/development/ichiran.html",
+      "license": "GSI"
+    },
+    {
+      "id": "osm",
+      "labelKey": "credit.osm",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL-1.0"
+    },
+    {
+      "id": "wikidata",
+      "labelKey": "credit.wikidata",
+      "url": "https://www.wikidata.org/",
+      "license": "CC0"
+    }
+  ],
+  "sizes": {
+    "phoneBytes": 7328689,
+    "desktopBytes": 7660235
+  }
+}

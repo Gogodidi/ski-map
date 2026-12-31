@@ -1,0 +1,176 @@
+{
+  "origin": {
+    "lat": 36.5775,
+    "lon": 137.606
+  },
+  "bbox": {
+    "west": 137.55884,
+    "east": 137.65316,
+    "south": 36.5395,
+    "north": 36.6155
+  },
+  "resortSlugs": [
+    "tateyama-murodo"
+  ],
+  "packVersion": "2026-12-26.1",
+  "home": {
+    "x": 493,
+    "y": 2720,
+    "z": 70,
+    "a": -0.98,
+    "t": 0.46
+  },
+  "cameraPresets": [
+    {
+      "id": "resort-from-valley",
+      "labelKey": "view.resort-from-valley",
+      "position": [
+        -1936.6,
+        3262.1,
+        -6893.5
+      ],
+      "target": [
+        234.4,
+        2433.7,
+        -579.6
+      ],
+      "fov": 50,
+      "labels": [
+        "立山",
+        "大汝山",
+        "雄山"
+      ]
+    },
+    {
+      "id": "peak-from-top",
+      "labelKey": "view.peak-from-top",
+      "position": [
+        1216.7,
+        3122.1,
+        159.3
+      ],
+      "target": [
+        -5470.4,
+        2926.0,
+        12053.4
+      ],
+      "fov": 50,
+      "labels": [
+        "薬師岳",
+        "水晶岳",
+        "白馬岳",
+        "野口五郎岳"
+      ]
+    },
+    {
+      "id": "side-panorama",
+      "labelKey": "view.side-panorama",
+      "position": [
+        4280.9,
+        3322.1,
+        -5854.1
+      ],
+      "target": [
+        234.4,
+        2473.7,
+        -579.6
+      ],
+      "fov": 48,
+      "labels": [
+        "立山",
+        "大汝山",
+        "雄山",
+        "剱岳"
+      ]
+    }
+  ],
+  "contract": "ski3d-pack-v1",
+  "terrain": {
+    "heightmap": {
+      "url": "near.bin",
+      "width": 513,
+      "height": 513,
+      "encoding": "uint16-dm",
+      "min": 1355.2,
+      "max": 3009.5,
+      "radius": 4096
+    },
+    "tiers": {
+      "phone": {
+        "url": "overview.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      },
+      "desktop": {
+        "url": "near.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      }
+    },
+    "backdrop": {
+      "heightmapUrl": "far.bin",
+      "textureUrl": "far.webp",
+      "extent": {
+        "west": 137.24244783229236,
+        "east": 137.96955216770763,
+        "south": 36.28457525912573,
+        "north": 36.87042474087427
+      },
+      "width": 513,
+      "radius": 32000,
+      "detail": {
+        "url": "peak.bin",
+        "x": -9500,
+        "z": 8000,
+        "size": 8000,
+        "width": 257
+      }
+    }
+  },
+  "layers": {
+    "landmarks": {
+      "url": "landmarks.json"
+    },
+    "buildings": {
+      "url": "buildings.json"
+    },
+    "vegetation": {
+      "url": "vegetation.json"
+    },
+    "pois": {
+      "url": "pois.json"
+    }
+  },
+  "attribution": [
+    {
+      "id": "gsi",
+      "labelKey": "credit.gsi",
+      "url": "https://maps.gsi.go.jp/development/ichiran.html",
+      "license": "GSI"
+    },
+    {
+      "id": "osm",
+      "labelKey": "credit.osm",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL-1.0"
+    },
+    {
+      "id": "wikidata",
+      "labelKey": "credit.wikidata",
+      "url": "https://www.wikidata.org/",
+      "license": "CC0"
+    }
+  ],
+  "sizes": {
+    "phoneBytes": 6077344,
+    "desktopBytes": 6372864
+  }
+}

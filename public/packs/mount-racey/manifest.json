@@ -1,0 +1,176 @@
+{
+  "origin": {
+    "lat": 43.04634,
+    "lon": 141.97957
+  },
+  "bbox": {
+    "west": 141.92775,
+    "east": 142.03139,
+    "south": 43.00834,
+    "north": 43.08434
+  },
+  "resortSlugs": [
+    "mount-racey"
+  ],
+  "packVersion": "2026-12-26.1",
+  "home": {
+    "x": -320,
+    "y": 412,
+    "z": -43,
+    "a": -2.01,
+    "t": 0.48
+  },
+  "cameraPresets": [
+    {
+      "id": "resort-from-valley",
+      "labelKey": "view.resort-from-valley",
+      "position": [
+        -1949.3,
+        960.5,
+        -808.6
+      ],
+      "target": [
+        -320.2,
+        411.8,
+        -43.2
+      ],
+      "fov": 50,
+      "labels": [
+        "芦別岳",
+        "夕張岳",
+        "鉢盛山"
+      ]
+    },
+    {
+      "id": "peak-from-top",
+      "labelKey": "view.peak-from-top",
+      "position": [
+        809.9,
+        820.5,
+        138.6
+      ],
+      "target": [
+        24734.6,
+        1726.1,
+        -21024.3
+      ],
+      "fov": 50,
+      "labels": [
+        "芦別岳",
+        "夕張岳",
+        "鉢盛山",
+        "滝ノ沢岳"
+      ]
+    },
+    {
+      "id": "side-panorama",
+      "labelKey": "view.side-panorama",
+      "position": [
+        -580.9,
+        1020.5,
+        -1816.3
+      ],
+      "target": [
+        -320.2,
+        451.8,
+        -43.2
+      ],
+      "fov": 48,
+      "labels": [
+        "芦別岳",
+        "夕張岳",
+        "鉢盛山",
+        "滝ノ沢岳"
+      ]
+    }
+  ],
+  "contract": "ski3d-pack-v1",
+  "terrain": {
+    "heightmap": {
+      "url": "near.bin",
+      "width": 513,
+      "height": 513,
+      "encoding": "uint16-dm",
+      "min": 95.8,
+      "max": 701.6,
+      "radius": 4096
+    },
+    "tiers": {
+      "phone": {
+        "url": "overview.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      },
+      "desktop": {
+        "url": "near.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      }
+    },
+    "backdrop": {
+      "heightmapUrl": "far.bin",
+      "textureUrl": "far.webp",
+      "extent": {
+        "west": 141.58007576901713,
+        "east": 142.37906423098286,
+        "south": 42.75341525912573,
+        "north": 43.33926474087427
+      },
+      "width": 513,
+      "radius": 32000,
+      "detail": {
+        "url": "peak.bin",
+        "x": 20750,
+        "z": -25000,
+        "size": 8000,
+        "width": 257
+      }
+    }
+  },
+  "layers": {
+    "landmarks": {
+      "url": "landmarks.json"
+    },
+    "buildings": {
+      "url": "buildings.json"
+    },
+    "vegetation": {
+      "url": "vegetation.json"
+    },
+    "pois": {
+      "url": "pois.json"
+    }
+  },
+  "attribution": [
+    {
+      "id": "gsi",
+      "labelKey": "credit.gsi",
+      "url": "https://maps.gsi.go.jp/development/ichiran.html",
+      "license": "GSI"
+    },
+    {
+      "id": "osm",
+      "labelKey": "credit.osm",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL-1.0"
+    },
+    {
+      "id": "wikidata",
+      "labelKey": "credit.wikidata",
+      "url": "https://www.wikidata.org/",
+      "license": "CC0"
+    }
+  ],
+  "sizes": {
+    "phoneBytes": 7627696,
+    "desktopBytes": 7946840
+  }
+}
