@@ -393,7 +393,7 @@ final class MainViewModel: ObservableObject {
     func saveReliveProjectFromWeb(json: String) {
         let obj = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any]
         let id = (obj?["id"] as? String) ?? UUID().uuidString
-        let title = (obj?["title"] as? String) ?? "Relive Project"
+        let title = (obj?["title"] as? String) ?? "3D Replay Project"
         let record = ReliveProjectRecord(
             id: id,
             title: title,

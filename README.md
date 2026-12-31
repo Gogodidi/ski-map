@@ -86,3 +86,10 @@ python scripts/publish_ios.py --tag v1.0.0 --release-notes "Initial Phase 1 rele
 - **Map Bridge**: `WKWebView`, `WKURLSchemeHandler` (`skiresort://app/...`), `WKUserScript` (`window.AndroidHost` shim)
 - **Sensors & Geo**: `CoreLocation`, `CoreMotion` (`CMAltimeter`), custom `uint16` bilinear DEM sampler
 - **Persistence & Security**: `SQLite3` (actor-isolated), `CryptoKit` (SHA-256), `Compression` (ZIP deflate extractor with zip-slip protection)
+
+---
+
+## License
+
+Original code in this project is licensed under the [GNU General Public License v3.0 (GPL-3.0)](LICENSE).
+© 2026 Che-An Lee
