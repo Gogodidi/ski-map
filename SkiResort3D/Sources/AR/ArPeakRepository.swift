@@ -15,8 +15,28 @@ enum ArPeakRepository {
         ArPeak(id: "mt-fuji", nameZh: "富士山", nameJa: "富士山", nameEn: "Mt. Fuji", lat: 35.3606, lon: 138.7274, elevationM: 3776),
     ]
 
+    /// Summits around Paradiski, from OpenStreetMap (ODbL).
+    static let alpinePeaks: [ArPeak] = [
+        ArPeak(id: "mont-blanc", nameZh: "勃朗峰", nameJa: "モンブラン", nameEn: "Mont Blanc", lat: 45.8327, lon: 6.8652, elevationM: 4806),
+        ArPeak(id: "la-grande-casse", nameZh: "La Grande Casse", nameJa: "La Grande Casse", nameEn: "La Grande Casse", lat: 45.4051, lon: 6.8276, elevationM: 3855),
+        ArPeak(id: "mont-pourri", nameZh: "Mont Pourri", nameJa: "Mont Pourri", nameEn: "Mont Pourri", lat: 45.5281, lon: 6.8601, elevationM: 3779),
+        ArPeak(id: "grande-motte", nameZh: "Grande Motte", nameJa: "Grande Motte", nameEn: "Grande Motte", lat: 45.4108, lon: 6.8699, elevationM: 3653),
+        ArPeak(id: "sommet-de-bellecote", nameZh: "Sommet de Bellecôte", nameJa: "Sommet de Bellecôte", nameEn: "Sommet de Bellecôte", lat: 45.4925, lon: 6.7825, elevationM: 3417),
+        ArPeak(id: "aiguille-rouge", nameZh: "Aiguille Rouge", nameJa: "Aiguille Rouge", nameEn: "Aiguille Rouge", lat: 45.5519, lon: 6.8487, elevationM: 3227),
+        ArPeak(id: "pierra-menta", nameZh: "Pierra Menta", nameJa: "Pierra Menta", nameEn: "Pierra Menta", lat: 45.6380, lon: 6.6514, elevationM: 2714),
+        ArPeak(id: "mont-jovet", nameZh: "Mont Jovet", nameJa: "Mont Jovet", nameEn: "Mont Jovet", lat: 45.4947, lon: 6.6393, elevationM: 2558),
+        ArPeak(id: "pointe-mathews", nameZh: "Pointe Mathews", nameJa: "Pointe Mathews", nameEn: "Pointe Mathews", lat: 45.3995, lon: 6.8216, elevationM: 3783),
+        ArPeak(id: "aiguille-de-la-grande-sassiere", nameZh: "Aiguille de la Grande Sassière", nameJa: "Aiguille de la Grande Sassière", nameEn: "Aiguille de la Grande Sassière", lat: 45.5050, lon: 6.9998, elevationM: 3747),
+        ArPeak(id: "aiguille-de-la-petite-sassiere", nameZh: "Aiguille de la Petite Sassière", nameJa: "Aiguille de la Petite Sassière", nameEn: "Aiguille de la Petite Sassière", lat: 45.5122, lon: 7.0018, elevationM: 3672),
+        ArPeak(id: "mont-turia", nameZh: "Mont Turia", nameJa: "Mont Turia", nameEn: "Mont Turia", lat: 45.5328, lon: 6.8607, elevationM: 3646),
+        ArPeak(id: "pointe-du-nant-cruet", nameZh: "Pointe du Nant Cruet", nameJa: "Pointe du Nant Cruet", nameEn: "Pointe du Nant Cruet", lat: 45.5278, lon: 6.9959, elevationM: 3605),
+        ArPeak(id: "dome-de-l-arpont", nameZh: "Dôme de l'Arpont", nameJa: "Dôme de l'Arpont", nameEn: "Dôme de l'Arpont", lat: 45.3183, lon: 6.7430, elevationM: 3601),
+        ArPeak(id: "tsanteleina", nameZh: "Tsanteleina", nameJa: "Tsanteleina", nameEn: "Tsanteleina", lat: 45.4795, lon: 7.0460, elevationM: 3601),
+        ArPeak(id: "dome-de-la-sache", nameZh: "Dôme de la Sache", nameJa: "Dôme de la Sache", nameEn: "Dôme de la Sache", lat: 45.5109, lon: 6.8702, elevationM: 3595),
+    ]
+
     static func peaks(from catalog: IOSResortCatalog) -> [ArPeak] {
-        var result = iconicJapanPeaks
+        var result = iconicJapanPeaks + alpinePeaks
         for resort in catalog.resorts {
             result.append(
                 ArPeak(

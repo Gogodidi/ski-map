@@ -5,6 +5,7 @@ Usage:
     python scripts/sync_web_assets.py --mode thin
     python scripts/sync_web_assets.py --mode dev
     python scripts/sync_web_assets.py --mode full
+    python scripts/sync_web_assets.py --mode trip
 """
 
 from __future__ import annotations
@@ -26,7 +27,10 @@ DEV_FULL_PACK_IDS = (
     "sandanyama",
 )
 
-EXPECTED_TOTAL_RESORTS = 81
+# Resorts bundled in full in trip mode, so they open without a download.
+TRIP_PACK_IDS = ("paradiski",)
+
+EXPECTED_TOTAL_RESORTS = 82
 EXPECTED_BC_IDS = ("sandanyama", "asahidake", "kurodake", "hakkoda", "gassan")
 
 
@@ -206,13 +210,13 @@ def sync_web_dist(web_root: Path, ios_root: Path, mode: str) -> tuple[int, int, 
     packs_dst = assets_web / "packs"
     packs_dst.mkdir(parents=True, exist_ok=True)
     bundled_ids: set[str] = set()
-    dev_set = set(DEV_FULL_PACK_IDS)
+    picked = set(TRIP_PACK_IDS if mode == "trip" else DEV_FULL_PACK_IDS)
 
     source_packs = packs_src if packs_src.is_dir() else (dist_dir / "packs")
     for pack_dir in sorted(p for p in source_packs.iterdir() if p.is_dir()):
         resort_id = pack_dir.name
         dst_pack = packs_dst / resort_id
-        if mode == "full" or (mode == "dev" and resort_id in dev_set):
+        if mode == "full" or (mode in ("dev", "trip") and resort_id in picked):
             fc, tb = copy_tree_filtered(pack_dir, dst_pack, skip_suffixes=(".map",))
             total_files += fc
             total_bytes += tb
@@ -306,9 +310,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Sync 3d_ski_resort_map_web assets into iOS project.")
     parser.add_argument(
         "--mode",
-        choices=("thin", "dev", "full"),
+        choices=("thin", "dev", "full", "trip"),
         default="thin",
-        help="thin bundles 0 full packs; dev bundles 5 representative full packs; full bundles all 81 packs.",
+        help="thin bundles 0 full packs; dev bundles 5 representative full packs; full bundles all 81 packs; trip bundles Paradiski.",
     )
     parser.add_argument(
         "--web-root",
@@ -341,7 +345,7 @@ def main() -> int:
     )
     if args.mode == "thin":
         bundled_label = "NONE (0)"
-    elif args.mode == "dev":
+    elif args.mode in ("dev", "trip"):
         bundled_label = ", ".join(sorted(bundled_ids))
     else:
         bundled_label = f"ALL ({len(bundled_ids)})"

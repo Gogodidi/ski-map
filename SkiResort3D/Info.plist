@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>SkiResort3D</string>
+	<string>Ski Map</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -24,7 +24,7 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>app.skiresort3d.ios</string>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>skiresort3d</string>
@@ -38,17 +38,17 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>SkiResort3D uses the camera for the AR Peak Finder overlay and scanning team invite QR codes.</string>
+	<string>Ski Map uses the camera for the AR Peak Finder overlay and scanning team invite QR codes.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>SkiResort3D uses Bluetooth Low Energy to keep in touch with nearby teammates via the offline BLE Safety Rope.</string>
+	<string>Ski Map uses Bluetooth Low Energy to keep in touch with nearby teammates via the offline BLE Safety Rope.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>SkiResort3D accesses your photo library when attaching media to Relive video projects.</string>
+	<string>Ski Map accesses your photo library when attaching media to Relive video projects.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>SkiResort3D uses background GPS to continue recording your ski runs and hiking tracks while the screen is locked.</string>
+	<string>Ski Map uses background GPS to continue recording your ski runs and hiking tracks while the screen is locked.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>SkiResort3D uses your location to show your position on 3D ski resort maps, find the nearest resort, and record tracks.</string>
+	<string>Ski Map uses your location to show your position on 3D ski resort maps, find the nearest resort, and record tracks.</string>
 	<key>NSMotionUsageDescription</key>
-	<string>SkiResort3D uses the barometer to improve elevation and vertical drop accuracy during ski and hike recordings.</string>
+	<string>Ski Map uses the barometer to improve elevation and vertical drop accuracy during ski and hike recordings.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

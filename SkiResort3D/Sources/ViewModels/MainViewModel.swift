@@ -153,7 +153,7 @@ final class MainViewModel: ObservableObject {
             await loadTracks()
             await loadRoutes()
             await refreshRemoteManifest(force: false)
-            await checkForAppUpdate(auto: true)
+            if AppUpdateManager.isEnabled { await checkForAppUpdate(auto: true) }
         }
     }
 

@@ -138,6 +138,17 @@ struct AppStrings {
         )
     }
 
+    // About
+    var about: String { t("關於", "このアプリについて", "About") }
+    var aboutBody: String {
+        t(
+            "改自 Che-An Lee 的 3D Ski Resort Map，以 GPL-3.0 授權。本版加入 Paradiski（Les Arcs、La Plagne）。地圖資料：© OpenStreetMap contributors（ODbL）、IGN（Etalab 2.0）。",
+            "Che-An Lee 氏の 3D Ski Resort Map を改変したものです（GPL-3.0）。本版で Paradiski（Les Arcs、La Plagne）を追加しました。地図データ：© OpenStreetMap contributors（ODbL）、IGN（Etalab 2.0）。",
+            "Modified from 3D Ski Resort Map by Che-An Lee, licensed under GPL-3.0. This version adds Paradiski (Les Arcs, La Plagne). Map data: © OpenStreetMap contributors (ODbL), IGN (Etalab 2.0)."
+        )
+    }
+    var originalSource: String { t("原作原始碼", "原作のソースコード", "Original source code") }
+
     // Settings & Updates
     var settings: String { t("設定", "設定", "Settings") }
     var language: String { t("語言", "言語", "Language") }

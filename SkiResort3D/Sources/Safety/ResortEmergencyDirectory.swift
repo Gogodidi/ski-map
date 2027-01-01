@@ -34,6 +34,33 @@ enum ResortEmergencyDirectory {
         ),
     ]
 
+    static let france112 = EmergencyContact(
+        id: "fr-112",
+        labelZh: "法國緊急電話 / 山難救助 (112)",
+        labelJa: "フランス緊急通報・山岳救助 (112)",
+        labelEn: "France Emergency / Mountain Rescue (112)",
+        phone: "112"
+    )
+
+    /// Numbers published by the two lift companies; each covers its own side of the Vanoise Express.
+    static let paradiskiContacts: [EmergencyContact] = [
+        EmergencyContact(
+            id: "patrol-les-arcs",
+            labelZh: "Les Arcs / Peisey-Vallandry 雪道救援",
+            labelJa: "レザルク / ペゼ・ヴァランドリ パトロール",
+            labelEn: "Les Arcs / Peisey-Vallandry Ski Patrol",
+            phone: "+33479078566"
+        ),
+        EmergencyContact(
+            id: "patrol-la-plagne",
+            labelZh: "La Plagne 雪道救援",
+            labelJa: "ラ・プラーニュ パトロール",
+            labelEn: "La Plagne Ski Patrol",
+            phone: "+33479096760"
+        ),
+        france112,
+    ]
+
     private static let resortPatrols: [String: EmergencyContact] = [
         "niseko-united": EmergencyContact(
             id: "patrol-niseko",
@@ -66,8 +93,11 @@ enum ResortEmergencyDirectory {
     ]
 
     static func contacts(for resortId: String?) -> [EmergencyContact] {
+        if resortId == "paradiski" { return paradiskiContacts }
+        // No resort open and no position: the rider may be in either country, so show both
+        guard let resortId else { return [france112] + standardJapanContacts }
         var list = standardJapanContacts
-        if let resortId, let patrol = resortPatrols[resortId] {
+        if let patrol = resortPatrols[resortId] {
             list.insert(patrol, at: 0)
         }
         return list

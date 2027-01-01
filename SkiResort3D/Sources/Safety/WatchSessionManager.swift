@@ -89,7 +89,7 @@ final class WatchSessionManager: ObservableObject {
             guard granted else { return }
             center.removePendingNotificationRequests(withIdentifiers: [self.notificationId])
             let content = UNMutableNotificationContent()
-            content.title = "SkiResort3D Watch Reminder"
+            content.title = "Ski Map Watch Reminder"
             content.body = "Check-in deadline reached for \(session.label). Confirm you are safe or extend your session."
             content.sound = .default
             let interval = max(5, session.deadline.timeIntervalSinceNow)

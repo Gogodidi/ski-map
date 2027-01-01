@@ -17,6 +17,10 @@ struct SosSheet: View {
         let lang = viewModel.settingsStore.settings.language.resolvedCode
         let loc = viewModel.locationManager.userLocation
         let resort = viewModel.activeResortSession?.resort
+        // Outside a resort page, go by where the phone is
+        let contactsResortId = resort?.id ?? viewModel.nearestResort().flatMap {
+            $0.distanceKm <= 100 ? $0.resort.id : nil
+        }
         let msg = SosMessageBuilder.buildSosMessage(
             resortName: resort?.localizedName(for: lang),
             lat: loc?.lat,
@@ -27,7 +31,7 @@ struct SosSheet: View {
             timestampMs: Int64(Date().timeIntervalSince1970 * 1000),
             localeCode: lang
         )
-        let contacts = ResortEmergencyDirectory.contacts(for: resort?.id)
+        let contacts = ResortEmergencyDirectory.contacts(for: contactsResortId)
 
         NavigationStack {
             List {

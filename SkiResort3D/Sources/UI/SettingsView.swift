@@ -75,15 +75,24 @@ struct SettingsView: View {
                     LabeledContent("Packs", value: "\(viewModel.catalog.bundledPacks) / \(viewModel.catalog.totalResorts)")
                 }
 
+                Section(s.about) {
+                    Text(s.aboutBody)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    Link(s.originalSource, destination: URL(string: "https://github.com/cheanlee0321/3d_ski_resort_map_ios")!)
+                }
+
                 Section(s.appVersion) {
                     LabeledContent(
                         s.appVersion,
                         value: "v\(AppUpdateManager.currentVersionName) (build \(AppUpdateManager.currentBuildNumber))"
                     )
-                    Button {
-                        Task { await viewModel.checkForAppUpdate(auto: false) }
-                    } label: {
-                        Text(s.checkUpdate)
+                    if AppUpdateManager.isEnabled {
+                        Button {
+                            Task { await viewModel.checkForAppUpdate(auto: false) }
+                        } label: {
+                            Text(s.checkUpdate)
+                        }
                     }
                     if let msg = viewModel.updateStatusMessage {
                         Text(msg)

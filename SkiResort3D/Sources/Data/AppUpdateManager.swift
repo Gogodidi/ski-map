@@ -39,6 +39,9 @@ struct RemoteIOSVersion: Codable, Equatable {
 
 /// Checks `cheanlee0321/3d_ski_resort_map_ios-releases` for newer iOS builds.
 final class AppUpdateManager {
+    /// TestFlight delivers updates to this build, and the release feed belongs to the upstream app.
+    static let isEnabled = false
+
     static let releaseRepoPrefix =
         "https://github.com/cheanlee0321/3d_ski_resort_map_ios-releases/releases/"
     static let versionJSONURL = "\(releaseRepoPrefix)latest/download/ios_version.json"
