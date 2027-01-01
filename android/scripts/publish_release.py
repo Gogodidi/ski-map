@@ -7,7 +7,8 @@ Run on the Mac that holds the signing key, signed in with `az login`:
     python3 scripts/publish_release.py --apk signed.apk --ios-ready --publish
 
 Both platforms ship the same version together, so this refuses to run when ios/project.yml has
-another version, and --ios-ready confirms that the iPhone build is on TestFlight.
+another version, and --ios-ready confirms that the iPhone build is on TestFlight. When the owner
+decides that Android may go out first, pass --android-first instead.
 No key or password is read: uploads use the signed-in Azure account.
 """
 import argparse
@@ -71,6 +72,7 @@ def main() -> None:
     p.add_argument("--apk", type=Path, required=True)
     p.add_argument("--apksigner", default="apksigner", help="apksigner command or apksigner.jar")
     p.add_argument("--ios-ready", action="store_true", help="the same version is on TestFlight")
+    p.add_argument("--android-first", action="store_true", help="the owner agreed to release Android before iOS")
     p.add_argument("--publish", action="store_true", help="upload; without it, only check")
     a = p.parse_args()
 
@@ -79,7 +81,7 @@ def main() -> None:
     ios = find(r'MARKETING_VERSION:\s*"([^"]+)"', ANDROID.parent / "ios/project.yml")
     if ios != version:
         sys.exit(f"Android is {version} but iOS is {ios}. Release both with the same version.")
-    if a.publish and not a.ios_ready:
+    if a.publish and not (a.ios_ready or a.android_first):
         sys.exit("Publish together with the iPhone build: pass --ios-ready once it is on TestFlight.")
     base = find(r"^updateBaseUrl=(https://\S+?)/?$", ANDROID / "gradle.properties")
     notes = json.loads((ANDROID / f"release-notes/{version}.json").read_text(encoding="utf-8"))
