@@ -8,6 +8,7 @@ struct SkiResort3DApp: App {
         WindowGroup {
             ContentView()
                 .environmentObject(viewModel)
+                .background(KeyboardDismissOnTap())
                 .onOpenURL { url in
                     viewModel.handleIncomingURL(url)
                 }

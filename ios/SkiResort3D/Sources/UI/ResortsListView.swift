@@ -76,6 +76,7 @@ struct ResortsListView: View {
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
+            .scrollDismissesKeyboard(.immediately)
             .frame(maxWidth: GS.Size.contentMaxWidth)
             .frame(maxWidth: .infinity)
             .background(GS.Color.bg.ignoresSafeArea())
