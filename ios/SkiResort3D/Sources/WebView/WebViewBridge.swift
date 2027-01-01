@@ -17,6 +17,30 @@ struct WebHostCallbacks {
     var onReliveExportStart: (String) -> Void = { _ in }
     var onReliveExportChunk: (String) -> Void = { _ in }
     var onReliveExportFinish: () -> Void = {}
+    /// Bridge v2: the web page's back button. Always leaves the map page.
+    var onBack: () -> Void = {}
+    /// Bridge v2: the web page's "AR 找山" button.
+    var onOpenAr: () -> Void = {}
+    /// Bridge v2: true once the web page has drawn its own back and SOS buttons.
+    var onChromeReady: (Bool) -> Void = { _ in }
+}
+
+/// Native panels that the resort page must keep clear of (bridge v2 `window.skiResortApp`).
+struct ResortChromeLayout: Equatable {
+    enum Sheet: String {
+        case auto
+        case hidden
+    }
+
+    /// Bottom edge of the native top panel (navigation hint), CSS px; 0 when there is none.
+    var top: CGFloat = 0
+    /// Height of the native bottom panel (ski plan, replay controls) including the safe area; 0 when none.
+    var bottom: CGFloat = 0
+    var sheet: Sheet = .auto
+    /// Old pages (no `v`) read only `content`: where their toolbar starts. Kept so they still work.
+    var legacyContent: CGFloat = 0
+
+    static let none = ResortChromeLayout()
 }
 
 /// Injects `window.AndroidHost` shim so `3d_ski_resort_map_web` works unmodified inside `WKWebView`.
@@ -49,7 +73,10 @@ final class WebViewBridgeHandler: NSObject, WKScriptMessageHandler {
             onReliveExportFinish: function() { post('onReliveExportFinish'); },
             onCloseReplay: function() { post('onCloseReplay'); },
             onOpenWatch: function() { post('onOpenWatch'); },
-            onOpenSos: function() { post('onOpenSos'); }
+            onOpenSos: function() { post('onOpenSos'); },
+            onBack: function() { post('onBack'); },
+            onOpenAr: function() { post('onOpenAr'); },
+            onChromeReady: function(ready) { post('onChromeReady', { ready: ready === true }); }
           };
         })();
         """
@@ -61,45 +88,55 @@ final class WebViewBridgeHandler: NSObject, WKScriptMessageHandler {
             return
         }
         DispatchQueue.main.async { [weak self] in
-            guard let self else { return }
-            switch type {
-            case "openView":
-                let view = body["view"] as? String ?? ""
-                let resortId = body["resortId"] as? String ?? ""
-                if view == "resort", !resortId.isEmpty {
-                    self.callbacks.onRequestOpenResort(resortId, "explore")
-                } else if view == "explore" {
-                    self.callbacks.onRequestOpenExplore()
-                } else if view == "portal" {
-                    self.callbacks.onRequestOpenPortal()
-                }
-            case "onOpenSkiPlan":
-                self.callbacks.onOpenSkiPlan()
-            case "onSkiPlanChanged":
-                self.callbacks.onSkiPlanChanged(body["json"] as? String ?? "[]")
-            case "onSkiPlanImported":
-                self.callbacks.onSkiPlanImported(body["title"] as? String ?? "", body["json"] as? String ?? "[]")
-            case "onCloseReplay":
-                self.callbacks.onCloseReplay()
-            case "onOpenWatch":
-                self.callbacks.onOpenWatch()
-            case "onOpenSos":
-                self.callbacks.onOpenSos()
-            case "onSaveReliveProject":
-                self.callbacks.onSaveReliveProject(body["projectJson"] as? String ?? "{}")
-            case "onDeleteReliveProject":
-                self.callbacks.onDeleteReliveProject(body["id"] as? String ?? "")
-            case "onPickReliveMedia":
-                self.callbacks.onPickReliveMedia()
-            case "onReliveExportStart":
-                self.callbacks.onReliveExportStart(body["metaJson"] as? String ?? "{}")
-            case "onReliveExportChunk":
-                self.callbacks.onReliveExportChunk(body["base64Chunk"] as? String ?? "")
-            case "onReliveExportFinish":
-                self.callbacks.onReliveExportFinish()
-            default:
-                break
+            self?.handle(type: type, body: body)
+        }
+    }
+
+    /// Routes one message from the shim to its callback. Call on the main thread.
+    func handle(type: String, body: [String: Any]) {
+        switch type {
+        case "openView":
+            let view = body["view"] as? String ?? ""
+            let resortId = body["resortId"] as? String ?? ""
+            if view == "resort", !resortId.isEmpty {
+                self.callbacks.onRequestOpenResort(resortId, "explore")
+            } else if view == "explore" {
+                self.callbacks.onRequestOpenExplore()
+            } else if view == "portal" {
+                self.callbacks.onRequestOpenPortal()
             }
+        case "onOpenSkiPlan":
+            self.callbacks.onOpenSkiPlan()
+        case "onSkiPlanChanged":
+            self.callbacks.onSkiPlanChanged(body["json"] as? String ?? "[]")
+        case "onSkiPlanImported":
+            self.callbacks.onSkiPlanImported(body["title"] as? String ?? "", body["json"] as? String ?? "[]")
+        case "onCloseReplay":
+            self.callbacks.onCloseReplay()
+        case "onOpenWatch":
+            self.callbacks.onOpenWatch()
+        case "onOpenSos":
+            self.callbacks.onOpenSos()
+        case "onSaveReliveProject":
+            self.callbacks.onSaveReliveProject(body["projectJson"] as? String ?? "{}")
+        case "onDeleteReliveProject":
+            self.callbacks.onDeleteReliveProject(body["id"] as? String ?? "")
+        case "onPickReliveMedia":
+            self.callbacks.onPickReliveMedia()
+        case "onReliveExportStart":
+            self.callbacks.onReliveExportStart(body["metaJson"] as? String ?? "{}")
+        case "onReliveExportChunk":
+            self.callbacks.onReliveExportChunk(body["base64Chunk"] as? String ?? "")
+        case "onReliveExportFinish":
+            self.callbacks.onReliveExportFinish()
+        case "onBack":
+            self.callbacks.onBack()
+        case "onOpenAr":
+            self.callbacks.onOpenAr()
+        case "onChromeReady":
+            self.callbacks.onChromeReady((body["ready"] as? Bool) ?? false)
+        default:
+            break
         }
     }
 
@@ -159,13 +196,25 @@ final class WebViewBridgeHandler: NSObject, WKScriptMessageHandler {
         webView.evaluateJavaScript("window.SkiResortBridge && window.SkiResortBridge.setNavigationRoute(\(json));", completionHandler: nil)
     }
 
-    /// Tells the resort page where the native top bar ends, so the web toolbar starts below it.
-    static func pushTopChrome(_ bottom: CGFloat, to webView: WKWebView) {
-        let px = Int(min(max(bottom, 0), 300).rounded(.up))
-        webView.evaluateJavaScript(
-            "window.skiResortApp = { top: \(px), row: 0, side: 0, content: \(px), inline: false }; window.dispatchEvent(new Event('skiresort:chrome'));",
-            completionHandler: nil
-        )
+    /// Bridge v2 layout script. One object carries both the v2 fields and the old ones
+    /// (row, side, content, inline), so pages that do not know `v: 2` keep working.
+    /// Old pages drop the whole object unless top, row, side and content are all 0...300.
+    static func chromeLayoutScript(_ layout: ResortChromeLayout) -> String {
+        func px(_ value: CGFloat, max upper: CGFloat) -> Int {
+            guard value.isFinite else { return 0 }
+            return Int(min(max(value, 0), upper).rounded(.up))
+        }
+        let top = px(layout.top, max: 600)
+        let bottom = px(layout.bottom, max: 2000)
+        let content = px(layout.legacyContent, max: 300)
+        return "window.skiResortApp = { v: 2, top: \(top), bottom: \(bottom), sheet: '\(layout.sheet.rawValue)', "
+            + "row: 0, side: 0, content: \(content), inline: false }; "
+            + "window.dispatchEvent(new Event('skiresort:chrome'));"
+    }
+
+    /// Tells the resort page which native panels cover the map (bridge v2).
+    static func pushChromeLayout(_ layout: ResortChromeLayout, to webView: WKWebView) {
+        webView.evaluateJavaScript(chromeLayoutScript(layout), completionHandler: nil)
     }
 
     static func pushWatchActive(_ active: Bool, to webView: WKWebView) {

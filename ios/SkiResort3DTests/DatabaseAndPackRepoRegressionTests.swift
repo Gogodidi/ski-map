@@ -44,6 +44,9 @@ final class DatabaseAndPackRepoRegressionTests: XCTestCase {
             TrackSegment(id: 0, trackId: "track-1", seq: 0, kind: "run", startTimeMs: 1_700_000_000_000, endTimeMs: 1_700_000_060_000, startSeq: 0, endSeq: 1, distanceM: 500, eleDeltaM: -120, maxSpeedKmh: 45, avgSpeedKmh: 30),
         ])
 
+        // Stopping a recording saves the track a second time; build 3 lost every point here.
+        await db.upsertTrack(track)
+
         let fetchedTracks = await db.fetchTracks()
         let fetchedPoints = await db.fetchPoints(trackId: "track-1")
         let fetchedSegments = await db.fetchSegments(trackId: "track-1")

@@ -3,8 +3,22 @@ import UIKit
 
 struct SosSheet: View {
     @EnvironmentObject private var viewModel: MainViewModel
+
+    var body: some View {
+        // Observe the location manager directly so the "no location" line and the message
+        // refresh as soon as a fix arrives (MainViewModel does not forward its changes).
+        SosSheetContent(locationManager: viewModel.locationManager)
+    }
+}
+
+private struct SosSheetContent: View {
+    @EnvironmentObject private var viewModel: MainViewModel
+    @ObservedObject var locationManager: LocationRecordingManager
     @Environment(\.dismiss) private var dismiss
+    @AccessibilityFocusState private var firstContactFocused: Bool
     @State private var copied = false
+    @State private var copiedResetTask: Task<Void, Never>?
+    @State private var openWatchAfterDismiss = false
 
     private var batteryPercent: Int? {
         UIDevice.current.isBatteryMonitoringEnabled = true
@@ -15,7 +29,7 @@ struct SosSheet: View {
     var body: some View {
         let s = viewModel.strings
         let lang = viewModel.settingsStore.settings.language.resolvedCode
-        let loc = viewModel.locationManager.userLocation
+        let loc = locationManager.userLocation
         let resort = viewModel.activeResortSession?.resort
         // Outside a resort page, go by where the phone is
         let contactsResortId = resort?.id ?? viewModel.nearestResort().flatMap {
@@ -34,60 +48,191 @@ struct SosSheet: View {
         let contacts = ResortEmergencyDirectory.contacts(for: contactsResortId)
 
         NavigationStack {
-            List {
-                Section(s.sosPreview) {
-                    Text(msg)
-                        .font(.system(.caption, design: .monospaced))
-                        .textSelection(.enabled)
-                        .padding(.vertical, 4)
-
-                    HStack {
-                        Button {
-                            UIPasteboard.general.string = msg
-                            copied = true
-                        } label: {
-                            Label(copied ? s.copied : s.copyMessage, systemImage: copied ? "checkmark" : "doc.on.doc")
-                        }
-                        Spacer()
-                        ShareLink(item: msg) {
-                            Label(s.share, systemImage: "square.and.arrow.up")
-                        }
-                    }
-
-                    if let encoded = msg.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
-                       let smsURL = URL(string: "sms:&body=\(encoded)") {
-                        Link(destination: smsURL) {
-                            Label(s.sendSms, systemImage: "message.fill")
-                        }
-                    }
-                }
-
-                Section(s.emergencyContacts) {
-                    ForEach(contacts) { contact in
-                        if let telURL = URL(string: "tel:\(contact.phone)") {
-                            Link(destination: telURL) {
-                                HStack {
-                                    Image(systemName: "phone.fill")
-                                        .foregroundColor(.red)
-                                    Text(contact.localizedLabel(for: lang))
-                                        .foregroundColor(.primary)
-                                    Spacer()
-                                    Text(contact.phone)
-                                        .font(.caption.monospacedDigit())
-                                        .foregroundColor(.secondary)
+            ScrollView {
+                VStack(alignment: .leading, spacing: GS.Space.s24) {
+                    // Emergency numbers first: calling is the first thing to do (NATIVE-SCREENS 8.1).
+                    section(title: s.emergencyContacts) {
+                        VStack(spacing: 0) {
+                            ForEach(Array(contacts.enumerated()), id: \.element.id) { index, contact in
+                                if index > 0 {
+                                    Divider().overlay(GS.Color.border).padding(.leading, 68)
+                                }
+                                if let telURL = URL(string: "tel:\(contact.phone)") {
+                                    if index == 0 {
+                                        contactRow(contact: contact, telURL: telURL, lang: lang, strings: s)
+                                            .accessibilityFocused($firstContactFocused)
+                                    } else {
+                                        contactRow(contact: contact, telURL: telURL, lang: lang, strings: s)
+                                    }
                                 }
                             }
                         }
+                        .background(RoundedRectangle(cornerRadius: GS.Radius.lg, style: .continuous).fill(GS.Color.surface))
+                        .overlay(RoundedRectangle(cornerRadius: GS.Radius.lg, style: .continuous).strokeBorder(GS.Color.border, lineWidth: 1))
                     }
+
+                    section(title: s.sosMessage) {
+                        VStack(alignment: .leading, spacing: GS.Space.s12) {
+                            if loc == nil {
+                                HStack(alignment: .top, spacing: GS.Space.s8) {
+                                    Image(systemName: "location.slash")
+                                        .font(GS.Font.subhead)
+                                        .accessibilityHidden(true)
+                                    Text(s.sosNoLocation)
+                                        .font(GS.Font.subhead)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                .foregroundColor(GS.Color.text2)
+                                .padding(.horizontal, GS.Space.s12)
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                .background(RoundedRectangle(cornerRadius: GS.Radius.md, style: .continuous).fill(GS.Color.surface2))
+                                .accessibilityElement(children: .combine)
+                            }
+
+                            Text(msg)
+                                .font(.system(.body, design: .monospaced))
+                                .foregroundColor(GS.Color.text)
+                                .textSelection(.enabled)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(GS.Space.s12)
+                                .background(RoundedRectangle(cornerRadius: GS.Radius.md, style: .continuous).fill(GS.Color.sunken))
+
+                            if let encoded = msg.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
+                               let smsURL = URL(string: "sms:&body=\(encoded)") {
+                                Link(destination: smsURL) {
+                                    Label(s.sendSms, systemImage: "message.fill")
+                                }
+                                .buttonStyle(.gsPrimary)
+                            }
+
+                            ViewThatFits(in: .horizontal) {
+                                HStack(spacing: GS.Space.s8) {
+                                    copyButton(msg: msg, strings: s)
+                                    shareButton(msg: msg, strings: s)
+                                }
+                                VStack(spacing: GS.Space.s8) {
+                                    copyButton(msg: msg, strings: s)
+                                    shareButton(msg: msg, strings: s)
+                                }
+                            }
+                        }
+                        .gsCard(cornerRadius: GS.Radius.lg)
+                    }
+
+                    // The map has no dedicated safety-watch button, so it is reachable from here.
+                    Button {
+                        openWatchAfterDismiss = true
+                        dismiss()
+                    } label: {
+                        Label(s.watchTitle, systemImage: "timer")
+                    }
+                    .buttonStyle(.gsSecondary)
                 }
+                .padding(.horizontal, GS.Space.s16)
+                .padding(.vertical, GS.Space.s16)
+                .frame(maxWidth: GS.Size.contentMaxWidth)
+                .frame(maxWidth: .infinity)
             }
-            .navigationTitle(s.sosTitle)
+            .background(GS.Color.bg.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(GS.Color.surface, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    HStack(spacing: GS.Space.s8) {
+                        Image(systemName: "sos.circle.fill")
+                            .foregroundColor(GS.Color.sos)
+                            .accessibilityHidden(true)
+                        Text(s.sosTitle)
+                            .font(GS.Font.headline)
+                            .foregroundColor(GS.Color.text)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isHeader)
+                }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button(s.close) { dismiss() }
+                        .frame(minWidth: GS.Size.tapMin, minHeight: GS.Size.tapMin)
                 }
             }
         }
+        .presentationDetents([.large])
+        .onAppear {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { firstContactFocused = true }
+        }
+        .onDisappear {
+            copiedResetTask?.cancel()
+            // Two sheets cannot be up at once: open the watch sheet only after this one is gone.
+            if openWatchAfterDismiss {
+                openWatchAfterDismiss = false
+                DispatchQueue.main.async { viewModel.showWatchSheet = true }
+            }
+        }
+    }
+
+    private func section<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: GS.Space.s8) {
+            Text(title)
+                .font(GS.Font.subhead)
+                .foregroundColor(GS.Color.text2)
+                .accessibilityAddTraits(.isHeader)
+            content()
+        }
+    }
+
+    /// Whole row dials; there is deliberately no confirmation in front of the call.
+    private func contactRow(contact: EmergencyContact, telURL: URL, lang: String, strings s: AppStrings) -> some View {
+        let name = contact.localizedLabel(for: lang)
+        return Link(destination: telURL) {
+            HStack(spacing: GS.Space.s12) {
+                Image(systemName: "phone.fill")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundColor(GS.Color.onSos)
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(GS.Color.sos))
+                VStack(alignment: .leading, spacing: GS.Space.s2) {
+                    Text(name)
+                        .font(GS.Font.headline)
+                        .foregroundColor(GS.Color.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(contact.phone)
+                        .font(GS.Font.title3.monospacedDigit())
+                        .foregroundColor(GS.Color.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, GS.Space.s16)
+            .padding(.vertical, GS.Space.s8)
+            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        // Label only: the Link keeps its native activation, so VoiceOver double-tap dials.
+        .accessibilityLabel(Text(s.a11yCallContact(name, GSActivityFormat.spacedDigits(contact.phone))))
+    }
+
+    private func copyButton(msg: String, strings s: AppStrings) -> some View {
+        Button {
+            UIPasteboard.general.string = msg
+            copied = true
+            copiedResetTask?.cancel()
+            copiedResetTask = Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                if !Task.isCancelled { copied = false }
+            }
+        } label: {
+            Label(copied ? s.copied : s.copyMessage, systemImage: copied ? "checkmark" : "doc.on.doc")
+                .animation(nil, value: copied)
+        }
+        .buttonStyle(.gsSecondary)
+    }
+
+    private func shareButton(msg: String, strings s: AppStrings) -> some View {
+        ShareLink(item: msg) {
+            Label(s.share, systemImage: "square.and.arrow.up")
+        }
+        .buttonStyle(.gsSecondary)
     }
 }

@@ -211,6 +211,12 @@ final class MainViewModel: ObservableObject {
     ) {
         guard let resort = catalog.resorts.first(where: { $0.id == id }) else { return }
         if packRepository.isPackAvailableOffline(resortId: resort.id) {
+            // A plan belongs to the map page it was drawn on. A new page starts without one, so an old
+            // panel must not cover the map or replay, or be saved under another resort.
+            if activeResortSession?.id != resort.id || replay != nil || multiReplay != nil {
+                showSkiPlanPanel = false
+                skiPlanWaypoints = []
+            }
             webViewPool.pushReplay(replay)
             webViewPool.pushMultiReplay(multiReplay)
             activeResortSession = ActiveResortSession(
@@ -225,6 +231,16 @@ final class MainViewModel: ObservableObject {
         }
     }
 
+    /// SOS must open on every tap, even if an earlier request was left set without a sheet on screen.
+    func presentSos() {
+        guard showSosSheet else {
+            showSosSheet = true
+            return
+        }
+        showSosSheet = false
+        DispatchQueue.main.async { self.showSosSheet = true }
+    }
+
     func startPackDownload(resort: ResortItem, openAfter: Bool = true) {
         downloadTasks[resort.id]?.cancel()
         downloadTasks[resort.id] = Task {
@@ -236,7 +252,8 @@ final class MainViewModel: ObservableObject {
                 if pendingPackPrompt?.id == resort.id {
                     pendingPackPrompt = nil
                 }
-                if openAfter {
+                // Do not pull the map up over SOS, the safety watch, AR or settings.
+                if openAfter, !showSosSheet, !showWatchSheet, !showArPeakFinder, !showSettings {
                     openResort(id: resort.id, from: "list")
                 }
             } catch {

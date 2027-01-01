@@ -1,98 +1,59 @@
 import SwiftUI
-import PhotosUI
+import UIKit
 
 struct ContentView: View {
     @EnvironmentObject private var viewModel: MainViewModel
-    @State private var pickedPhotoItem: PhotosPickerItem?
+    @State private var lastDownloadStatuses: [String: PackDownloadStatus] = [:]
+
+    init() {
+        _ = Self.tabBarAppearanceConfigured
+    }
 
     var body: some View {
         let s = viewModel.strings
 
-        ZStack(alignment: .bottom) {
-            TabView(selection: $viewModel.selectedTab) {
-                ResortsListView()
-                    .tabItem {
-                        Label(s.tabResorts, systemImage: "mountain.2.fill")
-                    }
-                    .tag(MainTab.resorts)
+        TabView(selection: $viewModel.selectedTab) {
+            ResortsListView()
+                .modifier(recordingBanner)
+                .modifier(OpaqueTabBar())
+                .tabItem {
+                    Label(s.tabResortsTitle, systemImage: "mountain.2.fill")
+                }
+                .tag(MainTab.resorts)
 
-                ExploreView()
-                    .tabItem {
-                        Label(s.tabExplore, systemImage: "map.fill")
-                    }
-                    .tag(MainTab.explore)
+            ExploreView()
+                .modifier(recordingBanner)
+                .modifier(OpaqueTabBar())
+                .tabItem {
+                    Label(s.tabExplore, systemImage: "map.fill")
+                }
+                .tag(MainTab.explore)
 
-                RecordsView()
-                    .tabItem {
-                        Label(s.tabRecords, systemImage: "waveform.path.ecg")
-                    }
-                    .tag(MainTab.records)
+            RecordsView()
+                .modifier(OpaqueTabBar())
+                .tabItem {
+                    Label(s.tabRecords, systemImage: "waveform.path.ecg")
+                }
+                .tag(MainTab.records)
 
-                TeamView()
-                    .tabItem {
-                        Label(s.tabTeam, systemImage: "person.3.fill")
-                    }
-                    .tag(MainTab.team)
-            }
-
-            if viewModel.locationManager.recordingState != .idle && viewModel.selectedTab != .records {
-                RecordingBannerView()
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 58)
-            }
+            TeamView()
+                .modifier(recordingBanner)
+                .modifier(OpaqueTabBar())
+                .tabItem {
+                    Label(s.tabTeam, systemImage: "person.3.fill")
+                }
+                .tag(MainTab.team)
         }
         .fullScreenCover(item: $viewModel.activeResortSession) { session in
             Resort3DView(session: session)
+                .modifier(ActionPresentations(isFront: true))
                 .environmentObject(viewModel)
         }
         .sheet(isPresented: $viewModel.showSettings) {
             SettingsView()
                 .environmentObject(viewModel)
         }
-        .sheet(item: $viewModel.pendingPackPrompt) { resort in
-            PackDownloadSheet(resort: resort)
-                .environmentObject(viewModel)
-        }
-        .sheet(isPresented: $viewModel.showSosSheet) {
-            SosSheet()
-                .environmentObject(viewModel)
-        }
-        .sheet(isPresented: $viewModel.showWatchSheet) {
-            WatchSessionSheet()
-                .environmentObject(viewModel)
-        }
-        .fullScreenCover(isPresented: $viewModel.showArPeakFinder) {
-            ArPeakFinderView()
-                .environmentObject(viewModel)
-        }
-        .sheet(
-            isPresented: Binding(
-                get: { viewModel.shareExportItems != nil },
-                set: { if !$0 { viewModel.shareExportItems = nil } }
-            )
-        ) {
-            if let items = viewModel.shareExportItems {
-                ActivityShareSheet(items: items)
-            }
-        }
-        .photosPicker(
-            isPresented: $viewModel.showReliveMediaPicker,
-            selection: $pickedPhotoItem,
-            matching: .any(of: [.images, .videos])
-        )
-        .onChange(of: pickedPhotoItem) { newItem in
-            guard let newItem else { return }
-            let isVideo = newItem.supportedContentTypes.contains { $0.conforms(to: .movie) }
-            let ext = isVideo ? "mp4" : "jpg"
-            let kind = isVideo ? "video" : "photo"
-            let filename = "relive-\(Int64(Date().timeIntervalSince1970 * 1000)).\(ext)"
-            Task {
-                if let data = try? await newItem.loadTransferable(type: Data.self) {
-                    viewModel.handlePickedReliveMedia(data: data, filename: filename, kind: kind)
-                }
-                pickedPhotoItem = nil
-            }
-        }
+        .modifier(ActionPresentations(isFront: viewModel.activeResortSession == nil))
         .alert(s.updateFoundTitle, isPresented: $viewModel.showUpdateAlert, presenting: viewModel.availableUpdate) { _ in
             Button(s.openReleasePage) {
                 viewModel.openUpdateReleasePage()
@@ -102,43 +63,218 @@ struct ContentView: View {
             }
             Button(s.later, role: .cancel) {}
         } message: { update in
-            Text("v\(update.versionName) (build \(update.buildNumber))\n\(update.releaseNotes)")
+            Text(String(format: s.updateBuild, update.versionName, String(update.buildNumber)) + "\n" + update.releaseNotes)
+        }
+        .onChange(of: viewModel.downloadStatuses) { newStatuses in
+            announceDownloadEvents(old: lastDownloadStatuses, new: newStatuses)
+            lastDownloadStatuses = newStatuses
         }
         .onAppear {
+            lastDownloadStatuses = viewModel.downloadStatuses
             viewModel.onAppear()
+        }
+    }
+
+    private var recordingBanner: RecordingBannerInset {
+        RecordingBannerInset(
+            locationManager: viewModel.locationManager,
+            strings: viewModel.strings,
+            units: viewModel.settingsStore.settings.unitSystem,
+            onOpenRecords: { viewModel.selectedTab = .records }
+        )
+    }
+
+    /// VoiceOver announcements for finished and failed downloads, wherever the download was started.
+    private func announceDownloadEvents(old: [String: PackDownloadStatus], new: [String: PackDownloadStatus]) {
+        guard UIAccessibility.isVoiceOverRunning else { return }
+        let s = viewModel.strings
+        let lang = viewModel.settingsStore.settings.language.resolvedCode
+        for event in ResortDownloadEvent.events(old: old, new: new) {
+            let message: String
+            switch event {
+            case .finished(let id):
+                message = String(format: s.a11yDownloadDone, resortName(id, lang: lang))
+            case .failed(let id):
+                message = String(format: s.a11yDownloadFailed, resortName(id, lang: lang))
+            }
+            UIAccessibility.post(notification: .announcement, argument: message)
+        }
+    }
+
+    private func resortName(_ id: String, lang: String) -> String {
+        viewModel.catalog.resorts.first(where: { $0.id == id })?.localizedName(for: lang) ?? id
+    }
+
+    /// Opaque tab bar (DESIGN 5.10): surface background, 1 pt border line on top, accent when selected,
+    /// text2 otherwise, 11 pt semibold labels. Set once for standard and scroll-edge, in all three layouts.
+    private static let tabBarAppearanceConfigured: Void = {
+        let appearance = UITabBarAppearance()
+        appearance.configureWithOpaqueBackground()
+        appearance.backgroundColor = GS.UIPalette.surface
+        appearance.shadowColor = GS.UIPalette.border
+        let font = UIFont.systemFont(ofSize: 11, weight: .semibold)
+        for item in [
+            appearance.stackedLayoutAppearance,
+            appearance.inlineLayoutAppearance,
+            appearance.compactInlineLayoutAppearance,
+        ] {
+            item.normal.iconColor = GS.UIPalette.text2
+            item.normal.titleTextAttributes = [.foregroundColor: GS.UIPalette.text2, .font: font]
+            item.selected.iconColor = GS.UIPalette.accent
+            item.selected.titleTextAttributes = [.foregroundColor: GS.UIPalette.accent, .font: font]
+        }
+        UITabBar.appearance().standardAppearance = appearance
+        UITabBar.appearance().scrollEdgeAppearance = appearance
+    }()
+}
+
+private struct OpaqueTabBar: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .toolbarBackground(GS.Color.surface, for: .tabBar)
+            .toolbarBackground(.visible, for: .tabBar)
+    }
+}
+
+/// Adds the recording banner under a tab's content with `safeAreaInset`, so lists scroll their last row
+/// above it instead of being covered (NATIVE-SCREENS 13).
+private struct RecordingBannerInset: ViewModifier {
+    @ObservedObject var locationManager: LocationRecordingManager
+    let strings: AppStrings
+    let units: UnitSystem
+    let onOpenRecords: () -> Void
+
+    func body(content: Content) -> some View {
+        content.safeAreaInset(edge: .bottom, spacing: 0) {
+            if locationManager.recordingState != .idle {
+                RecordingBannerView(
+                    isRecording: locationManager.recordingState == .recording,
+                    elapsedSec: locationManager.liveElapsedSec,
+                    distanceM: locationManager.liveDistanceM,
+                    units: units,
+                    strings: strings,
+                    action: onOpenRecords
+                )
+                .frame(maxWidth: GS.Size.contentMaxWidth)
+                .padding(.horizontal, GS.Size.edge)
+                .padding(.bottom, GS.Space.s8)
+                .frame(maxWidth: .infinity)
+            }
         }
     }
 }
 
+/// Recording banner (NATIVE-SCREENS 13): record red while recording, surface with a warning ring while paused.
 private struct RecordingBannerView: View {
-    @EnvironmentObject private var viewModel: MainViewModel
+    let isRecording: Bool
+    let elapsedSec: Int64
+    let distanceM: Double
+    let units: UnitSystem
+    let strings: AppStrings
+    let action: () -> Void
 
     var body: some View {
-        let loc = viewModel.locationManager
-        let units = viewModel.settingsStore.settings.unitSystem
-        let s = viewModel.strings
+        let shape = RoundedRectangle(cornerRadius: GS.Radius.md, style: .continuous)
 
-        Button {
-            viewModel.selectedTab = .records
-        } label: {
-            HStack(spacing: 12) {
-                Circle()
-                    .fill(loc.recordingState == .recording ? Color.red : Color.orange)
-                    .frame(width: 10, height: 10)
-                Text(loc.recordingState == .recording ? s.recordingActive : s.recordingPaused)
-                    .font(.subheadline.weight(.semibold))
-                Spacer()
-                Text(UnitFormatter.formatDuration(loc.liveElapsedSec))
-                    .font(.subheadline.monospacedDigit())
-                Text(UnitFormatter.formatDistance(loc.liveDistanceM, units: units))
-                    .font(.subheadline.monospacedDigit())
+        Button(action: action) {
+            HStack(spacing: GS.Space.s12) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: GS.Space.s12) {
+                        stateLabel
+                        Spacer(minLength: GS.Space.s8)
+                        numbers
+                    }
+                    VStack(alignment: .leading, spacing: GS.Space.s4) {
+                        stateLabel
+                        numbers
+                    }
+                }
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
             }
-            .foregroundColor(.white)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .background(Color.black.opacity(0.85))
-            .clipShape(Capsule())
-            .shadow(radius: 6)
+            .foregroundColor(isRecording ? GS.Color.onRecord : GS.Color.text)
+            .padding(.horizontal, GS.Space.s16)
+            .padding(.vertical, GS.Space.s8)
+            .frame(maxWidth: .infinity, minHeight: GS.Size.tapMin, alignment: .leading)
+            .background(shape.fill(isRecording ? GS.Color.record : GS.Color.surface))
+            .overlay(shape.strokeBorder(isRecording ? Color.clear : GS.Color.warning, lineWidth: 1.5))
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(accessibilityText))
+        .accessibilityHint(Text(strings.a11yOpenRecords))
+        .accessibilityAddTraits(.isButton)
+    }
+
+    private var stateLabel: some View {
+        HStack(spacing: GS.Space.s8) {
+            if isRecording {
+                RecordingPulseDot()
+            } else {
+                Image(systemName: "pause.fill")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(GS.Color.warning)
+            }
+            Text(isRecording ? strings.recordingActive : strings.recordingPaused)
+                .font(GS.Font.headline)
+                .foregroundColor(isRecording ? GS.Color.onRecord : GS.Color.warning)
+        }
+    }
+
+    private var numbers: some View {
+        HStack(spacing: GS.Space.s12) {
+            Text(UnitFormatter.formatDuration(elapsedSec))
+            Text(UnitFormatter.formatDistance(distanceM, units: units))
+        }
+        .font(GS.Font.headline.monospacedDigit())
+        .fixedSize()
+    }
+
+    private var accessibilityText: String {
+        [
+            isRecording ? strings.recordingActive : strings.recordingPaused,
+            Self.spokenDuration(elapsedSec, languageCode: strings.languageCode),
+            UnitFormatter.formatDistance(distanceM, units: units),
+        ].joined(separator: strings.t("，", "、", ", "))
+    }
+
+    /// "1 小時 12 分" / "1時間12分" / "1 hour, 12 minutes" in the app language.
+    static func spokenDuration(_ seconds: Int64, languageCode: String) -> String {
+        let formatter = DateComponentsFormatter()
+        formatter.unitsStyle = .full
+        formatter.allowedUnits = seconds >= 3600 ? [.hour, .minute] : [.minute, .second]
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.locale = Locale(identifier: languageCode == "zh-TW" ? "zh-Hant-TW" : languageCode)
+        formatter.calendar = calendar
+        return formatter.string(from: TimeInterval(max(0, seconds))) ?? UnitFormatter.formatDuration(seconds)
+    }
+}
+
+/// White status dot that breathes on a 1.2 s cycle while recording; solid when Reduce Motion is on.
+/// Owns its animation state so it restarts every time it is inserted (resume after pause, layout switch).
+private struct RecordingPulseDot: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var dimmed = false
+
+    var body: some View {
+        Circle()
+            .fill(GS.Color.onRecord)
+            .frame(width: 10, height: 10)
+            .opacity(dimmed && !reduceMotion ? 0.35 : 1)
+            .onAppear { start() }
+            .onChange(of: reduceMotion) { _ in start() }
+            .accessibilityHidden(true)
+    }
+
+    private func start() {
+        guard !reduceMotion else {
+            dimmed = false
+            return
+        }
+        dimmed = false
+        withAnimation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true)) {
+            dimmed = true
         }
     }
 }

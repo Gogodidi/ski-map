@@ -127,13 +127,24 @@ actor SkiResortDatabase {
 
     func upsertTrack(_ track: TrackRecord) {
         guard let db else { return }
+        // Not INSERT OR REPLACE: that deletes the old row first, and the cascade then deletes
+        // every recorded point and segment of the track.
         let sql = """
-        INSERT OR REPLACE INTO tracks (
+        INSERT INTO tracks (
             id, title, activity_type, resort_id, start_time_ms, end_time_ms, is_recording,
             point_count, total_distance_m, ski_descent_distance_m, ski_vertical_drop_m,
             ski_run_count, lift_ascent_m, walk_ascent_m, hike_ascent_m, hike_descent_m,
             duration_sec, moving_sec, max_speed_kmh, avg_speed_kmh, min_ele_m, max_ele_m, dem_corrected
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+            title = excluded.title, activity_type = excluded.activity_type, resort_id = excluded.resort_id,
+            start_time_ms = excluded.start_time_ms, end_time_ms = excluded.end_time_ms, is_recording = excluded.is_recording,
+            point_count = excluded.point_count, total_distance_m = excluded.total_distance_m, ski_descent_distance_m = excluded.ski_descent_distance_m,
+            ski_vertical_drop_m = excluded.ski_vertical_drop_m, ski_run_count = excluded.ski_run_count, lift_ascent_m = excluded.lift_ascent_m,
+            walk_ascent_m = excluded.walk_ascent_m, hike_ascent_m = excluded.hike_ascent_m, hike_descent_m = excluded.hike_descent_m,
+            duration_sec = excluded.duration_sec, moving_sec = excluded.moving_sec, max_speed_kmh = excluded.max_speed_kmh,
+            avg_speed_kmh = excluded.avg_speed_kmh, min_ele_m = excluded.min_ele_m, max_ele_m = excluded.max_ele_m,
+            dem_corrected = excluded.dem_corrected;
         """
         var stmt: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return }

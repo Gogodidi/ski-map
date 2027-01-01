@@ -48,15 +48,48 @@ struct WebProcessRecovery {
     }
 }
 
+/// Notices a page that stopped responding while its process is still alive: one question at a
+/// time, and no answer within `timeout` means the page's own buttons cannot be trusted.
+struct WebPageHeartbeat {
+    static let timeout: TimeInterval = 3
+
+    private var askedAt: Date?
+    private var question = 0
+    private(set) var isResponsive = true
+
+    /// Returns the number of a new question to send, or nil while one is still open.
+    mutating func tick(at now: Date) -> Int? {
+        if let askedAt {
+            if now.timeIntervalSince(askedAt) >= Self.timeout { isResponsive = false }
+            return nil
+        }
+        askedAt = now
+        question += 1
+        return question
+    }
+
+    mutating func answered(_ number: Int) {
+        guard number == question else { return }
+        askedAt = nil
+        isResponsive = true
+    }
+
+    /// Forget the open question, for example after the app was in the background.
+    mutating func restart() {
+        askedAt = nil
+        question += 1
+    }
+}
+
 /// Maintains persistent WKWebView instances for Explore (MapLibre) and Resort (Three.js 3D) tabs.
 @MainActor
-final class WebViewPool: NSObject, WKNavigationDelegate {
+final class WebViewPool: NSObject, ObservableObject, WKNavigationDelegate {
     private var exploreWebView: WKWebView?
     private var exploreBridge = WebViewBridgeHandler()
     private var exploreURL: URL?
 
     private var resortWebView: WKWebView?
-    private var resortBridge = WebViewBridgeHandler()
+    private(set) var resortBridge = WebViewBridgeHandler()
     private var resortURL: URL?
 
     var pendingReplayTrack: ReplayTrackPayload?
@@ -64,7 +97,16 @@ final class WebViewPool: NSObject, WKNavigationDelegate {
     var pendingNavRoute: BridgeNavOverlayPayload?
     var pendingTeammates: [BridgeTeammatePayload] = []
     var pendingWatchActive = false
-    private var resortTopChrome: CGFloat = 0
+    private var resortLayout = ResortChromeLayout.none
+    /// One per web view: only the newest page load may receive the pending state.
+    private var bridgeWaitTokens: [ObjectIdentifier: UUID] = [:]
+    /// True while the resort page shows its own back and SOS buttons (bridge v2 onChromeReady).
+    /// Goes back to false whenever a new page starts loading, the failure page is shown,
+    /// or iOS ends the web process, so the native fallback buttons come back.
+    @Published private(set) var resortChromeReady = false
+    /// False while the resort page does not answer. The native back and SOS show then too.
+    @Published private(set) var resortPageResponsive = true
+    private var heartbeat = WebPageHeartbeat()
     private var recovery: [WebSlot: WebProcessRecovery] = [.explore: .init(), .resort: .init()]
     var onPageFinished: ((WebSlot) -> Void)?
 
@@ -86,10 +128,16 @@ final class WebViewPool: NSObject, WKNavigationDelegate {
             return wv
 
         case .resort:
-            resortBridge.callbacks = callbacks
+            var wrapped = callbacks
+            wrapped.onChromeReady = { [weak self] ready in
+                self?.setResortChromeReady(ready)
+                callbacks.onChromeReady(ready)
+            }
+            resortBridge.callbacks = wrapped
             if let existing = resortWebView {
                 if resortURL != url {
                     resortURL = url
+                    resetResortChromeReadySoon()
                     existing.load(URLRequest(url: url))
                 }
                 return existing
@@ -97,6 +145,7 @@ final class WebViewPool: NSObject, WKNavigationDelegate {
             let wv = makeWebView(bridge: resortBridge)
             resortWebView = wv
             resortURL = url
+            resetResortChromeReadySoon()
             wv.load(URLRequest(url: url))
             return wv
         }
@@ -108,6 +157,7 @@ final class WebViewPool: NSObject, WKNavigationDelegate {
         recovery[slot] = WebProcessRecovery()
         if let wv = slot == .explore ? exploreWebView : resortWebView,
            let url = slot == .explore ? exploreURL : resortURL {
+            if slot == .resort { resetResortChromeReadySoon() }
             wv.load(URLRequest(url: url))
         }
     }
@@ -116,6 +166,8 @@ final class WebViewPool: NSObject, WKNavigationDelegate {
     /// stays blank, with no message.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         let slot: WebSlot = webView === exploreWebView ? .explore : .resort
+        // The page and its buttons are gone; show the native back and SOS until it says otherwise.
+        if slot == .resort { setResortChromeReady(false) }
         guard let url = slot == .explore ? exploreURL : resortURL else { return }
         if recovery[slot]?.shouldReload(at: Date()) == true {
             webView.load(URLRequest(url: url))
@@ -169,10 +221,61 @@ final class WebViewPool: NSObject, WKNavigationDelegate {
         if let wv = resortWebView { WebViewBridgeHandler.pushWatchActive(active, to: wv) }
     }
 
-    func pushResortTopChrome(_ bottom: CGFloat) {
-        guard bottom != resortTopChrome else { return }
-        resortTopChrome = bottom
-        if let wv = resortWebView { WebViewBridgeHandler.pushTopChrome(bottom, to: wv) }
+    /// Updates the parts given and sends bridge v2 `window.skiResortApp` when anything changed.
+    func updateResortLayout(
+        top: CGFloat? = nil,
+        bottom: CGFloat? = nil,
+        sheet: ResortChromeLayout.Sheet? = nil,
+        legacyContent: CGFloat? = nil
+    ) {
+        var next = resortLayout
+        if let top { next.top = top }
+        if let bottom { next.bottom = bottom }
+        if let sheet { next.sheet = sheet }
+        if let legacyContent { next.legacyContent = legacyContent }
+        guard next != resortLayout else { return }
+        resortLayout = next
+        if let wv = resortWebView { WebViewBridgeHandler.pushChromeLayout(next, to: wv) }
+    }
+
+    var currentResortLayout: ResortChromeLayout { resortLayout }
+
+    func setResortChromeReady(_ ready: Bool) {
+        guard resortChromeReady != ready else { return }
+        resortChromeReady = ready
+    }
+
+    /// Runs while the 3D map is on screen; ends when the calling task is cancelled.
+    func monitorResortPage() async {
+        heartbeat.restart()
+        while !Task.isCancelled {
+            if UIApplication.shared.applicationState == .active {
+                if let wv = resortWebView, let number = heartbeat.tick(at: Date()) {
+                    // An error also counts as an answer: it means the page is not stuck.
+                    wv.evaluateJavaScript("1") { [weak self] _, _ in
+                        self?.heartbeat.answered(number)
+                        self?.publishResponsiveness()
+                    }
+                }
+                publishResponsiveness()
+            } else {
+                heartbeat.restart()
+            }
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+        }
+    }
+
+    private func publishResponsiveness() {
+        guard resortPageResponsive != heartbeat.isResponsive else { return }
+        resortPageResponsive = heartbeat.isResponsive
+    }
+
+    /// acquire() and retryIfFailed() run inside SwiftUI view updates, where publishing is not
+    /// allowed; reset on the next main-queue turn, long before the new page can report ready.
+    private func resetResortChromeReadySoon() {
+        DispatchQueue.main.async { [weak self] in
+            self?.setResortChromeReady(false)
+        }
     }
 
     func setPlanInteractionMode(_ mode: PlanInteractionMode) {
@@ -223,21 +326,61 @@ final class WebViewPool: NSObject, WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        WebViewBridgeHandler.pushTeammates(pendingTeammates, to: webView)
-        WebViewBridgeHandler.pushNavigationRoute(pendingNavRoute, to: webView)
-        WebViewBridgeHandler.pushWatchActive(pendingWatchActive, to: webView)
+        if webView === resortWebView {
+            WebViewBridgeHandler.pushChromeLayout(resortLayout, to: webView)
+        }
+        let token = UUID()
+        bridgeWaitTokens[ObjectIdentifier(webView)] = token
+        pushPendingStateWhenBridgeExists(to: webView, token: token, attemptsLeft: 150)
         if webView === exploreWebView {
             onPageFinished?(.explore)
         } else if webView === resortWebView {
-            WebViewBridgeHandler.pushTopChrome(resortTopChrome, to: webView)
-            if let replay = pendingReplayTrack {
-                WebViewBridgeHandler.pushReplayTrack(replay, to: webView)
-            }
-            if let multi = pendingMultiReplay {
-                WebViewBridgeHandler.pushMultiReplay(multi, to: webView)
-            }
             onPageFinished?(.resort)
         }
+    }
+
+    /// The page creates `window.SkiResortBridge` shortly after the load event. Anything pushed
+    /// before that is silently lost, so wait for it (up to about 15 s) before sending the state.
+    private func pushPendingStateWhenBridgeExists(to webView: WKWebView, token: UUID, attemptsLeft: Int) {
+        guard attemptsLeft > 0, bridgeWaitTokens[ObjectIdentifier(webView)] == token else { return }
+        webView.evaluateJavaScript("!!window.SkiResortBridge") { [weak self, weak webView] result, _ in
+            guard let self, let webView, self.bridgeWaitTokens[ObjectIdentifier(webView)] == token else { return }
+            if (result as? Bool) == true {
+                self.pushPendingState(to: webView)
+            } else {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self, weak webView] in
+                    guard let self, let webView else { return }
+                    self.pushPendingStateWhenBridgeExists(to: webView, token: token, attemptsLeft: attemptsLeft - 1)
+                }
+            }
+        }
+    }
+
+    private func pushPendingState(to webView: WKWebView) {
+        WebViewBridgeHandler.pushTeammates(pendingTeammates, to: webView)
+        WebViewBridgeHandler.pushNavigationRoute(pendingNavRoute, to: webView)
+        WebViewBridgeHandler.pushWatchActive(pendingWatchActive, to: webView)
+        guard webView === resortWebView else { return }
+        if let replay = pendingReplayTrack {
+            WebViewBridgeHandler.pushReplayTrack(replay, to: webView)
+        }
+        if let multi = pendingMultiReplay {
+            WebViewBridgeHandler.pushMultiReplay(multi, to: webView)
+        }
+    }
+
+    /// Any new document in the resort view (including the failure page and its reload link)
+    /// starts without web chrome until the page calls onChromeReady(true).
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        if webView === resortWebView { setResortChromeReady(false) }
+    }
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        if webView === resortWebView { setResortChromeReady(false) }
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        if webView === resortWebView { setResortChromeReady(false) }
     }
 
     func webView(

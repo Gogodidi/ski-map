@@ -92,6 +92,32 @@ enum ArPeakMath {
         return d
     }
 
+    /// Where the back camera points, from the third row of CoreMotion's attitude matrix
+    /// in a "x north, z vertical" frame (x north, y west, z up). Works with the phone upright,
+    /// where Euler yaw is undefined and Euler pitch cannot tell up from down.
+    static func cameraDirection(m31: Double, m32: Double, m33: Double) -> (azimuthDeg: Double, pitchDeg: Double) {
+        let azimuth = normalizeAzimuth(atan2(m32, -m31) * 180.0 / .pi)
+        let pitch = asin(max(-1.0, min(1.0, -m33))) * 180.0 / .pi
+        return (azimuth, pitch)
+    }
+
+    /// Visible angles of a 16:9 camera image that fills (and is cropped to) the view.
+    static func visibleFov(viewWidth: Double, viewHeight: Double, longSideFovDeg: Double) -> (hfovDeg: Double, vfovDeg: Double) {
+        guard viewWidth > 0, viewHeight > 0, longSideFovDeg > 0, longSideFovDeg < 170 else { return (60, 46) }
+        let cameraAspect = 16.0 / 9.0
+        let viewAspect = max(viewWidth, viewHeight) / min(viewWidth, viewHeight)
+        var tanLong = tan(longSideFovDeg * .pi / 360.0)
+        var tanShort = tanLong / cameraAspect
+        if viewAspect > cameraAspect {
+            tanShort = tanLong / viewAspect
+        } else {
+            tanLong = tanShort * viewAspect
+        }
+        let long = 2.0 * atan(tanLong) * 180.0 / .pi
+        let short = 2.0 * atan(tanShort) * 180.0 / .pi
+        return viewWidth >= viewHeight ? (long, short) : (short, long)
+    }
+
     static func signedAngleDeltaDeg(target: Double, reference: Double) -> Double {
         var diff = (target - reference + 540.0).truncatingRemainder(dividingBy: 360.0) - 180.0
         if diff <= -180.0 { diff += 360.0 }
@@ -152,17 +178,18 @@ enum ArPeakMath {
                     occluded: false,
                     screenX: screenX,
                     screenY: screenY,
-                    labelY: max(0.08, min(0.88, screenY - 0.05))
+                    labelY: max(0.16, min(0.84, screenY - 0.05))
                 )
             )
         }
 
         // De-overlap nearby labels vertically
         visible.sort { $0.screenX < $1.screenX }
-        for i in 1..<visible.count {
+        // dropFirst, not 1..<count: that range traps when no peak is in view.
+        for i in visible.indices.dropFirst() {
             if abs(visible[i].screenX - visible[i - 1].screenX) < 0.14 &&
                 abs(visible[i].labelY - visible[i - 1].labelY) < 0.06 {
-                visible[i].labelY = max(0.06, visible[i - 1].labelY - 0.065)
+                visible[i].labelY = max(0.14, visible[i - 1].labelY - 0.065)
             }
         }
         return visible

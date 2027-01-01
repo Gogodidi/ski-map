@@ -49,7 +49,7 @@ struct AppStrings {
         self.languageCode = code
     }
 
-    private func t(_ zh: String, _ ja: String, _ en: String) -> String {
+    func t(_ zh: String, _ ja: String, _ en: String) -> String {
         switch languageCode {
         case "zh-TW": return zh
         case "ja": return ja
@@ -207,6 +207,9 @@ struct AppStrings {
 
     // Phase 2: AR Peak Finder
     var arTitle: String { t("AR 山峰識別", "AR 山座同定", "AR Peak Finder") }
+    var arNoPeaks: String {
+        t("這個方向 120 公里內沒有收錄的山峰", "この方向の120km以内に登録された山はありません", "No listed peaks within 120 km this way")
+    }
     var arCalibrate: String { t("方位微調", "方位補正", "Calibrate") }
 
     // Phase 2: BLE Safety Rope

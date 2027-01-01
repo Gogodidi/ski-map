@@ -1,75 +1,90 @@
 import SwiftUI
 
+/// Resorts tab (NATIVE-SCREENS section 2): always-visible search, the "This Trip" card, the nearest
+/// resort, region sections and a count footer.
 struct ResortsListView: View {
     @EnvironmentObject private var viewModel: MainViewModel
+    @StateObject private var availabilityCache = ResortPackAvailabilityCache()
     @State private var searchText = ""
     @State private var resortToDelete: ResortItem?
 
     var body: some View {
-        let lang = viewModel.settingsStore.settings.language.resolvedCode
         let s = viewModel.strings
-        let filteredResorts = viewModel.catalog.resorts.filter { $0.matchesSearch(searchText) }
-        let grouped = Dictionary(grouping: filteredResorts, by: { $0.regionName })
-        let orderedPrefectures = viewModel.catalog.prefectures.filter { grouped[$0.regionName] != nil }
+        let lang = viewModel.settingsStore.settings.language.resolvedCode
+        let catalog = viewModel.catalog
+        let availability = availabilityCache.availability(for: catalog, repository: viewModel.packRepository)
+        let nearest = viewModel.nearestResort()
+        let layout = ResortListLayout.build(
+            catalog: catalog,
+            searchText: searchText,
+            tripResortId: TripConfig.currentTripResortId,
+            nearest: nearest.map { (id: $0.resort.id, distanceKm: $0.distanceKm) }
+        )
 
         NavigationStack {
             List {
-                if searchText.isEmpty, let nearest = viewModel.nearestResort() {
+                if let trip = layout.tripResort {
                     Section {
-                        Button {
-                            viewModel.openResort(id: nearest.resort.id, from: "nearest")
-                        } label: {
-                            HStack {
-                                Image(systemName: "location.circle.fill")
-                                    .font(.title2)
-                                    .foregroundColor(.accentColor)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(s.nearestResort)
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundColor(.secondary)
-                                    Text(nearest.resort.localizedName(for: lang))
-                                        .font(.headline)
-                                        .foregroundColor(.primary)
-                                }
-                                Spacer()
-                                Text(UnitFormatter.formatDistance(nearest.distanceKm * 1000, units: viewModel.settingsStore.settings.unitSystem))
-                                    .font(.subheadline.monospacedDigit())
-                                    .foregroundColor(.secondary)
-                                Image(systemName: "chevron.right")
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
+                        tripCard(trip, layout: layout, availability: availability, strings: s, lang: lang)
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                    } header: {
+                        sectionHeader(s.listSectionTrip)
+                    }
+                }
+
+                if layout.showsNearestRow, let nearest {
+                    Section {
+                        row(
+                            nearest.resort,
+                            availability: availability,
+                            strings: s,
+                            lang: lang,
+                            from: "nearest",
+                            distanceText: formatDistance(km: nearest.distanceKm)
+                        )
+                    } header: {
+                        sectionHeader(s.nearestResort)
+                    }
+                }
+
+                if layout.sections.isEmpty && layout.tripResort == nil {
+                    emptyState(strings: s)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                } else {
+                    ForEach(layout.sections) { section in
+                        Section {
+                            ForEach(section.resorts) { resort in
+                                row(resort, availability: availability, strings: s, lang: lang, from: "list", distanceText: nil)
                             }
+                        } header: {
+                            sectionHeader(section.prefecture.localizedName(for: lang), count: section.resorts.count)
                         }
                     }
                 }
 
-                if orderedPrefectures.isEmpty {
-                    Text(s.noResults)
-                        .foregroundColor(.secondary)
-                } else {
-                    ForEach(orderedPrefectures) { pref in
-                        let resorts = grouped[pref.regionName] ?? []
-                        Section("\(pref.localizedName(for: lang)) (\(resorts.count))") {
-                            ForEach(resorts) { resort in
-                                ResortRowView(
-                                    resort: resort,
-                                    onTap: {
-                                        viewModel.openResort(id: resort.id, from: "list")
-                                    },
-                                    onUpdateTap: {
-                                        viewModel.pendingPackPrompt = resort
-                                    },
-                                    onDeleteTap: {
-                                        resortToDelete = resort
-                                    }
-                                )
-                            }
-                        }
-                    }
+                Section {
+                    Text(String(format: s.listFooterCount, catalog.totalResorts, catalog.bundledPacks))
+                        .font(GS.Font.footnote)
+                        .foregroundColor(GS.Color.text3)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                 }
             }
-            .searchable(text: $searchText, prompt: s.searchPlaceholder)
-            .navigationTitle("\(s.tabResorts) (\(viewModel.catalog.totalResorts))")
+            .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
+            .frame(maxWidth: GS.Size.contentMaxWidth)
+            .frame(maxWidth: .infinity)
+            .background(GS.Color.bg.ignoresSafeArea())
+            .searchable(
+                text: $searchText,
+                placement: .navigationBarDrawer(displayMode: .always),
+                prompt: s.listSearchPrompt
+            )
+            .navigationTitle(s.listTitle)
             .refreshable {
                 await viewModel.refreshRemoteManifest(force: true)
                 viewModel.refreshCatalog()
@@ -80,15 +95,20 @@ struct ResortsListView: View {
                         viewModel.showSettings = true
                     } label: {
                         Image(systemName: "gearshape")
+                            .font(.system(size: GS.Size.iconSm, weight: .semibold))
+                            .frame(minWidth: GS.Size.tapMin, minHeight: GS.Size.tapMin)
+                            .contentShape(Rectangle())
                     }
+                    .accessibilityLabel(Text(s.a11ySettings))
                 }
             }
             .confirmationDialog(
-                s.confirmDeletePack,
+                resortToDelete.map { String(format: s.listDeleteConfirm, $0.localizedName(for: lang)) } ?? "",
                 isPresented: Binding(
                     get: { resortToDelete != nil },
                     set: { if !$0 { resortToDelete = nil } }
                 ),
+                titleVisibility: .visible,
                 presenting: resortToDelete
             ) { resort in
                 Button(s.deletePack, role: .destructive) {
@@ -96,188 +116,137 @@ struct ResortsListView: View {
                 }
                 Button(s.cancel, role: .cancel) {}
             }
-        }
-    }
-}
-
-private struct ResortRowView: View {
-    @EnvironmentObject private var viewModel: MainViewModel
-    let resort: ResortItem
-    let onTap: () -> Void
-    let onUpdateTap: () -> Void
-    let onDeleteTap: () -> Void
-
-    var body: some View {
-        let lang = viewModel.settingsStore.settings.language.resolvedCode
-        let s = viewModel.strings
-        let units = viewModel.settingsStore.settings.unitSystem
-        let isOffline = viewModel.packRepository.isPackAvailableOffline(resortId: resort.id)
-        let isUpdatable = viewModel.updatablePackIds.contains(resort.id)
-        let sizeText = viewModel.estimatedPackSizeText(resortId: resort.id)
-        let status = viewModel.downloadStatuses[resort.id] ?? .idle
-
-        Button(action: onTap) {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
-                        Text(resort.localizedName(for: lang))
-                            .font(.body.weight(.semibold))
-                            .foregroundColor(.primary)
-                        if resort.isBackcountry {
-                            Text(s.backcountryBadge)
-                                .font(.caption2.weight(.bold))
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(Color.orange.opacity(0.2))
-                                .foregroundColor(.orange)
-                                .clipShape(Capsule())
-                        }
-                    }
-
-                    Text("\(UnitFormatter.formatElevation(resort.botEle, units: units)) – \(UnitFormatter.formatElevation(resort.topEle, units: units))")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-
-                    HStack(spacing: 8) {
-                        if case .downloading(let progress, _, _) = status {
-                            ProgressView(value: progress)
-                                .frame(width: 90)
-                            Text("\(Int(progress * 100))%")
-                                .font(.caption2.monospacedDigit())
-                        } else if case .extracting = status {
-                            Text(s.extracting)
-                                .font(.caption2)
-                                .foregroundColor(.blue)
-                        } else if isUpdatable {
-                            Button(action: onUpdateTap) {
-                                Label(
-                                    sizeText.map { "\(s.updateAvailable) (\($0))" } ?? s.updateAvailable,
-                                    systemImage: "arrow.triangle.2.circlepath"
-                                )
-                                .font(.caption2.weight(.semibold))
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(Color.blue.opacity(0.15))
-                                .foregroundColor(.blue)
-                                .clipShape(Capsule())
-                            }
-                            .buttonStyle(.plain)
-                        } else if isOffline {
-                            Label(s.offlineReady, systemImage: "checkmark.circle.fill")
-                                .font(.caption2)
-                                .foregroundColor(.green)
-                        } else {
-                            Label(
-                                sizeText.map { "\(s.downloadable) (\($0))" } ?? s.downloadable,
-                                systemImage: "arrow.down.circle"
-                            )
-                            .font(.caption2)
-                            .foregroundColor(.accentColor)
-                        }
-                    }
-                }
-                Spacer()
-                Image(systemName: isOffline ? "cube.fill" : "arrow.down.to.line")
-                    .foregroundColor(isOffline ? .accentColor : .secondary)
+            .onAppear {
+                ResortTripLog.reportMissing(layout.missingTripId)
             }
-            .contentShape(Rectangle())
-        }
-        .swipeActions(edge: .trailing) {
-            if viewModel.packRepository.isPackDownloaded(resortId: resort.id) {
-                Button(role: .destructive, action: onDeleteTap) {
-                    Label(s.deletePack, systemImage: "trash")
-                }
+            .onReceive(viewModel.$catalog) { _ in
+                availabilityCache.invalidate()
             }
         }
     }
-}
 
-struct PackDownloadSheet: View {
-    @EnvironmentObject private var viewModel: MainViewModel
-    @Environment(\.dismiss) private var dismiss
-    let resort: ResortItem
+    // MARK: - Pieces
 
-    var body: some View {
-        let lang = viewModel.settingsStore.settings.language.resolvedCode
-        let s = viewModel.strings
-        let status = viewModel.downloadStatuses[resort.id] ?? .idle
-        let sizeText = viewModel.estimatedPackSizeText(resortId: resort.id)
-        let isUpdate = viewModel.updatablePackIds.contains(resort.id)
-
-        NavigationStack {
-            VStack(spacing: 20) {
-                Image(systemName: "cube.transparent.fill")
-                    .font(.system(size: 52))
-                    .foregroundColor(.accentColor)
-
-                Text(resort.localizedName(for: lang))
-                    .font(.title2.weight(.bold))
-
-                if let sizeText {
-                    Text(sizeText)
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                }
-
-                switch status {
-                case .idle:
-                    Button {
-                        viewModel.startPackDownload(resort: resort, openAfter: true)
-                    } label: {
-                        Text(isUpdate ? s.updatePack : s.downloadAndOpen)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .padding(.horizontal)
-
-                case .downloading(let progress, let downloaded, let total):
-                    VStack(spacing: 8) {
-                        ProgressView(value: progress)
-                            .padding(.horizontal)
-                        Text("\(s.downloading) \(UnitFormatter.formatBytes(downloaded)) / \(UnitFormatter.formatBytes(total)) (\(Int(progress * 100))%)")
-                            .font(.caption.monospacedDigit())
-                            .foregroundColor(.secondary)
-                        Button(s.cancel, role: .cancel) {
-                            viewModel.cancelPackDownload(resortId: resort.id)
-                        }
-                    }
-
-                case .extracting:
-                    VStack(spacing: 12) {
-                        ProgressView()
-                        Text(s.extracting)
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                    }
-
-                case .error(let msg):
-                    VStack(spacing: 12) {
-                        Text(msg)
-                            .font(.caption)
-                            .foregroundColor(.red)
-                            .multilineTextAlignment(.center)
-                            .padding(.horizontal)
-                        Button(s.retry) {
-                            viewModel.startPackDownload(resort: resort, openAfter: true)
-                        }
-                        .buttonStyle(.borderedProminent)
-                    }
-                }
-
-                Spacer()
-            }
-            .padding(.top, 32)
-            .navigationTitle(s.packDownloadTitle)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(s.close) {
-                        dismiss()
-                    }
-                }
+    private func sectionHeader(_ title: String, count: Int? = nil) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+            Spacer(minLength: GS.Space.s8)
+            if let count {
+                Text("\(count)")
+                    .monospacedDigit()
             }
         }
-        .presentationDetents([.medium])
+        .font(GS.Font.subhead.weight(.semibold))
+        .foregroundColor(GS.Color.text2)
+        .textCase(nil)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    private func formatDistance(km: Double) -> String {
+        UnitFormatter.formatDistance(km * 1000, units: viewModel.settingsStore.settings.unitSystem)
+    }
+
+    private func packState(for resortId: String, availability: ResortPackAvailability) -> ResortPackState {
+        ResortPackState.resolve(
+            status: viewModel.downloadStatuses[resortId] ?? .idle,
+            isUpdatable: viewModel.updatablePackIds.contains(resortId),
+            isOffline: availability.offline.contains(resortId)
+        )
+    }
+
+    private func elevationText(_ resort: ResortItem) -> String {
+        ResortFormat.elevationRange(
+            bottom: resort.botEle,
+            top: resort.topEle,
+            units: viewModel.settingsStore.settings.unitSystem
+        )
+    }
+
+    private func row(
+        _ resort: ResortItem,
+        availability: ResortPackAvailability,
+        strings s: AppStrings,
+        lang: String,
+        from: String,
+        distanceText: String?
+    ) -> some View {
+        let model = ResortRowModel(
+            resort: resort,
+            name: resort.localizedName(for: lang),
+            elevationText: elevationText(resort),
+            state: packState(for: resort.id, availability: availability),
+            sizeText: viewModel.estimatedPackSizeText(resortId: resort.id),
+            canDelete: availability.downloaded.contains(resort.id),
+            distanceText: distanceText
+        )
+        let actions = ResortRowActions(
+            open: { viewModel.openResort(id: resort.id, from: from) },
+            download: { viewModel.startPackDownload(resort: resort, openAfter: false) },
+            cancel: { viewModel.cancelPackDownload(resortId: resort.id) },
+            retry: { viewModel.startPackDownload(resort: resort, openAfter: false) },
+            update: { viewModel.pendingPackPrompt = resort },
+            delete: { resortToDelete = resort }
+        )
+        return ResortRowView(model: model, strings: s, actions: actions)
+            .equatable()
+            .listRowBackground(GS.Color.surface)
+    }
+
+    private func tripCard(
+        _ trip: ResortItem,
+        layout: ResortListLayout,
+        availability: ResortPackAvailability,
+        strings s: AppStrings,
+        lang: String
+    ) -> some View {
+        let region = viewModel.catalog.prefectures.first(where: { $0.regionName == trip.regionName })?
+            .localizedName(for: lang) ?? trip.regionName
+        return TripHeroCard(
+            resort: trip,
+            name: trip.localizedName(for: lang),
+            regionName: region,
+            elevationText: elevationText(trip),
+            state: packState(for: trip.id, availability: availability),
+            sizeText: viewModel.estimatedPackSizeText(resortId: trip.id),
+            distanceText: layout.tripDistanceKm.map { String(format: s.listDistanceAway, formatDistance(km: $0)) },
+            canDelete: availability.downloaded.contains(trip.id),
+            isImageSuspended: viewModel.activeResortSession != nil,
+            strings: s,
+            actions: TripHeroActions(
+                open: { viewModel.openResort(id: trip.id, from: "list") },
+                openDownloadSheet: { viewModel.pendingPackPrompt = trip },
+                cancel: { viewModel.cancelPackDownload(resortId: trip.id) },
+                retry: { viewModel.startPackDownload(resort: trip, openAfter: true) },
+                delete: { resortToDelete = trip }
+            )
+        )
+    }
+
+    private func emptyState(strings s: AppStrings) -> some View {
+        VStack(spacing: GS.Space.s12) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 40))
+                .foregroundColor(GS.Color.text3)
+                .accessibilityHidden(true)
+            Text(s.noResults)
+                .font(GS.Font.headline)
+                .foregroundColor(GS.Color.text)
+            Text(s.listNoResultsHint)
+                .font(GS.Font.subhead)
+                .foregroundColor(GS.Color.text2)
+            if !searchText.isEmpty {
+                Button(s.listClearSearch) {
+                    searchText = ""
+                }
+                .buttonStyle(GSSecondaryButtonStyle(fullWidth: false))
+                .padding(.top, GS.Space.s4)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, GS.Space.s16)
+        .padding(.vertical, GS.Space.s40)
     }
 }
