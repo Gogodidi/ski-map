@@ -47,6 +47,9 @@ private const val TAG = "SkiResortWebView"
 private const val LOCALE_STORAGE_KEY = "ski3d.locale"
 private const val BACK_TIMEOUT_MS = 500L
 
+/** A page that leaves a question unanswered this long counts as hanging. */
+const val MAP_CHECK_MS = 2_000L
+
 enum class WebSlot {
     EXPLORE,
     RESORT,
@@ -108,6 +111,31 @@ internal class RendererRecovery {
     }
 }
 
+/**
+ * Tells whether the page still answers. A page that hangs keeps its Back and SOS keys on screen, but
+ * they do nothing, so the app has to show its own.
+ */
+internal class PageWatchdog {
+    private var waiting = false
+    var isHanging = false
+        private set
+
+    /** Call at a steady pace. True means: send the page a question now. */
+    fun tick(): Boolean {
+        if (waiting) {
+            isHanging = true
+            return false
+        }
+        waiting = true
+        return true
+    }
+
+    fun answered() {
+        waiting = false
+        isHanging = false
+    }
+}
+
 class WebViewPool(
     private val context: Context,
 ) {
@@ -126,6 +154,8 @@ class WebViewPool(
     private val generations = WebSlot.entries.associateWith { mutableIntStateOf(0) }
     private val recoveries = WebSlot.entries.associateWith { RendererRecovery() }
     private val mapChromeReady = mutableStateOf(false)
+    private val mapHanging = mutableStateOf(false)
+    private var mapWatchdog = PageWatchdog()
     private var latestMapChrome = MapChrome()
     private var locationPermissionRequester: (((Boolean) -> Unit) -> Unit)? = null
     private var latestUserLocation: UserLocation? = null
@@ -156,8 +186,27 @@ class WebViewPool(
         locationPermissionRequester = requester
     }
 
-    /** False while the 3D page can't show its Back and SOS keys: the app then shows its own. */
-    val isMapChromeReady: Boolean get() = mapChromeReady.value
+    /** False while the 3D page's Back and SOS keys are missing or dead: the app then shows its own. */
+    val isMapChromeReady: Boolean get() = mapChromeReady.value && !mapHanging.value
+
+    /** Call every [MAP_CHECK_MS] while the 3D map is on screen. */
+    fun checkMapAlive() {
+        val wv = resortSlot?.webView ?: return
+        val watchdog = mapWatchdog
+        if (watchdog.tick()) {
+            wv.evaluateJavascript("1") {
+                watchdog.answered()
+                if (watchdog === mapWatchdog) mapHanging.value = false
+            }
+        }
+        mapHanging.value = watchdog.isHanging
+    }
+
+    private fun resetMapState() {
+        mapChromeReady.value = false
+        mapHanging.value = false
+        mapWatchdog = PageWatchdog()
+    }
 
     fun setMapChrome(chrome: MapChrome) {
         if (latestMapChrome == chrome) return
@@ -335,7 +384,7 @@ class WebViewPool(
         if (entry != null) {
             runCatching { entry.exportPort?.close() }
             if (slot == WebSlot.EXPLORE) exploreSlot = null else resortSlot = null
-            if (slot == WebSlot.RESORT) mapChromeReady.value = false
+            if (slot == WebSlot.RESORT) resetMapState()
         }
         (gone.parent as? ViewGroup)?.removeView(gone)
         gone.destroy()
@@ -629,7 +678,7 @@ class WebViewPool(
         }
         if (needsReload) {
             entry.lastUrl = url
-            if (slot == WebSlot.RESORT) mapChromeReady.value = false
+            if (slot == WebSlot.RESORT) resetMapState()
             syncLocaleStorage(wv, localeCode)
             wv.loadUrl(url)
         } else {

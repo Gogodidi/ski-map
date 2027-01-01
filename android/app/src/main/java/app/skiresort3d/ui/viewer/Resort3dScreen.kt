@@ -54,11 +54,13 @@ import app.skiresort3d.ui.theme.AlpineBlue
 import app.skiresort3d.ui.theme.AlpineIce
 import app.skiresort3d.ui.theme.AlpineInk
 import app.skiresort3d.ui.theme.SosRed
+import app.skiresort3d.ui.webview.MAP_CHECK_MS
 import app.skiresort3d.ui.webview.MapChrome
 import app.skiresort3d.ui.webview.PooledSkiResortWebView
 import app.skiresort3d.ui.webview.WebSlot
 import app.skiresort3d.ui.webview.WebViewPool
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 @Composable
 fun Resort3dScreen(
@@ -154,6 +156,12 @@ fun Resort3dScreen(
         )
     }
     LaunchedEffect(chrome) { webViewPool.setMapChrome(chrome) }
+    LaunchedEffect(webViewPool) {
+        while (true) {
+            delay(MAP_CHECK_MS)
+            webViewPool.checkMapAlive()
+        }
+    }
 
     Box(
         modifier = modifier
