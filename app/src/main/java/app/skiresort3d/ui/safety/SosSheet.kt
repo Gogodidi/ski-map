@@ -278,27 +278,46 @@ fun SosSheet(
                     Icon(Icons.Rounded.Call, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.size(6.dp))
                     Text(
-                        text = strings.sosCall119Btn,
+                        text = strings.sosCallBtn(emergencyInfo.emergencyPhone),
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 14.sp,
                     )
                 }
+                emergencyInfo.policePhone?.let { policePhone ->
+                    OutlinedButton(
+                        onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_DIAL, Uri.parse("tel:$policePhone")),
+                                )
+                            }
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.height(48.dp),
+                    ) {
+                        Text(
+                            text = policePhone,
+                            fontWeight = FontWeight.Bold,
+                            color = AlpineInk,
+                        )
+                    }
+                }
+            }
+
+            emergencyInfo.otherContacts.forEach { (label, phone) ->
                 OutlinedButton(
                     onClick = {
                         runCatching {
-                            context.startActivity(
-                                Intent(Intent.ACTION_DIAL, Uri.parse("tel:${emergencyInfo.policePhone}")),
-                            )
+                            context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")))
                         }
                     },
+                    border = BorderStroke(1.dp, SosRedBorder),
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.height(48.dp),
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
                 ) {
-                    Text(
-                        text = emergencyInfo.policePhone,
-                        fontWeight = FontWeight.Bold,
-                        color = AlpineInk,
-                    )
+                    Icon(Icons.Rounded.Call, contentDescription = null, tint = SosRed, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.size(6.dp))
+                    Text("$label ($phone)", fontWeight = FontWeight.Bold, color = SosRed, fontSize = 14.sp)
                 }
             }
 

@@ -175,7 +175,7 @@ fun ArPeakFinderScreen(
     }
 
     // Load offline peaks (pack landmarks + Japan 100 peaks) & offline DEM grid on IO thread
-    var peaks by remember { mutableStateOf<List<ArPeak>>(ArPeakRepository.JAPAN_PEAKS_OFFLINE) }
+    var peaks by remember { mutableStateOf<List<ArPeak>>(ArPeakRepository.ALPINE_PEAKS_OFFLINE + ArPeakRepository.JAPAN_PEAKS_OFFLINE) }
     var demGrid by remember { mutableStateOf<ResortDemGrid?>(null) }
 
     LaunchedEffect(resortId) {

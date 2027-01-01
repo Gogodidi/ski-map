@@ -40,6 +40,7 @@ import app.skiresort3d.data.geo.GeoUtils
 import app.skiresort3d.data.model.AppLocale
 import app.skiresort3d.data.model.AppSettings
 import app.skiresort3d.data.model.UnitSystem
+import app.skiresort3d.data.repository.AppUpdateManager
 import app.skiresort3d.service.BatteryOptimizationHelper
 import app.skiresort3d.ui.i18n.AppStrings
 import app.skiresort3d.ui.theme.AlpineIce
@@ -293,20 +294,28 @@ fun SettingsSheet(
                         color = AlpineMuted,
                     )
                 }
-                TextButton(
-                    onClick = onCheckForUpdate,
-                    enabled = !isCheckingUpdate,
-                ) {
-                    Text(
-                        text = if (isCheckingUpdate) {
-                            strings.settingsCheckingUpdateLabel
-                        } else {
-                            strings.settingsCheckUpdateBtn
-                        },
-                        fontWeight = FontWeight.Bold,
-                    )
+                if (AppUpdateManager.ENABLED) {
+                    TextButton(
+                        onClick = onCheckForUpdate,
+                        enabled = !isCheckingUpdate,
+                    ) {
+                        Text(
+                            text = if (isCheckingUpdate) {
+                                strings.settingsCheckingUpdateLabel
+                            } else {
+                                strings.settingsCheckUpdateBtn
+                            },
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
                 }
             }
+
+            Text(
+                text = strings.settingsAbout,
+                fontSize = 12.sp,
+                color = AlpineMuted,
+            )
 
             Surface(
                 color = AlpineIce,

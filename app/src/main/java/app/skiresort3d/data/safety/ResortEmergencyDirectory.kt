@@ -5,12 +5,15 @@ data class ResortEmergencyInfo(
     val patrolLabel: String?,
     val patrolPhone: String?,
     val emergencyPhone: String = "119",
-    val policePhone: String = "110",
+    /** Null where one number reaches every service, as 112 does in France. */
+    val policePhone: String? = "110",
+    /** Further numbers to offer, as label to phone. */
+    val otherContacts: List<Pair<String, String>> = emptyList(),
 )
 
 /**
- * Curated ski patrol / rescue directory for major Japanese ski resorts.
- * Always falls back cleanly to Japan's national emergency number (119 / 110)
+ * Curated ski patrol / rescue directory for major Japanese ski resorts and Paradiski (France).
+ * Japanese resorts always fall back to the national emergency numbers (119 / 110)
  * when no resort-specific patrol phone number is available.
  *
  * NOTE: Verify patrol numbers with local resort announcements each season.
@@ -47,7 +50,18 @@ object ResortEmergencyDirectory {
         "nekoma-mountain" to ("Nekoma Mountain Patrol" to "+81-242-74-5000"),
     )
 
+    /** Numbers published by the two lift companies; each covers its own side of the Vanoise Express. */
+    private val paradiski = ResortEmergencyInfo(
+        resortId = "paradiski",
+        patrolLabel = "Les Arcs / Peisey-Vallandry",
+        patrolPhone = "+33479078566",
+        emergencyPhone = "112",
+        policePhone = null,
+        otherContacts = listOf("La Plagne" to "+33479096760"),
+    )
+
     fun lookup(resortId: String?): ResortEmergencyInfo {
+        if (resortId?.trim()?.lowercase() == paradiski.resortId) return paradiski
         val entry = resortId?.trim()?.lowercase()?.let { patrolByResortId[it] }
         return ResortEmergencyInfo(
             resortId = resortId,
@@ -55,6 +69,8 @@ object ResortEmergencyDirectory {
             patrolPhone = entry?.second,
             emergencyPhone = "119",
             policePhone = "110",
+            // No resort and no position: the rider may be in either country, so offer both
+            otherContacts = if (resortId.isNullOrBlank()) listOf("France / EU" to "112") else emptyList(),
         )
     }
 

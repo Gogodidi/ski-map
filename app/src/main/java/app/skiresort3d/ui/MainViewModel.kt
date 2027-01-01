@@ -130,7 +130,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             appUpdateManager.cleanupStaleUpdateApks(BuildConfig.VERSION_CODE)
             val currentSettings = settingsRepository.settingsFlow.first()
             val nowMs = System.currentTimeMillis()
-            if (nowMs - currentSettings.lastUpdateCheckAtMs >= AppUpdateManager.AUTO_CHECK_INTERVAL_MS) {
+            if (AppUpdateManager.ENABLED &&
+                nowMs - currentSettings.lastUpdateCheckAtMs >= AppUpdateManager.AUTO_CHECK_INTERVAL_MS
+            ) {
                 appUpdateManager.fetchLatestVersion().onSuccess { remote ->
                     settingsRepository.setLastUpdateCheckAtMs(nowMs)
                     if (AppUpdateManager.isUpdateAvailable(remote, BuildConfig.VERSION_CODE) &&
@@ -441,7 +443,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             } else {
                                 _locationEvent.value = NearestLocationUiEvent.ShowNearestCandidates(
                                     candidates = nearest3,
-                                    isOutsideJapan = !GeoUtils.isInsideJapanBounds(loc.lat, loc.lon),
+                                    isOutsideJapan = !GeoUtils.isInsideJapanBounds(loc.lat, loc.lon) && top.distanceKm > 100.0,
                                 )
                             }
                         } else if (!activeResortId.isNullOrBlank()) {

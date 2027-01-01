@@ -14,7 +14,7 @@ object ReplayJsonBuilder {
         track: TrackEntity,
         points: List<TrackPointEntity>,
         segments: List<TrackSegmentEntity>,
-        timezone: String = "Asia/Tokyo",
+        timezone: String = java.util.TimeZone.getDefault().id,
     ): String? {
         if (points.isEmpty()) return null
 

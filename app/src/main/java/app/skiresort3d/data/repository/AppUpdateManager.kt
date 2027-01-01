@@ -278,6 +278,9 @@ class AppUpdateManager(
     }
 
     companion object {
+        /** The release feed belongs to the upstream app, whose APKs cannot update this one. */
+        const val ENABLED = false
+
         const val RELEASE_REPO_PREFIX =
             "https://github.com/cheanlee0321/3d_ski_resort_map_android-releases/releases/"
         const val VERSION_JSON_URL = "${RELEASE_REPO_PREFIX}latest/download/app_version.json"

@@ -11,7 +11,7 @@ data class SafetyStrings(
     val sosCopyCoordsBtn: String,
     val sosCopiedToast: String,
     val sosPatrolLabel: String,
-    val sosCall119Btn: String,
+    val sosCallBtn: (String) -> String,
     val sosSmsBtn: String,
     val sosShareBtn: String,
     val sosMarkWatchBtn: String,
@@ -101,6 +101,7 @@ data class AppStrings(
     val settingsInterval4s: String,
     val settingsOffRouteRadius: String,
     val settingsKeepScreenOn: String,
+    val settingsAbout: String,
     val settingsPackInfoTitle: String,
     val settingsPackInfoBody: (String, Int, Int) -> String,
     val settingsClose: String,
@@ -285,7 +286,7 @@ data class AppStrings(
     val sosCopyCoordsBtn: String get() = safety.sosCopyCoordsBtn
     val sosCopiedToast: String get() = safety.sosCopiedToast
     val sosPatrolLabel: String get() = safety.sosPatrolLabel
-    val sosCall119Btn: String get() = safety.sosCall119Btn
+    val sosCallBtn: (String) -> String get() = safety.sosCallBtn
     val sosSmsBtn: String get() = safety.sosSmsBtn
     val sosShareBtn: String get() = safety.sosShareBtn
     val sosMarkWatchBtn: String get() = safety.sosMarkWatchBtn
@@ -375,6 +376,7 @@ private val ZhTwStrings = AppStrings(
     settingsInterval4s = "省電 (4 秒/點)",
     settingsOffRouteRadius = "導航偏離警示距離",
     settingsKeepScreenOn = "導航時保持螢幕恆亮",
+    settingsAbout = "改自 Che-An Lee 的 3D Ski Resort Map，以 GPL-3.0 授權。本版加入 Paradiski（Les Arcs、La Plagne）。地圖資料：© OpenStreetMap contributors（ODbL）、IGN（Etalab 2.0）。",
     settingsPackInfoTitle = "離線 3D 地形包資訊",
     settingsPackInfoBody = { mode, bundled, total ->
         "組建模式：$mode · 已內建完整 3D 包 $bundled / $total 座（全部 $total 座皆含座標與海拔資訊）。"
@@ -555,13 +557,13 @@ private val ZhTwStrings = AppStrings(
     sosCopyCoordsBtn = "複製完整座標與求救訊息",
     sosCopiedToast = "已複製座標與求救訊息",
     sosPatrolLabel = "雪場巡邏隊",
-    sosCall119Btn = "撥打 119",
+    sosCallBtn = { phone -> "撥打 $phone" },
     sosSmsBtn = "簡訊回報座標",
     sosShareBtn = "分享到 LINE / 其他",
     sosMarkWatchBtn = "同時將「網頁留守頁」標記為 SOS 警示",
     sosWatchMarkedToast = "已通知網頁留守頁切換為 SOS 警示",
     sosConfirmTitle = "開啟緊急 SOS 介面？",
-    sosConfirmBody = "確認後將顯示目前離線 GPS 座標、雪場 Patrol 電話與 119 撥號入口（不會自動撥出電話）。",
+    sosConfirmBody = "確認後將顯示目前離線 GPS 座標、雪道救援與當地緊急電話的撥號入口（不會自動撥出電話）。",
     sosConfirmOpenBtn = "開啟 SOS",
     watchBtnLabel = "留守",
     watchActivePill = "留守中",
@@ -646,6 +648,7 @@ private val JaStrings = AppStrings(
     settingsInterval4s = "省電力 (4 秒)",
     settingsOffRouteRadius = "ルート逸脱警告距離",
     settingsKeepScreenOn = "ナビ中は画面を常時点灯",
+    settingsAbout = "Che-An Lee 氏の 3D Ski Resort Map を改変したものです（GPL-3.0）。本版で Paradiski（Les Arcs、La Plagne）を追加しました。地図データ：© OpenStreetMap contributors（ODbL）、IGN（Etalab 2.0）。",
     settingsPackInfoTitle = "オフライン 3D パック情報",
     settingsPackInfoBody = { mode, bundled, total ->
         "ビルドモード: $mode · 同梱済み 3D パック $bundled / $total"
@@ -826,13 +829,13 @@ private val JaStrings = AppStrings(
     sosCopyCoordsBtn = "座標と救助メッセージをコピー",
     sosCopiedToast = "コピーしました",
     sosPatrolLabel = "パトロール",
-    sosCall119Btn = "119 に発信",
+    sosCallBtn = { phone -> "$phone に発信" },
     sosSmsBtn = "SMS で座標送信",
     sosShareBtn = "LINE 等で共有",
     sosMarkWatchBtn = "見守りページを SOS 警告に切替",
     sosWatchMarkedToast = "見守りページを SOS 状態にしました",
     sosConfirmTitle = "緊急 SOS 画面を開きますか？",
-    sosConfirmBody = "現在地のオフライン GPS 座標、スキー場パトロールおよび 119 の発信画面を表示します（自動発信はしません）。",
+    sosConfirmBody = "現在地のオフライン GPS 座標、スキー場パトロールと現地の緊急番号の発信画面を表示します（自動発信はしません）。",
     sosConfirmOpenBtn = "SOS を開く",
     watchBtnLabel = "見守り",
     watchActivePill = "見守り中",
@@ -917,6 +920,7 @@ private val EnStrings = AppStrings(
     settingsInterval4s = "Battery saver (4s)",
     settingsOffRouteRadius = "Off-route warning distance",
     settingsKeepScreenOn = "Keep screen on during navigation",
+    settingsAbout = "Modified from 3D Ski Resort Map by Che-An Lee, licensed under GPL-3.0. This version adds Paradiski (Les Arcs, La Plagne). Map data: © OpenStreetMap contributors (ODbL), IGN (Etalab 2.0).",
     settingsPackInfoTitle = "Offline 3D Pack Info",
     settingsPackInfoBody = { mode, bundled, total ->
         "Build mode: $mode · Full 3D packs bundled: $bundled / $total"
@@ -1097,13 +1101,13 @@ private val EnStrings = AppStrings(
     sosCopyCoordsBtn = "Copy Coordinates & SOS Message",
     sosCopiedToast = "Copied to clipboard",
     sosPatrolLabel = "Ski Patrol",
-    sosCall119Btn = "Dial 119",
+    sosCallBtn = { phone -> "Dial $phone" },
     sosSmsBtn = "Send via SMS",
     sosShareBtn = "Share (LINE / App)",
     sosMarkWatchBtn = "Also flag Web Watch Page as SOS",
     sosWatchMarkedToast = "Web Watch Page flagged as SOS",
     sosConfirmTitle = "Open Emergency SOS?",
-    sosConfirmBody = "Shows your offline GPS coordinates, ski patrol number, and 119 dialer shortcut (no automatic calls).",
+    sosConfirmBody = "Shows your offline GPS coordinates, and dialer shortcuts for ski patrol and the local emergency number (no automatic calls).",
     sosConfirmOpenBtn = "Open SOS",
     watchBtnLabel = "Watch",
     watchActivePill = "Watching",

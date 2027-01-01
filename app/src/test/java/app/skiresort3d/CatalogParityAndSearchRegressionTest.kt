@@ -34,16 +34,16 @@ class CatalogParityAndSearchRegressionTest {
     @Test
     fun androidCatalogMatchesWebCatalogAndHasNoLegacyOrphans() {
         val androidCatalog = loadCatalog()
-        assertEquals(81, androidCatalog.totalResorts)
-        assertEquals(81, androidCatalog.resorts.size)
-        assertEquals(17, androidCatalog.prefectures.size)
+        assertEquals(82, androidCatalog.totalResorts)
+        assertEquals(82, androidCatalog.resorts.size)
+        assertEquals(18, androidCatalog.prefectures.size)
 
         val androidIds = androidCatalog.resorts.map { it.id }.toSet()
-        assertEquals(81, androidIds.size)
+        assertEquals(82, androidIds.size)
         assertTrue(androidIds.contains("yuzawa-snow-link"))
         assertTrue(androidIds.none { it in setOf("akakura", "ishiuchi-maruyama") })
 
-        for (r in androidCatalog.resorts) {
+        for (r in androidCatalog.resorts.filter { it.id != "paradiski" }) {
             assertTrue("${r.id} lat out of Japan range: ${r.lat}", r.lat in 24.0..46.0)
             assertTrue("${r.id} lon out of Japan range: ${r.lon}", r.lon in 122.0..149.0)
         }
@@ -74,8 +74,8 @@ class CatalogParityAndSearchRegressionTest {
         val catalog = loadCatalog()
 
         val all = MainViewModel.buildFilteredGroups(catalog, "")
-        assertEquals(16, all.size)
-        assertEquals(81, all.sumOf { it.resorts.size })
+        assertEquals(17, all.size)
+        assertEquals(82, all.sumOf { it.resorts.size })
 
         assertTrue(MainViewModel.buildFilteredGroups(catalog, "二世谷").flatMap { it.resorts }.any { it.id == "niseko-united" })
         assertTrue(MainViewModel.buildFilteredGroups(catalog, "ニセコ").flatMap { it.resorts }.any { it.id == "niseko-united" })

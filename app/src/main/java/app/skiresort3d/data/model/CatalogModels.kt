@@ -72,11 +72,15 @@ data class ResortItem(
     }
 
     fun displaySubtitle(prefecture: PrefectureItem?, localeCode: String): String = when (localeCode) {
-        "ja" -> if (prefecture != null) "日本・${prefecture.jaName}" else subtitle
-        "en" -> if (prefecture != null) "${prefecture.enName}, Japan" else subtitle
+        "ja" -> if (prefecture != null) prefecture.withCountry("日本・${prefecture.jaName}", prefecture.jaName) else subtitle
+        "en" -> if (prefecture != null) prefecture.withCountry("${prefecture.enName}, Japan", prefecture.enName) else subtitle
         else -> subtitle.ifBlank { if (prefecture != null) "日本・${prefecture.regionName}" else "" }
     }
 }
+
+/** Names of regions outside Japan already carry their country. */
+private fun PrefectureItem.withCountry(inJapan: String, abroad: String): String =
+    if (areaGroup == "法國") abroad else inJapan
 
 data class PrefectureGroup(
     val prefecture: PrefectureItem,

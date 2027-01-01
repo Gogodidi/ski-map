@@ -17,8 +17,8 @@ class ArPeakRepository(
         if (!resortId.isNullOrBlank()) {
             merged.addAll(loadPackLandmarks(resortId))
         }
-        // Append curated Japan peaks that are not duplicates of pack landmarks (within 350 m)
-        for (jp in JAPAN_PEAKS_OFFLINE) {
+        // Append curated peaks that are not duplicates of pack landmarks (within 350 m)
+        for (jp in ALPINE_PEAKS_OFFLINE + JAPAN_PEAKS_OFFLINE) {
             val isDup = merged.any { existing ->
                 val (dist, _) = ArPeakMath.distanceAndBearing(
                     existing.lat,
@@ -92,6 +92,26 @@ class ArPeakRepository(
             }
             return out
         }
+
+        /** Summits around Paradiski, from OpenStreetMap (ODbL). */
+        val ALPINE_PEAKS_OFFLINE: List<ArPeak> = listOf(
+            ArPeak("alps-mont-blanc", "勃朗峰", "モンブラン", "Mont Blanc", 45.8327, 6.8652, 4806.0),
+            ArPeak("alps-la-grande-casse", "La Grande Casse", "La Grande Casse", "La Grande Casse", 45.4051, 6.8276, 3855.0),
+            ArPeak("alps-mont-pourri", "Mont Pourri", "Mont Pourri", "Mont Pourri", 45.5281, 6.8601, 3779.0),
+            ArPeak("alps-grande-motte", "Grande Motte", "Grande Motte", "Grande Motte", 45.4108, 6.8699, 3653.0),
+            ArPeak("alps-sommet-de-bellecote", "Sommet de Bellecôte", "Sommet de Bellecôte", "Sommet de Bellecôte", 45.4925, 6.7825, 3417.0),
+            ArPeak("alps-aiguille-rouge", "Aiguille Rouge", "Aiguille Rouge", "Aiguille Rouge", 45.5519, 6.8487, 3227.0),
+            ArPeak("alps-pierra-menta", "Pierra Menta", "Pierra Menta", "Pierra Menta", 45.6380, 6.6514, 2714.0),
+            ArPeak("alps-mont-jovet", "Mont Jovet", "Mont Jovet", "Mont Jovet", 45.4947, 6.6393, 2558.0),
+            ArPeak("alps-pointe-mathews", "Pointe Mathews", "Pointe Mathews", "Pointe Mathews", 45.3995, 6.8216, 3783.0),
+            ArPeak("alps-aiguille-de-la-grande-sassiere", "Aiguille de la Grande Sassière", "Aiguille de la Grande Sassière", "Aiguille de la Grande Sassière", 45.5050, 6.9998, 3747.0),
+            ArPeak("alps-aiguille-de-la-petite-sassiere", "Aiguille de la Petite Sassière", "Aiguille de la Petite Sassière", "Aiguille de la Petite Sassière", 45.5122, 7.0018, 3672.0),
+            ArPeak("alps-mont-turia", "Mont Turia", "Mont Turia", "Mont Turia", 45.5328, 6.8607, 3646.0),
+            ArPeak("alps-pointe-du-nant-cruet", "Pointe du Nant Cruet", "Pointe du Nant Cruet", "Pointe du Nant Cruet", 45.5278, 6.9959, 3605.0),
+            ArPeak("alps-dome-de-l-arpont", "Dôme de l'Arpont", "Dôme de l'Arpont", "Dôme de l'Arpont", 45.3183, 6.7430, 3601.0),
+            ArPeak("alps-tsanteleina", "Tsanteleina", "Tsanteleina", "Tsanteleina", 45.4795, 7.0460, 3601.0),
+            ArPeak("alps-dome-de-la-sache", "Dôme de la Sache", "Dôme de la Sache", "Dôme de la Sache", 45.5109, 6.8702, 3595.0),
+        )
 
         val JAPAN_PEAKS_OFFLINE: List<ArPeak> = listOf(
             // Hokkaido

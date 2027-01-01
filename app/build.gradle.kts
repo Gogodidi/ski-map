@@ -15,7 +15,7 @@ if (file("google-services.json").exists()) {
 }
 
 val packBundle: String = (project.findProperty("packBundle") as? String)?.trim()?.lowercase()
-    ?.takeIf { it == "thin" || it == "dev" || it == "full" } ?: "dev"
+    ?.takeIf { it == "thin" || it == "dev" || it == "full" || it == "trip" } ?: "trip"
 
 val keystorePropertiesFile = rootProject.file("keystore.properties")
 val keystoreProperties = Properties().apply {
@@ -26,7 +26,7 @@ val keystoreProperties = Properties().apply {
 
 android {
     namespace = "app.skiresort3d"
-    compileSdk = 35
+    compileSdk = 36
 
     signingConfigs {
         if (keystorePropertiesFile.isFile) {
@@ -40,11 +40,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "app.skiresort3d"
+        applicationId = "com.ericlin.skimap"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 23
-        versionName = "1.0.18"
+        targetSdk = 36
+        versionCode = 1
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "PACK_BUNDLE_MODE", "\"$packBundle\"")
