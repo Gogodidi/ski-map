@@ -50,9 +50,9 @@ for (const resort of catalog.resorts) {
   locations[resort.id] = {
     lat: Math.round(lat * 100000) / 100000,
     lon: Math.round(lon * 100000) / 100000,
-    botEle,
-    midEle,
-    topEle,
+    botEle: manifest.skiElevations?.bot ?? botEle,
+    midEle: manifest.skiElevations?.mid ?? midEle,
+    topEle: manifest.skiElevations?.top ?? topEle,
   };
 }
 

@@ -16,6 +16,7 @@ import { cx } from '../../cx.ts';
 import { useFormat } from '../../i18n.tsx';
 import type { Resort3dMessages, SupportedLocale } from '../../locales.ts';
 import {
+  BLUE_LEVEL,
   LEVEL_COLORS,
   LIFT_COLOR,
   LIFT_GROUPS,
@@ -46,6 +47,11 @@ const SELECT_CHEVRON_BG =
 const KANA_PATTERN = /[\u3040-\u30ff]/;
 const PANEL_TABS: PanelTab[] = ['route', 'pistes', 'lifts', 'plan'];
 const ROUTE_FILTER_OPTIONS: RouteFilter[] = ['any', 'avoidAdvanced', 'beginner'];
+
+/** Where blue runs exist, "beginner" means green and blue, and the middle option drops only black. */
+export function routeFilterLabel(m: Resort3dMessages, opt: RouteFilter, hasBlueRuns: boolean): string {
+  return hasBlueRuns && opt !== 'any' ? m.route[`${opt}Europe`] : m.route[opt];
+}
 
 const FooterPortalContext = createContext<HTMLDivElement | null>(null);
 
@@ -739,6 +745,9 @@ export function PisteLiftListTab({
             options={[
               { value: '', label: m.list.allLevels },
               { value: '1', label: m.level.beginner },
+              ...(entries.some((entry) => entry.kind === 'piste' && entry.level === BLUE_LEVEL)
+                ? [{ value: String(BLUE_LEVEL), label: m.level.blue }]
+                : []),
               { value: '2', label: m.level.intermediate },
               { value: '3', label: m.level.advanced },
             ]}
@@ -1011,6 +1020,7 @@ export function RouteTab({
   onSwap,
   onClear,
   onFilter,
+  hasBlueRuns = false,
   onSuggestion,
   onBrowse,
   onStep,
@@ -1036,6 +1046,7 @@ export function RouteTab({
   onSwap: () => void;
   onClear: () => void;
   onFilter: (filter: RouteFilter) => void;
+  hasBlueRuns?: boolean;
   onSuggestion: (suggestion: RouteSuggestion) => void;
   onBrowse: (browse: boolean) => void;
   onStep: (index: number) => void;
@@ -1100,6 +1111,8 @@ export function RouteTab({
     </div>
   );
 
+  const filterLabel = (opt: RouteFilter) => routeFilterLabel(m, opt, hasBlueRuns);
+
   return (
     <div className="r3d-route-root">
       <section className="r3d-section">
@@ -1150,7 +1163,7 @@ export function RouteTab({
               onClick={() => onFilter(opt)}
               className={cx('r3d-filter-pill', filter === opt && 'is-active')}
             >
-              {m.route[opt]}
+              {filterLabel(opt)}
             </button>
           ))}
         </div>
@@ -1162,14 +1175,14 @@ export function RouteTab({
             {missing.kind === 'same'
               ? m.route.same
               : missing.kind === 'blocked'
-                ? format(m.route.blocked, { filter: m.route[filter] })
+                ? format(m.route.blocked, { filter: filterLabel(filter) })
                 : m.route.none}
           </strong>
           <span style={{ color: 'var(--r3d-muted)' }}>
             {missing.kind === 'same'
               ? m.route.sameBody
               : missing.kind === 'blocked'
-                ? format(m.route.blockedBody, { other: m.route[missing.other] })
+                ? format(m.route.blockedBody, { other: filterLabel(missing.other) })
                 : m.route.noneBody}
           </span>
           <div className="r3d-alert-actions">
@@ -1186,7 +1199,7 @@ export function RouteTab({
                 onClick={() => onFilter(missing.other)}
                 className="r3d-alert-btn is-primary"
               >
-                {format(m.route.useFilter, { filter: m.route[missing.other] })}
+                {format(m.route.useFilter, { filter: filterLabel(missing.other) })}
               </button>
             ) : (
               missing.kind === 'none' &&

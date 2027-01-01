@@ -72,11 +72,11 @@ function collectLeafEntries(obj: unknown, prefix = ''): Array<[string, unknown]>
 }
 
 describe('catalog and location integrity', () => {
-  it('contains 81 unique resorts with exact 1:1 parity to resortLocations.json', () => {
-    expect(catalogResorts).toHaveLength(81);
+  it('contains 82 unique resorts with exact 1:1 parity to resortLocations.json', () => {
+    expect(catalogResorts).toHaveLength(82);
     const catalogIds = catalogResorts.map((r) => r.id);
     const uniqueIds = new Set(catalogIds);
-    expect(uniqueIds.size).toBe(81);
+    expect(uniqueIds.size).toBe(82);
 
     for (const r of catalogResorts) {
       expect(r.name.trim().length).toBeGreaterThan(0);
@@ -87,14 +87,16 @@ describe('catalog and location integrity', () => {
     expect(new Set(locationIds)).toEqual(uniqueIds);
   });
 
-  it('has valid Japan coordinates and consistent elevation ordering for every resort', () => {
+  it('has valid coordinates and consistent elevation ordering for every resort', () => {
     for (const [id, loc] of Object.entries(locations)) {
       expect(Number.isFinite(loc.lat), `${id}.lat`).toBe(true);
       expect(Number.isFinite(loc.lon), `${id}.lon`).toBe(true);
-      expect(loc.lat, `${id}.lat bounds`).toBeGreaterThanOrEqual(24);
-      expect(loc.lat, `${id}.lat bounds`).toBeLessThanOrEqual(46);
-      expect(loc.lon, `${id}.lon bounds`).toBeGreaterThanOrEqual(122);
-      expect(loc.lon, `${id}.lon bounds`).toBeLessThanOrEqual(149);
+      const country = catalogResorts.find((r) => r.id === id)?.country;
+      const [south, north, west, east] = country === 'FR' ? [44, 47, 5, 8] : [24, 46, 122, 149];
+      expect(loc.lat, `${id}.lat bounds`).toBeGreaterThanOrEqual(south);
+      expect(loc.lat, `${id}.lat bounds`).toBeLessThanOrEqual(north);
+      expect(loc.lon, `${id}.lon bounds`).toBeGreaterThanOrEqual(west);
+      expect(loc.lon, `${id}.lon bounds`).toBeLessThanOrEqual(east);
       if (typeof loc.topEle === 'number' && typeof loc.botEle === 'number') {
         expect(loc.topEle, `${id} topEle >= botEle`).toBeGreaterThanOrEqual(loc.botEle);
       }
@@ -111,7 +113,7 @@ describe('catalog and location integrity', () => {
 });
 
 describe('resortMetadata', () => {
-  it('provides localized ja and en names for all 81 catalog resorts', () => {
+  it('provides localized ja and en names for all 82 catalog resorts', () => {
     for (const r of catalogResorts) {
       const entry = RESORT_LOCALIZED_NAMES[r.id];
       expect(entry, `missing RESORT_LOCALIZED_NAMES[${r.id}]`).toBeDefined();
@@ -133,10 +135,10 @@ describe('resortMetadata', () => {
     expect(getBackcountryBadgeLabel('en')).toContain('Backcountry');
   });
 
-  it('orders 17 prefectures strictly ascending and formats titles with unknown fallback', () => {
-    expect(PREFECTURE_LIST).toHaveLength(17);
+  it('orders 18 regions strictly ascending and formats titles with unknown fallback', () => {
+    expect(PREFECTURE_LIST).toHaveLength(18);
     const orders = PREFECTURE_LIST.map((p) => p.order);
-    expect(orders).toEqual(Array.from({ length: 17 }, (_, i) => i + 1));
+    expect(orders).toEqual(Array.from({ length: 18 }, (_, i) => i));
 
     expect(comparePrefectures('北海道', '鳥取縣')).toBeLessThan(0);
     expect(comparePrefectures('長野縣', '北海道')).toBeGreaterThan(0);

@@ -8,11 +8,11 @@ import type {
   TrackPoint,
   WaypointSchedule,
 } from '../types/route.ts';
+import { getActiveTimeZone, getTimeZoneOffsetMs, zonedWallTimeToMs } from '../core/timeZone.ts';
 import { calculateSunriseSunset } from './solarCalc.ts';
 
 const EARTH_RADIUS_M = 6_371_000;
 const DEG_TO_RAD = Math.PI / 180;
-const JST_OFFSET_MS = 9 * 3_600_000;
 
 export const DEFAULT_HYSTERESIS_M = 3.0;
 export const OFF_TRAIL_BASE_SPEED_MS = 4000 / 3600; // 4 km/h standard horizontal hiking speed
@@ -160,7 +160,7 @@ export function scaleDurationByPace(standardSec: number, pacePct: number): numbe
 export function getDefaultJstDateString(offsetDays = 1): string {
   const d = new Date(Date.now() + offsetDays * 86_400_000);
   const parts = new Intl.DateTimeFormat('sv-SE', {
-    timeZone: 'Asia/Tokyo',
+    timeZone: getActiveTimeZone(),
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -184,18 +184,18 @@ export function parseJstDateTimeToMs(dateStr: string, timeHHmm: string): number 
   const [hh, mm] = timeHHmm.split(':').map(Number);
   const safeH = Number.isFinite(hh) ? hh : 6;
   const safeM = Number.isFinite(mm) ? mm : 0;
-  return Date.UTC(y || 2026, (m || 1) - 1, d || 1, safeH, safeM, 0) - JST_OFFSET_MS;
+  return zonedWallTimeToMs(Date.UTC(y || 2026, (m || 1) - 1, d || 1, safeH, safeM, 0));
 }
 
 export function formatMsToJstHHmm(ms: number): string {
-  const d = new Date(ms + JST_OFFSET_MS);
+  const d = new Date(ms + getTimeZoneOffsetMs(ms));
   const hh = String(d.getUTCHours()).padStart(2, '0');
   const mm = String(d.getUTCMinutes()).padStart(2, '0');
   return `${hh}:${mm}`;
 }
 
 export function formatMsToJstIsoHour(ms: number): string {
-  const d = new Date(ms + JST_OFFSET_MS);
+  const d = new Date(ms + getTimeZoneOffsetMs(ms));
   const yy = d.getUTCFullYear();
   const mo = String(d.getUTCMonth() + 1).padStart(2, '0');
   const da = String(d.getUTCDate()).padStart(2, '0');
@@ -204,12 +204,12 @@ export function formatMsToJstIsoHour(ms: number): string {
 }
 
 export function getJstMinutesOfDay(ms: number): number {
-  const d = new Date(ms + JST_OFFSET_MS);
+  const d = new Date(ms + getTimeZoneOffsetMs(ms));
   return d.getUTCHours() * 60 + d.getUTCMinutes();
 }
 
 export function isSameJstDate(ms: number, dateStr: string): boolean {
-  const d = new Date(ms + JST_OFFSET_MS);
+  const d = new Date(ms + getTimeZoneOffsetMs(ms));
   const yy = d.getUTCFullYear();
   const mo = String(d.getUTCMonth() + 1).padStart(2, '0');
   const da = String(d.getUTCDate()).padStart(2, '0');
@@ -266,7 +266,7 @@ export function computeMultiDaySchedule(
     const { startWp: sWp, endWp: eWp } = dayRanges[dayIdx];
     const cfg = normalizedConfigs[dayIdx];
     const originWp = waypoints[sWp];
-    const solar = calculateSunriseSunset(originWp.lat, originWp.lon, cfg.date, 9);
+    const solar = calculateSunriseSunset(originWp.lat, originWp.lon, cfg.date);
 
     const startMs = parseJstDateTimeToMs(cfg.date, cfg.startTime);
     let cursorMs = startMs;

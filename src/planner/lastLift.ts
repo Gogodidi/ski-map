@@ -1,3 +1,4 @@
+import { getActiveTimeZone } from '../core/timeZone.ts';
 import { haversineDistanceM } from './reliveTrackProcessor.ts';
 
 export type LastLiftUrgency = 'safe' | 'caution' | 'urgent' | 'missed';
@@ -74,7 +75,7 @@ export function parseHHmmToMinutes(value: string): number | null {
 
 export function getJstCurrentMinutes(now: Date = new Date()): number {
   const parts = new Intl.DateTimeFormat('sv-SE', {
-    timeZone: 'Asia/Tokyo',
+    timeZone: getActiveTimeZone(),
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,

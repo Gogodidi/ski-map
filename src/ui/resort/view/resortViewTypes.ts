@@ -254,6 +254,9 @@ export interface Ski3dViewerHandle {
   captureCanvasDataUrl?: () => string | null;
 }
 
+/** Mirrors BLUE_LEVEL in cleanPisteGraph.ts, which is lazy-loaded with three.js. */
+export const BLUE_LEVEL = 1.5;
+
 export const LEVEL_KEYS = [
   'unknown',
   'beginner',
@@ -266,10 +269,11 @@ export const LEVEL_KEYS = [
 export const LEVEL_COLORS: Record<string, string> = {
   unknown: '#526b80',
   beginner: '#009858',
+  blue: '#1f7ae0',
   intermediate: '#e23241',
   advanced: '#101824',
   trail: '#e07b00',
-  road: '#2563eb',
+  road: '#8a7a68',
 };
 
 export const LIFT_COLOR = '#6f3cbe';
@@ -303,6 +307,7 @@ export const SKI3D_LOCALE_MAP: Record<string, string> = {
 };
 
 export function getLevelKey(level: number): string {
+  if (level === BLUE_LEVEL) return 'blue';
   return LEVEL_KEYS[level] ?? 'unknown';
 }
 

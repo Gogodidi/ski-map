@@ -11,9 +11,10 @@ export interface PrefectureMeta {
 }
 
 /**
- * Japanese prefectures ordered geographically from North to South.
+ * Regions in display order: France first, then Japanese prefectures from North to South.
  */
 export const PREFECTURE_LIST: readonly PrefectureMeta[] = [
+  { regionName: '法國薩瓦', jaName: 'フランス・サヴォワ', enName: 'Savoie, France', areaGroup: '法國', jaAreaGroup: 'フランス', enAreaGroup: 'France', order: 0 },
   { regionName: '北海道', jaName: '北海道', enName: 'Hokkaido', areaGroup: '北海道', jaAreaGroup: '北海道', enAreaGroup: 'Hokkaido', order: 1 },
   { regionName: '青森縣', jaName: '青森県', enName: 'Aomori', areaGroup: '東北', jaAreaGroup: '東北', enAreaGroup: 'Tohoku', order: 2 },
   { regionName: '岩手縣', jaName: '岩手県', enName: 'Iwate', areaGroup: '東北', jaAreaGroup: '東北', enAreaGroup: 'Tohoku', order: 3 },
@@ -99,6 +100,7 @@ export interface LocalizedResortNames {
 }
 
 export const RESORT_LOCALIZED_NAMES: Record<string, LocalizedResortNames> = {
+  paradiski: { ja: 'レ・ザルク／ラ・プラーニュ', en: 'Les Arcs & La Plagne (Paradiski)' },
   'niseko-united': { ja: 'ニセコユナイテッド', en: 'Niseko United' },
   furano: { ja: '富良野スキー場', en: 'Furano Ski Resort' },
   asahidake: { ja: '大雪山旭岳', en: 'Daisetsuzan Asahidake' },
@@ -252,6 +254,10 @@ export interface WeatherForecastTarget {
  * Supports multiple forecast targets for merged resort areas.
  */
 export const RESORT_WEATHER_FORECASTS: Record<string, readonly WeatherForecastTarget[]> = {
+  paradiski: [
+    { slug: 'Les-Arcs' },
+    { slug: 'La-Plagne' },
+  ],
   'niseko-united': [{ slug: 'Niseko' }],
   furano: [{ slug: 'Furano' }],
   asahidake: [{ slug: 'Asahidake' }],

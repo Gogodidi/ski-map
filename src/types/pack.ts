@@ -144,6 +144,8 @@ export interface LiftProperties {
   occupancy: number | null;
   durationSeconds: number | null;
   bubble: boolean | null;
+  /** Cabins that also carry passengers down, e.g. the Vanoise Express between two resorts. */
+  twoWay?: boolean;
 }
 
 export interface GeoFeature<P> {

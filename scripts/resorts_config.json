@@ -1,6 +1,279 @@
 {
   "resorts": [
     {
+      "id": "paradiski",
+      "country": "FR",
+      "name": "Les Arcs・La Plagne",
+      "jaName": "レ・ザルク／ラ・プラーニュ",
+      "enName": "Les Arcs & La Plagne (Paradiski)",
+      "regionName": "法國薩瓦",
+      "subtitle": "Paradiski · 法國薩瓦",
+      "catalogTitle": "Les Arcs・La Plagne 3D 雪場",
+      "aboutResorts": [
+        "Les Arcs / Peisey-Vallandry",
+        "La Plagne"
+      ],
+      "origin": {
+        "lat": 45.526,
+        "lon": 6.7505
+      },
+      "areaIds": [
+        589003346,
+        589005175,
+        1227560922
+      ],
+      "nearRadius": 9472.0,
+      "farRadius": 36000.0,
+      "gridSize": 1025,
+      "maxPackMiB": 16,
+      "treelineM": 2200.0,
+      "majorPeaks": [
+        "Mont Blanc",
+        "Mont Pourri",
+        "Aiguille Rouge",
+        "Sommet de Bellecôte",
+        "Grande Casse",
+        "La Grande Casse",
+        "Grande Motte",
+        "La Grande Motte",
+        "Pierra Menta",
+        "Mont Jovet"
+      ],
+      "regions": [
+        {
+          "name": "Arc 1600",
+          "label": [
+            45.594,
+            6.794
+          ],
+          "anchors": [
+            [
+              45.594,
+              6.794
+            ],
+            [
+              45.587,
+              6.806
+            ]
+          ]
+        },
+        {
+          "name": "Arc 1800",
+          "label": [
+            45.572,
+            6.781
+          ],
+          "anchors": [
+            [
+              45.572,
+              6.781
+            ],
+            [
+              45.568,
+              6.795
+            ],
+            [
+              45.572,
+              6.805
+            ]
+          ]
+        },
+        {
+          "name": "Arc 1950 / 2000",
+          "label": [
+            45.572,
+            6.828
+          ],
+          "anchors": [
+            [
+              45.572,
+              6.828
+            ],
+            [
+              45.56,
+              6.826
+            ],
+            [
+              45.58,
+              6.832
+            ],
+            [
+              45.553,
+              6.845
+            ],
+            [
+              45.545,
+              6.83
+            ]
+          ]
+        },
+        {
+          "name": "Villaroger",
+          "label": [
+            45.595,
+            6.864
+          ],
+          "anchors": [
+            [
+              45.595,
+              6.864
+            ],
+            [
+              45.584,
+              6.85
+            ]
+          ]
+        },
+        {
+          "name": "Peisey-Vallandry",
+          "label": [
+            45.553,
+            6.764
+          ],
+          "anchors": [
+            [
+              45.553,
+              6.764
+            ],
+            [
+              45.55,
+              6.783
+            ]
+          ]
+        },
+        {
+          "name": "Montchavin-Les Coches",
+          "label": [
+            45.557,
+            6.735
+          ],
+          "anchors": [
+            [
+              45.557,
+              6.735
+            ],
+            [
+              45.545,
+              6.729
+            ],
+            [
+              45.533,
+              6.73
+            ]
+          ]
+        },
+        {
+          "name": "Plagne Bellecôte / Belle Plagne",
+          "label": [
+            45.511,
+            6.699
+          ],
+          "anchors": [
+            [
+              45.511,
+              6.699
+            ],
+            [
+              45.517,
+              6.717
+            ],
+            [
+              45.5,
+              6.715
+            ]
+          ]
+        },
+        {
+          "name": "Bellecôte 冰川",
+          "label": [
+            45.493,
+            6.76
+          ],
+          "anchors": [
+            [
+              45.493,
+              6.76
+            ],
+            [
+              45.495,
+              6.742
+            ]
+          ]
+        },
+        {
+          "name": "Plagne Centre / Aime 2000",
+          "label": [
+            45.507,
+            6.677
+          ],
+          "anchors": [
+            [
+              45.507,
+              6.677
+            ],
+            [
+              45.512,
+              6.667
+            ],
+            [
+              45.495,
+              6.68
+            ]
+          ]
+        },
+        {
+          "name": "Champagny-en-Vanoise",
+          "label": [
+            45.457,
+            6.693
+          ],
+          "anchors": [
+            [
+              45.457,
+              6.693
+            ],
+            [
+              45.474,
+              6.693
+            ],
+            [
+              45.481,
+              6.703
+            ]
+          ]
+        },
+        {
+          "name": "Montalbert",
+          "label": [
+            45.533,
+            6.64
+          ],
+          "anchors": [
+            [
+              45.533,
+              6.64
+            ],
+            [
+              45.519,
+              6.652
+            ]
+          ]
+        }
+      ],
+      "home": {
+        "x": 4700,
+        "y": 2150,
+        "z": -4300,
+        "a": -2.35,
+        "t": 0.5
+      },
+      "skiElevations": {
+        "bot": 1600,
+        "mid": 2100,
+        "top": 3200
+      }
+    },
+    {
       "id": "joetsu-kokusai",
       "name": "上越國際",
       "jaName": "上越国際スキー場",

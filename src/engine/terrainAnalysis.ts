@@ -1,3 +1,4 @@
+import { getActiveTimeZone, getTimeZoneOffsetHours } from '../core/timeZone.ts';
 import { calculateSunriseSunset, type SolarTimes } from '../planner/solarCalc.ts';
 
 export type TerrainOverlayMode = 'none' | 'slope' | 'avalanche' | 'aspect' | 'flat';
@@ -5,7 +6,7 @@ export type TerrainOverlayMode = 'none' | 'slope' | 'avalanche' | 'aspect' | 'fl
 export interface TerrainAnalysisState {
   overlayMode: TerrainOverlayMode;
   sunEnabled: boolean;
-  /** YYYY-MM-DD in resort local timezone (JST, UTC+9). */
+  /** YYYY-MM-DD in resort local timezone. */
   sunDate: string;
   /** Local minutes since midnight [0..1440]. */
   sunMinutes: number;
@@ -112,7 +113,7 @@ export function formatMinutesAsHHmm(minutes: number): string {
 
 export function getJstTodayDateStr(now: Date = new Date()): string {
   const parts = new Intl.DateTimeFormat('sv-SE', {
-    timeZone: 'Asia/Tokyo',
+    timeZone: getActiveTimeZone(),
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -123,7 +124,7 @@ export function getJstTodayDateStr(now: Date = new Date()): string {
 
 export function getJstNowMinutes(now: Date = new Date()): number {
   const parts = new Intl.DateTimeFormat('sv-SE', {
-    timeZone: 'Asia/Tokyo',
+    timeZone: getActiveTimeZone(),
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
@@ -144,7 +145,7 @@ export function calculateSolarPosition(
   lon: number,
   dateStr: string,
   minutesLocal: number,
-  tzOffsetHours = 9,
+  tzOffsetHours = getTimeZoneOffsetHours(dateStr),
 ): SolarPosition {
   const solarTimes = calculateSunriseSunset(lat, lon, dateStr, tzOffsetHours);
   const parts = dateStr.split('-').map(Number);

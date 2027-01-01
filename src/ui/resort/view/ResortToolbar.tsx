@@ -365,9 +365,10 @@ export interface ResortLegendBarProps {
   layers: LayerState;
   analysis?: TerrainAnalysisController;
   heatmap?: SeasonHeatmapController;
+  hasBlueRuns?: boolean;
 }
 
-export function ResortLegendBar({ m, layers, analysis, heatmap }: ResortLegendBarProps) {
+export function ResortLegendBar({ m, layers, analysis, heatmap, hasBlueRuns = false }: ResortLegendBarProps) {
   const listRef = useRef<HTMLUListElement>(null);
   const fullWidthRef = useRef(0);
   const [compact, setCompact] = useState(false);
@@ -393,6 +394,7 @@ export function ResortLegendBar({ m, layers, analysis, heatmap }: ResortLegendBa
 
   const levels = [
     { color: LEVEL_COLORS.beginner, label: m.level.beginner },
+    ...(hasBlueRuns ? [{ color: LEVEL_COLORS.blue, label: m.level.blue }] : []),
     { color: LEVEL_COLORS.intermediate, label: m.level.intermediate },
     { color: LEVEL_COLORS.advanced, label: m.level.advanced },
   ];

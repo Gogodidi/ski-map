@@ -1,4 +1,5 @@
 import type { DaySchedule, RouteWeatherSample } from '../types/route.ts';
+import { getActiveTimeZone } from '../core/timeZone.ts';
 import { formatMsToJstIsoHour } from './routeMath.ts';
 
 const OPEN_METEO_ENDPOINT = 'https://api.open-meteo.com/v1/forecast';
@@ -134,7 +135,7 @@ export async function fetchRouteWeatherForecast(
       hourly:
         'temperature_2m,precipitation,snowfall,snow_depth,wind_speed_10m,wind_gusts_10m,wind_direction_10m',
       wind_speed_unit: 'ms',
-      timezone: 'Asia/Tokyo',
+      timezone: getActiveTimeZone(),
       forecast_days: '14',
     });
 

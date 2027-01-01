@@ -6879,6 +6879,291 @@
           }
         ]
       }
+    },
+    {
+      "id": "paradiski",
+      "name": "Les Arcs・La Plagne",
+      "regionName": "法國薩瓦",
+      "country": "FR",
+      "image": "/resorts/3d/paradiski-overview.webp",
+      "routeCount": 3,
+      "aboutResorts": [
+        "Les Arcs / Peisey-Vallandry",
+        "La Plagne"
+      ],
+      "props": {
+        "packUrl": "/packs/paradiski/",
+        "slugs": [
+          "paradiski"
+        ],
+        "views": [
+          {
+            "id": "resort-from-valley",
+            "label": "從山麓俯瞰全區"
+          },
+          {
+            "id": "peak-from-top",
+            "label": "從山頂遠眺Mont Blanc"
+          },
+          {
+            "id": "side-panorama",
+            "label": "側面全景視角"
+          }
+        ],
+        "poster": "/resorts/3d/paradiski-overview.webp",
+        "posterAlt": "Les Arcs・La Plagne 3D 雪場",
+        "title": "Les Arcs・La Plagne 3D 雪場",
+        "subtitle": "Paradiski · 法國薩瓦",
+        "regions": [
+          {
+            "name": "Arc 1600",
+            "label": [
+              45.594,
+              6.794
+            ],
+            "anchors": [
+              [
+                45.594,
+                6.794
+              ],
+              [
+                45.587,
+                6.806
+              ]
+            ]
+          },
+          {
+            "name": "Arc 1800",
+            "label": [
+              45.572,
+              6.781
+            ],
+            "anchors": [
+              [
+                45.572,
+                6.781
+              ],
+              [
+                45.568,
+                6.795
+              ],
+              [
+                45.572,
+                6.805
+              ]
+            ]
+          },
+          {
+            "name": "Arc 1950 / 2000",
+            "label": [
+              45.572,
+              6.828
+            ],
+            "anchors": [
+              [
+                45.572,
+                6.828
+              ],
+              [
+                45.56,
+                6.826
+              ],
+              [
+                45.58,
+                6.832
+              ],
+              [
+                45.553,
+                6.845
+              ],
+              [
+                45.545,
+                6.83
+              ]
+            ]
+          },
+          {
+            "name": "Villaroger",
+            "label": [
+              45.595,
+              6.864
+            ],
+            "anchors": [
+              [
+                45.595,
+                6.864
+              ],
+              [
+                45.584,
+                6.85
+              ]
+            ]
+          },
+          {
+            "name": "Peisey-Vallandry",
+            "label": [
+              45.553,
+              6.764
+            ],
+            "anchors": [
+              [
+                45.553,
+                6.764
+              ],
+              [
+                45.55,
+                6.783
+              ]
+            ]
+          },
+          {
+            "name": "Montchavin-Les Coches",
+            "label": [
+              45.557,
+              6.735
+            ],
+            "anchors": [
+              [
+                45.557,
+                6.735
+              ],
+              [
+                45.545,
+                6.729
+              ],
+              [
+                45.533,
+                6.73
+              ]
+            ]
+          },
+          {
+            "name": "Plagne Bellecôte / Belle Plagne",
+            "label": [
+              45.511,
+              6.699
+            ],
+            "anchors": [
+              [
+                45.511,
+                6.699
+              ],
+              [
+                45.517,
+                6.717
+              ],
+              [
+                45.5,
+                6.715
+              ]
+            ]
+          },
+          {
+            "name": "Bellecôte 冰川",
+            "label": [
+              45.493,
+              6.76
+            ],
+            "anchors": [
+              [
+                45.493,
+                6.76
+              ],
+              [
+                45.495,
+                6.742
+              ]
+            ]
+          },
+          {
+            "name": "Plagne Centre / Aime 2000",
+            "label": [
+              45.507,
+              6.677
+            ],
+            "anchors": [
+              [
+                45.507,
+                6.677
+              ],
+              [
+                45.512,
+                6.667
+              ],
+              [
+                45.495,
+                6.68
+              ]
+            ]
+          },
+          {
+            "name": "Champagny-en-Vanoise",
+            "label": [
+              45.457,
+              6.693
+            ],
+            "anchors": [
+              [
+                45.457,
+                6.693
+              ],
+              [
+                45.474,
+                6.693
+              ],
+              [
+                45.481,
+                6.703
+              ]
+            ]
+          },
+          {
+            "name": "Montalbert",
+            "label": [
+              45.533,
+              6.64
+            ],
+            "anchors": [
+              [
+                45.533,
+                6.64
+              ],
+              [
+                45.519,
+                6.652
+              ]
+            ]
+          }
+        ],
+        "routes": [
+          {
+            "id": "run-1",
+            "name": "Levasset",
+            "from": "way/227295524",
+            "to": "way/227295524",
+            "via": [],
+            "image": "/resorts/3d/routes/paradiski/run-1.webp"
+          },
+          {
+            "id": "run-2",
+            "name": "Mont Blanc",
+            "from": "way/44644749",
+            "to": "way/44644749",
+            "via": [],
+            "image": "/resorts/3d/routes/paradiski/run-2.webp"
+          },
+          {
+            "id": "run-3",
+            "name": "Mont de la Guerre",
+            "from": "way/770749011",
+            "to": "way/770749011",
+            "via": [],
+            "image": "/resorts/3d/routes/paradiski/run-3.webp"
+          }
+        ],
+        "exits": [],
+        "spots": []
+      }
     }
   ]
 }

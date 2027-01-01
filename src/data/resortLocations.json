@@ -565,5 +565,12 @@
     "botEle": 381,
     "midEle": 1377,
     "topEle": 1728
+  },
+  "paradiski": {
+    "lat": 45.526,
+    "lon": 6.7505,
+    "botEle": 624,
+    "midEle": 1996,
+    "topEle": 3775
   }
 }

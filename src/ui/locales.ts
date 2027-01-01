@@ -520,6 +520,7 @@ export interface Resort3dMessages {
   unknownLevel: string;
   level: {
     beginner: string;
+    blue: string;
     intermediate: string;
     advanced: string;
     freeride: string;
@@ -540,6 +541,7 @@ export interface Resort3dMessages {
   };
   credits: {
     gsi: string;
+    ign: string;
     moe: string;
     wikidata: string;
     osm: string;
@@ -664,6 +666,8 @@ export interface Resort3dMessages {
     any: string;
     avoidAdvanced: string;
     beginner: string;
+    avoidAdvancedEurope: string;
+    beginnerEurope: string;
     recommended: string;
     back: string;
     card: string;
@@ -802,6 +806,13 @@ export interface LocaleMessages extends Record<string, unknown> {
 
 export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
   'zh-TW': {
+    offline: {
+      missing: '下載離線地圖',
+      outdated: '更新離線地圖',
+      ready: '已可離線使用',
+      downloading: '下載中',
+      failed: '下載失敗，再試一次',
+    },
     app: {
       brandAriaLabel: '3D Ski Resort Map Viewer 首頁',
       navResorts: '3D 雪場',
@@ -865,7 +876,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         gust: '陣風',
         snow24h: '24h 降雪',
         snow14d: '14日總雪量',
-        timeCol: '時間 (JST)',
+        timeCol: '當地時間',
         tempCol: '氣溫',
         snowCol: '降雪',
         windCol: '風速',
@@ -903,6 +914,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
       unknownLevel: '未標示等級',
       level: {
         beginner: '初級',
+        blue: '初中級（藍線）',
         intermediate: '中級',
         advanced: '高級',
         freeride: '非壓雪區',
@@ -923,6 +935,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
       },
       credits: {
         gsi: '地形 國土地理院',
+        ign: '地形・空照 IGN（法國國家地理院）',
         moe: '植生 環境省',
         wikidata: 'Wikidata',
         osm: '© OpenStreetMap 貢獻者',
@@ -1155,7 +1168,9 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         filter: '雪道難度',
         any: '不限',
         avoidAdvanced: '綠線+紅線',
-        beginner: '只走綠線',
+        beginner: '只走初級',
+        avoidAdvancedEurope: '不走黑線',
+        beginnerEurope: '只走綠線+藍線',
         recommended: '路線範例',
         back: '返回路線',
         card: '約 {{minutes}} 分鐘・{{distance}}',
@@ -1514,7 +1529,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         retry: '重試',
         outOfRange: '提醒：第 {{days}} 天超出 ECMWF 14 天預報範圍，無法顯示氣象數值。',
         sourceNote: 'ECMWF IFS (Open-Meteo) · 依排程時間與海拔校正 · 更新 {{time}}',
-        colTime: '時間 (JST)',
+        colTime: '當地時間',
         colDist: '距離',
         colEle: '海拔',
         colTemp: '氣溫',
@@ -1549,6 +1564,13 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
   },
 
   ja: {
+    offline: {
+      missing: 'オフライン保存',
+      outdated: 'オフライン地図を更新',
+      ready: 'オフライン利用可',
+      downloading: 'ダウンロード中',
+      failed: '失敗しました。再試行',
+    },
     app: {
       brandAriaLabel: '3D Ski Resort Map Viewer ホーム',
       navResorts: 'スキー場 3D',
@@ -1612,7 +1634,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         gust: '突風',
         snow24h: '24h 降雪',
         snow14d: '14日合計',
-        timeCol: '時刻 (JST)',
+        timeCol: '現地時刻',
         tempCol: '気温',
         snowCol: '降雪',
         windCol: '風速',
@@ -1650,6 +1672,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
       unknownLevel: '難易度未設定',
       level: {
         beginner: '初級',
+        blue: '初中級（青）',
         intermediate: '中級',
         advanced: '上級',
         freeride: '非圧雪',
@@ -1670,6 +1693,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
       },
       credits: {
         gsi: '地形 国土地理院',
+        ign: '地形・空中写真 IGN（フランス）',
         moe: '植生 環境省',
         wikidata: 'Wikidata',
         osm: '© OpenStreetMap 貢献者',
@@ -1903,6 +1927,8 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         any: '指定なし',
         avoidAdvanced: '上級を避ける',
         beginner: '初級のみ',
+        avoidAdvancedEurope: '黒コースを避ける',
+        beginnerEurope: '緑と青のみ',
         recommended: 'おすすめルート例',
         back: 'ルートに戻る',
         card: '約 {{minutes}} 分・{{distance}}',
@@ -2261,7 +2287,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         retry: '再試行',
         outOfRange: '注意：{{days}} 日目は ECMWF 14 日予報の範囲外です。',
         sourceNote: 'ECMWF IFS (Open-Meteo)・時刻と標高で補正・更新 {{time}}',
-        colTime: '時刻 (JST)',
+        colTime: '現地時刻',
         colDist: '距離',
         colEle: '標高',
         colTemp: '気温',
@@ -2296,6 +2322,13 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
   },
 
   en: {
+    offline: {
+      missing: 'Save for offline',
+      outdated: 'Update offline map',
+      ready: 'Ready offline',
+      downloading: 'Downloading',
+      failed: 'Failed, try again',
+    },
     app: {
       brandAriaLabel: '3D Ski Resort Map Viewer Home',
       navResorts: 'Ski 3D',
@@ -2359,7 +2392,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         gust: 'Gust',
         snow24h: '24h Snow',
         snow14d: '14d Snow',
-        timeCol: 'Time (JST)',
+        timeCol: 'Local time',
         tempCol: 'Temp',
         snowCol: 'Snow',
         windCol: 'Wind',
@@ -2397,6 +2430,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
       unknownLevel: 'Unrated',
       level: {
         beginner: 'Beginner',
+        blue: 'Easy (blue)',
         intermediate: 'Intermediate',
         advanced: 'Advanced',
         freeride: 'Off-Piste',
@@ -2417,6 +2451,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
       },
       credits: {
         gsi: 'Terrain: GSI Japan',
+        ign: 'Terrain & photos: IGN France',
         moe: 'Vegetation: MOE Japan',
         wikidata: 'Wikidata',
         osm: '© OpenStreetMap contributors',
@@ -2650,6 +2685,8 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         any: 'Any',
         avoidAdvanced: 'Avoid Advanced',
         beginner: 'Beginner Only',
+        avoidAdvancedEurope: 'No black runs',
+        beginnerEurope: 'Green and blue only',
         recommended: 'Sample Routes',
         back: 'Back to Route',
         card: '~{{minutes}} min · {{distance}}',
@@ -3008,7 +3045,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         retry: 'Retry',
         outOfRange: 'Note: Day {{days}} is beyond the 14-day ECMWF forecast window.',
         sourceNote: 'ECMWF IFS (Open-Meteo) · Time & elevation adjusted · Updated {{time}}',
-        colTime: 'Time (JST)',
+        colTime: 'Local time',
         colDist: 'Dist',
         colEle: 'Ele',
         colTemp: 'Temp',

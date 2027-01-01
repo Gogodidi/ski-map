@@ -43,6 +43,7 @@ interface InternalEdge {
   seconds: number | null;
   points3D: Array<[number, number, number]>;
   groundYOffset: number;
+  twoWay?: boolean;
   startLatLon: { lat: number; lon: number };
   endLatLon: { lat: number; lon: number };
   startXZ: [number, number];
@@ -150,15 +151,20 @@ interface ResolvedPlanStep {
   pts: Array<[number, number, number]>;
 }
 
+/** European blue run: between green (1) and red (2), so `<= 2` style filters keep working. */
+export const BLUE_LEVEL = 1.5;
+
 const LEVEL_HEX: Record<number, number> = {
   0: 0x526b80,
   1: 0x009858,
+  [BLUE_LEVEL]: 0x1f7ae0,
   2: 0xe23241,
   3: 0x101824,
   4: 0xe07b00,
-  5: 0x2563eb,
+  5: 0x8a7a68, // not blue: blue is a run grade in Europe
 };
 
+const RIDE_DOWN_PENALTY_S = 900;
 const LIFT_HEX = 0x6f3cbe;
 const ROUTE_HEX = 0x1d6fd8;
 const FLOWN_HEX = 0xa9d1fb;
@@ -176,6 +182,7 @@ function mapDifficultyToLevel(props: PisteProperties): number {
   if (pt === 'skitour' || pt === 'hike' || pt === 'nordic') return 4;
   const diff = (props.difficulty ?? '').toLowerCase();
   if (diff === 'easy' || diff === 'novice') return 1;
+  if (diff === 'blue') return BLUE_LEVEL;
   if (diff === 'intermediate') return 2;
   if (diff === 'advanced' || diff === 'expert' || diff === 'freeride' || diff === 'extreme') {
     return 3;
@@ -746,6 +753,7 @@ function estimateDurationSeconds(
     return lengthM / 2.5 + 35;
   }
   if (level === 1) return Math.max(15, lengthM / 4.2);
+  if (level === BLUE_LEVEL) return Math.max(15, lengthM / 5.0);
   if (level === 2) return Math.max(15, lengthM / 5.5);
   if (level === 3) return Math.max(15, lengthM / 4.8);
   return Math.max(15, lengthM / 5.0);
@@ -948,6 +956,23 @@ function catmullRomSample(
   return out;
 }
 
+interface GraphArc {
+  to: number;
+  cost: number;
+  step: RouteStep;
+  dropM: number;
+  penaltyS?: number;
+}
+
+interface RouteNetwork {
+  nodeCoords: Array<[number, number, number]>;
+  edgeStartNodes: Map<string, number>;
+  edgeEndNodes: Map<string, number>;
+  adj: Map<number, GraphArc[]>;
+}
+
+const ROUTE_NETWORK_CACHE_SIZE = 4;
+
 export class CleanPisteGraph {
   readonly root = new THREE.Group();
   readonly pistesGroup = new THREE.Group();
@@ -960,6 +985,7 @@ export class CleanPisteGraph {
   private readonly overlayGroup = new THREE.Group();
 
   private readonly edges = new Map<string, InternalEdge>();
+  private readonly routeNetworks = new Map<string, RouteNetwork>();
   private readonly pickTargets: THREE.Object3D[] = [];
   private readonly sdfMaterials: THREE.ShaderMaterial[] = [];
   private readonly planSdfMaterials: THREE.ShaderMaterial[] = [];
@@ -1047,6 +1073,7 @@ export class CleanPisteGraph {
       Array<{ pts: Array<[number, number, number]>; yOffset: number }>
     >();
     for (let lv = 0; lv <= 5; lv += 1) levelPolys.set(lv, []);
+    levelPolys.set(BLUE_LEVEL, []);
 
     for (const feature of pisteMap.pistes.features as GeoFeature<PisteProperties>[]) {
       const lines = extractLines(feature);
@@ -1511,6 +1538,7 @@ export class CleanPisteGraph {
         ),
         points3D: finalLiftPoints,
         groundYOffset: stationH,
+        twoWay: feature.properties.twoWay === true,
         startLatLon: startLL,
         endLatLon: endLL,
         startXZ: [finalLiftPoints[0][0], finalLiftPoints[0][2]],
@@ -2379,59 +2407,72 @@ export class CleanPisteGraph {
     return this.renderPlanOverlay(steps);
   }
 
-  planRoute(
-    fromId: string,
-    toId: string,
-    opts?: {
-      filter?: string;
-      fromAt?: EndpointAt;
-      toAt?: EndpointAt;
-      ride?: boolean;
-      via?: string[];
-    },
-  ): PlannedRoute | { error: 'SAME_PLACE' } | null {
-    const startEdge = this.edges.get(fromId);
-    const endEdge = this.edges.get(toId);
-    if (!startEdge || !endEdge) return null;
-
-    const fromAt = opts?.fromAt ?? 'start';
-    const toAt = opts?.toAt ?? 'end';
-    if (fromId === toId && fromAt === toAt) {
-      return { error: 'SAME_PLACE' };
-    }
-
-    const filter = opts?.filter ?? 'any';
-    const forcedIdSet = new Set<string>(opts?.via ?? []);
-    if (opts?.ride) {
-      forcedIdSet.add(fromId);
-      forcedIdSet.add(toId);
-    }
-
-    const allowed = Array.from(this.edges.values()).filter((e) => {
-      if (forcedIdSet.has(e.id)) return true;
+  /** Nodes and arcs for one filter. Building it is the slow part of planning, so it is kept. */
+  private routeNetwork(
+    filter: string,
+    forcedIdSet: ReadonlySet<string>,
+    anchors: InternalEdge[],
+    ride: boolean,
+  ): RouteNetwork {
+    const passesFilter = (e: InternalEdge): boolean => {
       if (e.kind === 'lift') return true;
       if (e.level > 3) return false; // exclude hiking trails (level 4) and roads (level 5)
-      if (filter === 'beginner') return e.level === 1;
+      if (filter === 'beginner') return e.level >= 1 && e.level < 2;
       if (filter === 'avoidAdvanced') return e.level <= 2;
       return true;
-    });
+    };
+    const extraIds = (ids: Iterable<string>) =>
+      [...new Set(ids)].filter((id) => {
+        const e = this.edges.get(id);
+        return e && !passesFilter(e);
+      }).sort().join(',');
+    const cacheKey = [
+      filter,
+      ride ? 'ride' : '',
+      extraIds(forcedIdSet),
+      extraIds(anchors.map((e) => e.id)),
+    ].join('|');
+    const cached = this.routeNetworks.get(cacheKey);
+    if (cached) return cached;
+
+    const allowed = Array.from(this.edges.values()).filter(
+      (e) => forcedIdSet.has(e.id) || passesFilter(e),
+    );
 
     // 1. Cluster all endpoints into 3D graph nodes (30 m horizontal snap, <= 12 m vertical snap)
     const SNAP_R = 30;
     const SNAP_Y = 12;
     const nodeCoords: Array<[number, number, number]> = [];
+    // SNAP_R-sized buckets: only the 3x3 block around a point can hold a node within reach
+    const buckets = new Map<string, number[]>();
+    const nodesNear = function* (x: number, z: number): Generator<number> {
+      const cx = Math.floor(x / SNAP_R);
+      const cz = Math.floor(z / SNAP_R);
+      for (let dx = -1; dx <= 1; dx += 1) {
+        for (let dz = -1; dz <= 1; dz += 1) {
+          yield* buckets.get(`${cx + dx},${cz + dz}`) ?? [];
+        }
+      }
+    };
     const findOrAddNode = (xz: [number, number]): number => {
       const y = this.sampler.sampleHeight(xz[0], xz[1]);
-      for (let i = 0; i < nodeCoords.length; i += 1) {
+      let first = -1;
+      for (const i of nodesNear(xz[0], xz[1])) {
         if (
+          (first < 0 || i < first) &&
           Math.hypot(nodeCoords[i][0] - xz[0], nodeCoords[i][2] - xz[1]) < SNAP_R &&
           Math.abs(nodeCoords[i][1] - y) <= SNAP_Y
         ) {
-          return i;
+          first = i;
         }
       }
-      nodeCoords.push([xz[0], y, xz[1]]);
-      return nodeCoords.length - 1;
+      if (first >= 0) return first;
+      const added = nodeCoords.push([xz[0], y, xz[1]]) - 1;
+      const key = `${Math.floor(xz[0] / SNAP_R)},${Math.floor(xz[1] / SNAP_R)}`;
+      const bucket = buckets.get(key);
+      if (bucket) bucket.push(added);
+      else buckets.set(key, [added]);
+      return added;
     };
 
     const edgeStartNodes = new Map<string, number>();
@@ -2441,22 +2482,15 @@ export class CleanPisteGraph {
       edgeEndNodes.set(edge.id, findOrAddNode(edge.endXZ));
     }
 
-    const startNode = fromAt === 'start'
-      ? (edgeStartNodes.get(startEdge.id) ?? findOrAddNode(startEdge.startXZ))
-      : (edgeEndNodes.get(startEdge.id) ?? findOrAddNode(startEdge.endXZ));
-    const goalNode = toAt === 'start'
-      ? (edgeStartNodes.get(endEdge.id) ?? findOrAddNode(endEdge.startXZ))
-      : (edgeEndNodes.get(endEdge.id) ?? findOrAddNode(endEdge.endXZ));
-    if (startNode === goalNode) return { error: 'SAME_PLACE' };
+    // Places the rider picked on an edge the filter leaves out still need a node
+    for (const edge of anchors) {
+      if (edgeStartNodes.has(edge.id)) continue;
+      edgeStartNodes.set(edge.id, findOrAddNode(edge.startXZ));
+      edgeEndNodes.set(edge.id, findOrAddNode(edge.endXZ));
+    }
 
     const endpointNodeCount = nodeCoords.length;
 
-    interface GraphArc {
-      to: number;
-      cost: number;
-      step: RouteStep;
-      dropM: number;
-    }
     const adj = new Map<number, GraphArc[]>();
     const addArc = (u: number, arc: GraphArc) => {
       let list = adj.get(u);
@@ -2485,7 +2519,7 @@ export class CleanPisteGraph {
           null,
         );
 
-      // Lifts are strictly atomic and uphill-only (no mid-line boarding or disembarking)
+      // Lifts are atomic (no mid-line boarding) and uphill-only, except cabins marked twoWay
       if (edge.kind === 'lift') {
         if (uEdge !== vEdge) {
           addArc(uEdge, {
@@ -2494,6 +2528,19 @@ export class CleanPisteGraph {
             step: { kind: 'lift', id: edge.id, metres: edge.length },
             dropM: 0,
           });
+          if (edge.twoWay) {
+            // Near-level links are the normal way across. Riding a steep one down is a last resort,
+            // so it must save a lot of time over skiing.
+            const isLink = (edge.top - edge.bottom) / Math.max(1, edge.length) < 0.12;
+            const penaltyS = isLink ? 0 : RIDE_DOWN_PENALTY_S;
+            addArc(vEdge, {
+              to: uEdge,
+              cost: totalDuration + penaltyS,
+              penaltyS,
+              step: { kind: 'lift', id: edge.id, metres: edge.length, range: [nPts - 1, 0] },
+              dropM: 0,
+            });
+          }
         }
         continue;
       }
@@ -2508,9 +2555,9 @@ export class CleanPisteGraph {
           const pz = pts[i][2];
           let bestNode = -1;
           let bestD = SNAP_R;
-          for (let ni = 0; ni < endpointNodeCount; ni += 1) {
+          for (const ni of nodesNear(px, pz)) {
             const d = Math.hypot(nodeCoords[ni][0] - px, nodeCoords[ni][2] - pz);
-            if (d < bestD && Math.abs(nodeCoords[ni][1] - py) <= SNAP_Y) {
+            if ((d < bestD || (d === bestD && ni < bestNode)) && Math.abs(nodeCoords[ni][1] - py) <= SNAP_Y) {
               bestD = d;
               bestNode = ni;
             }
@@ -2576,8 +2623,16 @@ export class CleanPisteGraph {
     }
 
     // 3. Directional walk transfer arcs (prevent uphill climbs across ski slopes)
-    const walkSpeed = opts?.ride ? 0.8 : 1.1;
-    const walkPenalty = opts?.ride ? 70 : 35;
+    const walkSpeed = ride ? 0.8 : 1.1;
+    const walkPenalty = ride ? 70 : 35;
+    const liftTops = new Set<number>();
+    const liftBases = new Set<number>();
+    for (const edge of allowed) {
+      if (edge.kind !== 'lift') continue;
+      liftBases.add(edgeStartNodes.get(edge.id)!);
+      liftTops.add(edgeEndNodes.get(edge.id)!);
+      if (edge.twoWay) liftTops.add(edgeStartNodes.get(edge.id)!);
+    }
     const addWalkTransfer = (from: number, to: number, d: number) => {
       const dy = nodeCoords[to][1] - nodeCoords[from][1];
       if (dy <= 3 && d > 1 && d <= 120) {
@@ -2588,6 +2643,14 @@ export class CleanPisteGraph {
           dropM: 0,
         });
       } else if (dy > 3 && dy <= 6 && d > 1 && d <= 60 && dy / d <= 0.12) {
+        addArc(from, {
+          to,
+          cost: d / walkSpeed + walkPenalty + dy * 12,
+          step: { kind: 'walk', metres: d, ski: false },
+          dropM: 0,
+        });
+      } else if (dy > 3 && dy <= 20 && d > 1 && dy / d <= 0.35 && liftTops.has(from) && liftBases.has(to)) {
+        // Changing lifts on foot, up steps or a ramp between two stations (e.g. Vanoise Express -> Peisey)
         addArc(from, {
           to,
           cost: d / walkSpeed + walkPenalty + dy * 12,
@@ -2608,6 +2671,52 @@ export class CleanPisteGraph {
         }
       }
     }
+
+    const network: RouteNetwork = { nodeCoords, edgeStartNodes, edgeEndNodes, adj };
+    this.routeNetworks.set(cacheKey, network);
+    if (this.routeNetworks.size > ROUTE_NETWORK_CACHE_SIZE) {
+      this.routeNetworks.delete(this.routeNetworks.keys().next().value!);
+    }
+    return network;
+  }
+
+  planRoute(
+    fromId: string,
+    toId: string,
+    opts?: {
+      filter?: string;
+      fromAt?: EndpointAt;
+      toAt?: EndpointAt;
+      ride?: boolean;
+      via?: string[];
+    },
+  ): PlannedRoute | { error: 'SAME_PLACE' } | null {
+    const startEdge = this.edges.get(fromId);
+    const endEdge = this.edges.get(toId);
+    if (!startEdge || !endEdge) return null;
+
+    const fromAt = opts?.fromAt ?? 'start';
+    const toAt = opts?.toAt ?? 'end';
+    if (fromId === toId && fromAt === toAt) {
+      return { error: 'SAME_PLACE' };
+    }
+
+    const filter = opts?.filter ?? 'any';
+    const forcedIdSet = new Set<string>(opts?.via ?? []);
+    if (opts?.ride) {
+      forcedIdSet.add(fromId);
+      forcedIdSet.add(toId);
+    }
+
+    const { edgeStartNodes, edgeEndNodes, adj } = this.routeNetwork(
+      filter,
+      forcedIdSet,
+      [startEdge, endEdge],
+      Boolean(opts?.ride),
+    );
+    const startNode = (fromAt === 'start' ? edgeStartNodes : edgeEndNodes).get(startEdge.id)!;
+    const goalNode = (toAt === 'start' ? edgeStartNodes : edgeEndNodes).get(endEdge.id)!;
+    if (startNode === goalNode) return { error: 'SAME_PLACE' };
 
     // Reusable Dijkstra solver between any two nodes
     const runDijkstra = (
@@ -2649,7 +2758,7 @@ export class CleanPisteGraph {
       let skiDistanceM = 0;
       let dropM = 0;
       let liftCount = 0;
-      const durationS = dist.get(dst) ?? 0;
+      let durationS = dist.get(dst) ?? 0;
 
       let cursor = dst;
       while (cursor !== src) {
@@ -2659,6 +2768,7 @@ export class CleanPisteGraph {
         totalDistanceM += rec.arc.step.metres;
         if (rec.arc.step.kind === 'piste') skiDistanceM += rec.arc.step.metres;
         dropM += rec.arc.dropM;
+        durationS -= rec.arc.penaltyS ?? 0;
         if (rec.arc.step.kind === 'lift') liftCount += 1;
         cursor = rec.from;
       }

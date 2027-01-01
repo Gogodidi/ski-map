@@ -19,6 +19,11 @@ import {
 import type { LastLiftMessages } from '../locales.ts';
 import './lastLift.css';
 
+/** In a linked area the lowest station can be a valley away from where people stay. */
+const DEFAULT_BASE_LIFT: Record<string, string> = {
+  paradiski: 'way/1344604210', // Transarc I, Arc 1800
+};
+
 export interface LastLiftPlanResult {
   steps: Array<{ kind: string; id?: string; [k: string]: unknown }>;
   durationS?: number;
@@ -157,6 +162,8 @@ export function useLastLift({
       const exact = bases.find((b) => b.id === config.baseId);
       if (exact) return exact;
     }
+    const preferred = bases.find((b) => b.id === DEFAULT_BASE_LIFT[resortId]);
+    if (preferred) return preferred;
     // Auto-pick the lowest-elevation base station that is actually reachable from the current start
     // (avoids picking unconnected neighboring-resort lifts inside the map bounding box).
     if (ready && viewer?.planRoute && tentativeStart) {
@@ -177,7 +184,7 @@ export function useLastLift({
       }
     }
     return bases[0];
-  }, [bases, config.baseId, config.filter, ready, viewer, tentativeStart]);
+  }, [bases, resortId, config.baseId, config.filter, ready, viewer, tentativeStart]);
 
   const activeStart = useMemo(() => {
     if (!tentativeStart) return null;

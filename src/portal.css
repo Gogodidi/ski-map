@@ -211,6 +211,37 @@
   transition: background 0.15s, border-color 0.15s;
 }
 
+.offline-btn-short {
+  display: none;
+}
+
+.offline-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #1d5c99;
+  background: #1d5c99;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.offline-btn:disabled {
+  cursor: default;
+}
+
+.offline-btn.is-ready {
+  border-color: #b9dcc8;
+  background: #eef8f2;
+  color: #17663f;
+}
+
 .app-back-btn:hover {
   background: #e4eef7;
   border-color: #9ec0df;
@@ -1406,6 +1437,21 @@ html[data-embed='android'] .ecmwf-drawer {
     height: 28px;
     padding: 0 10px;
     font-size: 11.5px;
+  }
+  .offline-btn {
+    order: 1;
+    height: 36px;
+    min-width: 36px;
+    padding: 0 9px;
+    gap: 4px;
+    justify-content: center;
+    font-size: 12px;
+  }
+  .offline-btn-label {
+    display: none;
+  }
+  .offline-btn-short:not(:empty) {
+    display: inline;
   }
   .app-back-btn {
     order: 4;

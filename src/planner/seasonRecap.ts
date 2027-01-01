@@ -1,3 +1,4 @@
+import { getActiveTimeZone } from '../core/timeZone.ts';
 import resortLocationsRaw from '../data/resortLocations.json';
 import {
   haversineDistanceM,
@@ -174,7 +175,7 @@ export function getSeasonKeyFromDate(dateStr: string): string {
 export function formatJstDateFromMs(ms: number): string {
   const safeMs = Number.isFinite(ms) ? ms : Date.now();
   const parts = new Intl.DateTimeFormat('sv-SE', {
-    timeZone: 'Asia/Tokyo',
+    timeZone: getActiveTimeZone(),
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -538,7 +539,8 @@ export function computeRunBagging(
     3: { total: 0, completed: 0 },
   };
   for (const p of validPistes) {
-    if (byLevel[p.level]) byLevel[p.level].total += 1;
+    const bucket = Math.floor(p.level); // European blue (1.5) counts as beginner
+    if (byLevel[bucket]) byLevel[bucket].total += 1;
   }
 
   if (validPistes.length === 0 || activities.length === 0) {
@@ -662,7 +664,8 @@ export function computeRunBagging(
     const completed = coverageRatio >= 0.35 || (matchedVerts >= 3 && coverageRatio >= 0.25);
     if (completed) {
       completedRuns += 1;
-      if (byLevel[piste.level]) byLevel[piste.level].completed += 1;
+      const bucket = Math.floor(piste.level);
+      if (byLevel[bucket]) byLevel[bucket].completed += 1;
       if (rideCount === 0) rideCount = 1;
     }
 

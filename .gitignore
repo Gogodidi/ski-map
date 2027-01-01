@@ -8,3 +8,7 @@ reference/
 Secret.txt
 *.lnk
 scripts/tmp/
+
+dist-trip/
+
+__pycache__/

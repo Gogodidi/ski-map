@@ -41,6 +41,7 @@ import {
   PoiCard,
   ResortPanelShell,
   RouteTab,
+  routeFilterLabel,
   SpotCard,
 } from './ResortPanels.tsx';
 import {
@@ -54,6 +55,7 @@ import {
   type EndpointAt,
   type EndpointSide,
   type LayerState,
+  BLUE_LEVEL,
   type MergedRouteStep,
   type PanelTab,
   type PlannedRoute,
@@ -328,6 +330,10 @@ export function Resort3dViewClean({
   const [progress, setProgress] = useState<[number, number] | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [entries, setEntries] = useState<CatalogEntry[]>([]);
+  const hasBlueRuns = useMemo(
+    () => entries.some((entry) => entry.kind === 'piste' && entry.level === BLUE_LEVEL),
+    [entries],
+  );
   const [fullscreen, setFullscreen] = useState(false);
 
   const [tab, setTab] = useState<PanelTab>('route');
@@ -510,6 +516,7 @@ export function Resort3dViewClean({
         tier: 'auto',
         strings: {
           'credit.gsi': m.credits.gsi,
+          'credit.ign': m.credits.ign,
           'credit.moe': m.credits.moe,
           'credit.wikidata': m.credits.wikidata,
           'credit.osm':
@@ -944,9 +951,9 @@ export function Resort3dViewClean({
     if (activeRoute) showToast(m.route.planned);
     else if (missingReason?.kind === 'same') showToast(m.route.same);
     else if (missingReason?.kind === 'blocked') {
-      showToast(format(m.route.blocked, { filter: m.route[routeFilter] }));
+      showToast(format(m.route.blocked, { filter: routeFilterLabel(m, routeFilter, hasBlueRuns) }));
     } else showToast(m.route.none);
-  }, [fromPoint, toPoint, activeRoute, missingReason, routeFilter, m, format, showToast]);
+  }, [fromPoint, toPoint, activeRoute, missingReason, routeFilter, hasBlueRuns, m, format, showToast]);
 
   const endpointLabel = (side: EndpointSide) => m.mark[side === 'from' ? 'start' : 'end'];
 
@@ -1260,6 +1267,7 @@ export function Resort3dViewClean({
             setBrowseSuggestions(false);
             setActiveStepIndex(null);
           }}
+          hasBlueRuns={hasBlueRuns}
           onFilter={(next) => {
             setRouteFilter(next);
             setActiveStepIndex(null);
@@ -1568,6 +1576,7 @@ export function Resort3dViewClean({
                   layers={layers}
                   analysis={terrainAnalysis}
                   heatmap={seasonHeatmap}
+                  hasBlueRuns={hasBlueRuns}
                 />
               </div>
             )}

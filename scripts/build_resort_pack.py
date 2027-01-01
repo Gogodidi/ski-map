@@ -64,6 +64,8 @@ OVERPASS_ENDPOINTS = [
     "https://overpass.kumi.systems/api/interpreter",
 ]
 
+FRENCH_REGIONS = {"法國薩瓦"}
+
 VALID_LIFTS = {
     "chair_lift",
     "gondola",
@@ -164,6 +166,58 @@ def fetch_gsi_tile(layer: str, z: int, x: int, y: int, ext: str) -> bytes | None
         raise
 
 
+TERRARIUM_URL = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
+IGN_WMTS_URL = (
+    "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&STYLE=normal"
+    "&TILEMATRIXSET=PM&FORMAT=image/jpeg&LAYER=ORTHOIMAGERY.ORTHOPHOTOS"
+    "&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}"
+)
+IGN_WMS_DEM_URL = (
+    "https://data.geopf.fr/wms-r?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&STYLES=normal"
+    "&LAYERS=ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES&FORMAT=image/x-bil;bits=32"
+    "&CRS=EPSG:3857&WIDTH=256&HEIGHT=256&BBOX={bbox}"
+)
+WEB_MERCATOR_HALF_M = 20_037_508.342789244
+
+
+def fetch_french_tile(layer: str, z: int, x: int, y: int) -> bytes | None:
+    """Serve the GSI layer names used by this pipeline from French open data, on the same tile grid.
+
+    dem5a_png -> IGN RGE ALTI / LiDAR HD, seamlessphoto -> IGN BD ORTHO, dem_png -> AWS Terrarium
+    (Terrarium also covers the Italian and Swiss side of the backdrop, where IGN has no data).
+    """
+    cache_path = SHARED_TILE_CACHE.parent / "fr_tile_cache" / layer / str(z) / f"{x}_{y}.bin"
+    if cache_path.exists():
+        return cache_path.read_bytes() or None
+    if layer == "dem5a_png":
+        size = 2.0 * WEB_MERCATOR_HALF_M / 2**z
+        west = x * size - WEB_MERCATOR_HALF_M
+        north = WEB_MERCATOR_HALF_M - y * size
+        url = IGN_WMS_DEM_URL.format(bbox=f"{west},{north - size},{west + size},{north}")
+    elif layer == "seamlessphoto":
+        url = IGN_WMTS_URL.format(z=z, x=x, y=y)
+    else:
+        url = TERRARIUM_URL.format(z=z, x=x, y=y)
+    try:
+        raw = fetch_url(url, ua=OVERPASS_UA)
+    except urllib.error.HTTPError as exc:
+        if exc.code != 404:
+            raise
+        raw = b""
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
+    cache_path.write_bytes(raw)
+    return raw or None
+
+
+def decode_french_dem(layer: str, raw: bytes) -> np.ndarray:
+    if layer == "dem5a_png":
+        elev = np.frombuffer(raw, dtype="<f4").reshape(256, 256).copy()
+        elev[(elev < -50.0) | (elev > 5000.0)] = np.nan
+        return elev
+    rgb = np.array(Image.open(io.BytesIO(raw)).convert("RGB"), dtype=np.float32)
+    return rgb[:, :, 0] * 256.0 + rgb[:, :, 1] + rgb[:, :, 2] / 256.0 - 32768.0
+
+
 def decode_gsi_dem_png(raw: bytes) -> np.ndarray:
     arr = np.array(Image.open(io.BytesIO(raw)).convert("RGB"), dtype=np.int64)
     val = arr[:, :, 0] * 65536 + arr[:, :, 1] * 256 + arr[:, :, 2]
@@ -183,6 +237,7 @@ def build_gsi_mosaic(
     max_lon: float,
     ext: str,
     is_dem: bool = True,
+    country: str = "JP",
 ) -> tuple[np.ndarray, int, int]:
     x0_f, y0_f = latlon_to_tile_xy(max_lat, min_lon, z)
     x1_f, y1_f = latlon_to_tile_xy(min_lat, max_lon, z)
@@ -197,11 +252,12 @@ def build_gsi_mosaic(
         mosaic = np.zeros((h_tiles * 256, w_tiles * 256, 3), dtype=np.uint8)
 
     coords = [(tx, ty) for ty in range(ty0, ty1 + 1) for tx in range(tx0, tx1 + 1)]
-    print(f"  Fetching GSI {layer} z={z}: {len(coords)} tiles ({w_tiles}x{h_tiles})...", flush=True)
+    print(f"  Fetching {country} {layer} z={z}: {len(coords)} tiles ({w_tiles}x{h_tiles})...", flush=True)
 
     def _job(tx: int, ty: int):
-        raw = fetch_gsi_tile(layer, z, tx, ty, ext)
-        return tx, ty, raw
+        if country == "FR":
+            return tx, ty, fetch_french_tile(layer, z, tx, ty)
+        return tx, ty, fetch_gsi_tile(layer, z, tx, ty, ext)
 
     hits = 0
     with ThreadPoolExecutor(max_workers=8) as pool:
@@ -214,7 +270,9 @@ def build_gsi_mosaic(
             ry = (ty - ty0) * 256
             rx = (tx - tx0) * 256
             if is_dem:
-                mosaic[ry : ry + 256, rx : rx + 256] = decode_gsi_dem_png(raw)
+                mosaic[ry : ry + 256, rx : rx + 256] = (
+                    decode_french_dem(layer, raw) if country == "FR" else decode_gsi_dem_png(raw)
+                )
             else:
                 mosaic[ry : ry + 256, rx : rx + 256] = np.array(
                     Image.open(io.BytesIO(raw)).convert("RGB"), dtype=np.uint8
@@ -816,6 +874,8 @@ def clip_coords_to_near_box(
 def _format_road_name(tags: dict[str, Any], hw: str, region_name: str, is_major: bool) -> str:
     ref = str(tags.get("ref") or "").strip()
     name = str(tags.get("name") or tags.get("name:ja") or "").strip()
+    if region_name in FRENCH_REGIONS:
+        return name or ref or ("道路" if is_major else "小路")
     if ref and ref.isdigit():
         if hw in ("trunk", "primary"):
             prefix = f"国道{ref}号"
@@ -968,6 +1028,9 @@ def build_resort(
     ja_name: str = cfg.get("jaName", name_zh)
     en_name: str = cfg.get("enName", pack_id)
     region_name: str = cfg["regionName"]
+    country: str = cfg.get("country", "JP")
+    grid_n: int = int(cfg.get("gridSize", 513))
+    max_pack_bytes = int(cfg["maxPackMiB"] * 1024 * 1024) if "maxPackMiB" in cfg else max_pack_bytes
     subtitle: str = cfg.get("subtitle", f"{en_name} · 日本・{region_name}")
     orig_near_radius: float = float(_orig_near_radius if _orig_near_radius is not None else cfg.get("nearRadius", 4096.0))
     near_radius: float = float(override_near_radius if override_near_radius is not None else cfg.get("nearRadius", 4096.0))
@@ -1067,17 +1130,17 @@ def build_resort(
     ov_peaks = fetch_overpass(pack_id, "peaks", q_peaks, force=force_overpass)
 
     print("=== 2. Building GSI DEM & Photo Mosaics ===", flush=True)
-    dem14, tx14, ty14 = build_gsi_mosaic("dem_png", 14, near_lat_min, near_lat_max, near_lon_min, near_lon_max, "png", is_dem=True)
-    dem5a, tx15, ty15 = build_gsi_mosaic("dem5a_png", 15, near_lat_min, near_lat_max, near_lon_min, near_lon_max, "png", is_dem=True)
-    photo14, ptx14, pty14 = build_gsi_mosaic("seamlessphoto", 14, near_lat_min, near_lat_max, near_lon_min, near_lon_max, "jpg", is_dem=False)
-    dem12, tx12, ty12 = build_gsi_mosaic("dem_png", 12, far_lat_min, far_lat_max, far_lon_min, far_lon_max, "png", is_dem=True)
+    dem14, tx14, ty14 = build_gsi_mosaic("dem_png", 14, near_lat_min, near_lat_max, near_lon_min, near_lon_max, "png", is_dem=True, country=country)
+    dem5a, tx15, ty15 = build_gsi_mosaic("dem5a_png", 15, near_lat_min, near_lat_max, near_lon_min, near_lon_max, "png", is_dem=True, country=country)
+    photo14, ptx14, pty14 = build_gsi_mosaic("seamlessphoto", 14, near_lat_min, near_lat_max, near_lon_min, near_lon_max, "jpg", is_dem=False, country=country)
+    dem12, tx12, ty12 = build_gsi_mosaic("dem_png", 12, far_lat_min, far_lat_max, far_lon_min, far_lon_max, "png", is_dem=True, country=country)
 
     print("=== 3. Resampling Heightmaps (near.bin, far.bin) ===", flush=True)
     dem12 = fill_nans(dem12)
     dem14 = fill_nans(dem14)
 
-    xs_n = np.linspace(-near_radius, near_radius, 513, dtype=np.float32)
-    zs_n = np.linspace(-near_radius, near_radius, 513, dtype=np.float32)
+    xs_n = np.linspace(-near_radius, near_radius, grid_n, dtype=np.float32)
+    zs_n = np.linspace(-near_radius, near_radius, grid_n, dtype=np.float32)
     X_n, Z_n = np.meshgrid(xs_n, zs_n)
     near_14 = sample_mosaic(proj, dem14, tx14, ty14, 14, X_n, Z_n)
     near_5a = sample_mosaic(proj, dem5a, tx15, ty15, 15, X_n, Z_n)
@@ -1093,8 +1156,8 @@ def build_resort(
     write_uint16_dm(pack_dir / "far.bin", far_h)
 
     def sample_near_h(x: float, z: float) -> float:
-        fx = np.clip((x + near_radius) / (2.0 * near_radius) * 512.0, 0.0, 511.999)
-        fz = np.clip((z + near_radius) / (2.0 * near_radius) * 512.0, 0.0, 511.999)
+        fx = np.clip((x + near_radius) / (2.0 * near_radius) * (grid_n - 1), 0.0, grid_n - 1.001)
+        fz = np.clip((z + near_radius) / (2.0 * near_radius) * (grid_n - 1), 0.0, grid_n - 1.001)
         c0, r0 = int(fx), int(fz)
         tx, tz = fx - c0, fz - r0
         h00, h10 = near_h[r0, c0], near_h[r0, c0 + 1]
@@ -1187,7 +1250,7 @@ def build_resort(
             clipped_segs = clip_coords_to_near_box(coords, proj, near_radius - 40.0)
             for seg_idx, seg_ll in enumerate(clipped_segs):
                 seg_xz = np.array([proj.latlon_to_xz(lat, lon) for lon, lat in seg_ll], dtype=np.float32)
-                if line_length_m(seg_xz) < 120.0:
+                if line_length_m(seg_xz) < (300.0 if country == "FR" else 120.0):
                     continue
                 fid = f"way/{el['id']}" if len(clipped_segs) == 1 else f"way/{el['id']}-{seg_idx}"
                 piste_features.append({
@@ -1219,7 +1282,9 @@ def build_resort(
                     road_lines_minor_xz.append(seg_xz)
                 seg_len = line_length_m(seg_xz)
                 has_name = bool(tags.get("name") or tags.get("ref"))
-                if is_major or hw == "track" or seg_len >= 80.0 or has_name:
+                # French valleys are densely mapped: keep only roads long enough to read on the map
+                min_len = 300.0 if country == "FR" else 80.0
+                if is_major or (hw == "track" and country != "FR") or seg_len >= min_len or has_name:
                     road_name = _format_road_name(tags, hw, region_name, is_major)
                     road_names = build_names_dict(tags)
                     if not road_names:
@@ -1271,12 +1336,15 @@ def build_resort(
                     "occupancy": parse_int_tag(tags.get("aerialway:occupancy")),
                     "durationSeconds": parse_duration_seconds(tags.get("aerialway:duration")),
                     "bubble": bubble,
+                    **({"twoWay": True} if country == "FR" and aw in ("cable_car", "gondola") else {}),
                 },
             })
             continue
 
         # Pistes
         ptype = tags.get("piste:type")
+        if country == "FR" and (ptype == "sled" or tags.get("area") == "yes"):
+            continue  # sledge runs are not ski runs; areas duplicate the centre lines
         if ptype in VALID_PISTE_TYPES:
             if pure_backcountry:
                 continue
@@ -1293,7 +1361,11 @@ def build_resort(
                 "properties": {
                     "name": tags.get("name") or tags.get("piste:name"),
                     "names": build_names_dict(tags),
-                    "difficulty": tags.get("piste:difficulty"),
+                    "difficulty": (
+                        "blue"
+                        if country == "FR" and tags.get("piste:difficulty") == "easy"
+                        else tags.get("piste:difficulty")
+                    ),
                     "pisteType": ptype,
                 },
             })
@@ -1424,7 +1496,7 @@ def build_resort(
     seen_lm: set[str] = set()
     for el in ov_peaks["elements"]:
         t = el.get("tags", {})
-        ja = t.get("name") or t.get("name:ja")
+        ja = (t.get("name:fr") if country == "FR" else None) or t.get("name") or t.get("name:ja")
         if not ja or ja in seen_lm:
             continue
         x, z = proj.latlon_to_xz(el["lat"], el["lon"])
@@ -1733,7 +1805,7 @@ def build_resort(
     save_webp(pack_dir / "near.webp", near_rgb_4k, quality=74)
     save_webp(pack_dir / "overview.webp", overview_rgb_2k, quality=70)
 
-    photo12, ptx12, pty12 = build_gsi_mosaic("seamlessphoto", 12, far_lat_min, far_lat_max, far_lon_min, far_lon_max, "jpg", is_dem=False)
+    photo12, ptx12, pty12 = build_gsi_mosaic("seamlessphoto", 12, far_lat_min, far_lat_max, far_lon_min, far_lon_max, "jpg", is_dem=False, country=country)
     xs_ft = np.linspace(-far_radius, far_radius, 2048, dtype=np.float32)
     zs_ft = np.linspace(-far_radius, far_radius, 2048, dtype=np.float32)
     X_ft, Z_ft = np.meshgrid(xs_ft, zs_ft)
@@ -1810,8 +1882,8 @@ def build_resort(
     home_cfg = cfg.get("home")
     if not home_cfg and pure_backcountry:
         # Frame pure backcountry mountains from lowest valley quartile toward summit
-        xs_c = np.linspace(-near_radius, near_radius, 513, dtype=np.float32)
-        zs_c = np.linspace(-near_radius, near_radius, 513, dtype=np.float32)
+        xs_c = np.linspace(-near_radius, near_radius, grid_n, dtype=np.float32)
+        zs_c = np.linspace(-near_radius, near_radius, grid_n, dtype=np.float32)
         Xc, Zc = np.meshgrid(xs_c, zs_c)
         inner_mask = (np.abs(Xc) <= 2400.0) & (np.abs(Zc) <= 2400.0)
         inner_h = np.where(inner_mask, near_h, -1e9)
@@ -1925,13 +1997,14 @@ def build_resort(
         "resortSlugs": [pack_id],
         "packVersion": pack_version,
         "home": home_cfg,
+        **({"skiElevations": cfg["skiElevations"]} if "skiElevations" in cfg else {}),
         "cameraPresets": camera_presets,
         "contract": "ski3d-pack-v1",
         "terrain": {
             "heightmap": {
                 "url": "near.bin",
-                "width": 513,
-                "height": 513,
+                "width": grid_n,
+                "height": grid_n,
                 "encoding": "uint16-dm",
                 "min": round(float(near_h.min()), 1),
                 "max": round(float(near_h.max()), 1),
@@ -1950,7 +2023,9 @@ def build_resort(
             "pois": {"url": "pois.json"},
         },
         "attribution": [
-            {"id": "gsi", "labelKey": "credit.gsi", "url": "https://maps.gsi.go.jp/development/ichiran.html", "license": "GSI"},
+            {"id": "ign", "labelKey": "credit.ign", "url": "https://geoservices.ign.fr/", "license": "Etalab-2.0"}
+            if country == "FR"
+            else {"id": "gsi", "labelKey": "credit.gsi", "url": "https://maps.gsi.go.jp/development/ichiran.html", "license": "GSI"},
             {"id": "osm", "labelKey": "credit.osm", "url": "https://www.openstreetmap.org/copyright", "license": "ODbL-1.0"},
             {"id": "wikidata", "labelKey": "credit.wikidata", "url": "https://www.wikidata.org/", "license": "CC0"},
         ],
@@ -2048,6 +2123,7 @@ def build_resort(
         colors = {
             "novice": "#009858",
             "easy": "#009858",
+            "blue": "#1f7ae0",
             "intermediate": "#e23241",
             "advanced": "#101824",
             "expert": "#101824",
@@ -2097,7 +2173,9 @@ def build_resort(
                 dist += seg_len
 
         for feat in piste_features:
-            if feat["properties"].get("pisteType") == "road":
+            if feat["properties"].get("pisteType") == "road" or (
+                country == "FR" and feat["properties"].get("pisteType") != "downhill"
+            ):
                 continue
             col = colors.get(feat["properties"].get("difficulty") or "", "#526b80")
             pts = [to_px(proj.latlon_to_xz(lat, lon)) for lon, lat in feat["geometry"]["coordinates"]]
@@ -2113,7 +2191,7 @@ def build_resort(
                 else:
                     draw.line(pts, fill=col, width=max(2, out_w // 420))
         for feat in piste_features:
-            if feat["properties"].get("pisteType") != "road":
+            if country == "FR" or feat["properties"].get("pisteType") != "road":
                 continue
             pts = [to_px(proj.latlon_to_xz(lat, lon)) for lon, lat in feat["geometry"]["coordinates"]]
             if len(pts) >= 2:
@@ -2188,7 +2266,7 @@ def build_resort(
             "id": pack_id,
             "name": name_zh,
             "regionName": region_name,
-            "country": "JP",
+            "country": country,
             "image": f"/resorts/3d/{pack_id}-overview.webp",
             "routeCount": len(routes_catalog),
             "aboutResorts": cfg.get("aboutResorts", [f"{ja_name} ({en_name})"]),

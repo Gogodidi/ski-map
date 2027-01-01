@@ -241,7 +241,7 @@ export function ElevationProfile({
               {format(msg.gradeLabel, { g: hoverGrade > 0 ? `+${hoverGrade}` : `${hoverGrade}` })}
             </span>
           )}
-          <span className="ele-ro-time">{formatMsToJstHHmm(hoverPt.etaMs)} JST</span>
+          <span className="ele-ro-time">{formatMsToJstHHmm(hoverPt.etaMs)}</span>
         </div>
       )}
 

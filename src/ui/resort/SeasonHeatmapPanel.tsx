@@ -410,6 +410,7 @@ interface SeasonHeatmapPanelProps {
 
 const LEVEL_COLORS: Record<number, string> = {
   1: '#009858',
+  1.5: '#1f7ae0',
   2: '#e23241',
   3: '#101824',
 };

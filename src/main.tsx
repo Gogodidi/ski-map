@@ -22,6 +22,9 @@ import {
   type SpotLike,
 } from './data/resortContentI18n.ts';
 import { formatTemplate, I18nProvider } from './ui/i18n.tsx';
+import { registerOfflineWorker, TRIP_RESORT_ID } from './core/offline.ts';
+import { OfflineButton } from './ui/OfflineButton.tsx';
+import { setActiveTimeZone, timeZoneForCountry } from './core/timeZone.ts';
 import {
   detectInitialLocale,
   LOCALE_OPTIONS,
@@ -196,7 +199,11 @@ interface ResortsCatalog {
   resorts: ResortCatalogItem[];
 }
 
-const catalog = catalogData as unknown as ResortsCatalog;
+const fullCatalog = catalogData as unknown as ResortsCatalog;
+// A trip build ships one resort and opens straight into it.
+const catalog: ResortsCatalog = TRIP_RESORT_ID
+  ? { ...fullCatalog, resorts: fullCatalog.resorts.filter((r) => r.id === TRIP_RESORT_ID) }
+  : fullCatalog;
 
 type AppView = 'portal' | 'explore' | 'resort' | 'download' | 'features';
 
@@ -211,6 +218,9 @@ interface RouteState {
 function readRouteFromUrl(): RouteState {
   const params = new URLSearchParams(window.location.search);
   const watchToken = readWatchTokenFromUrl(window.location.search);
+  if (TRIP_RESORT_ID) {
+    return { view: 'resort', resortId: TRIP_RESORT_ID, from: 'portal', watchToken };
+  }
   const byQuery = params.get('resort');
   if (byQuery && catalog.resorts.some((r) => r.id === byQuery)) {
     const fromParam = params.get('from');
@@ -424,6 +434,9 @@ function App() {
     [route],
   );
 
+  // Set during render so panels below read the right zone on their first render.
+  setActiveTimeZone(timeZoneForCountry(activeResort?.country));
+
   const activeResortName = useMemo(
     () =>
       activeResort
@@ -579,15 +592,22 @@ function App() {
           <button
             type="button"
             className="app-brand"
-            onClick={() => navigateTo({ view: 'portal', resortId: null, from: null })}
+            onClick={() =>
+              TRIP_RESORT_ID
+                ? window.location.reload()
+                : navigateTo({ view: 'portal', resortId: null, from: null })
+            }
             aria-label={appMsg.brandAriaLabel}
           >
             <img src="/brand/logo.webp" alt="" width={54} height={38} />
             <span className="app-brand-text">
-              <span className="app-brand-title">3D Ski Resort</span>
+              <span className="app-brand-title">
+                {TRIP_RESORT_ID && activeResortName ? activeResortName : '3D Ski Resort'}
+              </span>
             </span>
           </button>
 
+          {TRIP_RESORT_ID ? <OfflineButton /> : (
           <nav className="app-header-nav" aria-label="Main views">
             <button
               type="button"
@@ -624,8 +644,9 @@ function App() {
               {appMsg.navFeatures}
             </button>
           </nav>
+          )}
 
-          {activeResort && (
+          {activeResort && !TRIP_RESORT_ID && (
             <button
               type="button"
               className="app-back-btn"
@@ -640,6 +661,7 @@ function App() {
           )}
 
           <div className="app-header-right">
+            {!TRIP_RESORT_ID && (
             <select
               className="resort-switcher"
               aria-label={appMsg.resortSwitcherAria}
@@ -657,6 +679,7 @@ function App() {
                 </optgroup>
               ))}
             </select>
+            )}
 
             <div
               className="lang-switcher"
@@ -771,5 +794,7 @@ function App() {
     </I18nProvider>
   );
 }
+
+void registerOfflineWorker().catch((err) => console.error('Offline worker failed', err));
 
 ReactDOM.createRoot(document.getElementById('root')!).render(<App />);

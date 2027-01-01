@@ -1,3 +1,4 @@
+import { getTimeZoneOffsetHours } from '../core/timeZone.ts';
 export interface SolarTimes {
   sunrise: string | null;
   sunset: string | null;
@@ -32,13 +33,13 @@ function formatMinutesHHmm(totalMinutes: number): string {
 
 /**
  * Pure NOAA astronomical sunrise / sunset calculation for (lat, lon, dateStr).
- * Defaults to JST (UTC+9).
+ * Defaults to the offset of the active resort time zone on that date.
  */
 export function calculateSunriseSunset(
   lat: number,
   lon: number,
   dateStr: string,
-  tzOffsetHours = 9,
+  tzOffsetHours = getTimeZoneOffsetHours(dateStr),
 ): SolarTimes {
   const parts = dateStr.split('-').map(Number);
   if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) {

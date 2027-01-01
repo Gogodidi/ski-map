@@ -1,3 +1,4 @@
+import { getActiveTimeZone } from '../core/timeZone.ts';
 import type { ForecastElevation } from './resortMetadata.ts';
 import { estimateFreezingLevelM } from '../engine/terrainAnalysis.ts';
 
@@ -51,6 +52,8 @@ export interface EcmwfForecast {
 }
 
 interface ManifestGeoSubset {
+  /** Set when the map box reaches far below or above the lifts. */
+  skiElevations?: { top: number; mid: number; bot: number };
   origin?: { lat?: number; lon?: number };
   home?: { y?: number };
   terrain?: {
@@ -111,16 +114,16 @@ export async function loadResortGeoElevations(
   const result: ResortGeoElevations = {
     lat,
     lon,
-    elevations: { top, mid, bot },
+    elevations: manifest.skiElevations ?? { top, mid, bot },
   };
   geoCache.set(resortId, result);
   return result;
 }
 
 function getJstNowIsoPrefix(): string {
-  // Format current time in Asia/Tokyo as "YYYY-MM-DDTHH:00"
+  // Format current time at the resort as "YYYY-MM-DDTHH:00"
   const parts = new Intl.DateTimeFormat('sv-SE', {
-    timeZone: 'Asia/Tokyo',
+    timeZone: getActiveTimeZone(),
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -366,7 +369,7 @@ export async function fetchEcmwfForecast(
     models: 'ecmwf_ifs025',
     hourly: 'temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,snowfall',
     wind_speed_unit: 'ms',
-    timezone: 'Asia/Tokyo',
+    timezone: getActiveTimeZone(),
     forecast_days: '14',
   });
 
