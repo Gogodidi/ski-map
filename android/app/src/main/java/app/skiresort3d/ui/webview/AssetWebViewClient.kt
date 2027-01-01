@@ -9,6 +9,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.RenderProcessGoneDetail
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.webkit.WebViewAssetLoader
 import app.skiresort3d.data.repository.PackRepository
@@ -160,6 +161,7 @@ class AssetWebViewClient(
     private val onHistoryUrlChanged: ((Uri) -> Unit)? = null,
     private val onPageStartedCallback: ((String) -> Unit)? = null,
     private val onPageFinishedCallback: ((String) -> Unit)? = null,
+    private val onRendererGone: ((WebView) -> Unit)? = null,
 ) : WebViewClient() {
 
     private val assetLoader: WebViewAssetLoader = WebViewAssetLoader.Builder()
@@ -198,6 +200,12 @@ class AssetWebViewClient(
                 }
             }
         }
+    }
+
+    override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+        val handler = onRendererGone ?: return false
+        handler(view)
+        return true
     }
 
     override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
