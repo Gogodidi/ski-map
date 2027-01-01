@@ -47,7 +47,6 @@ struct ExploreView: View {
                     }
                 )
             )
-            .ignoresSafeArea(edges: .top)
 
             if viewModel.navigationState.isActive {
                 NavigationHudView(

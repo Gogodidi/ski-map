@@ -159,6 +159,15 @@ final class WebViewBridgeHandler: NSObject, WKScriptMessageHandler {
         webView.evaluateJavaScript("window.SkiResortBridge && window.SkiResortBridge.setNavigationRoute(\(json));", completionHandler: nil)
     }
 
+    /// Tells the resort page where the native top bar ends, so the web toolbar starts below it.
+    static func pushTopChrome(_ bottom: CGFloat, to webView: WKWebView) {
+        let px = Int(min(max(bottom, 0), 300).rounded(.up))
+        webView.evaluateJavaScript(
+            "window.skiResortApp = { top: \(px), row: 0, side: 0, content: \(px), inline: false }; window.dispatchEvent(new Event('skiresort:chrome'));",
+            completionHandler: nil
+        )
+    }
+
     static func pushWatchActive(_ active: Bool, to webView: WKWebView) {
         webView.evaluateJavaScript("window.SkiResortBridge && window.SkiResortBridge.setWatchActive(\(active ? "true" : "false"));", completionHandler: nil)
     }

@@ -22,6 +22,7 @@ final class WebViewPool: NSObject, WKNavigationDelegate {
     var pendingNavRoute: BridgeNavOverlayPayload?
     var pendingTeammates: [BridgeTeammatePayload] = []
     var pendingWatchActive = false
+    private var resortTopChrome: CGFloat = 0
     var onPageFinished: ((WebSlot) -> Void)?
 
     func acquire(slot: WebSlot, url: URL, callbacks: WebHostCallbacks) -> WKWebView {
@@ -103,6 +104,12 @@ final class WebViewPool: NSObject, WKNavigationDelegate {
         if let wv = resortWebView { WebViewBridgeHandler.pushWatchActive(active, to: wv) }
     }
 
+    func pushResortTopChrome(_ bottom: CGFloat) {
+        guard bottom != resortTopChrome else { return }
+        resortTopChrome = bottom
+        if let wv = resortWebView { WebViewBridgeHandler.pushTopChrome(bottom, to: wv) }
+    }
+
     func setPlanInteractionMode(_ mode: PlanInteractionMode) {
         if let wv = resortWebView { WebViewBridgeHandler.setPlanInteractionMode(mode, to: wv) }
     }
@@ -157,6 +164,7 @@ final class WebViewPool: NSObject, WKNavigationDelegate {
         if webView === exploreWebView {
             onPageFinished?(.explore)
         } else if webView === resortWebView {
+            WebViewBridgeHandler.pushTopChrome(resortTopChrome, to: webView)
             if let replay = pendingReplayTrack {
                 WebViewBridgeHandler.pushReplayTrack(replay, to: webView)
             }

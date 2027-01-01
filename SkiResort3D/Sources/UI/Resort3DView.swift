@@ -76,71 +76,82 @@ struct Resort3DView: View {
             .ignoresSafeArea()
 
             VStack(spacing: 8) {
-                HStack(spacing: 8) {
-                    Button {
-                        viewModel.activeResortSession = nil
-                    } label: {
-                        Label(s.back, systemImage: "chevron.left")
-                            .font(.subheadline.weight(.semibold))
+                VStack(spacing: 8) {
+                    HStack(spacing: 8) {
+                        Button {
+                            viewModel.activeResortSession = nil
+                        } label: {
+                            Label(s.back, systemImage: "chevron.left")
+                                .font(.subheadline.weight(.semibold))
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 8)
+                                .background(.ultraThinMaterial)
+                                .clipShape(Capsule())
+                        }
+
+                        Text(session.resort.localizedName(for: lang))
+                            .font(.subheadline.weight(.bold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
                             .background(.ultraThinMaterial)
                             .clipShape(Capsule())
-                    }
 
-                    Text(session.resort.localizedName(for: lang))
-                        .font(.subheadline.weight(.bold))
-                        .lineLimit(1)
+                        Spacer()
+
+                        Button {
+                            viewModel.showSkiPlanPanel.toggle()
+                        } label: {
+                            Image(systemName: "point.topleft.down.curvedto.point.bottomright.up")
+                                .font(.subheadline)
+                                .padding(8)
+                                .background(.ultraThinMaterial)
+                                .clipShape(Circle())
+                        }
+
+                        Button {
+                            viewModel.showArPeakFinder = true
+                        } label: {
+                            Image(systemName: "camera.viewfinder")
+                                .font(.subheadline)
+                                .padding(8)
+                                .background(.ultraThinMaterial)
+                                .clipShape(Circle())
+                        }
+
+                        Button {
+                            viewModel.showSosSheet = true
+                        } label: {
+                            Image(systemName: "sos.circle.fill")
+                                .font(.subheadline)
+                                .foregroundColor(.red)
+                                .padding(8)
+                                .background(.ultraThinMaterial)
+                                .clipShape(Circle())
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.top, 8)
+
+                    if viewModel.navigationState.isActive {
+                        NavigationHudView(
+                            navState: viewModel.navigationState,
+                            units: units,
+                            strings: s,
+                            onNextWaypoint: { viewModel.advanceNavigationWaypoint() },
+                            onStop: { viewModel.stopNavigation() }
+                        )
                         .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .background(.ultraThinMaterial)
-                        .clipShape(Capsule())
-
-                    Spacer()
-
-                    Button {
-                        viewModel.showSkiPlanPanel.toggle()
-                    } label: {
-                        Image(systemName: "point.topleft.down.curvedto.point.bottomright.up")
-                            .font(.subheadline)
-                            .padding(8)
-                            .background(.ultraThinMaterial)
-                            .clipShape(Circle())
-                    }
-
-                    Button {
-                        viewModel.showArPeakFinder = true
-                    } label: {
-                        Image(systemName: "camera.viewfinder")
-                            .font(.subheadline)
-                            .padding(8)
-                            .background(.ultraThinMaterial)
-                            .clipShape(Circle())
-                    }
-
-                    Button {
-                        viewModel.showSosSheet = true
-                    } label: {
-                        Image(systemName: "sos.circle.fill")
-                            .font(.subheadline)
-                            .foregroundColor(.red)
-                            .padding(8)
-                            .background(.ultraThinMaterial)
-                            .clipShape(Circle())
                     }
                 }
-                .padding(.horizontal, 12)
-                .padding(.top, 8)
-
-                if viewModel.navigationState.isActive {
-                    NavigationHudView(
-                        navState: viewModel.navigationState,
-                        units: units,
-                        strings: s,
-                        onNextWaypoint: { viewModel.advanceNavigationWaypoint() },
-                        onStop: { viewModel.stopNavigation() }
-                    )
-                    .padding(.horizontal, 12)
+                .background(
+                    GeometryReader { bar in
+                        Color.clear.preference(key: TopChromeKey.self, value: bar.frame(in: .global).maxY)
+                    }
+                )
+                .onPreferenceChange(TopChromeKey.self) { bottom in
+                    Task { @MainActor in viewModel.webViewPool.pushResortTopChrome(bottom + 8) }
                 }
 
                 Spacer()
@@ -198,5 +209,13 @@ struct Resort3DView: View {
                 }
             }
         }
+    }
+}
+
+/// Bottom edge of the native bar over the 3D map, in window coordinates.
+private struct TopChromeKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
     }
 }
