@@ -1111,3 +1111,33 @@
     transition: none;
   }
 }
+
+/* ---------- After a crash ---------- */
+.md-crash {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 100dvh;
+  padding: 24px;
+  text-align: center;
+  background: var(--gs-color-bg);
+  color: var(--gs-color-text);
+}
+
+.md-crash h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.md-crash p {
+  margin: 0;
+  color: var(--gs-color-text2);
+}
+
+.md-crash .r3d-btn-primary {
+  flex: none;
+  min-width: 160px;
+  height: 48px;
+}

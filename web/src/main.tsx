@@ -51,6 +51,7 @@ import {
 } from './data/watchSessionClient.ts';
 import { WatchOverlayBanner } from './ui/WatchOverlayBanner.tsx';
 import { Resort3dViewClean } from './ui/resort/view/Resort3dViewClean.tsx';
+import { MapErrorBoundary } from './ui/resort/view/MapErrorBoundary.tsx';
 
 const CHUNK_RELOAD_KEY = 'ski3d.chunkReloadAt';
 
@@ -711,12 +712,13 @@ function App() {
       <main id="main-content">
         {route.view === 'resort' && activeResort && activeResortName && localizedResortProps ? (
           <div className="resort-view-shell">
-            <Resort3dViewClean
-              key={`${activeResort.id}-${locale}-clean`}
-              resortId={activeResort.id}
-              {...(localizedResortProps as never)}
-              embedded={embedMode}
-            />
+            <MapErrorBoundary key={`${activeResort.id}-${locale}-clean`} locale={locale}>
+              <Resort3dViewClean
+                resortId={activeResort.id}
+                {...(localizedResortProps as never)}
+                embedded={embedMode}
+              />
+            </MapErrorBoundary>
             {activeWatchToken && (
               <WatchOverlayBanner
                 session={watchSession}
