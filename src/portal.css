@@ -614,7 +614,7 @@ html[data-map-page='bare'] .weather-forecast-bar {
 }
 
 .weather-forecast-bar.is-compact-collapsed {
-  padding: 4px 10px calc(4px + env(safe-area-inset-bottom, 0px));
+  padding: 4px calc(10px + env(safe-area-inset-right, 0px)) calc(4px + env(safe-area-inset-bottom, 0px)) calc(10px + env(safe-area-inset-left, 0px));
 }
 
 .weather-compact-row {
@@ -746,7 +746,7 @@ html[data-embed='android'] .weather-forecast-bar:not(.is-compact-collapsed) {
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  padding: 12px calc(12px + env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px));
 }
 
 html[data-embed='android'] .ecmwf-drawer {

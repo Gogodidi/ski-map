@@ -1419,6 +1419,8 @@ export function Resort3dViewClean({
     );
 
   const leftOverlayInset = mobile || !panelOpen || isReplayMode ? 14 : 382;
+  // A phone in landscape has a notch or Dynamic Island at the side; this is 0px everywhere else
+  const leftOverlayEdge = `calc(${leftOverlayInset}px + env(safe-area-inset-left, 0px))`;
   const bottomOverlayOffset = isReplayMode ? replayBarHeight : mobile ? sheetHeight : null;
 
   const navLayoutMode: 'column' | 'row' | 'hidden' =
@@ -1428,11 +1430,16 @@ export function Resort3dViewClean({
             viewportHeight - bottomOverlayOffset - 34 - (chromeInsets ? topChromeOffset : 44) - 8;
           return available >= 126 ? 'column' : available >= 77 ? 'row' : 'hidden';
         })()
-      : 'column';
+      : // Phone in landscape: the column would run up into the toolbar
+        !mobile && viewportHeight !== null && viewportHeight < 430
+        ? viewportHeight - 82 - 89 >= (chromeInsets ? topChromeOffset - 32 : 14) + 79
+          ? 'row'
+          : 'hidden'
+        : 'column';
 
   const floatingCardStyle = mobile
     ? { top: chromeInsets ? topChromeOffset + 10 : 54, left: 10, right: 10 }
-    : { top: chromeInsets ? topChromeOffset + 26 : 70, left: leftOverlayInset };
+    : { top: chromeInsets ? topChromeOffset + 26 : 70, left: leftOverlayEdge };
 
   return (
     <div
@@ -1503,8 +1510,8 @@ export function Resort3dViewClean({
                     height: chromeInsets.row,
                   }
                 : chromeInsets
-                  ? { left: leftOverlayInset, top: chromeInsets.content }
-                  : { left: leftOverlayInset }
+                  ? { left: leftOverlayEdge, top: chromeInsets.content }
+                  : { left: leftOverlayEdge }
             }
           >
             <ResortToolbar
@@ -1580,7 +1587,7 @@ export function Resort3dViewClean({
                     bottomOverlayOffset !== null
                       ? bottomOverlayOffset + 28
                       : 'calc(22px + env(safe-area-inset-bottom, 0px))',
-                  left: mobile ? 10 : leftOverlayInset,
+                  left: mobile ? 10 : leftOverlayEdge,
                   right: mobile ? 56 : undefined,
                 }}
               >
