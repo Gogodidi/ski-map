@@ -1,0 +1,181 @@
+{
+  "origin": {
+    "lat": 45.526,
+    "lon": 6.7505
+  },
+  "bbox": {
+    "west": 6.62751,
+    "east": 6.87349,
+    "south": 45.43955,
+    "north": 45.61245
+  },
+  "resortSlugs": [
+    "paradiski"
+  ],
+  "packVersion": "2027-01-01.1",
+  "home": {
+    "x": 4700,
+    "y": 2150,
+    "z": -4300,
+    "a": -2.35,
+    "t": 0.5
+  },
+  "skiElevations": {
+    "bot": 1600,
+    "mid": 2100,
+    "top": 3200
+  },
+  "cameraPresets": [
+    {
+      "id": "resort-from-valley",
+      "labelKey": "view.resort-from-valley",
+      "position": [
+        -4960.8,
+        3472.6,
+        -14472.5
+      ],
+      "target": [
+        2098.5,
+        1995.8,
+        -2168.9
+      ],
+      "fov": 50,
+      "labels": [
+        "Mont Blanc",
+        "La Grande Casse",
+        "Mont Pourri"
+      ]
+    },
+    {
+      "id": "peak-from-top",
+      "labelKey": "view.peak-from-top",
+      "position": [
+        7594.0,
+        3332.6,
+        -2864.1
+      ],
+      "target": [
+        8943.1,
+        4806.0,
+        -34029.0
+      ],
+      "fov": 50,
+      "labels": [
+        "Mont Blanc",
+        "La Grande Casse",
+        "Grande Motte",
+        "Pierra Menta"
+      ]
+    },
+    {
+      "id": "side-panorama",
+      "labelKey": "view.side-panorama",
+      "position": [
+        8427.9,
+        3532.6,
+        -14795.1
+      ],
+      "target": [
+        2098.5,
+        2035.8,
+        -2168.9
+      ],
+      "fov": 48,
+      "labels": [
+        "Mont Blanc",
+        "La Grande Casse",
+        "Mont Pourri",
+        "Grande Motte"
+      ]
+    }
+  ],
+  "contract": "ski3d-pack-v1",
+  "terrain": {
+    "heightmap": {
+      "url": "near.bin",
+      "width": 1025,
+      "height": 1025,
+      "encoding": "uint16-dm",
+      "min": 624.0,
+      "max": 3774.5,
+      "radius": 9472
+    },
+    "tiers": {
+      "phone": {
+        "url": "overview.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      },
+      "desktop": {
+        "url": "near.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      }
+    },
+    "backdrop": {
+      "heightmapUrl": "far.bin",
+      "textureUrl": "far.webp",
+      "extent": {
+        "west": 6.282486366929059,
+        "east": 7.21851363307094,
+        "south": 45.19702298332582,
+        "north": 45.854977016674184
+      },
+      "width": 513,
+      "radius": 36000,
+      "detail": {
+        "url": "peak.bin",
+        "x": 5000,
+        "z": -36000,
+        "size": 8000,
+        "width": 257
+      }
+    }
+  },
+  "layers": {
+    "landmarks": {
+      "url": "landmarks.json"
+    },
+    "buildings": {
+      "url": "buildings.json"
+    },
+    "vegetation": {
+      "url": "vegetation.json"
+    },
+    "pois": {
+      "url": "pois.json"
+    }
+  },
+  "attribution": [
+    {
+      "id": "ign",
+      "labelKey": "credit.ign",
+      "url": "https://geoservices.ign.fr/",
+      "license": "Etalab-2.0"
+    },
+    {
+      "id": "osm",
+      "labelKey": "credit.osm",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL-1.0"
+    },
+    {
+      "id": "wikidata",
+      "labelKey": "credit.wikidata",
+      "url": "https://www.wikidata.org/",
+      "license": "CC0"
+    }
+  ],
+  "sizes": {
+    "phoneBytes": 12685127,
+    "desktopBytes": 13105231
+  }
+}

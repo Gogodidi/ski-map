@@ -1,0 +1,28 @@
+{
+  "rewrites": [
+    {
+      "source": "/download",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/features",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/features/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/explore",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/plan",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/resorts/:path*",
+      "destination": "/index.html"
+    }
+  ]
+}

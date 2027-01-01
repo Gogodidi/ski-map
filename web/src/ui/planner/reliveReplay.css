@@ -1,0 +1,1556 @@
+/* Hide Resort 3D (legacy & clean-room) and Explore floating UI chrome while Relive playback is active */
+html[data-relive-active='1'] .z-20:not(.relive-overlay),
+html[data-relive-active='1'] .z-30:not(.relive-overlay),
+html[data-relive-active='1'] .r3d-side-panel,
+html[data-relive-active='1'] .r3d-unfold-btn,
+html[data-relive-active='1'] .r3d-sheet,
+html[data-relive-active='1'] .r3d-toolbar-anchor,
+html[data-relive-active='1'] .r3d-popover-slot,
+html[data-relive-active='1'] .r3d-nav-controls-anchor,
+html[data-relive-active='1'] .r3d-legend-anchor,
+html[data-relive-active='1'] .r3d-floating-card-anchor,
+html[data-relive-active='1'] .r3d-flight-anchor,
+html[data-relive-active='1'] .r3d-replay-bar,
+html[data-relive-active='1'] .r3d-loading-backdrop,
+html[data-relive-active='1'] .srp-nav-hud-wrap,
+html[data-relive-active='1'] .srp-mode-pill,
+html[data-relive-active='1'] .gps-active-pill,
+html[data-relive-active='1'] .ski3d-attr-wrap,
+html[data-relive-active='1'] .planner-left-panel,
+html[data-relive-active='1'] .planner-mobile-sheet,
+html[data-relive-active='1'] .planner-dock,
+html[data-relive-active='1'] .planner-map-topleft,
+html[data-relive-active='1'] .planner-map-topright {
+  display: none !important;
+}
+
+/* Alpine Snow & Ice Frosted Glass Design System for 3D Flight Replay */
+.relive-overlay {
+  --relive-surface: rgba(255, 255, 255, 0.95);
+  --relive-surface-solid: #ffffff;
+  --relive-ice: #eaf2f9;
+  --relive-ice-soft: #f4f8fc;
+  --relive-ink: #18334b;
+  --relive-muted: #526b80;
+  --relive-border: rgba(24, 51, 75, 0.12);
+  --relive-border-strong: #cbd9e6;
+  --relive-divider: #e4eef6;
+  --relive-primary: #1d5c99;
+  --relive-primary-hover: #164879;
+  --relive-primary-tint: #e3f0fc;
+  --relive-danger: #e11d48;
+  --relive-danger-hover: #be123c;
+  --relive-danger-tint: #fff1f2;
+  --relive-shadow: 0 10px 34px rgba(24, 51, 75, 0.16);
+  --relive-shadow-sm: 0 3px 14px rgba(24, 51, 75, 0.13);
+
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding:
+    max(14px, env(safe-area-inset-top, 0px))
+    max(14px, env(safe-area-inset-right, 0px))
+    max(14px, env(safe-area-inset-bottom, 0px))
+    max(14px, env(safe-area-inset-left, 0px));
+  font-family: 'Archivo Variable', Archivo, 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', 'Hiragino Sans', 'Noto Sans TC', system-ui, sans-serif;
+  color: var(--relive-ink);
+  box-sizing: border-box;
+}
+
+/* Scoped resets using .relive-overlay.relive-overlay (>= 0,3,1) to defeat
+ * late-loaded .planner-shell button/input/select rules and base layer rules.
+ */
+.relive-overlay *,
+.relive-overlay *::before,
+.relive-overlay *::after {
+  box-sizing: border-box;
+}
+
+.relive-overlay.relive-overlay button,
+.relive-overlay.relive-overlay select,
+.relive-overlay.relive-overlay input,
+.relive-overlay.relive-overlay label {
+  min-height: 0;
+  margin: 0;
+  width: auto;
+  font-family: inherit;
+  line-height: normal;
+}
+
+.relive-overlay.relive-overlay button {
+  cursor: pointer;
+}
+
+.relive-overlay.relive-overlay button:disabled,
+.relive-overlay.relive-overlay select:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+/* ============================================================================
+ * Stacking Order (z-index)
+ *   0  - Gesture drag/pinch surface
+ *   10 - 3D Spatial Pins layer (isolated so active pin cannot cover HUD/dock)
+ *   15 - Cinematic radial vignette
+ *   20 - Full-screen Video Cutaway (HUD, Exit, and Transport stay usable above it)
+ *   25 - Polaroid / PiP / Cinematic / Outro cards
+ *   40 - Floating Top Bar & Bottom Cinema Dock (+ Media Studio Drawer)
+ * ============================================================================ */
+.relive-gesture-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+
+.relive-gesture-layer:active {
+  cursor: grabbing;
+}
+
+.relive-top-bar,
+.relive-bottom-stack {
+  position: relative;
+  z-index: 40;
+}
+
+/* ============================================================================
+ * Zone 1: Floating Top Bar (empty center stays pointer-events: none for drag)
+ * ============================================================================ */
+.relive-top-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.relive-hud-card {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 9px 14px;
+  border-radius: 16px;
+  background: var(--relive-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--relive-border);
+  box-shadow: var(--relive-shadow);
+  color: var(--relive-ink);
+  max-width: 100%;
+}
+
+.relive-metrics-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.relive-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 48px;
+}
+
+.relive-metric-val {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--relive-ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.relive-metric-unit {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--relive-muted);
+  letter-spacing: 0;
+}
+
+.relive-metric-lbl {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--relive-muted);
+  white-space: nowrap;
+}
+
+.relive-metric-sep {
+  width: 1px;
+  height: 26px;
+  background: var(--relive-divider);
+  flex-shrink: 0;
+}
+
+.relive-badge-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.relive-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  background: var(--relive-primary-tint);
+  color: var(--relive-primary);
+  border: 1px solid rgba(29, 92, 153, 0.2);
+  white-space: nowrap;
+}
+
+.relive-badge.is-sm {
+  padding: 2px 7px;
+  font-size: 10.5px;
+}
+
+.relive-badge.is-highlight {
+  background: #fef9c3;
+  color: #854d0e;
+  border-color: #fde047;
+}
+
+.relive-overlay.relive-overlay .relive-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--relive-border-strong);
+  background: var(--relive-ice-soft);
+  color: var(--relive-ink);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.relive-overlay.relive-overlay .relive-legend:hover {
+  background: var(--relive-ice);
+  border-color: #9bb8d3;
+}
+
+.relive-legend-mode {
+  font-weight: 700;
+  color: var(--relive-primary);
+}
+
+.relive-legend-tick {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--relive-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.relive-legend-bar {
+  display: inline-block;
+  width: 68px;
+  height: 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.relive-legend-bar.is-speed {
+  background: linear-gradient(90deg, #22c55e 0%, #facc15 35%, #f97316 70%, #ef4444 100%);
+}
+
+.relive-legend-bar.is-slope {
+  background: linear-gradient(90deg, #38bdf8 0%, #22c55e 40%, #f59e0b 75%, #ef4444 100%);
+}
+
+/* Top-right Camera & Exit Pill Cluster (matches Resort3dViewClean floating pills) */
+.relive-top-actions {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.relive-overlay.relive-overlay .relive-top-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid var(--relive-border);
+  background: var(--relive-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: var(--relive-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: var(--relive-shadow-sm);
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.relive-overlay.relive-overlay .relive-top-pill:hover {
+  background: var(--relive-ice);
+}
+
+.relive-overlay.relive-overlay .relive-top-pill.is-active {
+  background: var(--relive-primary);
+  border-color: var(--relive-primary);
+  color: #ffffff;
+}
+
+.relive-overlay.relive-overlay .relive-top-pill.is-active:hover {
+  background: var(--relive-primary-hover);
+}
+
+.relive-cam-capsule {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 4px;
+  border-radius: 999px;
+  border: 1px solid var(--relive-border);
+  background: var(--relive-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: var(--relive-shadow-sm);
+}
+
+.relive-overlay.relive-overlay .relive-cam-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 28px;
+  min-width: 28px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--relive-primary);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.relive-overlay.relive-overlay .relive-cam-btn:hover {
+  background: var(--relive-ice);
+}
+
+.relive-overlay.relive-overlay .relive-cam-btn.is-reset {
+  padding: 0 10px;
+}
+
+.relive-overlay.relive-overlay .relive-cam-btn.is-active {
+  background: var(--relive-primary-tint);
+  color: var(--relive-primary);
+}
+
+.relive-cam-sep {
+  width: 1px;
+  height: 16px;
+  background: var(--relive-divider);
+  flex-shrink: 0;
+}
+
+.relive-overlay.relive-overlay .relive-close-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(225, 29, 72, 0.28);
+  background: var(--relive-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: var(--relive-danger-hover);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: var(--relive-shadow-sm);
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.relive-overlay.relive-overlay .relive-close-pill:hover {
+  background: var(--relive-danger-tint);
+  border-color: rgba(225, 29, 72, 0.45);
+}
+
+/* ============================================================================
+ * Outro Summary Card
+ * ============================================================================ */
+.relive-outro-card {
+  position: relative;
+  z-index: 25;
+  align-self: center;
+  max-width: 340px;
+  width: 90%;
+  padding: 18px 20px;
+  border-radius: 20px;
+  background: var(--relive-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--relive-border);
+  color: var(--relive-ink);
+  box-shadow: var(--relive-shadow);
+  text-align: center;
+  pointer-events: auto;
+}
+
+.relive-outro-title {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--relive-ink);
+}
+
+.relive-outro-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.relive-outro-stat {
+  padding: 10px 8px;
+  border-radius: 12px;
+  background: var(--relive-ice-soft);
+  border: 1px solid var(--relive-divider);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.relive-outro-val {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--relive-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================================
+ * Zone 2: Centered Bottom Cinema Dock
+ * ============================================================================ */
+.relive-bottom-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(840px, 100%);
+  margin: 0 auto;
+  pointer-events: none;
+}
+
+.relive-bottom-bar {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 20px;
+  background: var(--relive-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--relive-border);
+  color: var(--relive-ink);
+  box-shadow: var(--relive-shadow);
+}
+
+/* Row 1: Single Play/Pause + Scrubber + Timecode */
+.relive-scrubber-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.relive-overlay.relive-overlay .relive-play-toggle {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 999px;
+  border: 0;
+  background: var(--relive-primary);
+  color: #ffffff;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 10px rgba(29, 92, 153, 0.28);
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.relive-overlay.relive-overlay .relive-play-toggle:hover {
+  background: var(--relive-primary-hover);
+}
+
+.relive-overlay.relive-overlay .relive-play-toggle:active {
+  transform: scale(0.95);
+}
+
+.relive-overlay.relive-overlay input.relive-scrubber {
+  flex: 1 1 0%;
+  min-width: 60px;
+  width: 100%;
+  height: 6px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  appearance: none;
+  -webkit-appearance: none;
+  background: #d7e5ef;
+  cursor: pointer;
+  outline-offset: 4px;
+}
+
+.relive-overlay.relive-overlay input.relive-scrubber::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 2px solid var(--relive-primary);
+  box-shadow: 0 1px 5px rgba(24, 51, 75, 0.3);
+  cursor: pointer;
+}
+
+.relive-overlay.relive-overlay input.relive-scrubber::-moz-range-track {
+  background: transparent;
+  border: 0;
+  height: 6px;
+}
+
+.relive-overlay.relive-overlay input.relive-scrubber::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 2px solid var(--relive-primary);
+  box-shadow: 0 1px 5px rgba(24, 51, 75, 0.3);
+  cursor: pointer;
+}
+
+.relive-time {
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--relive-muted);
+  min-width: 78px;
+  text-align: right;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.relive-time-cur {
+  color: var(--relive-ink);
+  font-weight: 700;
+}
+
+.relive-time-sep {
+  opacity: 0.65;
+}
+
+/* Row 2: Playback & Display Settings (32px height, 12px font) */
+.relive-settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+/* Row 3: Assets & Export Actions (34px height, 12.5px font) */
+.relive-actions-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--relive-divider);
+}
+
+.relive-row-group {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Segmented Control Tracks */
+.relive-seg-group {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--relive-ice);
+  gap: 2px;
+}
+
+.relive-seg-group.is-action-h {
+  height: 34px;
+}
+
+.relive-seg-group.is-wrap {
+  height: auto;
+  flex-wrap: wrap;
+  border-radius: 12px;
+}
+
+.relive-overlay.relive-overlay .relive-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #466078;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.relive-overlay.relive-overlay .relive-seg-btn.is-num {
+  min-width: 26px;
+  padding: 0 7px;
+}
+
+.relive-overlay.relive-overlay .relive-seg-btn:hover:not(:disabled):not(.is-active) {
+  color: var(--relive-ink);
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.relive-overlay.relive-overlay .relive-seg-btn.is-active {
+  background: #ffffff;
+  color: var(--relive-primary);
+  box-shadow: 0 1px 4px rgba(24, 51, 75, 0.14);
+}
+
+.relive-seg-divider {
+  width: 1px;
+  height: 14px;
+  background: #c8d9e8;
+  margin: 0 2px;
+  flex-shrink: 0;
+}
+
+/* Pill Toggle Buttons (replacing raw checkboxes) */
+.relive-overlay.relive-overlay .relive-toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--relive-border-strong);
+  background: var(--relive-ice-soft);
+  color: var(--relive-muted);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.relive-overlay.relive-overlay .relive-toggle-pill.is-action-h {
+  height: 34px;
+  font-size: 12.5px;
+}
+
+.relive-overlay.relive-overlay .relive-toggle-pill:hover:not(:disabled) {
+  background: var(--relive-ice);
+  color: var(--relive-ink);
+}
+
+.relive-overlay.relive-overlay .relive-toggle-pill.is-active,
+.relive-overlay.relive-overlay .relive-toggle-pill[aria-pressed='true'] {
+  background: var(--relive-primary-tint);
+  border-color: var(--relive-primary);
+  color: var(--relive-primary);
+}
+
+/* Custom Pill Select (defeats .planner-shell select min-height: 46px) */
+.relive-overlay.relive-overlay select.relive-select-pill {
+  display: inline-block;
+  width: auto;
+  min-width: 0;
+  max-width: 170px;
+  height: 32px;
+  min-height: 32px;
+  margin: 0;
+  padding: 0 28px 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--relive-border-strong);
+  background-color: #ffffff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%231d5c99' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  appearance: none;
+  -webkit-appearance: none;
+  color: var(--relive-ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 30px;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.relive-overlay.relive-overlay select.relive-select-pill:hover:not(:disabled) {
+  background-color: var(--relive-ice-soft);
+  border-color: #9bb8d3;
+}
+
+.relive-overlay.relive-overlay select.relive-select-pill:focus-visible {
+  border-color: var(--relive-primary);
+  box-shadow: 0 0 0 3px rgba(29, 92, 153, 0.14);
+}
+
+/* Action Pill Buttons (Row 3 & Media Drawer) */
+.relive-overlay.relive-overlay .relive-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--relive-border-strong);
+  background: #ffffff;
+  color: var(--relive-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.relive-overlay.relive-overlay .relive-pill-btn.is-sm {
+  height: 30px;
+  padding: 0 11px;
+  font-size: 12px;
+}
+
+.relive-overlay.relive-overlay .relive-pill-btn:hover:not(:disabled) {
+  background: var(--relive-ice);
+  border-color: #9bb8d3;
+}
+
+.relive-overlay.relive-overlay .relive-pill-btn.is-active {
+  background: var(--relive-primary-tint);
+  border-color: var(--relive-primary);
+  color: var(--relive-primary);
+}
+
+.relive-overlay.relive-overlay .relive-pill-btn.is-primary {
+  background: var(--relive-primary);
+  border-color: var(--relive-primary);
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(29, 92, 153, 0.24);
+}
+
+.relive-overlay.relive-overlay .relive-pill-btn.is-primary:hover:not(:disabled) {
+  background: var(--relive-primary-hover);
+  border-color: var(--relive-primary-hover);
+}
+
+.relive-overlay.relive-overlay .relive-pill-btn.is-danger {
+  background: var(--relive-danger);
+  border-color: var(--relive-danger);
+  color: #ffffff;
+}
+
+.relive-overlay.relive-overlay .relive-pill-btn.is-danger:hover:not(:disabled) {
+  background: var(--relive-danger-hover);
+  border-color: var(--relive-danger-hover);
+}
+
+.relive-overlay.relive-overlay .relive-pill-btn.is-danger-ghost {
+  color: var(--relive-danger-hover);
+  border-color: rgba(225, 29, 72, 0.28);
+  background: var(--relive-danger-tint);
+}
+
+.relive-overlay.relive-overlay .relive-pill-btn.is-danger-ghost:hover:not(:disabled) {
+  background: #ffe4e6;
+}
+
+.relive-btn-truncate {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.relive-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--relive-primary);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.relive-ml-auto {
+  margin-left: auto;
+}
+
+/* ============================================================================
+ * Media Studio Drawer
+ * ============================================================================ */
+.relive-media-drawer {
+  pointer-events: auto;
+  max-height: 250px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--relive-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--relive-border);
+  box-shadow: var(--relive-shadow);
+  color: var(--relive-ink);
+  font-size: 12px;
+}
+
+.relive-media-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.relive-drawer-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.relive-drawer-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--relive-muted);
+  white-space: nowrap;
+}
+
+.relive-drawer-empty {
+  font-size: 12px;
+  color: var(--relive-muted);
+  padding: 6px 0 2px;
+}
+
+.relive-volume-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--relive-ice-soft);
+  border: 1px solid var(--relive-divider);
+}
+
+.relive-overlay.relive-overlay input.relive-mini-range {
+  width: 72px;
+  height: 4px;
+  padding: 0;
+  border: 0;
+  accent-color: var(--relive-primary);
+  cursor: pointer;
+}
+
+.relive-media-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--relive-ice-soft);
+  border: 1px solid var(--relive-divider);
+}
+
+.relive-media-item-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.relive-item-icon {
+  color: var(--relive-primary);
+  flex-shrink: 0;
+}
+
+.relive-media-name {
+  flex: 1 1 0%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--relive-ink);
+}
+
+.relive-media-item-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  color: var(--relive-muted);
+}
+
+.relive-overlay.relive-overlay label.relive-inline-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--relive-muted);
+  white-space: nowrap;
+}
+
+.relive-overlay.relive-overlay input.relive-mini-num {
+  width: 56px;
+  height: 26px;
+  min-height: 26px;
+  padding: 0 7px;
+  border-radius: 8px;
+  border: 1px solid var(--relive-border-strong);
+  background: #ffffff;
+  color: var(--relive-ink);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.relive-overlay.relive-overlay .relive-icon-square {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid var(--relive-border-strong);
+  background: #ffffff;
+  color: var(--relive-ink);
+  flex-shrink: 0;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.relive-overlay.relive-overlay .relive-icon-square:hover:not(:disabled) {
+  background: var(--relive-ice);
+}
+
+.relive-overlay.relive-overlay .relive-icon-square.is-danger:hover:not(:disabled) {
+  background: var(--relive-danger-tint);
+  border-color: rgba(225, 29, 72, 0.35);
+  color: var(--relive-danger-hover);
+}
+
+.relive-projects-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--relive-divider);
+}
+
+.relive-projects-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.relive-project-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid var(--relive-divider);
+}
+
+/* ============================================================================
+ * Media Overlays (Classic / Spatial Pins / PiP / Cinematic Focus)
+ * ============================================================================ */
+.relive-polaroid-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -54%) rotate(-1.5deg);
+  width: min(74%, 300px);
+  padding: 10px 10px 14px;
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--relive-ink);
+  box-shadow: 0 20px 50px rgba(24, 51, 75, 0.35);
+  pointer-events: none;
+  z-index: 25;
+  transition: opacity 0.15s linear;
+}
+
+.relive-polaroid-img {
+  display: block;
+  width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.relive-polaroid-caption {
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.relive-cutaway-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: #000000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.relive-cutaway-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.relive-cutaway-tag {
+  position: absolute;
+  top: max(76px, calc(env(safe-area-inset-top, 0px) + 64px));
+  left: max(14px, env(safe-area-inset-left, 0px));
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--relive-ink);
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: var(--relive-shadow-sm);
+}
+
+/* Mode 2: 3D Spatial Pins (isolated stacking context so pins stay behind HUD/dock) */
+.relive-spatial-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  isolation: isolate;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.relive-spatial-pin {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+.relive-overlay.relive-overlay .relive-spatial-frame {
+  pointer-events: auto;
+  position: relative;
+  width: 72px;
+  height: 46px;
+  padding: 2px;
+  border-radius: 9px;
+  border: 2px solid #ffffff;
+  background: var(--relive-surface);
+  box-shadow: 0 8px 22px rgba(24, 51, 75, 0.28);
+  cursor: pointer;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: width 0.2s ease, height 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.relive-overlay.relive-overlay .relive-spatial-frame.is-active {
+  width: min(216px, 52vw);
+  height: auto;
+  min-height: 126px;
+  border-width: 2.5px;
+  box-shadow: 0 18px 40px rgba(24, 51, 75, 0.36);
+}
+
+.relive-overlay.relive-overlay .relive-spatial-frame.is-active.is-video {
+  border-color: var(--relive-danger);
+}
+
+.relive-overlay.relive-overlay .relive-spatial-frame.is-active.is-photo {
+  border-color: var(--relive-primary);
+}
+
+.relive-spatial-media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 132px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.relive-spatial-placeholder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--relive-primary);
+}
+
+.relive-spatial-caption {
+  display: block;
+  width: 100%;
+  padding: 5px 6px 3px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--relive-ink);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.relive-spatial-stem {
+  width: 1.5px;
+  height: 22px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 4px rgba(24, 51, 75, 0.35);
+}
+
+.relive-spatial-pin.is-active .relive-spatial-stem {
+  width: 2px;
+  height: 30px;
+  background: #ffffff;
+}
+
+.relive-spatial-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 4px rgba(29, 92, 153, 0.28);
+  background: var(--relive-primary);
+}
+
+.relive-spatial-dot.is-video {
+  background: var(--relive-danger);
+  box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.3);
+}
+
+/* Mode 3: PiP + Live Track Sync */
+.relive-pip-card {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(188px + env(safe-area-inset-bottom, 0px));
+  width: min(286px, 50vw);
+  border-radius: 16px;
+  overflow: hidden;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  background: var(--relive-surface);
+  border: 1px solid var(--relive-border);
+  box-shadow: var(--relive-shadow);
+  pointer-events: none;
+  z-index: 25;
+  color: var(--relive-ink);
+  transition: opacity 0.16s linear;
+}
+
+.relive-pip-media-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: #e2ecf4;
+}
+
+.relive-pip-media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.relive-pip-tag {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--relive-ink);
+  box-shadow: 0 2px 8px rgba(24, 51, 75, 0.18);
+}
+
+.relive-pip-meta {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 20px 10px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: linear-gradient(180deg, rgba(24, 51, 75, 0) 0%, rgba(24, 51, 75, 0.82) 100%);
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.relive-pip-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.relive-pip-speed {
+  flex-shrink: 0;
+  color: #bae6fd;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Mode 4: Cinematic Focus */
+.relive-cine-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  background: radial-gradient(circle at center, transparent 42%, rgba(24, 51, 75, 0.42) 100%);
+  transition: opacity 0.2s linear;
+}
+
+.relive-cine-card {
+  position: absolute;
+  left: max(16px, env(safe-area-inset-left, 0px));
+  bottom: calc(188px + env(safe-area-inset-bottom, 0px));
+  width: min(332px, 60vw);
+  border-radius: 18px;
+  overflow: hidden;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  background: var(--relive-surface);
+  border: 1px solid var(--relive-border);
+  box-shadow: var(--relive-shadow);
+  pointer-events: none;
+  z-index: 25;
+  color: var(--relive-ink);
+  transition: opacity 0.18s linear;
+}
+
+.relive-cine-media-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #e2ecf4;
+}
+
+.relive-cine-media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform-origin: center center;
+}
+
+.relive-cine-tag {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--relive-ink);
+  box-shadow: 0 2px 8px rgba(24, 51, 75, 0.18);
+}
+
+.relive-cine-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+}
+
+.relive-cine-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.relive-cine-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--relive-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.relive-cine-telemetry {
+  flex-shrink: 0;
+  text-align: right;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--relive-primary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+/* Shared video progress bar */
+.relive-media-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.35);
+  display: block;
+}
+
+.relive-media-progress-fill {
+  display: block;
+  height: 100%;
+}
+
+.relive-media-progress-fill.is-video {
+  background: var(--relive-danger);
+}
+
+.relive-media-progress-fill.is-cine {
+  background: var(--relive-primary);
+}
+
+/* ============================================================================
+ * Responsive Tablet & Mobile Layout
+ * ============================================================================ */
+@media (max-width: 900px) {
+  .relive-pip-card,
+  .relive-cine-card {
+    bottom: calc(226px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 720px) {
+  .relive-overlay {
+    padding:
+      max(8px, env(safe-area-inset-top, 0px))
+      max(8px, env(safe-area-inset-right, 0px))
+      max(8px, env(safe-area-inset-bottom, 0px))
+      max(8px, env(safe-area-inset-left, 0px));
+  }
+
+  .relive-top-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .relive-hud-card {
+    padding: 8px 11px;
+    border-radius: 14px;
+    gap: 6px 10px;
+    justify-content: space-between;
+  }
+
+  .relive-metrics-strip {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .relive-metric {
+    min-width: 0;
+  }
+
+  .relive-metric-val {
+    font-size: 14px;
+  }
+
+  .relive-metric-unit {
+    font-size: 10px;
+  }
+
+  .relive-metric-lbl {
+    font-size: 10.5px;
+  }
+
+  .relive-metric-sep {
+    height: 22px;
+  }
+
+  .relive-overlay.relive-overlay .relive-legend {
+    height: 26px;
+    padding: 0 9px;
+    font-size: 11px;
+  }
+
+  .relive-legend-bar {
+    width: 48px;
+  }
+
+  .relive-top-actions {
+    width: 100%;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+
+  .relive-overlay.relive-overlay .relive-top-pill,
+  .relive-cam-capsule,
+  .relive-overlay.relive-overlay .relive-close-pill {
+    height: 32px;
+    font-size: 12px;
+  }
+
+  .relive-overlay.relive-overlay .relive-top-pill,
+  .relive-overlay.relive-overlay .relive-close-pill {
+    padding: 0 11px;
+  }
+
+  .relive-overlay.relive-overlay .relive-cam-btn {
+    height: 24px;
+    min-width: 24px;
+    padding: 0 7px;
+  }
+
+  .relive-overlay.relive-overlay .relive-cam-btn.is-reset {
+    padding: 0 8px;
+  }
+
+  .relive-hide-xs {
+    display: none;
+  }
+
+  .relive-bottom-bar {
+    padding: 10px 11px;
+    border-radius: 16px;
+    gap: 8px;
+  }
+
+  .relive-scrubber-row {
+    gap: 8px;
+  }
+
+  .relive-overlay.relive-overlay .relive-play-toggle {
+    width: 32px;
+    height: 32px;
+  }
+
+  .relive-time {
+    min-width: 68px;
+    font-size: 11.5px;
+  }
+
+  .relive-settings-row,
+  .relive-actions-row {
+    gap: 6px 8px;
+  }
+
+  .relive-actions-row {
+    padding-top: 8px;
+  }
+
+  .relive-row-group {
+    gap: 6px;
+  }
+
+  .relive-overlay.relive-overlay .relive-seg-btn {
+    padding: 0 8px;
+    font-size: 11.5px;
+  }
+
+  .relive-overlay.relive-overlay .relive-toggle-pill,
+  .relive-overlay.relive-overlay select.relive-select-pill,
+  .relive-overlay.relive-overlay .relive-pill-btn {
+    font-size: 11.5px;
+  }
+
+  .relive-overlay.relive-overlay .relive-pill-btn {
+    padding: 0 11px;
+    height: 32px;
+  }
+
+  .relive-seg-group.is-action-h,
+  .relive-overlay.relive-overlay .relive-toggle-pill.is-action-h {
+    height: 32px;
+  }
+
+  .relive-pip-card {
+    right: max(8px, env(safe-area-inset-right, 0px));
+    bottom: calc(234px + env(safe-area-inset-bottom, 0px));
+    width: min(210px, 56vw);
+  }
+
+  .relive-cine-card {
+    left: max(8px, env(safe-area-inset-left, 0px));
+    right: max(8px, env(safe-area-inset-right, 0px));
+    bottom: calc(234px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    max-width: 300px;
+  }
+}

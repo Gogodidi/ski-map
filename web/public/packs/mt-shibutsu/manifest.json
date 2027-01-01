@@ -1,0 +1,176 @@
+{
+  "origin": {
+    "lat": 36.9035,
+    "lon": 139.1735
+  },
+  "bbox": {
+    "west": 139.12614,
+    "east": 139.22086,
+    "south": 36.8655,
+    "north": 36.9415
+  },
+  "resortSlugs": [
+    "mt-shibutsu"
+  ],
+  "packVersion": "2026-12-26.1",
+  "home": {
+    "x": -6,
+    "y": 1914,
+    "z": 0,
+    "a": -1.549,
+    "t": 0.46
+  },
+  "cameraPresets": [
+    {
+      "id": "resort-from-valley",
+      "labelKey": "view.resort-from-valley",
+      "position": [
+        -5325.1,
+        2484.5,
+        1888.6
+      ],
+      "target": [
+        1865.5,
+        1411.8,
+        1665.6
+      ],
+      "fov": 50,
+      "labels": [
+        "燧ヶ岳",
+        "至仏山",
+        "武尊山"
+      ]
+    },
+    {
+      "id": "peak-from-top",
+      "labelKey": "view.peak-from-top",
+      "position": [
+        -19.4,
+        2344.5,
+        13.8
+      ],
+      "target": [
+        10126.5,
+        2356.0,
+        -5487.4
+      ],
+      "fov": 50,
+      "labels": [
+        "燧ヶ岳",
+        "武尊山",
+        "笠ヶ岳",
+        "日光白根山"
+      ]
+    },
+    {
+      "id": "side-panorama",
+      "labelKey": "view.side-panorama",
+      "position": [
+        -2274.5,
+        2544.5,
+        -4180.0
+      ],
+      "target": [
+        1865.5,
+        1451.8,
+        1665.6
+      ],
+      "fov": 48,
+      "labels": [
+        "燧ヶ岳",
+        "至仏山",
+        "武尊山",
+        "笠ヶ岳"
+      ]
+    }
+  ],
+  "contract": "ski3d-pack-v1",
+  "terrain": {
+    "heightmap": {
+      "url": "near.bin",
+      "width": 513,
+      "height": 513,
+      "encoding": "uint16-dm",
+      "min": 945.0,
+      "max": 2226.4,
+      "radius": 4096
+    },
+    "tiers": {
+      "phone": {
+        "url": "overview.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      },
+      "desktop": {
+        "url": "near.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      }
+    },
+    "backdrop": {
+      "heightmapUrl": "far.bin",
+      "textureUrl": "far.webp",
+      "extent": {
+        "west": 138.80840043195352,
+        "east": 139.53859956804646,
+        "south": 36.61057525912573,
+        "north": 37.19642474087427
+      },
+      "width": 513,
+      "radius": 32000,
+      "detail": {
+        "url": "peak.bin",
+        "x": 6250,
+        "z": -9500,
+        "size": 8000,
+        "width": 257
+      }
+    }
+  },
+  "layers": {
+    "landmarks": {
+      "url": "landmarks.json"
+    },
+    "buildings": {
+      "url": "buildings.json"
+    },
+    "vegetation": {
+      "url": "vegetation.json"
+    },
+    "pois": {
+      "url": "pois.json"
+    }
+  },
+  "attribution": [
+    {
+      "id": "gsi",
+      "labelKey": "credit.gsi",
+      "url": "https://maps.gsi.go.jp/development/ichiran.html",
+      "license": "GSI"
+    },
+    {
+      "id": "osm",
+      "labelKey": "credit.osm",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL-1.0"
+    },
+    {
+      "id": "wikidata",
+      "labelKey": "credit.wikidata",
+      "url": "https://www.wikidata.org/",
+      "license": "CC0"
+    }
+  ],
+  "sizes": {
+    "phoneBytes": 6833997,
+    "desktopBytes": 7114959
+  }
+}

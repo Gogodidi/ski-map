@@ -1,0 +1,176 @@
+{
+  "origin": {
+    "lat": 42.968,
+    "lon": 142.742
+  },
+  "bbox": {
+    "west": 142.69024,
+    "east": 142.79376,
+    "south": 42.93,
+    "north": 43.006
+  },
+  "resortSlugs": [
+    "nissho-pass"
+  ],
+  "packVersion": "2026-12-26.1",
+  "home": {
+    "x": 19,
+    "y": 1249,
+    "z": 179,
+    "a": 2.358,
+    "t": 0.46
+  },
+  "cameraPresets": [
+    {
+      "id": "resort-from-valley",
+      "labelKey": "view.resort-from-valley",
+      "position": [
+        -7017.5,
+        1785.6,
+        -6510.9
+      ],
+      "target": [
+        -2017.5,
+        960.4,
+        142.7
+      ],
+      "fov": 50,
+      "labels": [
+        "芽室岳",
+        "ペケレベツ岳",
+        "熊見山"
+      ]
+    },
+    {
+      "id": "peak-from-top",
+      "labelKey": "view.peak-from-top",
+      "position": [
+        1417.6,
+        1645.6,
+        2809.5
+      ],
+      "target": [
+        3536.4,
+        1753.5,
+        11002.1
+      ],
+      "fov": 50,
+      "labels": [
+        "芽室岳",
+        "佐幌岳",
+        "1967峰",
+        "戸蔦別岳"
+      ]
+    },
+    {
+      "id": "side-panorama",
+      "labelKey": "view.side-panorama",
+      "position": [
+        755.0,
+        1845.6,
+        -7666.7
+      ],
+      "target": [
+        -2017.5,
+        1000.4,
+        142.7
+      ],
+      "fov": 48,
+      "labels": [
+        "芽室岳",
+        "ペケレベツ岳",
+        "熊見山",
+        "佐幌岳"
+      ]
+    }
+  ],
+  "contract": "ski3d-pack-v1",
+  "terrain": {
+    "heightmap": {
+      "url": "near.bin",
+      "width": 513,
+      "height": 513,
+      "encoding": "uint16-dm",
+      "min": 488.0,
+      "max": 1530.3,
+      "radius": 4096
+    },
+    "tiers": {
+      "phone": {
+        "url": "overview.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      },
+      "desktop": {
+        "url": "near.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      }
+    },
+    "backdrop": {
+      "heightmapUrl": "far.bin",
+      "textureUrl": "far.webp",
+      "extent": {
+        "west": 142.343014935131,
+        "east": 143.14098506486897,
+        "south": 42.675075259125734,
+        "north": 43.26092474087427
+      },
+      "width": 513,
+      "radius": 32000,
+      "detail": {
+        "url": "peak.bin",
+        "x": -500,
+        "z": 7000,
+        "size": 8000,
+        "width": 257
+      }
+    }
+  },
+  "layers": {
+    "landmarks": {
+      "url": "landmarks.json"
+    },
+    "buildings": {
+      "url": "buildings.json"
+    },
+    "vegetation": {
+      "url": "vegetation.json"
+    },
+    "pois": {
+      "url": "pois.json"
+    }
+  },
+  "attribution": [
+    {
+      "id": "gsi",
+      "labelKey": "credit.gsi",
+      "url": "https://maps.gsi.go.jp/development/ichiran.html",
+      "license": "GSI"
+    },
+    {
+      "id": "osm",
+      "labelKey": "credit.osm",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL-1.0"
+    },
+    {
+      "id": "wikidata",
+      "labelKey": "credit.wikidata",
+      "url": "https://www.wikidata.org/",
+      "license": "CC0"
+    }
+  ],
+  "sizes": {
+    "phoneBytes": 6817604,
+    "desktopBytes": 7119738
+  }
+}

@@ -1,0 +1,3096 @@
+{
+  "resorts": [
+    {
+      "id": "paradiski",
+      "country": "FR",
+      "name": "Les Arcs・La Plagne",
+      "jaName": "レ・ザルク／ラ・プラーニュ",
+      "enName": "Les Arcs & La Plagne (Paradiski)",
+      "regionName": "法國薩瓦",
+      "subtitle": "Paradiski · 法國薩瓦",
+      "catalogTitle": "Les Arcs・La Plagne 3D 雪場",
+      "aboutResorts": [
+        "Les Arcs / Peisey-Vallandry",
+        "La Plagne"
+      ],
+      "origin": {
+        "lat": 45.526,
+        "lon": 6.7505
+      },
+      "areaIds": [
+        589003346,
+        589005175,
+        1227560922
+      ],
+      "nearRadius": 9472.0,
+      "farRadius": 36000.0,
+      "gridSize": 1025,
+      "maxPackMiB": 16,
+      "treelineM": 2200.0,
+      "majorPeaks": [
+        "Mont Blanc",
+        "Mont Pourri",
+        "Aiguille Rouge",
+        "Sommet de Bellecôte",
+        "Grande Casse",
+        "La Grande Casse",
+        "Grande Motte",
+        "La Grande Motte",
+        "Pierra Menta",
+        "Mont Jovet"
+      ],
+      "regions": [
+        {
+          "name": "Arc 1600",
+          "label": [
+            45.594,
+            6.794
+          ],
+          "anchors": [
+            [
+              45.594,
+              6.794
+            ],
+            [
+              45.587,
+              6.806
+            ]
+          ]
+        },
+        {
+          "name": "Arc 1800",
+          "label": [
+            45.572,
+            6.781
+          ],
+          "anchors": [
+            [
+              45.572,
+              6.781
+            ],
+            [
+              45.568,
+              6.795
+            ],
+            [
+              45.572,
+              6.805
+            ]
+          ]
+        },
+        {
+          "name": "Arc 1950 / 2000",
+          "label": [
+            45.572,
+            6.828
+          ],
+          "anchors": [
+            [
+              45.572,
+              6.828
+            ],
+            [
+              45.56,
+              6.826
+            ],
+            [
+              45.58,
+              6.832
+            ],
+            [
+              45.553,
+              6.845
+            ],
+            [
+              45.545,
+              6.83
+            ]
+          ]
+        },
+        {
+          "name": "Villaroger",
+          "label": [
+            45.595,
+            6.864
+          ],
+          "anchors": [
+            [
+              45.595,
+              6.864
+            ],
+            [
+              45.584,
+              6.85
+            ]
+          ]
+        },
+        {
+          "name": "Peisey-Vallandry",
+          "label": [
+            45.553,
+            6.764
+          ],
+          "anchors": [
+            [
+              45.553,
+              6.764
+            ],
+            [
+              45.55,
+              6.783
+            ]
+          ]
+        },
+        {
+          "name": "Montchavin-Les Coches",
+          "label": [
+            45.557,
+            6.735
+          ],
+          "anchors": [
+            [
+              45.557,
+              6.735
+            ],
+            [
+              45.545,
+              6.729
+            ],
+            [
+              45.533,
+              6.73
+            ]
+          ]
+        },
+        {
+          "name": "Plagne Bellecôte / Belle Plagne",
+          "label": [
+            45.511,
+            6.699
+          ],
+          "anchors": [
+            [
+              45.511,
+              6.699
+            ],
+            [
+              45.517,
+              6.717
+            ],
+            [
+              45.5,
+              6.715
+            ]
+          ]
+        },
+        {
+          "name": "Bellecôte 冰川",
+          "label": [
+            45.493,
+            6.76
+          ],
+          "anchors": [
+            [
+              45.493,
+              6.76
+            ],
+            [
+              45.495,
+              6.742
+            ]
+          ]
+        },
+        {
+          "name": "Plagne Centre / Aime 2000",
+          "label": [
+            45.507,
+            6.677
+          ],
+          "anchors": [
+            [
+              45.507,
+              6.677
+            ],
+            [
+              45.512,
+              6.667
+            ],
+            [
+              45.495,
+              6.68
+            ]
+          ]
+        },
+        {
+          "name": "Champagny-en-Vanoise",
+          "label": [
+            45.457,
+            6.693
+          ],
+          "anchors": [
+            [
+              45.457,
+              6.693
+            ],
+            [
+              45.474,
+              6.693
+            ],
+            [
+              45.481,
+              6.703
+            ]
+          ]
+        },
+        {
+          "name": "Montalbert",
+          "label": [
+            45.533,
+            6.64
+          ],
+          "anchors": [
+            [
+              45.533,
+              6.64
+            ],
+            [
+              45.519,
+              6.652
+            ]
+          ]
+        }
+      ],
+      "home": {
+        "x": 4700,
+        "y": 2150,
+        "z": -4300,
+        "a": -2.35,
+        "t": 0.5
+      },
+      "skiElevations": {
+        "bot": 1600,
+        "mid": 2100,
+        "top": 3200
+      }
+    },
+    {
+      "id": "joetsu-kokusai",
+      "name": "上越國際",
+      "jaName": "上越国際スキー場",
+      "enName": "Joetsu Kokusai Ski Resort",
+      "regionName": "新潟縣",
+      "subtitle": "Joetsu Kokusai · 日本・新潟縣",
+      "aboutResorts": [
+        "上越国際スキー場 (Joetsu Kokusai Ski Resort)"
+      ],
+      "origin": {
+        "lat": 37.0311,
+        "lon": 138.7952
+      },
+      "areaIds": [
+        949500907
+      ],
+      "excludeAreaIds": [
+        432881342,
+        626857453,
+        1042547889
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1950.0,
+      "majorPeaks": [
+        "巻機山",
+        "八海山",
+        "苗場山",
+        "谷川岳",
+        "越後駒ヶ岳",
+        "中ノ岳",
+        "割引岳",
+        "平標山"
+      ],
+      "regions": [
+        {
+          "name": "マザーゾーン (飯店前)",
+          "label": [
+            37.0228,
+            138.8178
+          ],
+          "anchors": [
+            [
+              37.0228,
+              138.8178
+            ],
+            [
+              37.0265,
+              138.811
+            ]
+          ]
+        },
+        {
+          "name": "パノラマゾーン (全景區)",
+          "label": [
+            37.0355,
+            138.8035
+          ],
+          "anchors": [
+            [
+              37.0355,
+              138.8035
+            ],
+            [
+              37.039,
+              138.812
+            ]
+          ]
+        },
+        {
+          "name": "フォレストゾーン (大別當・森林區)",
+          "label": [
+            37.033,
+            138.786
+          ],
+          "anchors": [
+            [
+              37.033,
+              138.786
+            ],
+            [
+              37.028,
+              138.791
+            ]
+          ]
+        },
+        {
+          "name": "アクティブゾーン (當間區)",
+          "label": [
+            37.0355,
+            138.771
+          ],
+          "anchors": [
+            [
+              37.0355,
+              138.771
+            ],
+            [
+              37.041,
+              138.776
+            ]
+          ]
+        }
+      ],
+      "spots": [
+        {
+          "id": "joetsu-green-plaza",
+          "kind": "lodging",
+          "title": "上越綠色廣場飯店 (Hotel Green Plaza Joetsu)",
+          "body": "上越國際的地標紅屋頂歐風渡假飯店，直結マザーゾーン雪道與溫泉大浴場。",
+          "lat": 37.0217,
+          "lon": 138.8195
+        },
+        {
+          "id": "joetsu-atema-summit",
+          "kind": "scenery",
+          "title": "當間山頂 (1,017m)",
+          "body": "雪場西側最高點，天氣晴朗時可眺望越後三山（八海山、越後駒ヶ岳、中ノ岳）與谷川連峰。",
+          "lat": 37.0368,
+          "lon": 138.7685
+        }
+      ]
+    },
+    {
+      "id": "iwappara",
+      "name": "岩原",
+      "jaName": "岩原スキー場",
+      "enName": "Iwappara Ski Resort",
+      "regionName": "新潟縣",
+      "subtitle": "Iwappara · 日本・新潟縣（越後湯澤）",
+      "aboutResorts": [
+        "岩原スキー場 (Iwappara Ski Resort)"
+      ],
+      "origin": {
+        "lat": 36.94385,
+        "lon": 138.84216
+      },
+      "areaIds": [
+        680045685
+      ],
+      "excludeAreaIds": [
+        679253285,
+        680041845,
+        680041863,
+        948359373,
+        948360185,
+        948360186,
+        949496196
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1950.0,
+      "majorPeaks": [
+        "飯士山",
+        "谷川岳",
+        "苗場山",
+        "巻機山",
+        "平標山",
+        "仙ノ倉山",
+        "朝日岳"
+      ],
+      "spots": [
+        {
+          "id": "iwappara-wide-burn",
+          "kind": "scenery",
+          "title": "超寬廣單面雪道與飯士山",
+          "body": "坐落於飯士山南坡，以最寬 200 公尺的開闊緩坡與正對谷川連峰的絕佳視野聞名。",
+          "lat": 36.94385,
+          "lon": 138.84216
+        }
+      ]
+    },
+    {
+      "id": "aomori-spring",
+      "name": "青森スプリング",
+      "jaName": "青森スプリング・スキーリゾート",
+      "enName": "Aomori Spring Ski Resort",
+      "regionName": "青森縣",
+      "subtitle": "Aomori Spring · 日本・青森縣（鰺ヶ沢）",
+      "aboutResorts": [
+        "青森スプリング・スキーリゾート (Aomori Spring Ski Resort)"
+      ],
+      "origin": {
+        "lat": 40.68212,
+        "lon": 140.2858
+      },
+      "areaIds": [
+        677033105
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1350.0,
+      "majorPeaks": [
+        "岩木山",
+        "鳥海山",
+        "赤倉岳",
+        "白神岳"
+      ],
+      "spots": [
+        {
+          "id": "aomori-spring-iwaki",
+          "kind": "scenery",
+          "title": "津輕富士・岩木山北坡",
+          "body": "位於岩木山北斜面，乘廂型纜車可直上 921 公尺高點，遠眺日本海與津輕平原。",
+          "lat": 40.674,
+          "lon": 140.285
+        }
+      ]
+    },
+    {
+      "id": "kamui-ski-links",
+      "name": "神居滑雪場",
+      "jaName": "カムイスキーリンクス",
+      "enName": "Kamui Ski Links",
+      "regionName": "北海道",
+      "subtitle": "Kamui Ski Links · 日本・北海道（旭川）",
+      "aboutResorts": [
+        "カムイスキーリンクス (Kamui Ski Links)"
+      ],
+      "origin": {
+        "lat": 43.7009,
+        "lon": 142.19903
+      },
+      "areaIds": [
+        479915906
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1250.0,
+      "majorPeaks": [
+        "神居尻山",
+        "イルムケップ山",
+        "音江山",
+        "沖里河山",
+        "大雪山",
+        "旭岳"
+      ],
+      "spots": [
+        {
+          "id": "kamui-summit",
+          "kind": "scenery",
+          "title": "神居山頂 (751m) 粉雪林間區",
+          "body": "旭川近郊代表性粉雪勝地，擁有豐富的非壓雪樹林道與長達 4 公里的全景初級滑道。",
+          "lat": 43.6945,
+          "lon": 142.1955
+        }
+      ]
+    },
+    {
+      "id": "santa-present-park",
+      "name": "聖誕禮物公園",
+      "jaName": "サンタプレゼントパーク",
+      "enName": "Santa Present Park",
+      "regionName": "北海道",
+      "subtitle": "Santa Present Park · 日本・北海道（旭川）",
+      "aboutResorts": [
+        "サンタプレゼントパーク (Santa Present Park)"
+      ],
+      "origin": {
+        "lat": 43.75845,
+        "lon": 142.29921
+      },
+      "areaIds": [
+        172593585
+      ],
+      "excludeAreaIds": [
+        207269012
+      ],
+      "nearRadius": 1536.0,
+      "farRadius": 32000.0,
+      "treelineM": 1250.0,
+      "majorPeaks": [
+        "嵐山",
+        "突哨山",
+        "音江山",
+        "イルムケップ山"
+      ],
+      "spots": [
+        {
+          "id": "santa-nicolas-tower",
+          "kind": "scenery",
+          "title": "聖尼古拉斯展望塔與旭川夜景",
+          "body": "距離旭川市區僅 15 分鐘車程，夜間滑雪時可俯瞰整片旭川盆地燈火。",
+          "lat": 43.7585,
+          "lon": 142.2965
+        }
+      ]
+    },
+    {
+      "id": "hakuba-norikura",
+      "name": "白馬乘鞍溫泉滑雪場",
+      "jaName": "白馬乗鞍温泉スキー場",
+      "enName": "Hakuba Norikura Onsen Ski Resort",
+      "regionName": "長野縣",
+      "subtitle": "Hakuba Norikura · 日本・長野縣（白馬谷）",
+      "aboutResorts": [
+        "白馬乗鞍温泉スキー場 (Hakuba Norikura Onsen Ski Resort)"
+      ],
+      "origin": {
+        "lat": 36.76953,
+        "lon": 137.8704
+      },
+      "areaIds": [
+        546849385
+      ],
+      "excludeAreaIds": [
+        773558919,
+        773558920
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 2150.0,
+      "majorPeaks": [
+        "白馬岳",
+        "白馬乗鞍岳",
+        "小蓮華山",
+        "杓子岳",
+        "白馬鑓ヶ岳",
+        "雨飾山",
+        "妙高山",
+        "火打山"
+      ],
+      "spots": [
+        {
+          "id": "hakunori-alps-hotel",
+          "kind": "onsen",
+          "title": "白馬阿爾卑斯飯店與溫泉",
+          "body": "位於雪場山麓，擁有天然碳酸氫鈉泉，且山頂雪道與白馬 Cortina 相通。",
+          "lat": 36.7705,
+          "lon": 137.8775
+        }
+      ]
+    },
+    {
+      "id": "hakuba-cortina",
+      "name": "白馬 Cortina 滑雪場",
+      "jaName": "白馬コルチナスキー場",
+      "enName": "Hakuba Cortina Ski Resort",
+      "regionName": "長野縣",
+      "subtitle": "Hakuba Cortina · 日本・長野縣（白馬谷）",
+      "aboutResorts": [
+        "白馬コルチナスキー場 (Hakuba Cortina Ski Resort)"
+      ],
+      "origin": {
+        "lat": 36.77873,
+        "lon": 137.88186
+      },
+      "areaIds": [
+        773558919
+      ],
+      "excludeAreaIds": [
+        546849385,
+        773558920
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 2150.0,
+      "majorPeaks": [
+        "白馬岳",
+        "白馬乗鞍岳",
+        "小蓮華山",
+        "雨飾山",
+        "妙高山",
+        "火打山",
+        "焼山"
+      ],
+      "spots": [
+        {
+          "id": "cortina-green-plaza",
+          "kind": "lodging",
+          "title": "白馬綠色廣場飯店 (Hotel Green Plaza Hakuba)",
+          "body": "位於碗狀地形底部的地標紅屋頂飯店，白馬 Cortina 以日本頂尖降雪量與官方開放樹林粉雪區著稱。",
+          "lat": 36.783,
+          "lon": 137.8855
+        }
+      ]
+    },
+    {
+      "id": "kashimayari",
+      "name": "白馬鹿島槍滑雪場",
+      "jaName": "鹿島槍スキー場",
+      "enName": "Kashimayari Ski Resort",
+      "regionName": "長野縣",
+      "subtitle": "Kashimayari · 日本・長野縣（白馬谷）",
+      "aboutResorts": [
+        "鹿島槍スキー場 (Kashimayari Ski Resort)"
+      ],
+      "origin": {
+        "lat": 36.60085,
+        "lon": 137.82921
+      },
+      "areaIds": [
+        936980547
+      ],
+      "excludeAreaIds": [
+        324162841
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 2200.0,
+      "majorPeaks": [
+        "鹿島槍ヶ岳",
+        "五竜岳",
+        "爺ヶ岳",
+        "唐松岳",
+        "白馬岳",
+        "蓮華岳"
+      ],
+      "spots": [
+        {
+          "id": "kashimayari-nakatsuna",
+          "kind": "scenery",
+          "title": "遠眺鹿島槍ヶ岳與仁科三湖",
+          "body": "白馬谷南側人氣雪場，山頂可同時俯瞰青木湖、中綱湖並仰望北阿爾卑斯連峰。",
+          "lat": 36.601,
+          "lon": 137.829
+        }
+      ]
+    },
+    {
+      "id": "jigatake",
+      "name": "爺岳滑雪場",
+      "jaName": "爺ガ岳スキー場",
+      "enName": "Jiigatake Snow Resort",
+      "regionName": "長野縣",
+      "subtitle": "Jiigatake · 日本・長野縣（白馬・大町）",
+      "aboutResorts": [
+        "爺ガ岳スキー場 (Jiigatake Snow Resort)"
+      ],
+      "origin": {
+        "lat": 36.5604,
+        "lon": 137.7983
+      },
+      "areaIds": [
+        324162841
+      ],
+      "excludeAreaIds": [
+        936980547
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 2200.0,
+      "majorPeaks": [
+        "爺ヶ岳",
+        "鹿島槍ヶ岳",
+        "蓮華岳",
+        "針ノ木岳",
+        "餓鬼岳",
+        "五竜岳"
+      ],
+      "spots": [
+        {
+          "id": "jigatake-family",
+          "kind": "scenery",
+          "title": "北阿爾卑斯山麓寬廣初學者坡面",
+          "body": "面向大町盆地的寬敞單一山坡，坡度平緩視線開闊，極適合新手與親子同遊。",
+          "lat": 36.5604,
+          "lon": 137.7983
+        }
+      ]
+    },
+    {
+      "id": "muikamachi-hakkaisan",
+      "name": "六日町八海山滑雪場",
+      "jaName": "六日町八海山スキー場",
+      "enName": "Muikamachi Hakkaisan Ski Resort",
+      "regionName": "新潟縣",
+      "subtitle": "Muikamachi Hakkaisan · 日本・新潟縣（南魚沼）",
+      "aboutResorts": [
+        "六日町八海山スキー場 (Muikamachi Hakkaisan Ski Resort)"
+      ],
+      "origin": {
+        "lat": 37.11634,
+        "lon": 138.98479
+      },
+      "areaIds": [
+        626844179
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1850.0,
+      "majorPeaks": [
+        "八海山",
+        "越後駒ヶ岳",
+        "中ノ岳",
+        "巻機山",
+        "守門岳",
+        "苗場山"
+      ],
+      "spots": [
+        {
+          "id": "hakkaisan-ropeway",
+          "kind": "scenery",
+          "title": "八海山纜車山頂站 (1,147m)",
+          "body": "81 人座大型纜車 5 分鐘直達山頂，擁有 800 公尺以上垂直落差的長距離深粉雪與陡坡。",
+          "lat": 37.1225,
+          "lon": 138.992
+        }
+      ]
+    },
+    {
+      "id": "geto-kogen",
+      "name": "夏油高原滑雪場",
+      "jaName": "夏油高原スキー場",
+      "enName": "Geto Kogen Ski Resort",
+      "regionName": "岩手縣",
+      "subtitle": "Geto Kogen · 日本・岩手縣（北上市）",
+      "aboutResorts": [
+        "夏油高原スキー場 (Geto Kogen Ski Resort)"
+      ],
+      "origin": {
+        "lat": 39.23837,
+        "lon": 140.89665
+      },
+      "areaIds": [
+        1201571470
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1400.0,
+      "majorPeaks": [
+        "焼石岳",
+        "経塚山",
+        "牛形山",
+        "駒ヶ岳",
+        "和賀岳",
+        "栗駒山"
+      ],
+      "spots": [
+        {
+          "id": "geto-treerun",
+          "kind": "scenery",
+          "title": "日本豪雪樹林滑行聖地",
+          "body": "本州屈指可數的豪雪地帶，擁有兩條廂型纜車與十餘處官方規劃的原生山毛櫸樹林區。",
+          "lat": 39.2384,
+          "lon": 140.8967
+        }
+      ]
+    },
+    {
+      "id": "shizukuishi",
+      "name": "雫石滑雪場",
+      "jaName": "雫石スキー場",
+      "enName": "Shizukuishi Ski Resort",
+      "regionName": "岩手縣",
+      "subtitle": "Shizukuishi · 日本・岩手縣",
+      "aboutResorts": [
+        "雫石スキー場 (Shizukuishi Ski Resort)"
+      ],
+      "origin": {
+        "lat": 39.78439,
+        "lon": 140.91777
+      },
+      "areaIds": [
+        1201572090
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1500.0,
+      "majorPeaks": [
+        "岩手山",
+        "秋田駒ヶ岳",
+        "犬倉山",
+        "三ツ石山",
+        "高倉山"
+      ],
+      "spots": [
+        {
+          "id": "shizukuishi-iwatesan",
+          "kind": "scenery",
+          "title": "1993 世錦賽主賽道與岩手山全景",
+          "body": "曾舉辦阿爾卑斯滑雪世界錦標賽，可從高倉山斜坡正面仰望東北名峰岩手山。",
+          "lat": 39.7844,
+          "lon": 140.9178
+        }
+      ]
+    },
+    {
+      "id": "hakkoda",
+      "name": "八甲田滑雪場",
+      "jaName": "八甲田スキー場",
+      "enName": "Hakkoda Ski Area",
+      "regionName": "青森縣",
+      "backcountryMode": true,
+      "subtitle": "Hakkoda · 日本・青森縣",
+      "aboutResorts": [
+        "八甲田ロープウェー・八甲田国際スキー場 (Hakkoda Ski Area)"
+      ],
+      "origin": {
+        "lat": 40.6805,
+        "lon": 140.844
+      },
+      "areaIds": [
+        1464068070,
+        1567319970
+      ],
+      "nearRadius": 2560.0,
+      "farRadius": 32000.0,
+      "treelineM": 1350.0,
+      "majorPeaks": [
+        "八甲田大岳",
+        "田茂萢岳",
+        "赤倉岳",
+        "井戸岳",
+        "高田大岳",
+        "櫛ヶ峯",
+        "乗鞍岳"
+      ],
+      "spots": [
+        {
+          "id": "hakkoda-juhyo",
+          "kind": "scenery",
+          "title": "田茂萢岳山頂樹冰群 (1,324m)",
+          "body": "搭乘八甲田纜車直達山頂公園站，冬季可穿梭於壯觀的樹冰（Snow Monsters）與天然長距離粉雪林道間。",
+          "lat": 40.6815,
+          "lon": 140.858
+        }
+      ]
+    },
+    {
+      "id": "otaru-tenguyama",
+      "name": "小樽天狗山",
+      "jaName": "小樽天狗山スキー場",
+      "enName": "Otaru Tenguyama Ski Area",
+      "regionName": "北海道",
+      "subtitle": "Otaru Tenguyama · 日本・北海道（小樽）",
+      "aboutResorts": [
+        "小樽天狗山スキー場 (Otaru Tenguyama Ski Area)"
+      ],
+      "origin": {
+        "lat": 43.1736,
+        "lon": 140.97128
+      },
+      "areaIds": [
+        1080161782
+      ],
+      "excludeAreaIds": [
+        706288985
+      ],
+      "nearRadius": 2688,
+      "farRadius": 32000.0,
+      "treelineM": 1150.0,
+      "majorPeaks": [
+        "天狗山",
+        "朝里岳",
+        "塩谷丸山",
+        "毛無山",
+        "手稲山",
+        "余市岳"
+      ],
+      "spots": [
+        {
+          "id": "otaru-tenguyama-view",
+          "kind": "scenery",
+          "title": "北海道三大夜景・小樽港展望台",
+          "body": "滑行途中即可俯瞰小樽市區、小樽港與石狩灣海景，是北海道歷史最悠久的經典雪場之一。",
+          "lat": 43.1705,
+          "lon": 140.9704
+        }
+      ]
+    },
+    {
+      "id": "yuzawa-snow-link",
+      "name": "石打丸山・GALA 湯澤・湯澤高原",
+      "jaName": "石打丸山・GALA湯沢・湯沢高原",
+      "enName": "Ishiuchi Maruyama / GALA Yuzawa / Yuzawa Kogen",
+      "regionName": "新潟縣",
+      "subtitle": "YUZAWA SNOW LINK · 日本・新潟縣（越後湯澤）",
+      "aboutResorts": [
+        "石打丸山スキー場 (Ishiuchi Maruyama)",
+        "ガーラ湯沢スノーリゾート (GALA Yuzawa)",
+        "湯沢高原スキー場 (Yuzawa Kogen)"
+      ],
+      "origin": {
+        "lat": 36.9524,
+        "lon": 138.7864
+      },
+      "areaIds": [
+        464023310,
+        948328123,
+        948328283
+      ],
+      "excludeAreaIds": [
+        432881342,
+        679253285,
+        680041845,
+        680041863,
+        680045685,
+        948359373,
+        948360185,
+        948360186,
+        949496196
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1950.0,
+      "home": {
+        "x": -102,
+        "y": 780,
+        "z": 35,
+        "a": 1.57,
+        "t": 0.42
+      },
+      "majorPeaks": [
+        "谷川岳",
+        "苗場山",
+        "巻機山",
+        "飯士山",
+        "平標山",
+        "仙ノ倉山"
+      ],
+      "regions": [
+        {
+          "name": "石打丸山",
+          "label": [
+            36.9715,
+            138.7915
+          ],
+          "anchors": [
+            [
+              36.9746,
+              138.7908
+            ],
+            [
+              36.9683,
+              138.7885
+            ],
+            [
+              36.9785,
+              138.8026
+            ],
+            [
+              36.9658,
+              138.7982
+            ]
+          ]
+        },
+        {
+          "name": "GALA 湯澤",
+          "label": [
+            36.9508,
+            138.7805
+          ],
+          "anchors": [
+            [
+              36.9518,
+              138.7836
+            ],
+            [
+              36.9563,
+              138.7776
+            ],
+            [
+              36.9415,
+              138.7721
+            ],
+            [
+              36.9484,
+              138.7738
+            ]
+          ]
+        },
+        {
+          "name": "湯澤高原",
+          "label": [
+            36.9355,
+            138.7905
+          ],
+          "anchors": [
+            [
+              36.9375,
+              138.7907
+            ],
+            [
+              36.9334,
+              138.7889
+            ],
+            [
+              36.9293,
+              138.786
+            ],
+            [
+              36.9401,
+              138.804
+            ]
+          ]
+        }
+      ],
+      "routes": [
+        {
+          "id": "sunrise-line",
+          "name": "石打丸山 Sunrise Line 初級長滑道",
+          "from": "way/504529069",
+          "to": "way/504529066",
+          "via": []
+        },
+        {
+          "id": "marchen",
+          "name": "石打丸山 山頂 Märchen 滑道",
+          "from": "way/504529060",
+          "to": "way/504529039",
+          "via": []
+        },
+        {
+          "id": "kokutai",
+          "name": "石打丸山 國體滑道 高級道",
+          "from": "way/504529060",
+          "to": "way/504529026",
+          "via": []
+        },
+        {
+          "id": "dynamic-a",
+          "name": "石打丸山 Dynamic A 高級道",
+          "from": "way/504529068",
+          "to": "way/504529061",
+          "via": []
+        },
+        {
+          "id": "falcon",
+          "name": "GALA Falcon 下山滑道",
+          "from": "way/504457835",
+          "to": "way/504457826",
+          "via": []
+        },
+        {
+          "id": "edelweiss",
+          "name": "GALA Edelweiss 長距離初級道",
+          "from": "way/408003186",
+          "to": "way/226377564",
+          "via": []
+        },
+        {
+          "id": "two-point-six-million",
+          "name": "GALA 260 萬美元高級道",
+          "from": "way/504457839",
+          "to": "way/504457824",
+          "via": []
+        },
+        {
+          "id": "elisa",
+          "name": "GALA Elisa 滑道",
+          "from": "way/504457839",
+          "to": "way/504457838",
+          "via": []
+        }
+      ],
+      "spots": [
+        {
+          "id": "yuzawa-kogen-ropeway",
+          "kind": "scenery",
+          "title": "世界最大級 166 人座纜車與高原全景",
+          "body": "從越後湯澤溫泉街 7 分鐘直達標高 1,000 公尺高原區，俯瞰越後湯澤盆地與谷川連峰。",
+          "lat": 36.9331,
+          "lon": 138.7938
+        }
+      ]
+    },
+    {
+      "id": "kandatsu",
+      "name": "神立高原滑雪場",
+      "jaName": "神立高原スキー場",
+      "enName": "Kandatsu Snow Resort",
+      "regionName": "新潟縣",
+      "subtitle": "Kandatsu Snow Resort · 日本・新潟縣（越後湯澤）",
+      "aboutResorts": [
+        "神立高原スキー場 / 神立スノーリゾート (Kandatsu Snow Resort)"
+      ],
+      "origin": {
+        "lat": 36.90325,
+        "lon": 138.80977
+      },
+      "areaIds": [
+        948360186
+      ],
+      "excludeAreaIds": [
+        679253285,
+        680041845,
+        680041863,
+        680045685,
+        948328123,
+        948328283,
+        948359373,
+        948360185,
+        949496196
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1950.0,
+      "majorPeaks": [
+        "谷川岳",
+        "苗場山",
+        "平標山",
+        "仙ノ倉山",
+        "巻機山",
+        "飯士山"
+      ],
+      "spots": [
+        {
+          "id": "kandatsu-base",
+          "kind": "onsen",
+          "title": "神立の湯與夜滑公園",
+          "body": "離湯澤交流道僅 3 分鐘，以高水準地形公園、極早開季與週末通宵夜滑聞名。",
+          "lat": 36.9065,
+          "lon": 138.814
+        }
+      ]
+    },
+    {
+      "id": "naspa-ski-garden",
+      "name": "NASPA 滑雪花園",
+      "jaName": "ナスパスキーガーデン",
+      "enName": "NASPA Ski Garden (NASPA New Otani)",
+      "regionName": "新潟縣",
+      "subtitle": "NASPA New Otani · 日本・新潟縣（越後湯澤）",
+      "aboutResorts": [
+        "ナスパスキーガーデン / NASPA ニューオータニ (NASPA Ski Garden)"
+      ],
+      "origin": {
+        "lat": 36.92451,
+        "lon": 138.80501
+      },
+      "areaIds": [
+        948360185
+      ],
+      "excludeAreaIds": [
+        679253285,
+        680041845,
+        680041863,
+        680045685,
+        948328123,
+        948328283,
+        948359373,
+        948360186,
+        949496196
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1950.0,
+      "majorPeaks": [
+        "谷川岳",
+        "苗場山",
+        "飯士山",
+        "巻機山",
+        "平標山"
+      ],
+      "spots": [
+        {
+          "id": "naspa-new-otani",
+          "kind": "lodging",
+          "title": "NASPA New Otani 渡假飯店",
+          "body": "日本少見的純雙板（Ski Only）雪場，飯店直結雪道與溫泉大浴場。",
+          "lat": 36.9255,
+          "lon": 138.8095
+        }
+      ]
+    },
+    {
+      "id": "nakazato-snow-wood",
+      "name": "中里スノーウッド滑雪場",
+      "jaName": "中里スノーウッドスキー場",
+      "enName": "Nakazato Snow Wood Ski Area",
+      "regionName": "新潟縣",
+      "subtitle": "Nakazato Snow Wood · 日本・新潟縣（越後湯澤）",
+      "aboutResorts": [
+        "中里スノーウッドスキー場 (Nakazato Snow Wood Ski Area)"
+      ],
+      "origin": {
+        "lat": 36.90408,
+        "lon": 138.85348
+      },
+      "areaIds": [
+        680041863
+      ],
+      "excludeAreaIds": [
+        679253285,
+        680041845,
+        680045685,
+        948328123,
+        948328283,
+        948359373,
+        948360185,
+        948360186,
+        949496196
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1950.0,
+      "majorPeaks": [
+        "谷川岳",
+        "苗場山",
+        "巻機山",
+        "飯士山",
+        "朝日岳"
+      ],
+      "spots": [
+        {
+          "id": "nakazato-angel-grandia",
+          "kind": "lodging",
+          "title": "天使格蘭帝亞飯店直結雪場",
+          "body": "緊鄰越後中里與湯澤中里，飯店前即為寬敞平緩的親子與初學者雪道。",
+          "lat": 36.9052,
+          "lon": 138.8548
+        }
+      ]
+    },
+    {
+      "id": "yuzawa-park",
+      "name": "湯沢パーク滑雪場",
+      "jaName": "湯沢パークスキー場",
+      "enName": "Yuzawa Park Ski Resort",
+      "regionName": "新潟縣",
+      "subtitle": "Yuzawa Park · 日本・新潟縣（越後湯澤）",
+      "aboutResorts": [
+        "湯沢パークスキー場 (Yuzawa Park Ski Resort)"
+      ],
+      "origin": {
+        "lat": 36.9242,
+        "lon": 138.85946
+      },
+      "areaIds": [
+        949496196
+      ],
+      "excludeAreaIds": [
+        679253285,
+        680041845,
+        680041863,
+        680045685,
+        948328123,
+        948328283,
+        948359373,
+        948360185,
+        948360186
+      ],
+      "nearRadius": 1536.0,
+      "farRadius": 32000.0,
+      "treelineM": 1950.0,
+      "majorPeaks": [
+        "飯士山",
+        "谷川岳",
+        "巻機山",
+        "苗場山",
+        "朝日岳"
+      ],
+      "spots": [
+        {
+          "id": "yuzawa-park-hotel",
+          "kind": "lodging",
+          "title": "湯澤公園渡假飯店 (Yuzawa Park Hotel)",
+          "body": "飯店直結的多元緩中坡雪場，環境寧靜且具備豐富初學者與家庭友善雪道。",
+          "lat": 36.9235,
+          "lon": 138.8615
+        }
+      ]
+    },
+    {
+      "id": "maiko",
+      "name": "舞子滑雪渡假村",
+      "jaName": "舞子スノーリゾート",
+      "enName": "Maiko Snow Resort",
+      "regionName": "新潟縣",
+      "subtitle": "Maiko Snow Resort · 日本・新潟縣（南魚沼）",
+      "aboutResorts": [
+        "舞子スノーリゾート (Maiko Snow Resort)"
+      ],
+      "origin": {
+        "lat": 36.97442,
+        "lon": 138.83576
+      },
+      "areaIds": [
+        679253285
+      ],
+      "excludeAreaIds": [
+        680041845,
+        680041863,
+        680045685,
+        948328123,
+        948328283,
+        948359373,
+        948360185,
+        948360186,
+        949496196
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1950.0,
+      "majorPeaks": [
+        "飯士山",
+        "巻機山",
+        "八海山",
+        "谷川岳",
+        "苗場山",
+        "割引岳"
+      ],
+      "spots": [
+        {
+          "id": "maiko-gondola",
+          "kind": "scenery",
+          "title": "舞子・長峰・奧添地三大區域",
+          "body": "從鹽澤石打交流道 1 分鐘即達，搭乘長峰廂型纜車可享受最長 6 公里的超長滑行。",
+          "lat": 36.9744,
+          "lon": 138.8358
+        }
+      ]
+    },
+    {
+      "id": "mount-racey",
+      "name": "Mount Racey 滑雪場",
+      "jaName": "マウントレースイスキー場",
+      "enName": "Mount Racey Ski Resort",
+      "regionName": "北海道",
+      "subtitle": "Mount Racey · 日本・北海道（夕張）",
+      "aboutResorts": [
+        "マウントレースイスキー場 (Mount Racey Ski Resort)"
+      ],
+      "origin": {
+        "lat": 43.04634,
+        "lon": 141.97957
+      },
+      "areaIds": [
+        1083653058
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1200.0,
+      "majorPeaks": [
+        "冷水山",
+        "夕張岳",
+        "芦別岳",
+        "鉢盛山",
+        "馬追山"
+      ],
+      "spots": [
+        {
+          "id": "mount-racey-summit",
+          "kind": "scenery",
+          "title": "冷水山山頂 (702m) 與夕張粉雪",
+          "body": "位於北海道夕張市，以豐富的中高級陡坡（如極限 43 度カービングライン）與乾燥內陸粉雪聞名。",
+          "lat": 43.0463,
+          "lon": 141.9796
+        }
+      ]
+    },
+    {
+      "id": "lotte-arai",
+      "name": "Lotte Arai Resort",
+      "jaName": "ロッテアライリゾート",
+      "enName": "Lotte Arai Resort",
+      "regionName": "新潟縣",
+      "subtitle": "Lotte Arai · 日本・新潟縣（妙高・上越）",
+      "aboutResorts": [
+        "ロッテアライリゾート (Lotte Arai Resort)"
+      ],
+      "origin": {
+        "lat": 36.98948,
+        "lon": 138.15704
+      },
+      "areaIds": [
+        937101624
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1750.0,
+      "majorPeaks": [
+        "大毛無山",
+        "妙高山",
+        "火打山",
+        "焼山",
+        "高妻山",
+        "黒姫山"
+      ],
+      "spots": [
+        {
+          "id": "arai-zendana",
+          "kind": "scenery",
+          "title": "大毛無山非壓雪自由滑區 (Freeride Zones)",
+          "body": "以日本頂級豪雪與 10 處官方管理的超廣闊非壓雪粉雪區聞名，全區超過八成為自由滑行地形。",
+          "lat": 36.9945,
+          "lon": 138.1444
+        }
+      ]
+    },
+    {
+      "id": "nekoma-mountain",
+      "name": "星野 Nekoma Mountain",
+      "jaName": "星野リゾート ネコマ マウンテン",
+      "enName": "Hoshino Resorts Nekoma Mountain",
+      "regionName": "福島縣",
+      "subtitle": "Nekoma Mountain (Alts & Nekoma) · 日本・福島縣（磐梯）",
+      "aboutResorts": [
+        "星野リゾート ネコマ マウンテン (Alts 磐梯 & 貓魔)"
+      ],
+      "origin": {
+        "lat": 37.60511,
+        "lon": 140.03709
+      },
+      "areaIds": [
+        322310180
+      ],
+      "excludeAreaIds": [
+        322105645,
+        322310181
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1650.0,
+      "majorPeaks": [
+        "磐梯山",
+        "安達太良山",
+        "吾妻山",
+        "西大巓",
+        "猫魔ヶ岳"
+      ],
+      "spots": [
+        {
+          "id": "nekoma-nyanko-lift",
+          "kind": "scenery",
+          "title": "南北連通纜車與磐梯山・豬苗代湖絕景",
+          "body": "串聯北側貓魔細緻粉雪與南側 Alts 磐梯開闊雪道，形成東北規模最大級滑雪渡假區。",
+          "lat": 37.6051,
+          "lon": 140.0371
+        }
+      ]
+    },
+    {
+      "id": "yuzawa-nakazato",
+      "name": "湯沢中里滑雪渡假村",
+      "jaName": "湯沢中里スノーリゾート",
+      "enName": "Yuzawa Nakazato Snow Resort",
+      "regionName": "新潟縣",
+      "subtitle": "Yuzawa Nakazato · 日本・新潟縣（越後湯澤）",
+      "aboutResorts": [
+        "湯沢中里スノーリゾート (Yuzawa Nakazato Snow Resort)"
+      ],
+      "origin": {
+        "lat": 36.91174,
+        "lon": 138.85467
+      },
+      "areaIds": [
+        680041845
+      ],
+      "excludeAreaIds": [
+        680041863,
+        949496196,
+        680045685,
+        948360186
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1950.0,
+      "majorPeaks": [
+        "谷川岳",
+        "苗場山",
+        "巻機山",
+        "飯士山",
+        "朝日岳"
+      ],
+      "spots": [
+        {
+          "id": "yuzawa-nakazato-station",
+          "kind": "scenery",
+          "title": "JR 越後中里站直結與藍火車休憩室",
+          "body": "車站月台直通雪場，兼具親子超寬緩坡與多處免費開放的樹林粉雪區。",
+          "lat": 36.9077,
+          "lon": 138.853
+        }
+      ]
+    },
+    {
+      "id": "hakuba-sanosaka",
+      "name": "白馬 Sanosaka",
+      "jaName": "白馬さのさかスキー場",
+      "enName": "Hakuba Sanosaka Snow Resort",
+      "regionName": "長野縣",
+      "subtitle": "Hakuba Sanosaka · 日本・長野縣（白馬谷）",
+      "aboutResorts": [
+        "白馬さのさかスキー場 (Hakuba Sanosaka Snow Resort)"
+      ],
+      "origin": {
+        "lat": 36.62299,
+        "lon": 137.83652
+      },
+      "areaIds": [
+        936978931
+      ],
+      "nearRadius": 1792.0,
+      "farRadius": 32000.0,
+      "treelineM": 2200.0,
+      "majorPeaks": [
+        "五竜岳",
+        "鹿島槍ヶ岳",
+        "白馬岳",
+        "唐松岳",
+        "爺ヶ岳"
+      ],
+      "spots": [
+        {
+          "id": "sanosaka-aokiko",
+          "kind": "scenery",
+          "title": "Lakeview 青木湖絕景雪道",
+          "body": "白馬谷最南側門戶，招牌 Lakeview 雪道可正面俯瞰湛藍的青木湖。",
+          "lat": 36.62,
+          "lon": 137.8359
+        }
+      ]
+    },
+    {
+      "id": "kawaba",
+      "name": "川場滑雪場",
+      "jaName": "川場スキー場",
+      "enName": "Kawaba Ski Resort",
+      "regionName": "群馬縣",
+      "subtitle": "Kawaba · 日本・群馬縣",
+      "aboutResorts": [
+        "川場スキー場 (Kawaba Ski Resort)"
+      ],
+      "origin": {
+        "lat": 36.77781,
+        "lon": 139.11532
+      },
+      "areaIds": [
+        389726275
+      ],
+      "excludeAreaIds": [
+        911279404
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1950.0,
+      "majorPeaks": [
+        "武尊山",
+        "至仏山",
+        "燧ヶ岳",
+        "谷川岳",
+        "赤城山",
+        "皇海山"
+      ],
+      "spots": [
+        {
+          "id": "kawaba-city",
+          "kind": "scenery",
+          "title": "立體停車場直結 Kawaba City & 3,300m 長滑道",
+          "body": "首都圈當日來回人氣名所，標高 1,870m 起滑，公園設施與非壓雪粉雪區完整。",
+          "lat": 36.7725,
+          "lon": 139.1138
+        }
+      ]
+    },
+    {
+      "id": "marunuma-kogen",
+      "name": "丸沼高原滑雪場",
+      "jaName": "丸沼高原スキー場",
+      "enName": "Marunuma Kogen Ski Resort",
+      "regionName": "群馬縣",
+      "subtitle": "Marunuma Kogen · 日本・群馬縣（日光白根山）",
+      "aboutResorts": [
+        "丸沼高原スキー場 (Marunuma Kogen Ski Resort)"
+      ],
+      "origin": {
+        "lat": 36.81151,
+        "lon": 139.34221
+      },
+      "areaIds": [
+        911525687
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 2100.0,
+      "majorPeaks": [
+        "日光白根山",
+        "男体山",
+        "燧ヶ岳",
+        "至仏山",
+        "武尊山",
+        "皇海山"
+      ],
+      "spots": [
+        {
+          "id": "marunuma-shirane",
+          "kind": "scenery",
+          "title": "日光白根山纜車山頂 (2,000m)",
+          "body": "關東最高標高雪場之一，4 公里超長滑道與絕佳乾粉雪，雪季常延續至 5 月黃金週。",
+          "lat": 36.8104,
+          "lon": 139.3431
+        }
+      ]
+    },
+    {
+      "id": "hunter-mountain-shiobara",
+      "name": "Hunter Mountain 塩原",
+      "jaName": "ハンターマウンテン塩原",
+      "enName": "Hunter Mountain Shiobara",
+      "regionName": "栃木縣",
+      "subtitle": "Hunter Mountain Shiobara · 日本・栃木縣（那須塩原）",
+      "aboutResorts": [
+        "ハンターマウンテン塩原 (Hunter Mountain Shiobara)"
+      ],
+      "origin": {
+        "lat": 36.93062,
+        "lon": 139.76299
+      },
+      "areaIds": [
+        1464071632
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1750.0,
+      "majorPeaks": [
+        "高原山",
+        "鶏頂山",
+        "釈迦ヶ岳",
+        "那須岳",
+        "男体山"
+      ],
+      "spots": [
+        {
+          "id": "hunter-gondola",
+          "kind": "scenery",
+          "title": "首都圈最大級 3,000m 滑道",
+          "body": "位於栃木縣那須塩原，交通便利且整備度極高，是關東最受歡迎的入門與親子雪場之一。",
+          "lat": 36.9306,
+          "lon": 139.763
+        }
+      ]
+    },
+    {
+      "id": "tazawako",
+      "name": "田澤湖滑雪場",
+      "jaName": "たざわ湖スキー場",
+      "enName": "Tazawako Ski Resort",
+      "regionName": "秋田縣",
+      "subtitle": "Tazawako · 日本・秋田縣",
+      "aboutResorts": [
+        "たざわ湖スキー場 (Tazawako Ski Resort)"
+      ],
+      "origin": {
+        "lat": 39.76238,
+        "lon": 140.77116
+      },
+      "areaIds": [
+        1201573017
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1450.0,
+      "majorPeaks": [
+        "秋田駒ヶ岳",
+        "岩手山",
+        "乳頭山",
+        "森吉山",
+        "和賀岳"
+      ],
+      "spots": [
+        {
+          "id": "tazawako-lakeview",
+          "kind": "scenery",
+          "title": "俯瞰日本最深湖泊・田澤湖",
+          "body": "位於秋田駒岳山麓，所有主要雪道皆面向琉璃色的田澤湖，兼具寬闊壓雪道與極細粉雪。",
+          "lat": 39.7624,
+          "lon": 140.7712
+        }
+      ]
+    },
+    {
+      "id": "meiho",
+      "name": "明寶滑雪場",
+      "jaName": "めいほうスキー場",
+      "enName": "Meiho Ski Resort",
+      "regionName": "岐阜縣",
+      "subtitle": "Meiho · 日本・岐阜縣（奧美濃）",
+      "aboutResorts": [
+        "めいほうスキー場 (Meiho Ski Resort)"
+      ],
+      "origin": {
+        "lat": 35.95117,
+        "lon": 137.02967
+      },
+      "areaIds": [
+        1221234009
+      ],
+      "excludeAreaIds": [
+        1415197311
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1750.0,
+      "majorPeaks": [
+        "烏帽子岳",
+        "御嶽山",
+        "乗鞍岳",
+        "大日ヶ岳",
+        "白山"
+      ],
+      "spots": [
+        {
+          "id": "meiho-5000",
+          "kind": "scenery",
+          "title": "α5000 超長 5 公里初級全景道",
+          "body": "奧美濃代表性大型雪場，天氣晴朗時可遠眺北阿爾卑斯與御嶽山，極適合長距離巡航。",
+          "lat": 35.9512,
+          "lon": 137.0297
+        }
+      ]
+    },
+    {
+      "id": "hachikita-hachikogen",
+      "name": "ハチ北・ハチ高原",
+      "jaName": "ハチ北高原・ハチ高原スキー場",
+      "enName": "Hachi Kita & Hachi Kogen Ski Resort",
+      "regionName": "兵庫縣",
+      "subtitle": "Hachi Kita & Hachi Kogen · 日本・兵庫縣（関西）",
+      "aboutResorts": [
+        "ハチ北高原スキー場 (Hachi Kita)",
+        "ハチ高原スキー場 (Hachi Kogen)"
+      ],
+      "origin": {
+        "lat": 35.39375,
+        "lon": 134.53927
+      },
+      "areaIds": [
+        449158039,
+        1220421289
+      ],
+      "excludeAreaIds": [
+        952183491,
+        952183492,
+        1220420792,
+        1220421900
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1500.0,
+      "majorPeaks": [
+        "鉢伏山",
+        "氷ノ山",
+        "妙見山",
+        "蘇武岳"
+      ],
+      "spots": [
+        {
+          "id": "hachi-hachibuse",
+          "kind": "scenery",
+          "title": "鉢伏山頂 (1,221m) 關西最大連通雪場",
+          "body": "翻越鉢伏山脊即可往返北側多變陡坡的ハチ北與南側超寬緩坡的ハチ高原。",
+          "lat": 35.3938,
+          "lon": 134.5393
+        }
+      ]
+    },
+    {
+      "id": "sahoro",
+      "name": "十勝 Sahoro 渡假村",
+      "jaName": "サホロリゾートスキー場",
+      "enName": "Tokachi Sahoro Resort",
+      "regionName": "北海道",
+      "subtitle": "Tokachi Sahoro · 日本・北海道（道東）",
+      "aboutResorts": [
+        "サホロリゾートスキー場 (Tokachi Sahoro Resort)"
+      ],
+      "origin": {
+        "lat": 43.17606,
+        "lon": 142.79575
+      },
+      "areaIds": [
+        934055659
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1250.0,
+      "majorPeaks": [
+        "佐幌岳",
+        "トムラウシ山",
+        "十勝岳",
+        "大雪山",
+        "芽室岳"
+      ],
+      "spots": [
+        {
+          "id": "sahoro-north",
+          "kind": "scenery",
+          "title": "高晴天率與佐幌岳北面粉雪區",
+          "body": "受十勝晴朗氣候加持，人潮較少卻擁有極佳的北坡樹林粉雪與日高山脈全景。",
+          "lat": 43.1761,
+          "lon": 142.7958
+        }
+      ]
+    },
+    {
+      "id": "gassan",
+      "name": "月山滑雪場",
+      "jaName": "月山スキー場",
+      "enName": "Gassan Ski Resort",
+      "regionName": "山形縣",
+      "backcountryMode": true,
+      "subtitle": "Gassan · 日本・山形縣（夏雪聖地）",
+      "aboutResorts": [
+        "月山スキー場 (Gassan Ski Resort)"
+      ],
+      "origin": {
+        "lat": 38.52805,
+        "lon": 140.00848
+      },
+      "areaIds": [
+        1091392550
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1550.0,
+      "majorPeaks": [
+        "月山",
+        "湯殿山",
+        "姥ヶ岳",
+        "朝日岳",
+        "鳥海山"
+      ],
+      "spots": [
+        {
+          "id": "gassan-summer",
+          "kind": "scenery",
+          "title": "日本唯一夏季滑雪聖地（4月–7月）",
+          "body": "冬季因豪雪封山，每年 4 月上旬開山至 7 月下旬，是全日本選手與玩家春夏必朝聖的殘雪名山。",
+          "lat": 38.5281,
+          "lon": 140.0085
+        }
+      ]
+    },
+    {
+      "id": "okuibuki",
+      "name": "グランスノー奥伊吹",
+      "jaName": "グランスノー奥伊吹",
+      "enName": "Gransnow Okuibuki",
+      "regionName": "滋賀縣",
+      "subtitle": "Gransnow Okuibuki · 日本・滋賀縣（関西）",
+      "aboutResorts": [
+        "グランスノー奥伊吹 (Gransnow Okuibuki)"
+      ],
+      "origin": {
+        "lat": 35.51865,
+        "lon": 136.39273
+      },
+      "areaIds": [
+        1201643329
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1450.0,
+      "majorPeaks": [
+        "伊吹山",
+        "金糞岳",
+        "霊仙山",
+        "御池岳",
+        "貝月山"
+      ],
+      "spots": [
+        {
+          "id": "okuibuki-46deg",
+          "kind": "scenery",
+          "title": "関西最大級・日本最陡 46 度「天狗岩」坡道",
+          "body": "坐落於伊吹山地豪雪帶，擁有世界級積雪紀錄與極受關西・中京雪友歡迎的多元雪道。",
+          "lat": 35.5153,
+          "lon": 136.3969
+        }
+      ]
+    },
+    {
+      "id": "oze-iwakura",
+      "name": "尾瀬岩鞍滑雪場",
+      "jaName": "ホワイトワールド尾瀬岩鞍",
+      "enName": "White World Oze Iwakura",
+      "regionName": "群馬縣",
+      "subtitle": "White World Oze Iwakura · 日本・群馬縣（片品）",
+      "aboutResorts": [
+        "ホワイトワールド尾瀬岩鞍 (White World Oze Iwakura)"
+      ],
+      "origin": {
+        "lat": 36.82229,
+        "lon": 139.20955
+      },
+      "areaIds": [
+        911279403
+      ],
+      "excludeAreaIds": [
+        547179360
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1950.0,
+      "majorPeaks": [
+        "武尊山",
+        "至仏山",
+        "燧ヶ岳",
+        "日光白根山",
+        "笠ヶ岳",
+        "谷川岳"
+      ],
+      "spots": [
+        {
+          "id": "oze-iwakura-milkyway",
+          "kind": "scenery",
+          "title": "關東最大級・3,200m「Milky Way」長滑道",
+          "body": "結合 16 條多變雪道、優質北坡粉雪與 SURF&SNOW 評選冠軍雪場美食的群馬旗艦雪場。",
+          "lat": 36.8223,
+          "lon": 139.211
+        }
+      ]
+    },
+    {
+      "id": "sugadaira-kogen",
+      "name": "菅平高原滑雪場",
+      "jaName": "菅平高原スノーリゾート",
+      "enName": "Sugadaira Kogen Snow Resort",
+      "regionName": "長野縣",
+      "subtitle": "Sugadaira Kogen · 日本・長野縣（上田）",
+      "aboutResorts": [
+        "菅平高原太郎エリア (Taro)",
+        "菅平高原ダボスエリア (Davos)",
+        "菅平高原パインビークエリア (Pine Beak)"
+      ],
+      "origin": {
+        "lat": 36.53541,
+        "lon": 138.33364
+      },
+      "areaIds": [
+        1257259815,
+        1475616294,
+        1475616299
+      ],
+      "excludeAreaIds": [
+        1257427792
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 2100.0,
+      "majorPeaks": [
+        "四阿山",
+        "根子岳",
+        "浅間山",
+        "烏帽子岳",
+        "湯ノ丸山"
+      ],
+      "spots": [
+        {
+          "id": "sugadaira-neko-snowcat",
+          "kind": "scenery",
+          "title": "日本達沃斯・根子岳雪貓 (Snowcat) 與北阿爾卑斯全景",
+          "body": "日本面積數一數二的高原雪場，三大區域共 60 條寬闊雪道，晴天率極高且雪質乾爽。",
+          "lat": 36.5456,
+          "lon": 138.3599
+        }
+      ]
+    },
+    {
+      "id": "tanigawadake-tenjindaira",
+      "name": "谷川岳天神平 (Mt.T)",
+      "jaName": "谷川岳天神平スキー場",
+      "enName": "Tanigawadake Tenjindaira (Mt.T)",
+      "regionName": "群馬縣",
+      "subtitle": "Mt.T / Tanigawadake Tenjindaira · 日本・群馬縣（水上）",
+      "aboutResorts": [
+        "谷川岳ヨッホ / 天神平スキー場 (Mt.T by Hoshino Resorts)"
+      ],
+      "origin": {
+        "lat": 36.82544,
+        "lon": 138.95369
+      },
+      "areaIds": [
+        1221235497
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1650.0,
+      "majorPeaks": [
+        "谷川岳",
+        "一ノ倉岳",
+        "茂倉岳",
+        "万太郎山",
+        "仙ノ倉山",
+        "朝日岳"
+      ],
+      "spots": [
+        {
+          "id": "tenjindaira-ropeway",
+          "kind": "scenery",
+          "title": "天神峠展望台 (1,502m) 與日本粉雪陡坡聖地",
+          "body": "搭纜車直上標高 1,319m 碗狀谷地，以極深降雪、險峻地形與 Backcountry 門戶聞名。",
+          "lat": 36.8169,
+          "lon": 138.9476
+        }
+      ]
+    },
+    {
+      "id": "charmant-hiuchi",
+      "name": "シャルマン火打",
+      "jaName": "シャルマン火打スキー場",
+      "enName": "Charmant Hiuchi Snow Resort",
+      "regionName": "新潟縣",
+      "subtitle": "Charmant Hiuchi · 日本・新潟縣（糸魚川）",
+      "aboutResorts": [
+        "シャルマン火打スキー場 (Charmant Hiuchi Snow Resort)"
+      ],
+      "origin": {
+        "lat": 36.99825,
+        "lon": 138.06939
+      },
+      "areaIds": [
+        349679854
+      ],
+      "nearRadius": 1792.0,
+      "farRadius": 32000.0,
+      "treelineM": 1700.0,
+      "majorPeaks": [
+        "火打山",
+        "焼山",
+        "権現岳",
+        "鉾ヶ岳",
+        "妙高山",
+        "雨飾山"
+      ],
+      "spots": [
+        {
+          "id": "charmant-unpisted",
+          "kind": "scenery",
+          "title": "65% 非壓雪・「The 粉雪聖地」",
+          "body": "面向日本海的極限豪雪帶，全山大部分區域刻意保留自然非壓雪粉雪與樹林道。",
+          "lat": 36.994,
+          "lon": 138.0675
+        }
+      ]
+    },
+    {
+      "id": "kurodake",
+      "name": "大雪山黑岳滑雪場",
+      "jaName": "大雪山層雲峡黒岳スキー場",
+      "enName": "Daisetsuzan Sounkyo Kurodake",
+      "regionName": "北海道",
+      "backcountryMode": true,
+      "subtitle": "Daisetsuzan Kurodake · 日本・北海道（層雲峽）",
+      "aboutResorts": [
+        "大雪山層雲峡黒岳スキー場 (Daisetsuzan Sounkyo Kurodake)"
+      ],
+      "origin": {
+        "lat": 43.70642,
+        "lon": 142.93274
+      },
+      "areaIds": [
+        1458944068
+      ],
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1520.0,
+      "majorPeaks": [
+        "黒岳",
+        "凌雲岳",
+        "北鎮岳",
+        "白雲岳",
+        "旭岳",
+        "赤岳",
+        "桂月岳"
+      ],
+      "spots": [
+        {
+          "id": "kurodake-7gome",
+          "kind": "scenery",
+          "title": "黑岳纜車與七合目高山粉雪 (1,520m)",
+          "body": "位於大雪山北側層雲峽，11 月即開山並延續至 5 月春雪，與旭岳遙相呼應的道北高山名山。",
+          "lat": 43.7063,
+          "lon": 142.9329
+        }
+      ]
+    },
+    {
+      "id": "sandanyama",
+      "name": "三段山",
+      "jaName": "三段山（十勝岳温泉）",
+      "enName": "Mt. Sandanyama (Backcountry)",
+      "regionName": "北海道",
+      "subtitle": "Sandanyama BC · 日本・北海道（十勝岳溫泉・野雪區）",
+      "catalogTitle": "三段山 3D 野雪地形圖",
+      "aboutResorts": [
+        "三段山・十勝岳温泉バックカントリー (Mt. Sandanyama Backcountry)"
+      ],
+      "backcountryMode": true,
+      "origin": {
+        "lat": 43.414,
+        "lon": 142.652
+      },
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1440.0,
+      "thumbBounds": {
+        "xMin": -2600,
+        "xMax": 3000,
+        "zMin": -2100,
+        "zMax": 2400
+      },
+      "majorPeaks": [
+        "十勝岳",
+        "上ホロカメットク山",
+        "富良野岳",
+        "上富良野岳",
+        "三峰山",
+        "三段山",
+        "美瑛岳",
+        "美瑛富士",
+        "オプタテシケ山",
+        "前富良野岳",
+        "境山"
+      ],
+      "home": {
+        "x": 200,
+        "y": 1520,
+        "z": 120,
+        "a": -1.65,
+        "t": 0.46
+      },
+      "cameraPresets": [
+        {
+          "id": "sandanyama-from-onsen",
+          "labelKey": "view.sandanyama-from-onsen",
+          "position": [
+            -2450,
+            2050,
+            -350
+          ],
+          "target": [
+            750,
+            1580,
+            150
+          ],
+          "fov": 50,
+          "labels": [
+            "三段山",
+            "十勝岳",
+            "上ホロカメットク山"
+          ]
+        },
+        {
+          "id": "tokachidake-ridge",
+          "labelKey": "view.tokachidake-ridge",
+          "position": [
+            1080,
+            1920,
+            60
+          ],
+          "target": [
+            -650,
+            1450,
+            1100
+          ],
+          "fov": 50,
+          "labels": [
+            "富良野岳",
+            "三峰山",
+            "上ホロカメットク山"
+          ]
+        },
+        {
+          "id": "panorama-south",
+          "labelKey": "view.panorama-south",
+          "position": [
+            -2200,
+            2450,
+            2600
+          ],
+          "target": [
+            800,
+            1600,
+            300
+          ],
+          "fov": 48,
+          "labels": [
+            "十勝岳",
+            "三段山",
+            "上ホロカメットク山",
+            "富良野岳"
+          ]
+        }
+      ],
+      "views": [
+        {
+          "id": "sandanyama-from-onsen",
+          "label": "從十勝岳溫泉仰望三段山"
+        },
+        {
+          "id": "tokachidake-ridge",
+          "label": "從三段山頂俯瞰富良野岳"
+        },
+        {
+          "id": "panorama-south",
+          "label": "十勝岳連峰全景視角"
+        }
+      ],
+      "regions": [
+        {
+          "name": "三段山 (1,748m)",
+          "label": [
+            43.4135,
+            142.6653
+          ],
+          "anchors": [
+            [
+              43.4135,
+              142.6653
+            ]
+          ]
+        },
+        {
+          "name": "十勝岳溫泉・凌雲閣",
+          "label": [
+            43.4136,
+            142.6428
+          ],
+          "anchors": [
+            [
+              43.4136,
+              142.6428
+            ],
+            [
+              43.4154,
+              142.6384
+            ]
+          ]
+        },
+        {
+          "name": "吹上溫泉・白銀荘",
+          "label": [
+            43.4313,
+            142.6424
+          ],
+          "anchors": [
+            [
+              43.4313,
+              142.6424
+            ],
+            [
+              43.4297,
+              142.6373
+            ]
+          ]
+        },
+        {
+          "name": "上ホロカメットク山 (1,920m)",
+          "label": [
+            43.4049,
+            142.6718
+          ],
+          "anchors": [
+            [
+              43.4049,
+              142.6718
+            ],
+            [
+              43.4022,
+              142.668
+            ]
+          ]
+        },
+        {
+          "name": "富良野岳 (1,912m)",
+          "label": [
+            43.3937,
+            142.635
+          ],
+          "anchors": [
+            [
+              43.3937,
+              142.635
+            ],
+            [
+              43.397,
+              142.6576
+            ]
+          ]
+        },
+        {
+          "name": "十勝岳 62-Ⅱ 火口",
+          "label": [
+            43.4255,
+            142.677
+          ],
+          "anchors": [
+            [
+              43.4255,
+              142.677
+            ]
+          ]
+        }
+      ],
+      "spots": [
+        {
+          "id": "sandanyama-summit",
+          "kind": "scenery",
+          "title": "三段山山頂 (1,748m)",
+          "body": "北海道道央極具代表性的野雪（Backcountry）聖地，由白銀荘或十勝岳溫泉起登，依海拔分為一段～三段，以乾爽內陸粉雪與開闊樹林坡聞名。",
+          "lat": 43.41349,
+          "lon": 142.66531
+        },
+        {
+          "id": "sandanyama-ryounkaku",
+          "kind": "lodging",
+          "title": "湯元 凌雲閣（十勝岳溫泉 1,280m）",
+          "body": "北海道海拔最高的溫泉旅館，也是前進安政火口、上ホロカメットク山與富良野岳的重要登山與野雪據點。",
+          "lat": 43.41358,
+          "lon": 142.64282
+        },
+        {
+          "id": "sandanyama-shiroganeso",
+          "kind": "lodging",
+          "title": "吹上溫泉保養中心 白銀荘",
+          "body": "三段山野雪滑雪客最知名的基地與溫泉宿，冬季由此出發可直上三段山經典路線。",
+          "lat": 43.43134,
+          "lon": 142.64241
+        },
+        {
+          "id": "sandanyama-kamihoro-hut",
+          "kind": "scenery",
+          "title": "上ホロカメットク山 (1,920m) 與避難小屋",
+          "body": "位於十勝岳連峰主稜線上，北側為壯觀的安政火口與爆裂火口地形，視野開闊。",
+          "lat": 43.4049,
+          "lon": 142.67176
+        },
+        {
+          "id": "sandanyama-furanodake",
+          "kind": "scenery",
+          "title": "富良野岳 (1,912m) 與三峰山",
+          "body": "十勝岳連峰南段名峰，冬季為長距離高山野雪路線，沿途經上ホロ分岐與多座溪谷瀑布。",
+          "lat": 43.39374,
+          "lon": 142.63498
+        },
+        {
+          "id": "sandanyama-crater",
+          "kind": "scenery",
+          "title": "十勝岳 62-Ⅱ 火口與噴氣孔群",
+          "body": "活火山十勝岳的現役噴氣火口群，冬季白雪與升騰火山白煙交織出獨特的高山火山地貌。",
+          "lat": 43.4255,
+          "lon": 142.677
+        }
+      ]
+    },
+    {
+      "id": "mt-yotei",
+      "name": "羊蹄山",
+      "jaName": "羊蹄山（蝦夷富士）",
+      "enName": "Mt. Yotei (Backcountry)",
+      "regionName": "北海道",
+      "subtitle": "Mt. Yotei BC · 日本・北海道（蝦夷富士・野雪區）",
+      "catalogTitle": "羊蹄山 3D 野雪地形圖",
+      "aboutResorts": [
+        "羊蹄山バックカントリー (Mt. Yotei Backcountry)"
+      ],
+      "backcountryMode": true,
+      "pureBackcountry": true,
+      "origin": {
+        "lat": 42.8266,
+        "lon": 140.8114
+      },
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1250.0,
+      "majorPeaks": [
+        "羊蹄山",
+        "尻別岳",
+        "ニセコアンヌプリ",
+        "イワオヌプリ"
+      ],
+      "spots": [
+        {
+          "id": "mt-yotei-crater",
+          "kind": "scenery",
+          "title": "羊蹄山山頂與火山口 (1,898m)",
+          "body": "二世谷對面的獨立成層火山，360° 放射狀野雪路線與直徑約 700 公尺的山頂火山口（お鉢）滑行聞名全球。",
+          "lat": 42.8266,
+          "lon": 140.8114
+        },
+        {
+          "id": "mt-yotei-hirafu-trailhead",
+          "kind": "scenery",
+          "title": "半月湖・比羅夫登山口",
+          "body": "冬季最受歡迎的羊蹄山西面起登點，可經樹林稜線直攻山頂並眺望二世谷連峰。",
+          "lat": 42.847,
+          "lon": 140.768
+        }
+      ]
+    },
+    {
+      "id": "niseko-goshiki",
+      "name": "二世谷・五色溫泉周邊",
+      "jaName": "ニセコ・五色温泉（イワオヌプリ・チセヌプリ）",
+      "enName": "Niseko Goshiki Onsen (Backcountry)",
+      "regionName": "北海道",
+      "subtitle": "Niseko Goshiki BC · 日本・北海道（野雪區）",
+      "catalogTitle": "二世谷・五色溫泉 3D 野雪地形圖",
+      "aboutResorts": [
+        "ニセコ五色温泉バックカントリー (Goshiki Onsen / Iwaonupuri / Chisenupuri)"
+      ],
+      "backcountryMode": true,
+      "pureBackcountry": true,
+      "origin": {
+        "lat": 42.886,
+        "lon": 140.618
+      },
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1050.0,
+      "majorPeaks": [
+        "イワオヌプリ",
+        "チセヌプリ",
+        "ニトヌプリ",
+        "ニセコアンヌプリ",
+        "ワイスホルン"
+      ],
+      "spots": [
+        {
+          "id": "niseko-goshiki-onsen",
+          "kind": "onsen",
+          "title": "五色溫泉鄉 (750m)",
+          "body": "位於安努普利與イワオヌプリ之間的秘境溫泉，是探索二世谷西側純野雪區的經典基地。",
+          "lat": 42.8865,
+          "lon": 140.6425
+        },
+        {
+          "id": "niseko-goshiki-chisenupuri",
+          "kind": "scenery",
+          "title": "チセヌプリ (1,134m) & イワオヌプリ",
+          "body": "原チセヌプリ雪場停業後成為純野雪區，以優美的白樺林間深粉雪與開闊碗谷聞名。",
+          "lat": 42.885,
+          "lon": 140.594
+        }
+      ]
+    },
+    {
+      "id": "shiribetsudake",
+      "name": "尻別岳",
+      "jaName": "尻別岳",
+      "enName": "Mt. Shiribetsu (Backcountry)",
+      "regionName": "北海道",
+      "subtitle": "Mt. Shiribetsu BC · 日本・北海道（留壽都周邊・野雪區）",
+      "catalogTitle": "尻別岳 3D 野雪地形圖",
+      "aboutResorts": [
+        "尻別岳バックカントリー (Mt. Shiribetsu Backcountry)"
+      ],
+      "backcountryMode": true,
+      "pureBackcountry": true,
+      "origin": {
+        "lat": 42.772,
+        "lon": 140.916
+      },
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1050.0,
+      "majorPeaks": [
+        "尻別岳",
+        "羊蹄山",
+        "貫気別山",
+        "ホロホロ山"
+      ],
+      "spots": [
+        {
+          "id": "shiribetsudake-summit",
+          "kind": "scenery",
+          "title": "尻別岳山頂 (1,107m)",
+          "body": "留壽都渡假村對面的獨立山峰，單日往返容易，正面正對羊蹄山，北西斜面碗狀粉雪坡極受歡迎。",
+          "lat": 42.772,
+          "lon": 140.916
+        }
+      ]
+    },
+    {
+      "id": "nissho-pass",
+      "name": "日勝峠",
+      "jaName": "日勝峠（ペケレベツ岳）",
+      "enName": "Nissho Pass / Mt. Pekerebetsu (Backcountry)",
+      "regionName": "北海道",
+      "subtitle": "Nissho Pass BC · 日本・北海道（日高・十勝・野雪區）",
+      "catalogTitle": "日勝峠 3D 野雪地形圖",
+      "aboutResorts": [
+        "日勝峠・ペケレベツ岳バックカントリー (Nissho Pass Backcountry)"
+      ],
+      "backcountryMode": true,
+      "pureBackcountry": true,
+      "origin": {
+        "lat": 42.968,
+        "lon": 142.742
+      },
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1300.0,
+      "majorPeaks": [
+        "ペケレベツ岳",
+        "佐幌岳",
+        "熊見山",
+        "芽室岳"
+      ],
+      "spots": [
+        {
+          "id": "nissho-pass-pekerebetsu",
+          "kind": "scenery",
+          "title": "ペケレベツ岳 (1,532m)",
+          "body": "國道 274 號日勝峠直達海拔 1,000 m 停車場，下車即可上攀開闊稜線與十勝側乾爽粉雪坡。",
+          "lat": 42.9685,
+          "lon": 142.742
+        }
+      ]
+    },
+    {
+      "id": "rishirizan",
+      "name": "利尻山",
+      "jaName": "利尻山（利尻富士）",
+      "enName": "Mt. Rishiri (Backcountry)",
+      "regionName": "北海道",
+      "subtitle": "Mt. Rishiri BC · 日本・北海道（利尻島・野雪區）",
+      "catalogTitle": "利尻山 3D 野雪地形圖",
+      "aboutResorts": [
+        "利尻山バックカントリー (Mt. Rishiri Backcountry)"
+      ],
+      "backcountryMode": true,
+      "pureBackcountry": true,
+      "origin": {
+        "lat": 45.1785,
+        "lon": 141.242
+      },
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1100.0,
+      "majorPeaks": [
+        "利尻山",
+        "ローソク岩"
+      ],
+      "spots": [
+        {
+          "id": "rishirizan-summit",
+          "kind": "scenery",
+          "title": "利尻山山頂 (1,721m)",
+          "body": "日本最北端夢幻級「Ski to the Sea」獨立火山島，放射狀深邃溝谷與海天一線的高山視野極具震撼力。",
+          "lat": 45.1785,
+          "lon": 141.242
+        }
+      ]
+    },
+    {
+      "id": "mt-iwaki",
+      "name": "岩木山",
+      "jaName": "岩木山（津軽富士）",
+      "enName": "Mt. Iwaki (Backcountry)",
+      "regionName": "青森縣",
+      "subtitle": "Mt. Iwaki BC · 日本・青森縣（津輕富士・野雪區）",
+      "catalogTitle": "岩木山 3D 野雪地形圖",
+      "aboutResorts": [
+        "岩木山バックカントリー (Mt. Iwaki Backcountry)"
+      ],
+      "backcountryMode": true,
+      "pureBackcountry": true,
+      "origin": {
+        "lat": 40.6559,
+        "lon": 140.303
+      },
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1300.0,
+      "majorPeaks": [
+        "岩木山",
+        "鳥海山",
+        "厳鬼山",
+        "白神岳"
+      ],
+      "spots": [
+        {
+          "id": "mt-iwaki-summit",
+          "kind": "scenery",
+          "title": "岩木山山頂 (1,625m)",
+          "body": "青森最高峰獨立火山，春季津輕岩木 Skyline 開通至八合目後，可體驗超長距離的開闊火山碗狀春雪滑行。",
+          "lat": 40.6559,
+          "lon": 140.303
+        }
+      ]
+    },
+    {
+      "id": "hachimantai",
+      "name": "八幡平",
+      "jaName": "八幡平",
+      "enName": "Hachimantai (Backcountry)",
+      "regionName": "岩手縣",
+      "subtitle": "Hachimantai BC · 日本・岩手縣／秋田縣（野雪區）",
+      "catalogTitle": "八幡平 3D 野雪地形圖",
+      "aboutResorts": [
+        "八幡平バックカントリー (Hachimantai Backcountry)"
+      ],
+      "backcountryMode": true,
+      "pureBackcountry": true,
+      "origin": {
+        "lat": 39.9578,
+        "lon": 140.8542
+      },
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1450.0,
+      "majorPeaks": [
+        "八幡平",
+        "岩手山",
+        "源太ヶ岳",
+        "茶臼岳",
+        "大深岳",
+        "秋田焼山"
+      ],
+      "spots": [
+        {
+          "id": "hachimantai-summit",
+          "kind": "scenery",
+          "title": "八幡平山頂與樹冰原 (1,613m)",
+          "body": "與八甲田齊名的東北極乾粉雪與樹冰勝地，舊雪場停業後已成為純野雪玩家最愛的廣大樹林與緩坡天地。",
+          "lat": 39.9578,
+          "lon": 140.8542
+        },
+        {
+          "id": "hachimantai-toshichi",
+          "kind": "onsen",
+          "title": "藤七溫泉 & アスピーテライン",
+          "body": "東北海拔最高的秘湯溫泉，春季アスピーテライン雪壁開通後為春雪 BC 熱門起點。",
+          "lat": 39.9465,
+          "lon": 140.8485
+        }
+      ]
+    },
+    {
+      "id": "akita-komagatake",
+      "name": "秋田駒ヶ岳",
+      "jaName": "秋田駒ヶ岳",
+      "enName": "Mt. Akita-Komagatake (Backcountry)",
+      "regionName": "秋田縣",
+      "subtitle": "Akita-Komagatake BC · 日本・秋田縣（乳頭溫泉・野雪區）",
+      "catalogTitle": "秋田駒ヶ岳 3D 野雪地形圖",
+      "aboutResorts": [
+        "秋田駒ヶ岳バックカントリー (Mt. Akita-Komagatake Backcountry)"
+      ],
+      "backcountryMode": true,
+      "pureBackcountry": true,
+      "origin": {
+        "lat": 39.761,
+        "lon": 140.7995
+      },
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1400.0,
+      "majorPeaks": [
+        "秋田駒ヶ岳",
+        "男女岳",
+        "男岳",
+        "女岳",
+        "乳頭山"
+      ],
+      "spots": [
+        {
+          "id": "akita-komagatake-summit",
+          "kind": "scenery",
+          "title": "秋田駒ヶ岳（男女岳 1,637m）",
+          "body": "鄰近乳頭溫泉鄉與田澤湖，兼具活火山口地形、高山展望與東北秘湯溫泉體驗。",
+          "lat": 39.761,
+          "lon": 140.7995
+        }
+      ]
+    },
+    {
+      "id": "mt-chokai",
+      "name": "鳥海山",
+      "jaName": "鳥海山（出羽富士）",
+      "enName": "Mt. Chokai (Backcountry)",
+      "regionName": "山形縣",
+      "subtitle": "Mt. Chokai BC · 日本・山形縣／秋田縣（春雪野雪區）",
+      "catalogTitle": "鳥海山 3D 野雪地形圖",
+      "aboutResorts": [
+        "鳥海山バックカントリー (Mt. Chokai Backcountry)"
+      ],
+      "backcountryMode": true,
+      "pureBackcountry": true,
+      "origin": {
+        "lat": 39.0994,
+        "lon": 140.0489
+      },
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1450.0,
+      "majorPeaks": [
+        "鳥海山",
+        "新山",
+        "七高山",
+        "笙ヶ岳",
+        "月山"
+      ],
+      "spots": [
+        {
+          "id": "mt-chokai-summit",
+          "kind": "scenery",
+          "title": "鳥海山新山・七高山 (2,236m)",
+          "body": "東北春雪 BC 之王（4–6 月），鳥海 Blue Line 開通後可滑落差超過 1,000 m 的無盡大斜面並直望日本海。",
+          "lat": 39.0994,
+          "lon": 140.0489
+        }
+      ]
+    },
+    {
+      "id": "azuma-jododaira",
+      "name": "吾妻連峰・浄土平",
+      "jaName": "吾妻連峰・浄土平（一切経山）",
+      "enName": "Azuma / Jododaira (Backcountry)",
+      "regionName": "福島縣",
+      "subtitle": "Azuma Jododaira BC · 日本・福島縣（野雪區）",
+      "catalogTitle": "吾妻連峰・浄土平 3D 野雪地形圖",
+      "aboutResorts": [
+        "吾妻連峰・浄土平バックカントリー (Azuma Jododaira Backcountry)"
+      ],
+      "backcountryMode": true,
+      "pureBackcountry": true,
+      "origin": {
+        "lat": 37.728,
+        "lon": 140.25
+      },
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1700.0,
+      "majorPeaks": [
+        "一切経山",
+        "東吾妻山",
+        "吾妻小富士",
+        "安達太良山",
+        "西吾妻山"
+      ],
+      "spots": [
+        {
+          "id": "azuma-jododaira-spot",
+          "kind": "scenery",
+          "title": "一切経山 (1,949m) 與浄土平",
+          "body": "春季磐梯吾妻 Skyline 開通後直達標高 1,600 m 浄土平，結合吾妻小富士火山口、五色沼與開闊春雪大斜面。",
+          "lat": 37.7347,
+          "lon": 140.2442
+        }
+      ]
+    },
+    {
+      "id": "mt-shibutsu",
+      "name": "至仏山",
+      "jaName": "至仏山（尾瀬）",
+      "enName": "Mt. Shibutsu (Oze Backcountry)",
+      "regionName": "群馬縣",
+      "subtitle": "Mt. Shibutsu BC · 日本・群馬縣（尾瀨・春雪野雪區）",
+      "catalogTitle": "至仏山 3D 野雪地形圖",
+      "aboutResorts": [
+        "至仏山バックカントリー (Mt. Shibutsu Backcountry)"
+      ],
+      "backcountryMode": true,
+      "pureBackcountry": true,
+      "origin": {
+        "lat": 36.9035,
+        "lon": 139.1735
+      },
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1900.0,
+      "majorPeaks": [
+        "至仏山",
+        "燧ヶ岳",
+        "笠ヶ岳",
+        "武尊山",
+        "谷川岳"
+      ],
+      "spots": [
+        {
+          "id": "mt-shibutsu-summit",
+          "kind": "scenery",
+          "title": "至仏山山頂 (2,228m)",
+          "body": "每年僅 4 月下旬至 5 月初黃金週短暫開放滑行，從尾瀨ヶ原側與鳩待峠出發皆可享受極佳春雪大斜面。",
+          "lat": 36.9035,
+          "lon": 139.1735
+        }
+      ]
+    },
+    {
+      "id": "tateyama-murodo",
+      "name": "立山・室堂",
+      "jaName": "立山・室堂（立山三山）",
+      "enName": "Tateyama Murodo (Backcountry)",
+      "regionName": "富山縣",
+      "subtitle": "Tateyama Murodo BC · 日本・富山縣（北阿爾卑斯・野雪區）",
+      "catalogTitle": "立山・室堂 3D 野雪地形圖",
+      "aboutResorts": [
+        "立山・室堂バックカントリー (Tateyama Murodo Backcountry)"
+      ],
+      "backcountryMode": true,
+      "pureBackcountry": true,
+      "origin": {
+        "lat": 36.5775,
+        "lon": 137.606
+      },
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 2350.0,
+      "majorPeaks": [
+        "立山",
+        "雄山",
+        "大汝山",
+        "別山",
+        "剱岳",
+        "浄土山",
+        "奥大日岳",
+        "薬師岳"
+      ],
+      "spots": [
+        {
+          "id": "tateyama-murodo-base",
+          "kind": "scenery",
+          "title": "室堂平 (2,450m) 與雷鳥澤",
+          "body": "全日本知名度最高的純 BC 聖地（11 月初雪與 4–6 月春雪），出站即面對立山三山、御山谷與廣闊冰斗大碗谷。",
+          "lat": 36.5775,
+          "lon": 137.5955
+        },
+        {
+          "id": "tateyama-oyama-summit",
+          "kind": "scenery",
+          "title": "立山・雄山 (3,003m)",
+          "body": "立山連峰指標主峰，山頂直望剱岳與日本海，為北阿爾卑斯最具代表性的高山野雪滑降舞台。",
+          "lat": 36.5742,
+          "lon": 137.6194
+        }
+      ]
+    },
+    {
+      "id": "shiroumadake",
+      "name": "白馬岳・白馬大雪渓",
+      "jaName": "白馬岳・白馬大雪渓",
+      "enName": "Mt. Shirouma / Daisekkei (Backcountry)",
+      "regionName": "長野縣",
+      "subtitle": "Shiroumadake BC · 日本・長野縣（北阿爾卑斯・野雪區）",
+      "catalogTitle": "白馬岳・白馬大雪渓 3D 野雪地形圖",
+      "aboutResorts": [
+        "白馬岳・白馬大雪渓バックカントリー (Mt. Shirouma Backcountry)"
+      ],
+      "backcountryMode": true,
+      "pureBackcountry": true,
+      "origin": {
+        "lat": 36.7585,
+        "lon": 137.772
+      },
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 2300.0,
+      "majorPeaks": [
+        "白馬岳",
+        "杓子岳",
+        "白馬鑓ヶ岳",
+        "小蓮華山",
+        "雪倉岳",
+        "剱岳",
+        "立山"
+      ],
+      "spots": [
+        {
+          "id": "shiroumadake-summit",
+          "kind": "scenery",
+          "title": "白馬岳 (2,932m) 與白馬大雪渓",
+          "body": "日本三大雪溪之一，從猿倉起登穿越雄偉的巨型雪溪谷，為北阿爾卑斯最經典的長距離春雪路線。",
+          "lat": 36.7585,
+          "lon": 137.7585
+        }
+      ]
+    },
+    {
+      "id": "mt-norikura",
+      "name": "乘鞍岳",
+      "jaName": "乗鞍岳（剣ヶ峰・大雪渓）",
+      "enName": "Mt. Norikura (Backcountry)",
+      "regionName": "長野縣",
+      "subtitle": "Mt. Norikura BC · 日本・長野縣／岐阜縣（野雪區）",
+      "catalogTitle": "乘鞍岳 3D 野雪地形圖",
+      "aboutResorts": [
+        "乗鞍岳バックカントリー (Mt. Norikura Backcountry)"
+      ],
+      "backcountryMode": true,
+      "pureBackcountry": true,
+      "origin": {
+        "lat": 36.112,
+        "lon": 137.568
+      },
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 2450.0,
+      "majorPeaks": [
+        "乗鞍岳",
+        "剣ヶ峰",
+        "大日岳",
+        "摩利支天岳",
+        "富士見岳",
+        "穂高岳",
+        "御嶽山"
+      ],
+      "spots": [
+        {
+          "id": "mt-norikura-kengamine",
+          "kind": "scenery",
+          "title": "乗鞍岳・剣ヶ峰 (3,026m)",
+          "body": "日本最平易近人的 3,000 公尺級 BC 名山，由乗鞍高原經位ヶ原上攀大雪渓與開闊高山碗狀坡。",
+          "lat": 36.1065,
+          "lon": 137.5535
+        }
+      ]
+    },
+    {
+      "id": "kisokomagatake",
+      "name": "木曾駒ヶ岳・千疊敷冰斗",
+      "jaName": "木曽駒ヶ岳・千畳敷カール",
+      "enName": "Mt. Kisokoma / Senjojiki (Backcountry)",
+      "regionName": "長野縣",
+      "subtitle": "Senjojiki BC · 日本・長野縣（中央阿爾卑斯・野雪區）",
+      "catalogTitle": "木曾駒ヶ岳・千疊敷 3D 野雪地形圖",
+      "aboutResorts": [
+        "木曽駒ヶ岳・千畳敷カール (Mt. Kisokoma Senjojiki Backcountry)"
+      ],
+      "backcountryMode": true,
+      "pureBackcountry": true,
+      "includeLifts": true,
+      "origin": {
+        "lat": 35.786,
+        "lon": 137.813
+      },
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 2450.0,
+      "majorPeaks": [
+        "木曽駒ヶ岳",
+        "宝剣岳",
+        "中岳",
+        "伊那前岳",
+        "空木岳",
+        "御嶽山"
+      ],
+      "spots": [
+        {
+          "id": "kisokomagatake-cirque",
+          "kind": "scenery",
+          "title": "千疊敷冰斗 (2,612m) 與駒ヶ岳纜車",
+          "body": "搭乘駒ヶ岳纜車直上 2,612 m 壯觀冰河圈谷（Carl），四周寶劍岳岩壁環繞，春雪季節景色震撼。",
+          "lat": 35.781,
+          "lon": 137.8185
+        }
+      ]
+    },
+    {
+      "id": "mt-fuji",
+      "name": "富士山",
+      "jaName": "富士山",
+      "enName": "Mt. Fuji (Backcountry)",
+      "regionName": "靜岡縣",
+      "subtitle": "Mt. Fuji BC · 日本・靜岡縣／山梨縣（春雪野雪區）",
+      "catalogTitle": "富士山 3D 野雪地形圖",
+      "aboutResorts": [
+        "富士山バックカントリー (Mt. Fuji Backcountry)"
+      ],
+      "backcountryMode": true,
+      "pureBackcountry": true,
+      "origin": {
+        "lat": 35.3606,
+        "lon": 138.7274
+      },
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 2400.0,
+      "majorPeaks": [
+        "富士山",
+        "剣ヶ峰",
+        "宝永山",
+        "白山岳"
+      ],
+      "spots": [
+        {
+          "id": "mt-fuji-summit",
+          "kind": "scenery",
+          "title": "富士山山頂（剣ヶ峰 3,776m）",
+          "body": "日本最高峰春雪滑降舞台，擁有吉田大沢、富士宮口與寶永火口等超長落差高山火山地形。",
+          "lat": 35.3606,
+          "lon": 138.7274
+        }
+      ]
+    },
+    {
+      "id": "mt-daisen",
+      "name": "大山",
+      "jaName": "大山（伯耆富士）",
+      "enName": "Mt. Daisen (Backcountry)",
+      "regionName": "鳥取縣",
+      "subtitle": "Mt. Daisen BC · 日本・鳥取縣（西日本・野雪區）",
+      "catalogTitle": "大山 3D 野雪地形圖",
+      "aboutResorts": [
+        "大山バックカントリー (Mt. Daisen Backcountry)"
+      ],
+      "backcountryMode": true,
+      "pureBackcountry": true,
+      "origin": {
+        "lat": 35.3711,
+        "lon": 133.5389
+      },
+      "nearRadius": 4096.0,
+      "farRadius": 32000.0,
+      "treelineM": 1450.0,
+      "majorPeaks": [
+        "大山",
+        "剣ヶ峰",
+        "弥山",
+        "三鈷峰",
+        "烏ヶ山"
+      ],
+      "spots": [
+        {
+          "id": "mt-daisen-summit",
+          "kind": "scenery",
+          "title": "大山・弥山與元谷 (1,709m)",
+          "body": "西日本最具代表性的獨立火山 BC（北壁與元谷），面朝日本海與弓ヶ浜，山勢峻峭立體感極強。",
+          "lat": 35.3711,
+          "lon": 133.5389
+        }
+      ]
+    }
+  ]
+}

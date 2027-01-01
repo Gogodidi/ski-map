@@ -1,0 +1,174 @@
+{
+  "origin": {
+    "lat": 39.0994,
+    "lon": 140.0489
+  },
+  "bbox": {
+    "west": 140.0001,
+    "east": 140.0977,
+    "south": 39.0614,
+    "north": 39.1374
+  },
+  "resortSlugs": [
+    "mt-chokai"
+  ],
+  "packVersion": "2026-12-26.1",
+  "home": {
+    "x": -6,
+    "y": 1908,
+    "z": 0,
+    "a": 1.127,
+    "t": 0.46
+  },
+  "cameraPresets": [
+    {
+      "id": "resort-from-valley",
+      "labelKey": "view.resort-from-valley",
+      "position": [
+        4246.1,
+        2492.1,
+        4622.3
+      ],
+      "target": [
+        -25.5,
+        1575.3,
+        30.3
+      ],
+      "fov": 50,
+      "labels": [
+        "鳥海山",
+        "七高山",
+        "月山"
+      ]
+    },
+    {
+      "id": "peak-from-top",
+      "labelKey": "view.peak-from-top",
+      "position": [
+        -17.6,
+        2352.1,
+        -1.0
+      ],
+      "target": [
+        22855.3,
+        638.9,
+        -119.0
+      ],
+      "fov": 50,
+      "labels": [
+        "月山",
+        "丁岳"
+      ]
+    },
+    {
+      "id": "side-panorama",
+      "labelKey": "view.side-panorama",
+      "position": [
+        -1487.5,
+        2552.1,
+        6101.4
+      ],
+      "target": [
+        -25.5,
+        1615.3,
+        30.3
+      ],
+      "fov": 48,
+      "labels": [
+        "鳥海山",
+        "七高山",
+        "月山",
+        "行者岳"
+      ]
+    }
+  ],
+  "contract": "ski3d-pack-v1",
+  "terrain": {
+    "heightmap": {
+      "url": "near.bin",
+      "width": 513,
+      "height": 513,
+      "encoding": "uint16-dm",
+      "min": 667.2,
+      "max": 2233.4,
+      "radius": 4096
+    },
+    "tiers": {
+      "phone": {
+        "url": "overview.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      },
+      "desktop": {
+        "url": "near.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      }
+    },
+    "backdrop": {
+      "heightmapUrl": "far.bin",
+      "textureUrl": "far.webp",
+      "extent": {
+        "west": 139.67270001421778,
+        "east": 140.42509998578223,
+        "south": 38.80647525912573,
+        "north": 39.39232474087427
+      },
+      "width": 513,
+      "radius": 32000,
+      "detail": {
+        "url": "peak.bin",
+        "x": 18750,
+        "z": -4000,
+        "size": 8000,
+        "width": 257
+      }
+    }
+  },
+  "layers": {
+    "landmarks": {
+      "url": "landmarks.json"
+    },
+    "buildings": {
+      "url": "buildings.json"
+    },
+    "vegetation": {
+      "url": "vegetation.json"
+    },
+    "pois": {
+      "url": "pois.json"
+    }
+  },
+  "attribution": [
+    {
+      "id": "gsi",
+      "labelKey": "credit.gsi",
+      "url": "https://maps.gsi.go.jp/development/ichiran.html",
+      "license": "GSI"
+    },
+    {
+      "id": "osm",
+      "labelKey": "credit.osm",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL-1.0"
+    },
+    {
+      "id": "wikidata",
+      "labelKey": "credit.wikidata",
+      "url": "https://www.wikidata.org/",
+      "license": "CC0"
+    }
+  ],
+  "sizes": {
+    "phoneBytes": 5854718,
+    "desktopBytes": 6096358
+  }
+}

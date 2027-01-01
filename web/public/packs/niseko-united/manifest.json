@@ -1,0 +1,176 @@
+{
+  "origin": {
+    "lat": 42.867,
+    "lon": 140.67
+  },
+  "bbox": {
+    "west": 140.61833,
+    "east": 140.72167,
+    "south": 42.829,
+    "north": 42.905
+  },
+  "resortSlugs": [
+    "niseko-united"
+  ],
+  "packVersion": "2026-12-26.1",
+  "home": {
+    "x": 521,
+    "y": 525,
+    "z": 214,
+    "a": 1.042,
+    "t": 0.48
+  },
+  "cameraPresets": [
+    {
+      "id": "yotei-from-hirafu",
+      "labelKey": "view.yotei-from-hirafu",
+      "position": [
+        367.2,
+        878.0,
+        -277.4
+      ],
+      "target": [
+        11156.7,
+        1300,
+        4442.7
+      ],
+      "fov": 45,
+      "labels": [
+        "羊蹄山",
+        "ニセコアンヌプリ"
+      ]
+    },
+    {
+      "id": "niseko-from-yotei-side",
+      "labelKey": "view.niseko-from-yotei-side",
+      "position": [
+        7751.1,
+        1348.7,
+        3550.4
+      ],
+      "target": [
+        -163.2,
+        700,
+        -0.0
+      ],
+      "fov": 50,
+      "labels": [
+        "ニセコアンヌプリ",
+        "イワオヌプリ",
+        "ニトヌプリ",
+        "チセヌプリ"
+      ]
+    },
+    {
+      "id": "summit-west-range",
+      "labelKey": "view.summit-west-range",
+      "position": [
+        -910.2,
+        1328.7,
+        -887.1
+      ],
+      "target": [
+        -5711.3,
+        1050,
+        -2330.0
+      ],
+      "fov": 60,
+      "labels": [
+        "イワオヌプリ",
+        "ニトヌプリ",
+        "チセヌプリ",
+        "目国内岳",
+        "大沼"
+      ]
+    }
+  ],
+  "contract": "ski3d-pack-v1",
+  "terrain": {
+    "heightmap": {
+      "url": "near.bin",
+      "width": 513,
+      "height": 513,
+      "encoding": "uint16-dm",
+      "min": 128.8,
+      "max": 1305.5,
+      "radius": 4096
+    },
+    "tiers": {
+      "phone": {
+        "url": "overview.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      },
+      "desktop": {
+        "url": "near.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      }
+    },
+    "backdrop": {
+      "heightmapUrl": "far.bin",
+      "textureUrl": "far.webp",
+      "extent": {
+        "west": 140.2716683691225,
+        "east": 141.06833163087748,
+        "south": 42.57407525912573,
+        "north": 43.15992474087427
+      },
+      "width": 513,
+      "radius": 32000,
+      "detail": {
+        "url": "peak.bin",
+        "x": 7250,
+        "z": 500,
+        "size": 8000,
+        "width": 257
+      }
+    }
+  },
+  "layers": {
+    "landmarks": {
+      "url": "landmarks.json"
+    },
+    "buildings": {
+      "url": "buildings.json"
+    },
+    "vegetation": {
+      "url": "vegetation.json"
+    },
+    "pois": {
+      "url": "pois.json"
+    }
+  },
+  "attribution": [
+    {
+      "id": "gsi",
+      "labelKey": "credit.gsi",
+      "url": "https://maps.gsi.go.jp/development/ichiran.html",
+      "license": "GSI"
+    },
+    {
+      "id": "osm",
+      "labelKey": "credit.osm",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL-1.0"
+    },
+    {
+      "id": "wikidata",
+      "labelKey": "credit.wikidata",
+      "url": "https://www.wikidata.org/",
+      "license": "CC0"
+    }
+  ],
+  "sizes": {
+    "phoneBytes": 7158336,
+    "desktopBytes": 7475700
+  }
+}

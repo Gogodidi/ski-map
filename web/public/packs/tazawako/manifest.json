@@ -1,0 +1,176 @@
+{
+  "origin": {
+    "lat": 39.76238,
+    "lon": 140.77116
+  },
+  "bbox": {
+    "west": 140.72189,
+    "east": 140.82043,
+    "south": 39.72438,
+    "north": 39.80038
+  },
+  "resortSlugs": [
+    "tazawako"
+  ],
+  "packVersion": "2026-12-26.1",
+  "home": {
+    "x": -3,
+    "y": 784,
+    "z": 61,
+    "a": -1.649,
+    "t": 0.48
+  },
+  "cameraPresets": [
+    {
+      "id": "resort-from-valley",
+      "labelKey": "view.resort-from-valley",
+      "position": [
+        -1797.6,
+        1432.2,
+        -80.3
+      ],
+      "target": [
+        -3.1,
+        784.3,
+        60.7
+      ],
+      "fov": 50,
+      "labels": [
+        "岩手山",
+        "森吉山",
+        "和賀岳"
+      ]
+    },
+    {
+      "id": "peak-from-top",
+      "labelKey": "view.peak-from-top",
+      "position": [
+        1050.6,
+        1292.2,
+        306.2
+      ],
+      "target": [
+        19761.3,
+        2038.0,
+        -9738.4
+      ],
+      "fov": 50,
+      "labels": [
+        "岩手山",
+        "森吉山",
+        "和賀岳",
+        "薬師岳"
+      ]
+    },
+    {
+      "id": "side-panorama",
+      "labelKey": "view.side-panorama",
+      "position": [
+        -873.1,
+        1492.2,
+        -1506.2
+      ],
+      "target": [
+        -3.1,
+        824.3,
+        60.7
+      ],
+      "fov": 48,
+      "labels": [
+        "岩手山",
+        "森吉山",
+        "和賀岳",
+        "薬師岳"
+      ]
+    }
+  ],
+  "contract": "ski3d-pack-v1",
+  "terrain": {
+    "heightmap": {
+      "url": "near.bin",
+      "width": 513,
+      "height": 513,
+      "encoding": "uint16-dm",
+      "min": 236.7,
+      "max": 1635.8,
+      "radius": 4096
+    },
+    "tiers": {
+      "phone": {
+        "url": "overview.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      },
+      "desktop": {
+        "url": "near.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      }
+    },
+    "backdrop": {
+      "heightmapUrl": "far.bin",
+      "textureUrl": "far.webp",
+      "extent": {
+        "west": 140.39136327067,
+        "east": 141.15095672933,
+        "south": 39.46945525912573,
+        "north": 40.05530474087427
+      },
+      "width": 513,
+      "radius": 32000,
+      "detail": {
+        "url": "peak.bin",
+        "x": 15750,
+        "z": -13750,
+        "size": 8000,
+        "width": 257
+      }
+    }
+  },
+  "layers": {
+    "landmarks": {
+      "url": "landmarks.json"
+    },
+    "buildings": {
+      "url": "buildings.json"
+    },
+    "vegetation": {
+      "url": "vegetation.json"
+    },
+    "pois": {
+      "url": "pois.json"
+    }
+  },
+  "attribution": [
+    {
+      "id": "gsi",
+      "labelKey": "credit.gsi",
+      "url": "https://maps.gsi.go.jp/development/ichiran.html",
+      "license": "GSI"
+    },
+    {
+      "id": "osm",
+      "labelKey": "credit.osm",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL-1.0"
+    },
+    {
+      "id": "wikidata",
+      "labelKey": "credit.wikidata",
+      "url": "https://www.wikidata.org/",
+      "license": "CC0"
+    }
+  ],
+  "sizes": {
+    "phoneBytes": 6790483,
+    "desktopBytes": 7077833
+  }
+}

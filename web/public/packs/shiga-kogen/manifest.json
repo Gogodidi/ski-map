@@ -1,0 +1,239 @@
+{
+  "origin": {
+    "lat": 36.761,
+    "lon": 138.52
+  },
+  "bbox": {
+    "west": 138.47273,
+    "east": 138.56727,
+    "south": 36.723,
+    "north": 36.799
+  },
+  "resortSlugs": [
+    "shiga-kogen"
+  ],
+  "packVersion": "2026-12-26.1",
+  "home": {
+    "x": -720,
+    "y": 1646,
+    "z": 2150,
+    "a": 0.58,
+    "t": 0.52
+  },
+  "cameraPresets": [
+    {
+      "id": "iwasuge-from-top",
+      "labelKey": "view.iwasuge-from-top",
+      "position": [
+        -981.0,
+        2041.6,
+        -0.0
+      ],
+      "target": [
+        3526.6,
+        2295.3,
+        2101.8
+      ],
+      "fov": 50,
+      "labels": [
+        "岩菅山",
+        "裏岩菅山"
+      ]
+    },
+    {
+      "id": "yokote-from-top",
+      "labelKey": "view.yokote-from-top",
+      "position": [
+        -981.0,
+        2041.6,
+        -0.0
+      ],
+      "target": [
+        545.4,
+        2307.0,
+        10236.0
+      ],
+      "fov": 50,
+      "labels": [
+        "横手山"
+      ]
+    },
+    {
+      "id": "resort-from-east",
+      "labelKey": "view.resort-from-east",
+      "position": [
+        2675.5,
+        2146.9,
+        -1220.4
+      ],
+      "target": [
+        -445.9,
+        1800,
+        111.0
+      ],
+      "fov": 50,
+      "labels": []
+    },
+    {
+      "id": "ichinose-diamond",
+      "labelKey": "view.ichinose-diamond",
+      "position": [
+        -1850.0,
+        1949.5,
+        1750.0
+      ],
+      "target": [
+        -850.0,
+        1660.3,
+        2380.0
+      ],
+      "fov": 50,
+      "labels": [
+        "焼額山"
+      ]
+    },
+    {
+      "id": "takamagahara-summit",
+      "labelKey": "view.takamagahara-summit",
+      "position": [
+        -1300.0,
+        2008.9,
+        2900.0
+      ],
+      "target": [
+        -320.0,
+        1879.3,
+        3520.0
+      ],
+      "fov": 50,
+      "labels": [
+        "東館山"
+      ]
+    },
+    {
+      "id": "higashidateyama",
+      "labelKey": "view.higashidateyama",
+      "position": [
+        550.0,
+        2225.8,
+        3250.0
+      ],
+      "target": [
+        -750.0,
+        1665.2,
+        4050.0
+      ],
+      "fov": 50,
+      "labels": [
+        "志賀山"
+      ]
+    },
+    {
+      "id": "hasuike-area",
+      "labelKey": "view.hasuike-area",
+      "position": [
+        -3550.0,
+        1835.1,
+        4650.0
+      ],
+      "target": [
+        -2350.0,
+        1543.6,
+        5150.0
+      ],
+      "fov": 50,
+      "labels": [
+        "志賀山"
+      ]
+    }
+  ],
+  "contract": "ski3d-pack-v1",
+  "terrain": {
+    "heightmap": {
+      "url": "near.bin",
+      "width": 513,
+      "height": 513,
+      "encoding": "uint16-dm",
+      "min": 998.0,
+      "max": 2325.0,
+      "radius": 4096
+    },
+    "tiers": {
+      "phone": {
+        "url": "overview.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      },
+      "desktop": {
+        "url": "near.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      }
+    },
+    "backdrop": {
+      "heightmapUrl": "far.bin",
+      "textureUrl": "far.webp",
+      "extent": {
+        "west": 138.15557989541682,
+        "east": 138.8844201045832,
+        "south": 36.46807525912573,
+        "north": 37.05392474087427
+      },
+      "width": 513,
+      "radius": 32000,
+      "detail": {
+        "url": "peak.bin",
+        "x": -3500,
+        "z": 6250,
+        "size": 8000,
+        "width": 257
+      }
+    }
+  },
+  "layers": {
+    "landmarks": {
+      "url": "landmarks.json"
+    },
+    "buildings": {
+      "url": "buildings.json"
+    },
+    "vegetation": {
+      "url": "vegetation.json"
+    },
+    "pois": {
+      "url": "pois.json"
+    }
+  },
+  "attribution": [
+    {
+      "id": "gsi",
+      "labelKey": "credit.gsi",
+      "url": "https://maps.gsi.go.jp/development/ichiran.html",
+      "license": "GSI"
+    },
+    {
+      "id": "osm",
+      "labelKey": "credit.osm",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL-1.0"
+    },
+    {
+      "id": "wikidata",
+      "labelKey": "credit.wikidata",
+      "url": "https://www.wikidata.org/",
+      "license": "CC0"
+    }
+  ],
+  "sizes": {
+    "phoneBytes": 6964792,
+    "desktopBytes": 7259034
+  }
+}

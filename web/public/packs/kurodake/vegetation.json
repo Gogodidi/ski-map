@@ -1,0 +1,30 @@
+{
+  "source": "meta-chm-1m+sentinel2-ndvi+gsi-photo",
+  "classes": [
+    "open",
+    "broadleaf_forest",
+    "birch_forest",
+    "birch_sparse_sasa",
+    "larch_plantation",
+    "conifer_plantation",
+    "bare_volcanic",
+    "water",
+    "piste_clearing",
+    "sasa",
+    "creeping_pine",
+    "alpine_scrub",
+    "urban",
+    "urban_green",
+    "farmland",
+    "grass_open",
+    "alpine_meadow",
+    "clearing",
+    "tall_herb_open"
+  ],
+  "grid": "grove.bin",
+  "atlas": "birch.webp",
+  "size": 1024,
+  "spacing": 8,
+  "treelineMetres": 1520.0,
+  "patches": "winter-patches.bin"
+}

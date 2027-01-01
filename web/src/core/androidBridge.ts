@@ -1,0 +1,334 @@
+import type { SavedRoute } from '../types/route.ts';
+
+export interface BridgeLocation {
+  lat: number;
+  lon: number;
+  ele?: number;
+  heading?: number;
+  accuracy?: number;
+}
+
+export interface BridgeTeammate extends BridgeLocation {
+  id: string;
+  name: string;
+  color?: string;
+  updatedAt?: number;
+}
+
+export interface BridgeReplaySegment {
+  n: number;
+  kind: 'run' | 'lift';
+  start: number;
+  end: number;
+  difficulty?: string;
+}
+
+export interface BridgeReplayTrack {
+  contract: 'ride-replay-v1';
+  timezone: string;
+  resortSlugs: string[];
+  points: Array<[number, number, number]>; // [epochMs, lat, lon] strictly increasing timestamps
+  segments: BridgeReplaySegment[];
+  media: Array<{ id: string; t: number; kind: 'photo' | 'video' }>;
+}
+
+export interface BridgeReplayCommand {
+  action: 'play' | 'pause' | 'seek' | 'rate';
+  value?: number;
+}
+
+export interface BridgePlanWaypoint {
+  id: string;
+  lat: number;
+  lon: number;
+  ele: number;
+  name?: string;
+  note?: string;
+}
+
+export interface BridgeNavOverlay {
+  routeId: string;
+  title: string;
+  activityType: 'ski' | 'hike';
+  waypoints: BridgePlanWaypoint[];
+  activeWaypointIndex: number;
+}
+
+export interface BridgeMultiReplayParticipant {
+  id: string;
+  name: string;
+  color: string;
+  points: Array<[number, number, number]>; // [epochMs, lat, lon]
+}
+
+export interface BridgeMultiReplay {
+  contract: 'multi-replay-v1';
+  title: string;
+  startMs: number;
+  endMs: number;
+  participants: BridgeMultiReplayParticipant[];
+}
+
+export interface BridgeState {
+  userLocation: BridgeLocation | null;
+  teammates: BridgeTeammate[];
+  replayTrack: BridgeReplayTrack | null;
+  multiReplay: BridgeMultiReplay | null;
+  drawMode: boolean;
+  planInteractionMode: BridgePlanInteractionMode;
+  skiPlanWaypoints: BridgePlanWaypoint[];
+  navigationRoute: BridgeNavOverlay | null;
+  watchActive: boolean;
+}
+
+export type BridgeListener = (state: BridgeState) => void;
+
+export type BridgePlanInteractionMode = 'browse' | 'tap' | 'draw';
+
+export interface SkiResortBridgeApi {
+  openView: (view: 'portal' | 'explore' | 'resort', resortId?: string) => void;
+  setUserLocation: (loc: BridgeLocation | null) => void;
+  setTeammates: (list: BridgeTeammate[]) => void;
+  setReplayTrack: (track: BridgeReplayTrack | null) => void;
+  setMultiReplay: (data: BridgeMultiReplay | null) => void;
+  controlReplay: (cmd: BridgeReplayCommand) => void;
+  setDrawMode: (enabled: boolean) => void;
+  setPlanInteractionMode: (mode: BridgePlanInteractionMode) => void;
+  setSkiPlanWaypoints: (waypoints: BridgePlanWaypoint[]) => void;
+  undoSkiPlan: () => void;
+  reverseSkiPlan: () => void;
+  clearSkiPlan: () => void;
+  setNavigationRoute: (route: BridgeNavOverlay | null) => void;
+  setWatchActive: (active: boolean) => void;
+  loadRouteJson: (json: string | SavedRoute) => void;
+  exportRouteJson: () => SavedRoute | null;
+  exportRouteGpx: () => string | null;
+  getState: () => BridgeState;
+  subscribe: (listener: BridgeListener) => () => void;
+}
+
+export interface BridgeHandlers {
+  openView?: (view: 'portal' | 'explore' | 'resort', resortId?: string) => void;
+  onReplayCommand?: (cmd: BridgeReplayCommand) => void;
+  onSkiPlanAction?: (action: 'undo' | 'clear' | 'reverse') => void;
+  onPlanInteractionMode?: (mode: BridgePlanInteractionMode) => void;
+  loadRouteJson?: (route: SavedRoute) => void;
+  exportRouteJson?: () => SavedRoute | null;
+  exportRouteGpx?: () => string | null;
+}
+
+declare global {
+  interface Window {
+    SkiResortBridge?: SkiResortBridgeApi;
+    __reliveExportPort?: MessagePort;
+    AndroidHost?: {
+      openView?: (view: string, resortId?: string) => void;
+      onOpenSkiPlan?: () => void;
+      onSkiPlanChanged?: (json: string) => void;
+      onSkiPlanImported?: (title: string, json: string) => void;
+      onPickReliveMedia?: () => void;
+      onSaveReliveProject?: (projectJson: string) => void;
+      onLoadReliveProjects?: () => string;
+      onDeleteReliveProject?: (id: string) => void;
+      onReliveExportStart?: (metaJson: string) => void;
+      onReliveExportChunk?: (base64Chunk: string) => void;
+      onReliveExportFinish?: () => void;
+      onCloseReplay?: () => void;
+      onOpenWatch?: () => void;
+      onOpenSos?: () => void;
+    };
+  }
+}
+
+const state: BridgeState = {
+  userLocation: null,
+  teammates: [],
+  replayTrack: null,
+  multiReplay: null,
+  drawMode: false,
+  planInteractionMode: 'browse',
+  skiPlanWaypoints: [],
+  navigationRoute: null,
+  watchActive: false,
+};
+
+const listeners = new Set<BridgeListener>();
+let activeHandlers: BridgeHandlers = {};
+
+function cloneState(): BridgeState {
+  return {
+    userLocation: state.userLocation ? { ...state.userLocation } : null,
+    teammates: state.teammates.map((t) => ({ ...t })),
+    replayTrack: state.replayTrack,
+    multiReplay: state.multiReplay,
+    drawMode: state.drawMode,
+    planInteractionMode: state.planInteractionMode,
+    skiPlanWaypoints: state.skiPlanWaypoints.map((w) => ({ ...w })),
+    navigationRoute: state.navigationRoute
+      ? {
+          ...state.navigationRoute,
+          waypoints: Array.isArray(state.navigationRoute.waypoints)
+            ? state.navigationRoute.waypoints.map((w) => ({ ...w }))
+            : [],
+        }
+      : null,
+    watchActive: state.watchActive,
+  };
+}
+
+function emit(): void {
+  const snapshot = cloneState();
+  for (const fn of listeners) {
+    try {
+      fn(snapshot);
+    } catch {
+      // Isolate throwing subscriber so other subscribers still update
+    }
+  }
+}
+
+export function registerBridgeHandlers(handlers: BridgeHandlers): () => void {
+  activeHandlers = { ...activeHandlers, ...handlers };
+  return () => {
+    const next: BridgeHandlers = { ...activeHandlers };
+    (Object.keys(handlers) as Array<keyof BridgeHandlers>).forEach((k) => {
+      if (handlers[k] !== undefined && next[k] === handlers[k]) {
+        delete next[k];
+      }
+    });
+    activeHandlers = next;
+  };
+}
+
+export function notifyNativeSkiPlanChanged(waypoints: BridgePlanWaypoint[]): void {
+  state.skiPlanWaypoints = waypoints.map((w) => ({ ...w }));
+  try {
+    window.AndroidHost?.onSkiPlanChanged?.(JSON.stringify(state.skiPlanWaypoints));
+  } catch {
+    // Ignore outside Android WebView
+  }
+}
+
+export function ensureSkiResortBridge(): SkiResortBridgeApi {
+  if (typeof window !== 'undefined' && window.SkiResortBridge) {
+    return window.SkiResortBridge;
+  }
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('message', (event) => {
+      if (event.data === 'relive-export-port' && event.ports && event.ports.length > 0) {
+        window.__reliveExportPort = event.ports[0];
+      }
+    });
+  }
+
+  const api: SkiResortBridgeApi = {
+    openView(view, resortId) {
+      activeHandlers.openView?.(view, resortId);
+    },
+    setUserLocation(loc) {
+      state.userLocation = loc;
+      emit();
+    },
+    setTeammates(list) {
+      state.teammates = Array.isArray(list) ? list : [];
+      emit();
+    },
+    setReplayTrack(track) {
+      state.replayTrack = track ?? null;
+      emit();
+    },
+    setMultiReplay(data) {
+      state.multiReplay = data ?? null;
+      emit();
+    },
+    controlReplay(cmd) {
+      if (cmd && cmd.action) {
+        activeHandlers.onReplayCommand?.(cmd);
+      }
+    },
+    setDrawMode(enabled) {
+      const mode: BridgePlanInteractionMode = enabled ? 'draw' : 'browse';
+      state.planInteractionMode = mode;
+      state.drawMode = mode === 'draw';
+      activeHandlers.onPlanInteractionMode?.(mode);
+      emit();
+    },
+    setPlanInteractionMode(mode) {
+      const normalized: BridgePlanInteractionMode =
+        mode === 'draw' || mode === 'tap' ? mode : 'browse';
+      state.planInteractionMode = normalized;
+      state.drawMode = normalized === 'draw';
+      activeHandlers.onPlanInteractionMode?.(normalized);
+      emit();
+    },
+    setSkiPlanWaypoints(waypoints) {
+      state.skiPlanWaypoints = Array.isArray(waypoints) ? waypoints : [];
+      emit();
+    },
+    undoSkiPlan() {
+      activeHandlers.onSkiPlanAction?.('undo');
+    },
+    reverseSkiPlan() {
+      activeHandlers.onSkiPlanAction?.('reverse');
+    },
+    clearSkiPlan() {
+      activeHandlers.onSkiPlanAction?.('clear');
+    },
+    setNavigationRoute(route) {
+      state.navigationRoute =
+        route && Array.isArray(route.waypoints) ? route : null;
+      emit();
+    },
+    setWatchActive(active) {
+      state.watchActive = Boolean(active);
+      emit();
+    },
+    loadRouteJson(json) {
+      let parsed: SavedRoute | null = null;
+      try {
+        parsed =
+          typeof json === 'string' ? (JSON.parse(json) as SavedRoute) : json;
+      } catch {
+        return;
+      }
+      if (parsed && parsed.version === 1 && Array.isArray(parsed.waypoints)) {
+        activeHandlers.loadRouteJson?.(parsed);
+      }
+    },
+    exportRouteJson() {
+      return activeHandlers.exportRouteJson?.() ?? null;
+    },
+    exportRouteGpx() {
+      return activeHandlers.exportRouteGpx?.() ?? null;
+    },
+    getState() {
+      return cloneState();
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      try {
+        listener(api.getState());
+      } catch {
+        // Isolate throwing subscriber so subscribe() still returns a working disposer
+      }
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+
+  if (typeof window !== 'undefined') {
+    window.SkiResortBridge = api;
+  }
+  return api;
+}
+
+export function isAndroidEmbedMode(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return new URLSearchParams(window.location.search).get('embed') === 'android';
+  } catch {
+    return false;
+  }
+}

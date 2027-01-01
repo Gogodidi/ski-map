@@ -1,0 +1,176 @@
+{
+  "origin": {
+    "lat": 36.81151,
+    "lon": 139.34221
+  },
+  "bbox": {
+    "west": 139.29491,
+    "east": 139.38951,
+    "south": 36.77351,
+    "north": 36.84951
+  },
+  "resortSlugs": [
+    "marunuma-kogen"
+  ],
+  "packVersion": "2026-12-26.1",
+  "home": {
+    "x": -26,
+    "y": 1585,
+    "z": -119,
+    "a": -2.106,
+    "t": 0.48
+  },
+  "cameraPresets": [
+    {
+      "id": "resort-from-valley",
+      "labelKey": "view.resort-from-valley",
+      "position": [
+        -1574.1,
+        2251.8,
+        -1037.2
+      ],
+      "target": [
+        -26.1,
+        1584.8,
+        -118.6
+      ],
+      "fov": 50,
+      "labels": [
+        "日光白根山",
+        "男体山",
+        "燧ヶ岳"
+      ]
+    },
+    {
+      "id": "peak-from-top",
+      "labelKey": "view.peak-from-top",
+      "position": [
+        1148.8,
+        2111.8,
+        522.6
+      ],
+      "target": [
+        13249.7,
+        2484.2,
+        5144.1
+      ],
+      "fov": 50,
+      "labels": [
+        "男体山",
+        "燧ヶ岳",
+        "至仏山",
+        "武尊山"
+      ]
+    },
+    {
+      "id": "side-panorama",
+      "labelKey": "view.side-panorama",
+      "position": [
+        -115.1,
+        2311.8,
+        -1908.6
+      ],
+      "target": [
+        -26.1,
+        1624.8,
+        -118.6
+      ],
+      "fov": 48,
+      "labels": [
+        "日光白根山",
+        "男体山",
+        "燧ヶ岳",
+        "至仏山"
+      ]
+    }
+  ],
+  "contract": "ski3d-pack-v1",
+  "terrain": {
+    "heightmap": {
+      "url": "near.bin",
+      "width": 513,
+      "height": 513,
+      "encoding": "uint16-dm",
+      "min": 1018.1,
+      "max": 2572.8,
+      "radius": 4096
+    },
+    "tiers": {
+      "phone": {
+        "url": "overview.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      },
+      "desktop": {
+        "url": "near.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      }
+    },
+    "backdrop": {
+      "heightmapUrl": "far.bin",
+      "textureUrl": "far.webp",
+      "extent": {
+        "west": 138.9775496029714,
+        "east": 139.70687039702858,
+        "south": 36.51858525912573,
+        "north": 37.10443474087427
+      },
+      "width": 513,
+      "radius": 32000,
+      "detail": {
+        "url": "peak.bin",
+        "x": 9250,
+        "z": 1250,
+        "size": 8000,
+        "width": 257
+      }
+    }
+  },
+  "layers": {
+    "landmarks": {
+      "url": "landmarks.json"
+    },
+    "buildings": {
+      "url": "buildings.json"
+    },
+    "vegetation": {
+      "url": "vegetation.json"
+    },
+    "pois": {
+      "url": "pois.json"
+    }
+  },
+  "attribution": [
+    {
+      "id": "gsi",
+      "labelKey": "credit.gsi",
+      "url": "https://maps.gsi.go.jp/development/ichiran.html",
+      "license": "GSI"
+    },
+    {
+      "id": "osm",
+      "labelKey": "credit.osm",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL-1.0"
+    },
+    {
+      "id": "wikidata",
+      "labelKey": "credit.wikidata",
+      "url": "https://www.wikidata.org/",
+      "license": "CC0"
+    }
+  ],
+  "sizes": {
+    "phoneBytes": 6007716,
+    "desktopBytes": 6290988
+  }
+}

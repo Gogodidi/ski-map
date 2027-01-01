@@ -1,0 +1,176 @@
+{
+  "origin": {
+    "lat": 43.17606,
+    "lon": 142.79575
+  },
+  "bbox": {
+    "west": 142.74382,
+    "east": 142.84768,
+    "south": 43.13806,
+    "north": 43.21406
+  },
+  "resortSlugs": [
+    "sahoro"
+  ],
+  "packVersion": "2026-12-26.1",
+  "home": {
+    "x": -41,
+    "y": 616,
+    "z": 239,
+    "a": 1.485,
+    "t": 0.48
+  },
+  "cameraPresets": [
+    {
+      "id": "resort-from-valley",
+      "labelKey": "view.resort-from-valley",
+      "position": [
+        1752.2,
+        1303.0,
+        392.8
+      ],
+      "target": [
+        -41.2,
+        615.9,
+        238.8
+      ],
+      "fov": 50,
+      "labels": [
+        "十勝岳",
+        "佐幌岳",
+        "境山"
+      ]
+    },
+    {
+      "id": "peak-from-top",
+      "labelKey": "view.peak-from-top",
+      "position": [
+        -1220.2,
+        1163.0,
+        238.8
+      ],
+      "target": [
+        -8885.3,
+        2077.0,
+        -26831.2
+      ],
+      "fov": 50,
+      "labels": [
+        "十勝岳",
+        "境山",
+        "下ホロカメットク山",
+        "大麓山"
+      ]
+    },
+    {
+      "id": "side-panorama",
+      "labelKey": "view.side-panorama",
+      "position": [
+        817.4,
+        1363.0,
+        1812.0
+      ],
+      "target": [
+        -41.2,
+        655.9,
+        238.8
+      ],
+      "fov": 48,
+      "labels": [
+        "十勝岳",
+        "佐幌岳",
+        "境山",
+        "下ホロカメットク山"
+      ]
+    }
+  ],
+  "contract": "ski3d-pack-v1",
+  "terrain": {
+    "heightmap": {
+      "url": "near.bin",
+      "width": 513,
+      "height": 513,
+      "encoding": "uint16-dm",
+      "min": 222.2,
+      "max": 1056.9,
+      "radius": 4096
+    },
+    "tiers": {
+      "phone": {
+        "url": "overview.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      },
+      "desktop": {
+        "url": "near.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      }
+    },
+    "backdrop": {
+      "heightmapUrl": "far.bin",
+      "textureUrl": "far.webp",
+      "extent": {
+        "west": 142.3954081493794,
+        "east": 143.1960918506206,
+        "south": 42.88313525912573,
+        "north": 43.46898474087427
+      },
+      "width": 513,
+      "radius": 32000,
+      "detail": {
+        "url": "peak.bin",
+        "x": -13000,
+        "z": -30750,
+        "size": 8000,
+        "width": 257
+      }
+    }
+  },
+  "layers": {
+    "landmarks": {
+      "url": "landmarks.json"
+    },
+    "buildings": {
+      "url": "buildings.json"
+    },
+    "vegetation": {
+      "url": "vegetation.json"
+    },
+    "pois": {
+      "url": "pois.json"
+    }
+  },
+  "attribution": [
+    {
+      "id": "gsi",
+      "labelKey": "credit.gsi",
+      "url": "https://maps.gsi.go.jp/development/ichiran.html",
+      "license": "GSI"
+    },
+    {
+      "id": "osm",
+      "labelKey": "credit.osm",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL-1.0"
+    },
+    {
+      "id": "wikidata",
+      "labelKey": "credit.wikidata",
+      "url": "https://www.wikidata.org/",
+      "license": "CC0"
+    }
+  ],
+  "sizes": {
+    "phoneBytes": 6737660,
+    "desktopBytes": 7016374
+  }
+}

@@ -1,0 +1,176 @@
+{
+  "origin": {
+    "lat": 35.51865,
+    "lon": 136.39273
+  },
+  "bbox": {
+    "west": 136.3462,
+    "east": 136.43926,
+    "south": 35.48065,
+    "north": 35.55665
+  },
+  "resortSlugs": [
+    "okuibuki"
+  ],
+  "packVersion": "2026-12-26.1",
+  "home": {
+    "x": 120,
+    "y": 893,
+    "z": -176,
+    "a": -2.1,
+    "t": 0.48
+  },
+  "cameraPresets": [
+    {
+      "id": "resort-from-valley",
+      "labelKey": "view.resort-from-valley",
+      "position": [
+        -1433.2,
+        1479.9,
+        -1085.0
+      ],
+      "target": [
+        120.2,
+        893.2,
+        -175.7
+      ],
+      "fov": 50,
+      "labels": [
+        "伊吹山",
+        "金糞岳",
+        "貝月山"
+      ]
+    },
+    {
+      "id": "peak-from-top",
+      "labelKey": "view.peak-from-top",
+      "position": [
+        646.3,
+        1339.9,
+        551.4
+      ],
+      "target": [
+        1226.0,
+        1377.0,
+        11192.5
+      ],
+      "fov": 50,
+      "labels": [
+        "伊吹山",
+        "霊仙山",
+        "mt. SomugiYama",
+        "三周ヶ岳"
+      ]
+    },
+    {
+      "id": "side-panorama",
+      "labelKey": "view.side-panorama",
+      "position": [
+        20.6,
+        1539.9,
+        -1965.2
+      ],
+      "target": [
+        120.2,
+        933.2,
+        -175.7
+      ],
+      "fov": 48,
+      "labels": [
+        "伊吹山",
+        "金糞岳",
+        "貝月山",
+        "霊仙山"
+      ]
+    }
+  ],
+  "contract": "ski3d-pack-v1",
+  "terrain": {
+    "heightmap": {
+      "url": "near.bin",
+      "width": 513,
+      "height": 513,
+      "encoding": "uint16-dm",
+      "min": 356.9,
+      "max": 1259.1,
+      "radius": 4096
+    },
+    "tiers": {
+      "phone": {
+        "url": "overview.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      },
+      "desktop": {
+        "url": "near.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      }
+    },
+    "backdrop": {
+      "heightmapUrl": "far.bin",
+      "textureUrl": "far.webp",
+      "extent": {
+        "west": 136.03403526734542,
+        "east": 136.75142473265458,
+        "south": 35.22572525912573,
+        "north": 35.81157474087427
+      },
+      "width": 513,
+      "radius": 32000,
+      "detail": {
+        "url": "peak.bin",
+        "x": -2750,
+        "z": 7250,
+        "size": 8000,
+        "width": 257
+      }
+    }
+  },
+  "layers": {
+    "landmarks": {
+      "url": "landmarks.json"
+    },
+    "buildings": {
+      "url": "buildings.json"
+    },
+    "vegetation": {
+      "url": "vegetation.json"
+    },
+    "pois": {
+      "url": "pois.json"
+    }
+  },
+  "attribution": [
+    {
+      "id": "gsi",
+      "labelKey": "credit.gsi",
+      "url": "https://maps.gsi.go.jp/development/ichiran.html",
+      "license": "GSI"
+    },
+    {
+      "id": "osm",
+      "labelKey": "credit.osm",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL-1.0"
+    },
+    {
+      "id": "wikidata",
+      "labelKey": "credit.wikidata",
+      "url": "https://www.wikidata.org/",
+      "license": "CC0"
+    }
+  ],
+  "sizes": {
+    "phoneBytes": 6323321,
+    "desktopBytes": 6646787
+  }
+}

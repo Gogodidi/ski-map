@@ -1,0 +1,176 @@
+{
+  "origin": {
+    "lat": 42.772,
+    "lon": 140.916
+  },
+  "bbox": {
+    "west": 140.86441,
+    "east": 140.96759,
+    "south": 42.734,
+    "north": 42.81
+  },
+  "resortSlugs": [
+    "shiribetsudake"
+  ],
+  "packVersion": "2026-12-26.1",
+  "home": {
+    "x": -186,
+    "y": 765,
+    "z": -26,
+    "a": 2.621,
+    "t": 0.46
+  },
+  "cameraPresets": [
+    {
+      "id": "resort-from-valley",
+      "labelKey": "view.resort-from-valley",
+      "position": [
+        4326.5,
+        1363.4,
+        -10775.2
+      ],
+      "target": [
+        1267.7,
+        310.9,
+        -2108.3
+      ],
+      "fov": 50,
+      "labels": [
+        "羊蹄山",
+        "ホロホロ山",
+        "尻別岳"
+      ]
+    },
+    {
+      "id": "peak-from-top",
+      "labelKey": "view.peak-from-top",
+      "position": [
+        -464.9,
+        1223.4,
+        -44.7
+      ],
+      "target": [
+        -8928.3,
+        1898.0,
+        -6097.5
+      ],
+      "fov": 50,
+      "labels": [
+        "羊蹄山",
+        "ホロホロ山",
+        "貫気別山",
+        "喜茂別ピーク"
+      ]
+    },
+    {
+      "id": "side-panorama",
+      "labelKey": "view.side-panorama",
+      "position": [
+        10143.6,
+        1423.4,
+        -4336.3
+      ],
+      "target": [
+        1267.7,
+        350.9,
+        -2108.3
+      ],
+      "fov": 48,
+      "labels": [
+        "羊蹄山",
+        "ホロホロ山",
+        "尻別岳",
+        "貫気別山"
+      ]
+    }
+  ],
+  "contract": "ski3d-pack-v1",
+  "terrain": {
+    "heightmap": {
+      "url": "near.bin",
+      "width": 513,
+      "height": 513,
+      "encoding": "uint16-dm",
+      "min": 237.1,
+      "max": 1105.3,
+      "radius": 4096
+    },
+    "tiers": {
+      "phone": {
+        "url": "overview.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      },
+      "desktop": {
+        "url": "near.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      }
+    },
+    "backdrop": {
+      "heightmapUrl": "far.bin",
+      "textureUrl": "far.webp",
+      "extent": {
+        "west": 140.51827990873315,
+        "east": 141.31372009126684,
+        "south": 42.47907525912573,
+        "north": 43.06492474087427
+      },
+      "width": 513,
+      "radius": 32000,
+      "detail": {
+        "url": "peak.bin",
+        "x": -13000,
+        "z": -10000,
+        "size": 8000,
+        "width": 257
+      }
+    }
+  },
+  "layers": {
+    "landmarks": {
+      "url": "landmarks.json"
+    },
+    "buildings": {
+      "url": "buildings.json"
+    },
+    "vegetation": {
+      "url": "vegetation.json"
+    },
+    "pois": {
+      "url": "pois.json"
+    }
+  },
+  "attribution": [
+    {
+      "id": "gsi",
+      "labelKey": "credit.gsi",
+      "url": "https://maps.gsi.go.jp/development/ichiran.html",
+      "license": "GSI"
+    },
+    {
+      "id": "osm",
+      "labelKey": "credit.osm",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL-1.0"
+    },
+    {
+      "id": "wikidata",
+      "labelKey": "credit.wikidata",
+      "url": "https://www.wikidata.org/",
+      "license": "CC0"
+    }
+  ],
+  "sizes": {
+    "phoneBytes": 7534760,
+    "desktopBytes": 7846488
+  }
+}

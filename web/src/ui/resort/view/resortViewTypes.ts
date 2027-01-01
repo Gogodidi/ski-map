@@ -1,0 +1,425 @@
+import type { ReactNode } from 'react';
+import { useFormat } from '../../i18n.tsx';
+import type { Resort3dMessages } from '../../locales.ts';
+
+export type PanelTab = 'route' | 'pistes' | 'lifts' | 'plan';
+export type SheetSnap = 'fold' | 'summary' | 'expand';
+export type RouteFilter = 'any' | 'avoidAdvanced' | 'beginner';
+export type EndpointSide = 'from' | 'to';
+export type EndpointAt = 'start' | 'end';
+export type CameraTargetMode = 'whole' | 'start' | 'end' | 'vehicle';
+export type LiftGroup = 'chair' | 'gondola' | 'surface' | 'carpet';
+
+export interface LatLon {
+  lat: number;
+  lon: number;
+}
+
+export interface CatalogEntry {
+  id: string;
+  ids: string[];
+  kind: 'piste' | 'lift';
+  name: string;
+  link?: boolean;
+  level: number;
+  liftType: string;
+  seats?: number | null;
+  length: number;
+  top: number;
+  bottom: number;
+  seconds: number | null;
+  start: LatLon;
+  end: LatLon;
+  region: number | null;
+  aliases: string;
+}
+
+export interface SelectedEndpoint {
+  entry: CatalogEntry;
+  at: EndpointAt;
+}
+
+export interface RouteStep {
+  kind: 'piste' | 'lift' | 'walk';
+  id?: string;
+  metres: number;
+  ski?: boolean;
+  [key: string]: unknown;
+}
+
+export interface PlannedRoute {
+  steps: RouteStep[];
+  distanceM: number;
+  dropM: number;
+  liftCount: number;
+  durationS: number;
+}
+
+export interface MergedRouteStep {
+  entry: CatalogEntry | null;
+  metres: number;
+  steps: RouteStep[];
+}
+
+export interface RouteSuggestion {
+  id: string;
+  name: string;
+  from: SelectedEndpoint;
+  to: SelectedEndpoint;
+  route: PlannedRoute | null;
+  image?: string;
+}
+
+export type RouteMissingReason =
+  | { kind: 'same' }
+  | { kind: 'blocked'; other: RouteFilter }
+  | { kind: 'none'; reverse: boolean };
+
+export interface ResortViewPreset {
+  id: string;
+  label: string;
+}
+
+export interface ResortRegion {
+  name: string;
+  label: [number, number];
+  anchors: Array<[number, number]>;
+}
+
+export interface ResortRouteDef {
+  id: string;
+  name: string;
+  from: string;
+  to: string;
+  via?: string[];
+  image?: string;
+}
+
+export interface ResortExitDef {
+  lift: string;
+  to: string;
+}
+
+export interface ResortSpot {
+  id: string;
+  title: string;
+  body: string;
+  resortName: string;
+  kind?: string;
+  lat: number;
+  lon: number;
+  lang?: string;
+  href?: string;
+  photo?: { url: string; alt: string };
+}
+
+export interface ResortPoi {
+  id: string;
+  kind: 'parking' | 'lodging';
+  type: string;
+  lat: number;
+  lon: number;
+  name?: { ja?: string; en?: string; zh?: string; ko?: string };
+  fee?: string;
+  capacity?: number;
+  stars?: string | number;
+  rooms?: string | number;
+  website?: string;
+}
+
+export interface LayerState {
+  contours: boolean;
+  slope: boolean;
+  pistes: boolean;
+  lifts: boolean;
+  trails: boolean;
+  roads: boolean;
+  labels: boolean;
+  parking: boolean;
+  lodging: boolean;
+  spots: boolean;
+}
+
+export interface EmbeddedChromeInsets {
+  top: number;
+  row: number;
+  side: number;
+  content: number;
+  inline: boolean;
+}
+
+export interface ReplayHookConfig {
+  bar?: ReactNode;
+  onReady: (viewer: Ski3dViewerHandle, info: { packVersion?: string; tier?: string }) => void;
+  onFailed: () => void;
+}
+
+export interface Resort3dViewProps {
+  resortId?: string;
+  packUrl: string;
+  slugs: string[];
+  views: ResortViewPreset[];
+  poster: string;
+  posterAlt: string;
+  title: string;
+  subtitle?: string;
+  about?: ReactNode;
+  regions: ResortRegion[];
+  routes: ResortRouteDef[];
+  exits: ResortExitDef[];
+  spots: ResortSpot[];
+  embedded?: boolean;
+  replay?: ReplayHookConfig;
+}
+
+export interface Ski3dViewerHandle {
+  load: (opts: {
+    packUrl: string;
+    locale: string;
+    tier: string;
+    strings: Record<string, string>;
+  }) => Promise<void>;
+  setPisteMap: (map: unknown) => Promise<void>;
+  setPlaces: (opts: { places: Array<Record<string, unknown>> }) => void;
+  setSpots: (opts: { spots: Array<Record<string, unknown>>; selected: string | null }) => void;
+  setPoi: (opts: { id: string | null }) => void;
+  setLayers: (layers: LayerState) => void;
+  setInsets: (insets: { left: number; bottom: number; top: number; still: boolean }) => void;
+  setCamera: (opts: { mode: string; presetId?: string }) => void;
+  setActive: (active: boolean) => void;
+  setPlan: (plan: { steps: unknown[] } | null) => void;
+  flyPlan: (opts: { speed: number }) => void;
+  controlFlight: (opts: { action: 'toggle' | 'stop' }) => void;
+  seekFlight: (opts: { t: number }) => void;
+  zoom: (opts: { factor: number }) => void;
+  heading: () => number;
+  select: (sel: { kind: string; id: string }) => void;
+  look: (opts: { step: { kind: string; id: string }; at: string }) => void;
+  points: (
+    pts: {
+      from: { step: { kind: string; id: string }; at: EndpointAt } | null;
+      to: { step: { kind: string; id: string }; at: EndpointAt } | null;
+    },
+    fit?: boolean,
+  ) => void;
+  runs: () => CatalogEntry[];
+  planRoute: (
+    fromId: string,
+    toId: string,
+    opts?: {
+      filter?: string;
+      fromAt?: EndpointAt;
+      toAt?: EndpointAt;
+      ride?: boolean;
+      via?: string[];
+    },
+  ) => PlannedRoute | { error: string } | null;
+  exportPlanWaypoints?: (
+    steps: unknown[],
+  ) => Array<{ id: string; lat: number; lon: number; ele?: number; name?: string }>;
+  on: (event: string, cb: (payload: unknown) => void) => () => void;
+  destroy: () => void;
+  // Bridge / overlay optional methods
+  setUserLocation?: (loc: unknown) => void;
+  focusUserLocation?: (loc?: { lat: number; lon: number }) => unknown;
+  setTeammates?: (list: unknown[]) => void;
+  setMultiReplay?: (data: unknown) => void;
+  controlMultiReplay?: (cmd: unknown) => void;
+  setPlanInteractionMode?: (mode: 'browse' | 'tap' | 'draw') => void;
+  setDrawMode?: (on: boolean) => void;
+  setSkiPlanWaypoints?: (waypoints: unknown[]) => void;
+  undoSkiPlan?: () => void;
+  clearSkiPlan?: () => void;
+  reverseSkiPlan?: () => void;
+  setNavigationRoute?: (nav: unknown) => void;
+  setPlanHoverPoint?: (pt: { lat: number; lon: number; ele?: number } | null) => void;
+  setTrack?: (track: { points: Array<[number, ...unknown[]]> } | null) => void;
+  play?: () => void;
+  pause?: () => void;
+  seek?: (opts: { t: number }) => void;
+  setRate?: (opts: { rate: number }) => void;
+  setTerrainAnalysis?: (cfg: unknown) => void;
+  setSeasonHeatmap?: (payload: unknown) => void;
+  pisteGeometries?: () => {
+    origin: { lat: number; lon: number } | null;
+    pistes: Array<{
+      id: string;
+      name: string;
+      level: number;
+      length: number;
+      points: Array<[number, number]>;
+    }>;
+    surface: (x: number, z: number) => number;
+  };
+  captureCanvasDataUrl?: () => string | null;
+}
+
+/** Mirrors BLUE_LEVEL in cleanPisteGraph.ts, which is lazy-loaded with three.js. */
+export const BLUE_LEVEL = 1.5;
+
+export const LEVEL_KEYS = [
+  'unknown',
+  'beginner',
+  'intermediate',
+  'advanced',
+  'trail',
+  'road',
+] as const;
+
+export const LEVEL_COLORS: Record<string, string> = {
+  unknown: '#526b80',
+  beginner: '#009858',
+  blue: '#1f7ae0',
+  intermediate: '#e23241',
+  advanced: '#101824',
+  trail: '#e07b00',
+  road: '#8a7a68',
+};
+
+export const LIFT_COLOR = '#6f3cbe';
+
+export const LIFT_GROUPS: LiftGroup[] = ['chair', 'gondola', 'surface', 'carpet'];
+
+export const LAYER_ORDER: Array<keyof LayerState> = [
+  'contours',
+  'slope',
+  'pistes',
+  'lifts',
+  'trails',
+  'roads',
+  'labels',
+  'parking',
+  'lodging',
+  'spots',
+];
+
+export const ROUTE_FILTER_PARAM_MAP: Partial<Record<RouteFilter, string>> = {
+  beginner: 'beginner',
+  avoidAdvanced: 'no-advanced',
+};
+
+export const SKI3D_LOCALE_MAP: Record<string, string> = {
+  'zh-TW': 'zh-Hant',
+  'zh-CN': 'zh-Hans',
+  en: 'en',
+  ja: 'ja',
+  ko: 'ko',
+};
+
+export function getLevelKey(level: number): string {
+  if (level === BLUE_LEVEL) return 'blue';
+  return LEVEL_KEYS[level] ?? 'unknown';
+}
+
+export function formatLength(metres: number): string {
+  return metres >= 1000 ? `${(metres / 1000).toFixed(2)} km` : `${Math.round(metres)} m`;
+}
+
+export function classifyLiftGroup(liftType: string): LiftGroup {
+  if (liftType === 'chair_lift') return 'chair';
+  if (liftType === 'gondola' || liftType === 'cable_car' || liftType === 'mixed_lift') {
+    return 'gondola';
+  }
+  if (liftType === 'magic_carpet') return 'carpet';
+  return 'surface';
+}
+
+export function filterCatalogEntries(
+  entries: CatalogEntry[],
+  kind: 'piste' | 'lift' | 'both',
+  criteria: {
+    query: string;
+    region: number | null;
+    level: number | null;
+    lift: LiftGroup | null;
+  },
+): CatalogEntry[] {
+  const normalizedQuery = criteria.query.normalize('NFKC').toLowerCase().trim();
+  return entries
+    .filter((entry) => {
+      if (kind !== 'both' && entry.kind !== kind) return false;
+      if (entry.kind === 'piste' && entry.level > 3) return false;
+      if (criteria.region !== null && entry.region !== criteria.region) return false;
+      if (entry.kind !== 'lift' && criteria.level !== null && entry.level !== criteria.level) {
+        return false;
+      }
+      if (
+        entry.kind !== 'piste' &&
+        criteria.lift !== null &&
+        classifyLiftGroup(entry.liftType) !== criteria.lift
+      ) {
+        return false;
+      }
+      if (normalizedQuery) {
+        const hayName = entry.name.normalize('NFKC').toLowerCase();
+        if (!hayName.includes(normalizedQuery) && !entry.aliases.includes(normalizedQuery)) {
+          return false;
+        }
+      }
+      return true;
+    })
+    .sort((a, b) => b.length - a.length || a.name.localeCompare(b.name));
+}
+
+export function useEntryFormatter(m: Resort3dMessages, regions: string[]) {
+  const format = useFormat();
+
+  const name = (entry: CatalogEntry): string =>
+    entry.name || (entry.kind === 'lift' ? m.unnamedLift : entry.link ? m.connection : m.unnamedPiste);
+
+  const kindText = (entry: CatalogEntry): string => {
+    if (entry.kind === 'piste') {
+      const key = getLevelKey(entry.level);
+      if (key === 'unknown') return m.unknownLevel;
+      const levelMap = m.level as Record<string, string>;
+      return levelMap[key] ?? m.unknownLevel;
+    }
+    const normalizedType = entry.liftType.replaceAll('-', '_');
+    const liftMap = m.liftType as Record<string, string>;
+    const base = liftMap[normalizedType] ?? m.lift;
+    return entry.seats ? `${base}${m.join}${format(m.list.seats, { n: entry.seats })}` : base;
+  };
+
+  const describe = (entry: CatalogEntry, includeRegion = false): string => {
+    const elevDelta = Math.max(0, Math.round(entry.top - entry.bottom));
+    const parts = [
+      includeRegion && entry.region !== null ? regions[entry.region] : null,
+      kindText(entry),
+      formatLength(entry.length),
+      format(entry.kind === 'piste' ? m.list.drop : m.list.climb, { m: elevDelta }),
+      entry.seconds !== null
+        ? format(m.list.rideTime, { n: Math.max(1, Math.round(entry.seconds / 60)) })
+        : null,
+    ];
+    return parts.filter(Boolean).join(m.join);
+  };
+
+  const pointName = (point: SelectedEndpoint): string => {
+    const key =
+      point.entry.kind === 'piste'
+        ? point.at === 'start'
+          ? m.pick.pisteStart
+          : m.pick.pisteEnd
+        : point.at === 'start'
+          ? m.pick.liftBottom
+          : m.pick.liftTop;
+    return format(key, { name: name(point.entry) });
+  };
+
+  const pointPlace = (point: SelectedEndpoint): string => {
+    const isTop = (point.at === 'start') === (point.entry.kind === 'piste');
+    const elev = Math.round(isTop ? point.entry.top : point.entry.bottom);
+    return [
+      point.entry.region !== null ? regions[point.entry.region] : null,
+      `${elev.toLocaleString()} m`,
+    ]
+      .filter(Boolean)
+      .join(m.join);
+  };
+
+  return { format, name, kindText, describe, pointName, pointPlace };
+}
+
+export function entrySelectRef(entry: CatalogEntry): { kind: 'piste' | 'lift'; id: string } {
+  return { kind: entry.kind, id: entry.id };
+}

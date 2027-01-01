@@ -1,0 +1,176 @@
+{
+  "origin": {
+    "lat": 37.728,
+    "lon": 140.25
+  },
+  "bbox": {
+    "west": 140.20212,
+    "east": 140.29788,
+    "south": 37.69,
+    "north": 37.766
+  },
+  "resortSlugs": [
+    "azuma-jododaira"
+  ],
+  "packVersion": "2026-12-26.1",
+  "home": {
+    "x": -691,
+    "y": 1801,
+    "z": 723,
+    "a": 2.042,
+    "t": 0.46
+  },
+  "cameraPresets": [
+    {
+      "id": "resort-from-valley",
+      "labelKey": "view.resort-from-valley",
+      "position": [
+        6454.7,
+        2234.4,
+        -2679.9
+      ],
+      "target": [
+        244.2,
+        1517.9,
+        13.9
+      ],
+      "fov": 50,
+      "labels": [
+        "西吾妻山",
+        "東吾妻山",
+        "一切経山"
+      ]
+    },
+    {
+      "id": "peak-from-top",
+      "labelKey": "view.peak-from-top",
+      "position": [
+        -1737.4,
+        2094.4,
+        1791.6
+      ],
+      "target": [
+        -9648.8,
+        2035.0,
+        -1130.5
+      ],
+      "fov": 50,
+      "labels": [
+        "西吾妻山",
+        "安達太良山",
+        "西大巓",
+        "中大巓"
+      ]
+    },
+    {
+      "id": "side-panorama",
+      "labelKey": "view.side-panorama",
+      "position": [
+        5895.9,
+        2294.4,
+        3687.1
+      ],
+      "target": [
+        244.2,
+        1557.9,
+        13.9
+      ],
+      "fov": 48,
+      "labels": [
+        "西吾妻山",
+        "東吾妻山",
+        "一切経山",
+        "吾妻小富士"
+      ]
+    }
+  ],
+  "contract": "ski3d-pack-v1",
+  "terrain": {
+    "heightmap": {
+      "url": "near.bin",
+      "width": 513,
+      "height": 513,
+      "encoding": "uint16-dm",
+      "min": 812.0,
+      "max": 1974.8,
+      "radius": 4096
+    },
+    "tiers": {
+      "phone": {
+        "url": "overview.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      },
+      "desktop": {
+        "url": "near.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      }
+    },
+    "backdrop": {
+      "heightmapUrl": "far.bin",
+      "textureUrl": "far.webp",
+      "extent": {
+        "west": 139.88087361859846,
+        "east": 140.61912638140154,
+        "south": 37.43507525912573,
+        "north": 38.02092474087427
+      },
+      "width": 513,
+      "radius": 32000,
+      "detail": {
+        "url": "peak.bin",
+        "x": -13750,
+        "z": -5250,
+        "size": 8000,
+        "width": 257
+      }
+    }
+  },
+  "layers": {
+    "landmarks": {
+      "url": "landmarks.json"
+    },
+    "buildings": {
+      "url": "buildings.json"
+    },
+    "vegetation": {
+      "url": "vegetation.json"
+    },
+    "pois": {
+      "url": "pois.json"
+    }
+  },
+  "attribution": [
+    {
+      "id": "gsi",
+      "labelKey": "credit.gsi",
+      "url": "https://maps.gsi.go.jp/development/ichiran.html",
+      "license": "GSI"
+    },
+    {
+      "id": "osm",
+      "labelKey": "credit.osm",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL-1.0"
+    },
+    {
+      "id": "wikidata",
+      "labelKey": "credit.wikidata",
+      "url": "https://www.wikidata.org/",
+      "license": "CC0"
+    }
+  ],
+  "sizes": {
+    "phoneBytes": 6337843,
+    "desktopBytes": 6587361
+  }
+}

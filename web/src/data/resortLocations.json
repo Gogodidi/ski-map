@@ -1,0 +1,576 @@
+{
+  "niseko-united": {
+    "lat": 42.867,
+    "lon": 140.67,
+    "botEle": 129,
+    "midEle": 525,
+    "topEle": 1306
+  },
+  "furano": {
+    "lat": 43.333,
+    "lon": 142.338,
+    "botEle": 156,
+    "midEle": 562,
+    "topEle": 1335
+  },
+  "rusutsu": {
+    "lat": 42.7313,
+    "lon": 140.9147,
+    "botEle": 268,
+    "midEle": 642,
+    "topEle": 992
+  },
+  "hakuba-happo-one": {
+    "lat": 36.7,
+    "lon": 137.818,
+    "botEle": 687,
+    "midEle": 1122,
+    "topEle": 2388
+  },
+  "naeba": {
+    "lat": 36.842,
+    "lon": 138.75,
+    "botEle": 508,
+    "midEle": 1161,
+    "topEle": 2145
+  },
+  "nozawa-onsen": {
+    "lat": 36.9167,
+    "lon": 138.4688,
+    "botEle": 296,
+    "midEle": 964,
+    "topEle": 1655
+  },
+  "hakuba-goryu-47": {
+    "lat": 36.6717,
+    "lon": 137.8249,
+    "botEle": 674,
+    "midEle": 1100,
+    "topEle": 2225
+  },
+  "kiroro": {
+    "lat": 43.0628,
+    "lon": 141.0057,
+    "botEle": 372,
+    "midEle": 864,
+    "topEle": 1488
+  },
+  "hoshino-tomamu": {
+    "lat": 43.0715,
+    "lon": 142.6165,
+    "botEle": 473,
+    "midEle": 762,
+    "topEle": 1238
+  },
+  "zao-onsen": {
+    "lat": 38.1613,
+    "lon": 140.4062,
+    "botEle": 505,
+    "midEle": 1169,
+    "topEle": 1841
+  },
+  "appi-kogen": {
+    "lat": 39.9874,
+    "lon": 140.9634,
+    "botEle": 342,
+    "midEle": 898,
+    "topEle": 1444
+  },
+  "sapporo-teine": {
+    "lat": 43.0867,
+    "lon": 141.2042,
+    "botEle": 3,
+    "midEle": 662,
+    "topEle": 1022
+  },
+  "tsugaike": {
+    "lat": 36.7596,
+    "lon": 137.8463,
+    "botEle": 561,
+    "midEle": 1086,
+    "topEle": 2459
+  },
+  "hakuba-iwatake": {
+    "lat": 36.7253,
+    "lon": 137.8454,
+    "botEle": 564,
+    "midEle": 1107,
+    "topEle": 1914
+  },
+  "yuzawa-snow-link": {
+    "lat": 36.9524,
+    "lon": 138.7864,
+    "botEle": 229,
+    "midEle": 780,
+    "topEle": 1301
+  },
+  "ryuoo": {
+    "lat": 36.779,
+    "lon": 138.471,
+    "botEle": 566,
+    "midEle": 1350,
+    "topEle": 2014
+  },
+  "shiga-kogen": {
+    "lat": 36.761,
+    "lon": 138.52,
+    "botEle": 998,
+    "midEle": 1646,
+    "topEle": 2325
+  },
+  "myoko": {
+    "lat": 36.875,
+    "lon": 138.145,
+    "botEle": 567,
+    "midEle": 1052,
+    "topEle": 2450
+  },
+  "madarao": {
+    "lat": 36.848,
+    "lon": 138.28,
+    "botEle": 448,
+    "midEle": 1008,
+    "topEle": 1379
+  },
+  "karuizawa-prince": {
+    "lat": 36.3364,
+    "lon": 138.6436,
+    "botEle": 489,
+    "midEle": 1023,
+    "topEle": 1341
+  },
+  "sapporo-kokusai": {
+    "lat": 43.0731,
+    "lon": 141.07,
+    "botEle": 268,
+    "midEle": 860,
+    "topEle": 1419
+  },
+  "shiga-yokoteyama": {
+    "lat": 36.6757,
+    "lon": 138.5131,
+    "botEle": 1194,
+    "midEle": 1778,
+    "topEle": 2306
+  },
+  "takasu-dynaland": {
+    "lat": 35.995,
+    "lon": 136.8625,
+    "botEle": 566,
+    "midEle": 1184,
+    "topEle": 1708
+  },
+  "inawashiro": {
+    "lat": 37.5817,
+    "lon": 140.0908,
+    "botEle": 515,
+    "midEle": 915,
+    "topEle": 1813
+  },
+  "joetsu-kokusai": {
+    "lat": 37.0311,
+    "lon": 138.7952,
+    "botEle": 180,
+    "midEle": 627,
+    "topEle": 1021
+  },
+  "iwappara": {
+    "lat": 36.94385,
+    "lon": 138.84216,
+    "botEle": 244,
+    "midEle": 723,
+    "topEle": 1148
+  },
+  "aomori-spring": {
+    "lat": 40.68212,
+    "lon": 140.2858,
+    "botEle": 44,
+    "midEle": 588,
+    "topEle": 1624
+  },
+  "kamui-ski-links": {
+    "lat": 43.7009,
+    "lon": 142.19903,
+    "botEle": 57,
+    "midEle": 427,
+    "topEle": 793
+  },
+  "santa-present-park": {
+    "lat": 43.75845,
+    "lon": 142.29921,
+    "botEle": 91,
+    "midEle": 220,
+    "topEle": 376
+  },
+  "hakuba-norikura": {
+    "lat": 36.76953,
+    "lon": 137.8704,
+    "botEle": 458,
+    "midEle": 928,
+    "topEle": 2070
+  },
+  "hakuba-cortina": {
+    "lat": 36.77873,
+    "lon": 137.88186,
+    "botEle": 446,
+    "midEle": 1014,
+    "topEle": 1975
+  },
+  "kashimayari": {
+    "lat": 36.60085,
+    "lon": 137.82921,
+    "botEle": 733,
+    "midEle": 1181,
+    "topEle": 1829
+  },
+  "jigatake": {
+    "lat": 36.5604,
+    "lon": 137.7983,
+    "botEle": 759,
+    "midEle": 1023,
+    "topEle": 2627
+  },
+  "muikamachi-hakkaisan": {
+    "lat": 37.11634,
+    "lon": 138.98479,
+    "botEle": 137,
+    "midEle": 753,
+    "topEle": 1775
+  },
+  "geto-kogen": {
+    "lat": 39.23837,
+    "lon": 140.89665,
+    "botEle": 247,
+    "midEle": 791,
+    "topEle": 1337
+  },
+  "shizukuishi": {
+    "lat": 39.78439,
+    "lon": 140.91777,
+    "botEle": 260,
+    "midEle": 737,
+    "topEle": 1407
+  },
+  "hakkoda": {
+    "lat": 40.6805,
+    "lon": 140.844,
+    "botEle": 379,
+    "midEle": 810,
+    "topEle": 1484
+  },
+  "otaru-tenguyama": {
+    "lat": 43.1736,
+    "lon": 140.97128,
+    "botEle": 2,
+    "midEle": 352,
+    "topEle": 655
+  },
+  "kandatsu": {
+    "lat": 36.90325,
+    "lon": 138.80977,
+    "botEle": 332,
+    "midEle": 665,
+    "topEle": 1528
+  },
+  "naspa-ski-garden": {
+    "lat": 36.92451,
+    "lon": 138.80501,
+    "botEle": 286,
+    "midEle": 533,
+    "topEle": 1191
+  },
+  "nakazato-snow-wood": {
+    "lat": 36.90408,
+    "lon": 138.85348,
+    "botEle": 329,
+    "midEle": 544,
+    "topEle": 1527
+  },
+  "yuzawa-park": {
+    "lat": 36.9242,
+    "lon": 138.85946,
+    "botEle": 388,
+    "midEle": 509,
+    "topEle": 843
+  },
+  "maiko": {
+    "lat": 36.97442,
+    "lon": 138.83576,
+    "botEle": 183,
+    "midEle": 658,
+    "topEle": 1110
+  },
+  "mount-racey": {
+    "lat": 43.04634,
+    "lon": 141.97957,
+    "botEle": 96,
+    "midEle": 412,
+    "topEle": 702
+  },
+  "lotte-arai": {
+    "lat": 36.98948,
+    "lon": 138.15704,
+    "botEle": 173,
+    "midEle": 692,
+    "topEle": 1494
+  },
+  "nekoma-mountain": {
+    "lat": 37.60511,
+    "lon": 140.03709,
+    "botEle": 417,
+    "midEle": 1057,
+    "topEle": 1814
+  },
+  "yuzawa-nakazato": {
+    "lat": 36.91174,
+    "lon": 138.85467,
+    "botEle": 318,
+    "midEle": 543,
+    "topEle": 1463
+  },
+  "hakuba-sanosaka": {
+    "lat": 36.62299,
+    "lon": 137.83652,
+    "botEle": 732,
+    "midEle": 979,
+    "topEle": 1676
+  },
+  "kawaba": {
+    "lat": 36.77781,
+    "lon": 139.11532,
+    "botEle": 707,
+    "midEle": 1610,
+    "topEle": 2157
+  },
+  "marunuma-kogen": {
+    "lat": 36.81151,
+    "lon": 139.34221,
+    "botEle": 1018,
+    "midEle": 1585,
+    "topEle": 2573
+  },
+  "hunter-mountain-shiobara": {
+    "lat": 36.93062,
+    "lon": 139.76299,
+    "botEle": 597,
+    "midEle": 1303,
+    "topEle": 1793
+  },
+  "tazawako": {
+    "lat": 39.76238,
+    "lon": 140.77116,
+    "botEle": 237,
+    "midEle": 784,
+    "topEle": 1636
+  },
+  "meiho": {
+    "lat": 35.95117,
+    "lon": 137.02967,
+    "botEle": 662,
+    "midEle": 1198,
+    "topEle": 1634
+  },
+  "hachikita-hachikogen": {
+    "lat": 35.39375,
+    "lon": 134.53927,
+    "botEle": 284,
+    "midEle": 912,
+    "topEle": 1413
+  },
+  "sahoro": {
+    "lat": 43.17606,
+    "lon": 142.79575,
+    "botEle": 222,
+    "midEle": 616,
+    "topEle": 1057
+  },
+  "gassan": {
+    "lat": 38.52805,
+    "lon": 140.00848,
+    "botEle": 553,
+    "midEle": 1384,
+    "topEle": 1983
+  },
+  "okuibuki": {
+    "lat": 35.51865,
+    "lon": 136.39273,
+    "botEle": 357,
+    "midEle": 893,
+    "topEle": 1259
+  },
+  "oze-iwakura": {
+    "lat": 36.82229,
+    "lon": 139.20955,
+    "botEle": 794,
+    "midEle": 1401,
+    "topEle": 1897
+  },
+  "sugadaira-kogen": {
+    "lat": 36.53541,
+    "lon": 138.33364,
+    "botEle": 666,
+    "midEle": 1390,
+    "topEle": 1834
+  },
+  "tanigawadake-tenjindaira": {
+    "lat": 36.82544,
+    "lon": 138.95369,
+    "botEle": 495,
+    "midEle": 1326,
+    "topEle": 1975
+  },
+  "charmant-hiuchi": {
+    "lat": 36.99825,
+    "lon": 138.06939,
+    "botEle": 263,
+    "midEle": 757,
+    "topEle": 1189
+  },
+  "kurodake": {
+    "lat": 43.70642,
+    "lon": 142.93274,
+    "botEle": 561,
+    "midEle": 1400,
+    "topEle": 2203
+  },
+  "sandanyama": {
+    "lat": 43.414,
+    "lon": 142.652,
+    "botEle": 608,
+    "midEle": 1520,
+    "topEle": 2075
+  },
+  "asahidake": {
+    "lat": 43.66,
+    "lon": 142.826,
+    "botEle": 610,
+    "midEle": 1450,
+    "topEle": 2290
+  },
+  "mt-yotei": {
+    "lat": 42.8266,
+    "lon": 140.8114,
+    "botEle": 213,
+    "midEle": 1438,
+    "topEle": 1892
+  },
+  "niseko-goshiki": {
+    "lat": 42.886,
+    "lon": 140.618,
+    "botEle": 278,
+    "midEle": 975,
+    "topEle": 1306
+  },
+  "shiribetsudake": {
+    "lat": 42.772,
+    "lon": 140.916,
+    "botEle": 237,
+    "midEle": 765,
+    "topEle": 1105
+  },
+  "nissho-pass": {
+    "lat": 42.968,
+    "lon": 142.742,
+    "botEle": 488,
+    "midEle": 1249,
+    "topEle": 1530
+  },
+  "rishirizan": {
+    "lat": 45.1785,
+    "lon": 141.242,
+    "botEle": 46,
+    "midEle": 1282,
+    "topEle": 1717
+  },
+  "mt-iwaki": {
+    "lat": 40.6559,
+    "lon": 140.303,
+    "botEle": 156,
+    "midEle": 1248,
+    "topEle": 1624
+  },
+  "hachimantai": {
+    "lat": 39.9578,
+    "lon": 140.8542,
+    "botEle": 653,
+    "midEle": 1516,
+    "topEle": 1614
+  },
+  "akita-komagatake": {
+    "lat": 39.761,
+    "lon": 140.7995,
+    "botEle": 407,
+    "midEle": 1409,
+    "topEle": 1636
+  },
+  "mt-chokai": {
+    "lat": 39.0994,
+    "lon": 140.0489,
+    "botEle": 667,
+    "midEle": 1908,
+    "topEle": 2233
+  },
+  "azuma-jododaira": {
+    "lat": 37.728,
+    "lon": 140.25,
+    "botEle": 812,
+    "midEle": 1801,
+    "topEle": 1975
+  },
+  "mt-shibutsu": {
+    "lat": 36.9035,
+    "lon": 139.1735,
+    "botEle": 945,
+    "midEle": 1914,
+    "topEle": 2226
+  },
+  "tateyama-murodo": {
+    "lat": 36.5775,
+    "lon": 137.606,
+    "botEle": 1355,
+    "midEle": 2720,
+    "topEle": 3010
+  },
+  "shiroumadake": {
+    "lat": 36.7585,
+    "lon": 137.772,
+    "botEle": 984,
+    "midEle": 2629,
+    "topEle": 2930
+  },
+  "mt-norikura": {
+    "lat": 36.112,
+    "lon": 137.568,
+    "botEle": 1473,
+    "midEle": 2740,
+    "topEle": 3025
+  },
+  "kisokomagatake": {
+    "lat": 35.786,
+    "lon": 137.813,
+    "botEle": 1146,
+    "midEle": 2718,
+    "topEle": 2955
+  },
+  "mt-fuji": {
+    "lat": 35.3606,
+    "lon": 138.7274,
+    "botEle": 1271,
+    "midEle": 3302,
+    "topEle": 3771
+  },
+  "mt-daisen": {
+    "lat": 35.3711,
+    "lon": 133.5389,
+    "botEle": 381,
+    "midEle": 1377,
+    "topEle": 1728
+  },
+  "paradiski": {
+    "lat": 45.526,
+    "lon": 6.7505,
+    "botEle": 624,
+    "midEle": 1996,
+    "topEle": 3775
+  }
+}

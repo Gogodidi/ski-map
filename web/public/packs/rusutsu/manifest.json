@@ -1,0 +1,166 @@
+{
+  "origin": {
+    "lat": 42.7313,
+    "lon": 140.9147
+  },
+  "bbox": {
+    "west": 140.86314,
+    "east": 140.96626,
+    "south": 42.6933,
+    "north": 42.7693
+  },
+  "resortSlugs": [
+    "rusutsu"
+  ],
+  "packVersion": "2026-12-26.1",
+  "home": {
+    "x": 243,
+    "y": 642,
+    "z": 311,
+    "a": 2.483,
+    "t": 0.5
+  },
+  "cameraPresets": [
+    {
+      "id": "yotei-from-top",
+      "labelKey": "view.yotei-from-top",
+      "position": [
+        708.4,
+        1016.1,
+        2346.2
+      ],
+      "target": [
+        -8827.8,
+        1898.0,
+        -10613.2
+      ],
+      "fov": 50,
+      "labels": [
+        "羊蹄山"
+      ]
+    },
+    {
+      "id": "toya-from-top",
+      "labelKey": "view.toya-from-top",
+      "position": [
+        708.4,
+        1166.1,
+        2346.2
+      ],
+      "target": [
+        -5290.5,
+        90,
+        14567.7
+      ],
+      "fov": 50,
+      "labels": [
+        "洞爺湖"
+      ]
+    },
+    {
+      "id": "resort-from-east",
+      "labelKey": "view.resort-from-east",
+      "position": [
+        5748.4,
+        1103.6,
+        -410.5
+      ],
+      "target": [
+        0.0,
+        600,
+        -0.0
+      ],
+      "fov": 50,
+      "labels": []
+    }
+  ],
+  "contract": "ski3d-pack-v1",
+  "terrain": {
+    "heightmap": {
+      "url": "near.bin",
+      "width": 513,
+      "height": 513,
+      "encoding": "uint16-dm",
+      "min": 267.6,
+      "max": 992.2,
+      "radius": 4096
+    },
+    "tiers": {
+      "phone": {
+        "url": "overview.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      },
+      "desktop": {
+        "url": "near.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      }
+    },
+    "backdrop": {
+      "heightmapUrl": "far.bin",
+      "textureUrl": "far.webp",
+      "extent": {
+        "west": 140.51724099697495,
+        "east": 141.31215900302507,
+        "south": 42.43837525912573,
+        "north": 43.02422474087427
+      },
+      "width": 513,
+      "radius": 32000,
+      "detail": {
+        "url": "peak.bin",
+        "x": -12750,
+        "z": -14500,
+        "size": 8000,
+        "width": 257
+      }
+    }
+  },
+  "layers": {
+    "landmarks": {
+      "url": "landmarks.json"
+    },
+    "buildings": {
+      "url": "buildings.json"
+    },
+    "vegetation": {
+      "url": "vegetation.json"
+    },
+    "pois": {
+      "url": "pois.json"
+    }
+  },
+  "attribution": [
+    {
+      "id": "gsi",
+      "labelKey": "credit.gsi",
+      "url": "https://maps.gsi.go.jp/development/ichiran.html",
+      "license": "GSI"
+    },
+    {
+      "id": "osm",
+      "labelKey": "credit.osm",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL-1.0"
+    },
+    {
+      "id": "wikidata",
+      "labelKey": "credit.wikidata",
+      "url": "https://www.wikidata.org/",
+      "license": "CC0"
+    }
+  ],
+  "sizes": {
+    "phoneBytes": 6957779,
+    "desktopBytes": 7263661
+  }
+}

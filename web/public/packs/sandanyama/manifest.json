@@ -1,0 +1,175 @@
+{
+  "origin": {
+    "lat": 43.414,
+    "lon": 142.652
+  },
+  "bbox": {
+    "west": 142.59986,
+    "east": 142.70414,
+    "south": 43.376,
+    "north": 43.452
+  },
+  "resortSlugs": [
+    "sandanyama"
+  ],
+  "packVersion": "2026-12-26.1",
+  "home": {
+    "x": 200,
+    "y": 1520,
+    "z": 120,
+    "a": -1.65,
+    "t": 0.46
+  },
+  "cameraPresets": [
+    {
+      "id": "sandanyama-from-onsen",
+      "labelKey": "view.sandanyama-from-onsen",
+      "position": [
+        -2450,
+        2050,
+        -350
+      ],
+      "target": [
+        750,
+        1580,
+        150
+      ],
+      "fov": 50,
+      "labels": [
+        "三段山",
+        "十勝岳",
+        "上ホロカメットク山"
+      ]
+    },
+    {
+      "id": "tokachidake-ridge",
+      "labelKey": "view.tokachidake-ridge",
+      "position": [
+        1080,
+        1920,
+        60
+      ],
+      "target": [
+        -650,
+        1450,
+        1100
+      ],
+      "fov": 50,
+      "labels": [
+        "富良野岳",
+        "三峰山",
+        "上ホロカメットク山"
+      ]
+    },
+    {
+      "id": "panorama-south",
+      "labelKey": "view.panorama-south",
+      "position": [
+        -2200,
+        2450,
+        2600
+      ],
+      "target": [
+        800,
+        1600,
+        300
+      ],
+      "fov": 48,
+      "labels": [
+        "十勝岳",
+        "三段山",
+        "上ホロカメットク山",
+        "富良野岳"
+      ]
+    }
+  ],
+  "contract": "ski3d-pack-v1",
+  "terrain": {
+    "heightmap": {
+      "url": "near.bin",
+      "width": 513,
+      "height": 513,
+      "encoding": "uint16-dm",
+      "min": 608.3,
+      "max": 2074.5,
+      "radius": 4096
+    },
+    "tiers": {
+      "phone": {
+        "url": "overview.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      },
+      "desktop": {
+        "url": "near.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      }
+    },
+    "backdrop": {
+      "heightmapUrl": "far.bin",
+      "textureUrl": "far.webp",
+      "extent": {
+        "west": 142.25008863698469,
+        "east": 143.0539113630153,
+        "south": 43.12107525912573,
+        "north": 43.70692474087427
+      },
+      "width": 513,
+      "radius": 32000,
+      "detail": {
+        "url": "peak.bin",
+        "x": 4000,
+        "z": -10250,
+        "size": 8000,
+        "width": 257
+      }
+    }
+  },
+  "layers": {
+    "landmarks": {
+      "url": "landmarks.json"
+    },
+    "buildings": {
+      "url": "buildings.json"
+    },
+    "vegetation": {
+      "url": "vegetation.json"
+    },
+    "pois": {
+      "url": "pois.json"
+    }
+  },
+  "attribution": [
+    {
+      "id": "gsi",
+      "labelKey": "credit.gsi",
+      "url": "https://maps.gsi.go.jp/development/ichiran.html",
+      "license": "GSI"
+    },
+    {
+      "id": "osm",
+      "labelKey": "credit.osm",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL-1.0"
+    },
+    {
+      "id": "wikidata",
+      "labelKey": "credit.wikidata",
+      "url": "https://www.wikidata.org/",
+      "license": "CC0"
+    }
+  ],
+  "sizes": {
+    "phoneBytes": 6018422,
+    "desktopBytes": 6249752
+  }
+}

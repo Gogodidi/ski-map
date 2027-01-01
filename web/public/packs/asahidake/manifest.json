@@ -1,0 +1,177 @@
+{
+  "origin": {
+    "lat": 43.66,
+    "lon": 142.826
+  },
+  "bbox": {
+    "west": 142.77365,
+    "east": 142.87835,
+    "south": 43.622,
+    "north": 43.698
+  },
+  "resortSlugs": [
+    "asahidake"
+  ],
+  "packVersion": "2026-12-26.1",
+  "home": {
+    "x": -480,
+    "y": 1450,
+    "z": 160,
+    "a": -1.12,
+    "t": 0.46
+  },
+  "cameraPresets": [
+    {
+      "id": "summit-from-sugatami",
+      "labelKey": "view.summit-from-sugatami",
+      "position": [
+        -529.1,
+        1744.0,
+        -53.4
+      ],
+      "target": [
+        2263.4,
+        2207.5,
+        -397.9
+      ],
+      "fov": 45,
+      "labels": [
+        "旭岳",
+        "熊ヶ岳",
+        "後旭岳"
+      ]
+    },
+    {
+      "id": "daisetsuzan-panorama",
+      "labelKey": "view.daisetsuzan-panorama",
+      "position": [
+        1913.4,
+        2547.5,
+        -147.9
+      ],
+      "target": [
+        7400.0,
+        2000.0,
+        -2400.0
+      ],
+      "fov": 50,
+      "labels": [
+        "白雲岳",
+        "間宮岳",
+        "北海岳",
+        "黒岳",
+        "赤岳",
+        "小泉岳"
+      ]
+    },
+    {
+      "id": "courses-from-west",
+      "labelKey": "view.courses-from-west",
+      "position": [
+        -3483.8,
+        1725.0,
+        1620.1
+      ],
+      "target": [
+        35.8,
+        1480.0,
+        167.5
+      ],
+      "fov": 45,
+      "labels": [
+        "旭岳",
+        "熊ヶ岳",
+        "後旭岳"
+      ]
+    }
+  ],
+  "contract": "ski3d-pack-v1",
+  "terrain": {
+    "heightmap": {
+      "url": "near.bin",
+      "width": 513,
+      "height": 513,
+      "encoding": "uint16-dm",
+      "min": 610.1,
+      "max": 2289.8,
+      "radius": 4096
+    },
+    "tiers": {
+      "phone": {
+        "url": "overview.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      },
+      "desktop": {
+        "url": "near.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      }
+    },
+    "backdrop": {
+      "heightmapUrl": "far.bin",
+      "textureUrl": "far.webp",
+      "extent": {
+        "west": 142.422445620662,
+        "east": 143.229554379338,
+        "south": 43.36707525912573,
+        "north": 43.952924740874266
+      },
+      "width": 513,
+      "radius": 32000,
+      "detail": {
+        "url": "peak.bin",
+        "x": 2500,
+        "z": -4250,
+        "size": 8000,
+        "width": 257
+      }
+    }
+  },
+  "layers": {
+    "landmarks": {
+      "url": "landmarks.json"
+    },
+    "buildings": {
+      "url": "buildings.json"
+    },
+    "vegetation": {
+      "url": "vegetation.json"
+    },
+    "pois": {
+      "url": "pois.json"
+    }
+  },
+  "attribution": [
+    {
+      "id": "gsi",
+      "labelKey": "credit.gsi",
+      "url": "https://maps.gsi.go.jp/development/ichiran.html",
+      "license": "GSI"
+    },
+    {
+      "id": "osm",
+      "labelKey": "credit.osm",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL-1.0"
+    },
+    {
+      "id": "wikidata",
+      "labelKey": "credit.wikidata",
+      "url": "https://www.wikidata.org/",
+      "license": "CC0"
+    }
+  ],
+  "sizes": {
+    "phoneBytes": 6462468,
+    "desktopBytes": 6723016
+  }
+}
