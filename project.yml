@@ -33,8 +33,6 @@ targets:
       - path: SkiResort3D/Resources/Catalog/ios_resorts_catalog.json
         buildPhase: resources
         optional: true
-    info:
-      path: SkiResort3D/Info.plist
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ericlin.skimap
