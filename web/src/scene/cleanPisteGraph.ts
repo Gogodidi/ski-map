@@ -156,16 +156,16 @@ export const BLUE_LEVEL = 1.5;
 
 const LEVEL_HEX: Record<number, number> = {
   0: 0x526b80,
-  1: 0x009858,
-  [BLUE_LEVEL]: 0x1f7ae0,
-  2: 0xe23241,
-  3: 0x101824,
+  1: 0x178a4c,
+  [BLUE_LEVEL]: 0x1a66d9,
+  2: 0xd93a22,
+  3: 0x0f1720,
   4: 0xe07b00,
   5: 0x8a7a68, // not blue: blue is a run grade in Europe
 };
 
 const RIDE_DOWN_PENALTY_S = 900;
-const LIFT_HEX = 0x6f3cbe;
+const LIFT_HEX = 0x1f2329;
 const ROUTE_HEX = 0x1d6fd8;
 const FLOWN_HEX = 0xa9d1fb;
 const WALK_HEX = 0xf19a24;
@@ -504,14 +504,17 @@ void main() {
   #ifdef DASHED
   float distAlong = mix(vSpan.x, vSpan.y, t);
   float dashLen = max(14.0, uZoomRadius * 0.011);
-  float period = dashLen * 1.75;
-  if (mod(distAlong, period) > dashLen) discard;
+  bool inGap = mod(distAlong, dashLen * 1.6667) > dashLen;
   #endif
 
   #ifdef USE_VERTEX_COLOR
   vec3 baseColor = vColor;
   #else
   vec3 baseColor = uColor;
+  #endif
+  #ifdef DASHED
+  // Railway style: white sleepers inside a dark edge, so a lift reads on snow and on forest
+  if (inGap) baseColor = mix(uHaloColor, uColor, smoothstep(vHalfW * 0.55, vHalfW * 0.8, d));
   #endif
   vec3 activeColor = baseColor;
   if (uFlightProgress >= 0.0) {
@@ -1172,7 +1175,7 @@ export class CleanPisteGraph {
       this.disposables.push(geo);
     }
 
-    // Lifts: dashed purple cables + catenary haul cables + high-detail towers/heads/stations/carriers
+    // Lifts: black and white overview lines + catenary haul cables + high-detail towers/heads/stations/carriers
     const liftPolys: Array<{ pts: Array<[number, number, number]>; yOffset: number }> = [];
     const towerMatrices: THREE.Matrix4[] = [];
     const towerHeadBuckets = new Map<
@@ -1642,7 +1645,7 @@ export class CleanPisteGraph {
       }
     }
 
-    // Batched lift dashed purple SDF cables (2-pass stencil borderless)
+    // Batched lift SDF cables in black and white railway style (2-pass stencil borderless)
     if (liftPolys.length > 0) {
       const geo = buildSdfSegmentGeometry(liftPolys, true);
       for (const pass of [0, 1] as const) {

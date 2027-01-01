@@ -103,6 +103,8 @@ export interface SkiResortBridgeApi {
   loadRouteJson: (json: string | SavedRoute) => void;
   exportRouteJson: () => SavedRoute | null;
   exportRouteGpx: () => string | null;
+  /** Closes the top open panel. Returns false when nothing was open, so the app leaves the page. */
+  handleBack: () => boolean;
   getState: () => BridgeState;
   subscribe: (listener: BridgeListener) => () => void;
 }
@@ -115,6 +117,7 @@ export interface BridgeHandlers {
   loadRouteJson?: (route: SavedRoute) => void;
   exportRouteJson?: () => SavedRoute | null;
   exportRouteGpx?: () => string | null;
+  handleBack?: () => boolean;
 }
 
 declare global {
@@ -136,6 +139,9 @@ declare global {
       onCloseReplay?: () => void;
       onOpenWatch?: () => void;
       onOpenSos?: () => void;
+      onBack?: () => void;
+      onOpenAr?: () => void;
+      onChromeReady?: (ready: boolean) => void;
     };
   }
 }
@@ -301,6 +307,9 @@ export function ensureSkiResortBridge(): SkiResortBridgeApi {
     },
     exportRouteGpx() {
       return activeHandlers.exportRouteGpx?.() ?? null;
+    },
+    handleBack() {
+      return activeHandlers.handleBack?.() ?? false;
     },
     getState() {
       return cloneState();

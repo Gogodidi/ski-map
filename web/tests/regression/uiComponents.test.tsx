@@ -5,7 +5,7 @@ import { I18nProvider } from '../../src/ui/i18n.tsx';
 import { MESSAGES } from '../../src/ui/locales.ts';
 import { PortalPage, type ResortCatalogItem } from '../../src/ui/PortalPage.tsx';
 import { DownloadAppPage } from '../../src/ui/DownloadAppPage.tsx';
-import { WeatherForecastBar } from '../../src/ui/WeatherForecastBar.tsx';
+import { ResortForecastPanel, useResortForecast } from '../../src/ui/ResortForecast.tsx';
 
 vi.mock('qrcode', () => ({
   default: {
@@ -186,8 +186,8 @@ describe('DownloadAppPage', () => {
   });
 });
 
-describe('WeatherForecastBar', () => {
-  it('loads elevation-specific forecast, switches elevations, expands 14-day drawer, and renders external links', async () => {
+describe('ResortForecastPanel', () => {
+  it('loads elevation-specific forecast, switches elevations, shows 14 days, and renders external links', async () => {
     Object.defineProperty(window, 'matchMedia', {
       configurable: true,
       value: vi.fn((query: string) => ({
@@ -228,13 +228,16 @@ describe('WeatherForecastBar', () => {
     });
     vi.stubGlobal('fetch', fetchMock);
 
+    const Forecast = () => (
+      <ResortForecastPanel
+        controller={useResortForecast('niseko-united', '/packs/niseko-test/')}
+        resortId="niseko-united"
+        resortName="Niseko United"
+      />
+    );
     const { container } = render(
       <I18nProvider locale="en" messages={MESSAGES.en}>
-        <WeatherForecastBar
-          resortId="niseko-united"
-          resortName="Niseko United"
-          packUrl="/packs/niseko-test/"
-        />
+        <Forecast />
       </I18nProvider>,
     );
 
@@ -252,14 +255,9 @@ describe('WeatherForecastBar', () => {
       ).toBe(true);
     });
 
-    // Expand 14-day drawer
-    const drawerToggle = container.querySelector('.ecmwf-toggle-btn');
-    if (drawerToggle) {
-      fireEvent.click(drawerToggle);
-      await waitFor(() => {
-        expect(container.querySelector('.ecmwf-drawer')).toBeInTheDocument();
-      });
-    }
+    await waitFor(() => {
+      expect(container.querySelectorAll('.ecmwf-day-card').length).toBeGreaterThan(0);
+    });
 
     // External forecast links
     const links = container.querySelectorAll('a[href]');

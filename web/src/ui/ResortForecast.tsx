@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { isAndroidEmbedMode } from '../core/androidBridge.ts';
 import {
   ECMWF_UPDATED_EVENT,
   fetchEcmwfForecast,
@@ -17,15 +16,9 @@ import {
 import { useFormat, useLocale, useMessages } from './i18n.tsx';
 import type { SupportedLocale, WeatherMessages } from './locales.ts';
 
-interface WeatherForecastBarProps {
-  resortId: string;
-  resortName: string;
-  packUrl?: string;
-}
-
 const ELEVATION_VALUES: readonly ForecastElevation[] = ['top', 'mid', 'bot'];
 
-function formatTemp(val: number | null): string {
+export function formatTemp(val: number | null): string {
   if (val === null || !Number.isFinite(val)) return '—';
   const rounded = Math.round(val * 10) / 10;
   return `${rounded > 0 ? '+' : ''}${rounded.toFixed(1)}°C`;
@@ -36,7 +29,7 @@ function formatWind(val: number | null): string {
   return `${val.toFixed(1)} m/s`;
 }
 
-function formatSnow(val: number): string {
+export function formatSnow(val: number): string {
   if (!Number.isFinite(val) || val <= 0) return '0 cm';
   return val < 1 ? `${val.toFixed(1)} cm` : `${Math.round(val)} cm`;
 }
@@ -52,7 +45,7 @@ function formatDayLabel(dateStr: string, locale: SupportedLocale): { md: string;
   return { md: `${m}/${d}`, wk };
 }
 
-function formatUpdatedTime(ts: number): string {
+export function formatUpdatedTime(ts: number): string {
   return new Intl.DateTimeFormat('sv-SE', {
     hour: '2-digit',
     minute: '2-digit',
@@ -67,58 +60,31 @@ function windCompassLabel(deg: number | null): string {
   return dirs[idx];
 }
 
-export function WeatherForecastBar({
-  resortId,
-  resortName,
-  packUrl,
-}: WeatherForecastBarProps) {
-  const locale = useLocale();
-  const msg = useMessages<WeatherMessages>('weather');
-  const format = useFormat();
+export interface ResortForecastController {
+  elevation: ForecastElevation;
+  setElevation: (elevation: ForecastElevation) => void;
+  selectedDate: string | null;
+  setSelectedDate: (date: string) => void;
+  geo: ResortGeoElevations | null;
+  forecast: EcmwfForecast | null;
+  loading: boolean;
+  error: string | null;
+  refresh: () => void;
+}
 
+/** Loads the forecast once for the map page: the drawer tiles and the forecast tab share it. */
+export function useResortForecast(
+  resortId: string,
+  packUrl: string | undefined,
+): ResortForecastController {
   const [elevation, setElevation] = useState<ForecastElevation>('mid');
-  const [expanded, setExpanded] = useState(false);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
-  const [isCompactBar, setIsCompactBar] = useState<boolean>(
-    () =>
-      typeof window !== 'undefined' &&
-      (isAndroidEmbedMode() || window.innerWidth <= 780),
-  );
-  const [barExpanded, setBarExpanded] = useState<boolean>(() => !isCompactBar);
-  const prevCompactRef = useRef(isCompactBar);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const mq = window.matchMedia?.('(max-width: 780px)');
-    const update = () => {
-      const compact = isAndroidEmbedMode() || (mq ? mq.matches : window.innerWidth <= 780);
-      if (prevCompactRef.current !== compact) {
-        prevCompactRef.current = compact;
-        setIsCompactBar(compact);
-        if (compact) {
-          setExpanded(false);
-          setBarExpanded(false);
-        } else {
-          setBarExpanded(true);
-        }
-      }
-    };
-    if (mq?.addEventListener) {
-      mq.addEventListener('change', update);
-      return () => mq.removeEventListener('change', update);
-    }
-    window.addEventListener('resize', update);
-    return () => window.removeEventListener('resize', update);
-  }, []);
-
   const [geo, setGeo] = useState<ResortGeoElevations | null>(null);
   const [forecast, setForecast] = useState<EcmwfForecast | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
   const lastRefreshTickRef = useRef(0);
-
-  const targets = getWeatherForecasts(resortId);
 
   // Load lat/lon and top/mid/bot elevations from pack manifest.json
   useEffect(() => {
@@ -174,7 +140,7 @@ export function WeatherForecastBar({
     return () => ctrl.abort();
   }, [resortId, elevation, geo, refreshTick]);
 
-  const handleRefresh = useCallback(() => {
+  const refresh = useCallback(() => {
     setRefreshTick((n) => n + 1);
   }, []);
 
@@ -191,6 +157,37 @@ export function WeatherForecastBar({
     window.dispatchEvent(new CustomEvent<EcmwfUpdatedDetail>(ECMWF_UPDATED_EVENT, { detail }));
   }, [resortId, elevation, geo, forecast, selectedDate]);
 
+  return {
+    elevation,
+    setElevation,
+    selectedDate,
+    setSelectedDate,
+    geo,
+    forecast,
+    loading,
+    error,
+    refresh,
+  };
+}
+
+interface ResortForecastPanelProps {
+  controller: ResortForecastController;
+  resortId: string;
+  resortName: string;
+}
+
+export function ResortForecastPanel({
+  controller,
+  resortId,
+  resortName,
+}: ResortForecastPanelProps) {
+  const { elevation, setElevation, selectedDate, setSelectedDate, geo, forecast, loading, error } =
+    controller;
+  const locale = useLocale();
+  const msg = useMessages<WeatherMessages>('weather');
+  const format = useFormat();
+  const targets = getWeatherForecasts(resortId);
+
   const maxDailySnow = useMemo(() => {
     if (!forecast) return 1;
     return Math.max(1, ...forecast.days.map((d) => d.snowfallSumCm));
@@ -203,109 +200,25 @@ export function WeatherForecastBar({
     );
   }, [forecast, selectedDate]);
 
-  if (targets.length === 0 && !packUrl) {
-    return null;
-  }
-
   const currentElevM = geo?.elevations[elevation];
-
-  if (!barExpanded) {
-    return (
-      <section
-        className="weather-forecast-bar is-compact-collapsed"
-        aria-label={format(msg.ariaLabel, { name: resortName })}
-      >
-        <div
-          className="weather-compact-row"
-          onClick={() => setBarExpanded(true)}
-        >
-          <div className="weather-compact-pills">
-            <span className="weather-compact-icon" aria-hidden="true">❄</span>
-            {typeof currentElevM === 'number' && (
-              <span className="weather-compact-ele">{currentElevM}m</span>
-            )}
-            {forecast ? (
-              <>
-                <strong className="weather-compact-val">
-                  {formatTemp(forecast.current?.tempC ?? null)}
-                </strong>
-                <span className="weather-compact-val is-muted">
-                  {formatWind(forecast.current?.windMs ?? null)}
-                </span>
-                <span className="weather-compact-snow">
-                  24h {formatSnow(forecast.next24hSnowCm)}
-                </span>
-                <span className="weather-compact-snow is-total">
-                  14d {formatSnow(forecast.totalSnow14dCm)}
-                </span>
-                {forecast.fromCache && (
-                  <span className="ecmwf-cache-badge">{msg.ecmwf.cachedTag}</span>
-                )}
-              </>
-            ) : loading ? (
-              <span className="ecmwf-status-text">{msg.ecmwf.loading}</span>
-            ) : (
-              <span className="weather-compact-ele">{resortName}</span>
-            )}
-          </div>
-          <button
-            type="button"
-            className="weather-compact-toggle"
-            aria-expanded={false}
-            onClick={(e) => {
-              e.stopPropagation();
-              setBarExpanded(true);
-            }}
-          >
-            <span>{msg.ecmwf.barExpand}</span>
-            <span aria-hidden="true">▴</span>
-          </button>
-        </div>
-      </section>
-    );
-  }
 
   return (
     <section
-      className={`weather-forecast-bar ${expanded ? 'is-expanded' : ''}`}
+      className="weather-forecast-panel"
       aria-label={format(msg.ariaLabel, { name: resortName })}
     >
       <div className="weather-forecast-inner">
-        <div className="weather-forecast-head">
-          <div className="weather-forecast-info">
-            <span className="weather-forecast-icon" aria-hidden="true">
-              ❄
-            </span>
-            <div className="weather-forecast-text">
-              <span className="weather-forecast-title">
-                {format(msg.title, { name: resortName })}
-              </span>
-              <span className="weather-forecast-sub">
-                {forecast
-                  ? format(msg.ecmwf.sourceNote, {
-                      ele: forecast.elevationM,
-                      time: formatUpdatedTime(forecast.fetchedAt),
-                    })
-                  : msg.sub}
-                {forecast?.fromCache && (
-                  <span className="ecmwf-cache-badge">{msg.ecmwf.cachedTag}</span>
-                )}
-              </span>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="weather-compact-toggle is-collapse"
-            aria-expanded={true}
-            onClick={() => {
-              setExpanded(false);
-              setBarExpanded(false);
-            }}
-          >
-            <span>{msg.ecmwf.barCollapse}</span>
-            <span aria-hidden="true">▾</span>
-          </button>
-        </div>
+        <p className="weather-forecast-sub">
+          {forecast
+            ? format(msg.ecmwf.sourceNote, {
+                ele: forecast.elevationM,
+                time: formatUpdatedTime(forecast.fetchedAt),
+              })
+            : msg.sub}
+          {forecast?.fromCache && (
+            <span className="ecmwf-cache-badge">{msg.ecmwf.cachedTag}</span>
+          )}
+        </p>
 
         {/* Live ECMWF summary pills */}
         <div className="ecmwf-summary-strip">
@@ -318,7 +231,7 @@ export function WeatherForecastBar({
               <button
                 type="button"
                 className="ecmwf-inline-btn"
-                onClick={handleRefresh}
+                onClick={controller.refresh}
               >
                 {msg.ecmwf.retry}
               </button>
@@ -383,18 +296,6 @@ export function WeatherForecastBar({
             })}
           </div>
 
-          {forecast && (
-            <button
-              type="button"
-              className={`ecmwf-toggle-btn ${expanded ? 'is-open' : ''}`}
-              aria-expanded={expanded}
-              onClick={() => setExpanded((v) => !v)}
-            >
-              <span>{expanded ? msg.ecmwf.collapse : msg.ecmwf.expand}</span>
-              <span aria-hidden="true">{expanded ? '▴' : '▾'}</span>
-            </button>
-          )}
-
           {(targets.length > 0 || geo) && (
             <div className="weather-link-group">
               {geo && (
@@ -430,8 +331,8 @@ export function WeatherForecastBar({
         </div>
       </div>
 
-      {/* Expandable 14-day ECMWF detail drawer */}
-      {expanded && forecast && (
+      {/* 14-day ECMWF detail */}
+      {forecast && (
         <div className="ecmwf-drawer">
           <div className="ecmwf-drawer-inner">
             <div className="ecmwf-section-head">
@@ -443,7 +344,7 @@ export function WeatherForecastBar({
                 type="button"
                 className="ecmwf-refresh-btn"
                 disabled={loading}
-                onClick={handleRefresh}
+                onClick={controller.refresh}
               >
                 {loading ? msg.ecmwf.loading : `↻ ${msg.ecmwf.refresh}`}
               </button>

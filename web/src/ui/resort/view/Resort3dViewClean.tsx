@@ -6,7 +6,6 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { Icon } from '../../icons.tsx';
 import { cx } from '../../cx.ts';
 import { useFormat, useLocale, useMessages } from '../../i18n.tsx';
 import {
@@ -17,6 +16,7 @@ import {
 } from '../../pisteHelpers.ts';
 import { ensureSkiResortBridge, registerBridgeHandlers } from '../../../core/androidBridge.ts';
 import { isBackcountryResort } from '../../../data/resortMetadata.ts';
+import { getResortShortName } from '../../../data/resortMetadata.ts';
 import type { Resort3dMessages, SupportedLocale } from '../../locales.ts';
 import {
   SkiResortPlannerMapOverlays,
@@ -24,22 +24,33 @@ import {
   useSkiResortPlanner,
   type ExternalSkiPlanImport,
 } from '../SkiResortPlannerOverlay.tsx';
-import { useTerrainAnalysis } from '../TerrainAnalysisPanel.tsx';
-import { useSeasonHeatmap } from '../SeasonHeatmapPanel.tsx';
-import { useLastLift } from '../LastLiftPanel.tsx';
+import { TerrainAnalysisPanel, useTerrainAnalysis } from '../TerrainAnalysisPanel.tsx';
+import { SeasonHeatmapPanel, useSeasonHeatmap } from '../SeasonHeatmapPanel.tsx';
+import { LastLiftPanel, useLastLift } from '../LastLiftPanel.tsx';
+import { ResortForecastPanel, useResortForecast } from '../../ResortForecast.tsx';
 import '../resort3dView.css';
+import '../mapDock.css';
+import { FlightHud } from './FlightHud.tsx';
 import {
-  CompassZoomControls,
-  FlightHud,
-  ResortLegendBar,
-  ResortToolbar,
-} from './ResortToolbar.tsx';
+  MapBackButton,
+  MapButtons,
+  MapLegend,
+  MapSosButton,
+  type PisteShape,
+} from './MapControls.tsx';
+import {
+  DRAWER_HEAD_PX,
+  DrawerHome,
+  LayersPage,
+  MapDrawer,
+  forecastCacheLabel,
+} from './MapDrawer.tsx';
 import {
   EndpointPicker,
   EntryDetailPanel,
   PisteLiftListTab,
+  FooterPortalContext,
   PoiCard,
-  ResortPanelShell,
   RouteTab,
   routeFilterLabel,
   SpotCard,
@@ -51,11 +62,12 @@ import {
   useEntryFormatter,
   type CameraTargetMode,
   type CatalogEntry,
-  type EmbeddedChromeInsets,
   type EndpointAt,
   type EndpointSide,
   type LayerState,
   BLUE_LEVEL,
+  LAYER_ORDER,
+  type DrawerPage,
   type MergedRouteStep,
   type PanelTab,
   type PlannedRoute,
@@ -72,7 +84,10 @@ import {
   type SheetSnap,
 } from './resortViewTypes.ts';
 
-const MOBILE_MEDIA_QUERY = '(max-width: 760px)';
+/** Upright phones get the bottom drawer. A phone on its side is narrow too, but far too short for one. */
+const MOBILE_MEDIA_QUERY = '(max-width: 560px), (max-width: 760px) and (min-height: 500px)';
+/** Below this the drawer starts folded, so the map keeps most of the screen. */
+const SHORT_PORTRAIT_PX = 740;
 const KANA_PATTERN = /[\u3040-\u30ff]/;
 
 interface RawPisteFeature {
@@ -102,27 +117,38 @@ function subscribeMobileQuery(cb: () => void) {
 /** Fired by the native app when its top bar moves, e.g. on rotation or when navigation starts. */
 const APP_CHROME_EVENT = 'skiresort:chrome';
 
-function readEmbeddedChromeInsets(): EmbeddedChromeInsets | null {
-  if (typeof window === 'undefined') return null;
+interface HostChrome {
+  /** Lower edge of the app's navigation prompt, 0 without one. */
+  top: number;
+  /** Height of the app's own bottom panel, safe area included. */
+  bottom: number;
+  sheetHidden: boolean;
+  /** System bars as [top, right, bottom, left], for web views that don't report env(safe-area-inset-*). */
+  safe: [number, number, number, number];
+}
+
+const NO_HOST_CHROME: HostChrome = { top: 0, bottom: 0, sheetHidden: false, safe: [0, 0, 0, 0] };
+const SAFE_SIDES = ['top', 'right', 'bottom', 'left'] as const;
+
+function readHostChrome(): HostChrome {
+  if (typeof window === 'undefined') return NO_HOST_CHROME;
   const raw = (window as unknown as { skiResortApp?: Record<string, unknown> }).skiResortApp;
-  if (!raw || typeof raw !== 'object') return null;
-  const isValidCoord = (value: unknown): value is number =>
-    typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 300;
-  if (
-    isValidCoord(raw.top) &&
-    isValidCoord(raw.row) &&
-    isValidCoord(raw.side) &&
-    isValidCoord(raw.content)
-  ) {
-    return {
-      top: raw.top,
-      row: raw.row,
-      side: raw.side,
-      content: raw.content,
-      inline: raw.inline === true,
-    };
-  }
-  return null;
+  if (!raw || typeof raw !== 'object' || raw.v !== 2) return NO_HOST_CHROME;
+  const px = (value: unknown) =>
+    typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 2000 ? value : 0;
+  const safe = Array.isArray(raw.safe) ? raw.safe : [];
+  return {
+    top: px(raw.top),
+    bottom: px(raw.bottom),
+    sheetHidden: raw.sheet === 'hidden',
+    safe: [px(safe[0]), px(safe[1]), px(safe[2]), px(safe[3])],
+  };
+}
+
+function readSafeArea(probe: HTMLElement | null) {
+  if (!probe) return { top: 0, bottom: 0 };
+  const style = getComputedStyle(probe);
+  return { top: parseFloat(style.paddingTop) || 0, bottom: parseFloat(style.paddingBottom) || 0 };
 }
 
 function supportsWebGL2(): boolean {
@@ -260,16 +286,18 @@ function useToast(): [string | null, (text: string) => void] {
   return [message, show];
 }
 
-function getAndroidHost(): {
-  onOpenSkiPlan?: () => void;
-  onSkiPlanImported?: (title: string, json: string) => void;
-  onSkiPlanWaypointsChanged?: (json: string) => void;
-  onSkiPlanChanged?: (json: string) => void;
-} | null {
-  if (typeof window === 'undefined') return null;
-  return (window as unknown as { AndroidHost?: Record<string, unknown> }).AndroidHost as ReturnType<
-    typeof getAndroidHost
-  >;
+function getAppHost(): Window['AndroidHost'] | null {
+  return typeof window === 'undefined' ? null : (window.AndroidHost ?? null);
+}
+
+function callHost(action: (host: NonNullable<Window['AndroidHost']>) => void): void {
+  const host = getAppHost();
+  if (!host) return;
+  try {
+    action(host);
+  } catch {
+    // The app side of the bridge can be gone while the page is closing
+  }
 }
 
 declare global {
@@ -287,8 +315,6 @@ export function Resort3dViewClean({
   poster,
   posterAlt,
   title,
-  subtitle,
-  about,
   regions,
   routes,
   exits,
@@ -300,7 +326,7 @@ export function Resort3dViewClean({
     typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).get('thumbCapture') === '1';
   const isBc = isBackcountryResort(resortId ?? '');
-  const m = useMessages('resort3d') as Resort3dMessages;
+  const baseMessages = useMessages('resort3d') as Resort3dMessages;
   const format = useFormat();
   const locale = useLocale();
   const mobile = useSyncExternalStore(
@@ -309,30 +335,15 @@ export function Resort3dViewClean({
     () => false,
   );
 
-  const [chromeInsets, setChromeInsets] = useState<EmbeddedChromeInsets | null>(null);
+  const [hostChrome, setHostChrome] = useState<HostChrome>(readHostChrome);
   useEffect(() => {
-    const read = () => {
-      const next = readEmbeddedChromeInsets();
-      setChromeInsets(next);
-      document.documentElement.style.setProperty(
-        '--r3d-chrome-top',
-        `${next && !next.inline ? next.content : 0}px`,
-      );
-    };
+    const read = () => setHostChrome(readHostChrome());
     read();
     window.addEventListener(APP_CHROME_EVENT, read);
     return () => window.removeEventListener(APP_CHROME_EVENT, read);
   }, []);
 
-  const topChromeOffset = chromeInsets
-    ? chromeInsets.inline
-      ? chromeInsets.content - 10
-      : chromeInsets.content + 32
-    : 0;
-
   const regionNames = useMemo(() => regions.map((r) => r.name), [regions]);
-  const { name: formatEntryName } = useEntryFormatter(m, regionNames);
-
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasHostRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement | null>(null);
@@ -347,34 +358,54 @@ export function Resort3dViewClean({
     () => entries.some((entry) => entry.kind === 'piste' && entry.level === BLUE_LEVEL),
     [entries],
   );
+  // French resorts name runs by colour, so every list and label says green, blue, red, black
+  const m = useMemo<Resort3dMessages>(() => {
+    if (!hasBlueRuns) return baseMessages;
+    const { green, blue, red, black } = baseMessages.dock.grade;
+    return {
+      ...baseMessages,
+      level: {
+        ...baseMessages.level,
+        beginner: green,
+        blue,
+        intermediate: red,
+        advanced: black,
+      },
+    };
+  }, [baseMessages, hasBlueRuns]);
+  const { name: formatEntryName } = useEntryFormatter(m, regionNames);
   const [fullscreen, setFullscreen] = useState(false);
 
   const [tab, setTab] = useState<PanelTab>('route');
   const [sheet, setSheet] = useState<SheetSnap>(() =>
     typeof window !== 'undefined' &&
-    (window.innerWidth <= 760 || document.documentElement.dataset.embed === 'android')
+    window.matchMedia(MOBILE_MEDIA_QUERY).matches &&
+    window.innerHeight < SHORT_PORTRAIT_PX
       ? 'fold'
       : 'summary',
   );
-  const [sheetHeight, setSheetHeight] = useState(0);
-  const sheetAutoFoldedRef = useRef(false);
-  useEffect(() => {
-    if (sheet !== 'fold') sheetAutoFoldedRef.current = false;
-  }, [sheet]);
+  const [page, setPage] = useState<DrawerPage | null>(null);
+  const [drawerHeight, setDrawerHeight] = useState(DRAWER_HEAD_PX);
+  const [footerEl, setFooterEl] = useState<HTMLDivElement | null>(null);
+  const safeProbeRef = useRef<HTMLDivElement>(null);
+  const [safeArea, setSafeArea] = useState({ top: 0, bottom: 0 });
 
-  const [panelOpen, setPanelOpen] = useState(!thumbCapture);
-  const [layers, setLayers] = useState<LayerState>({
-    pistes: true,
-    lifts: true,
-    trails: isBc,
-    roads: isBc,
-    labels: false,
-    parking: false,
-    lodging: false,
-    spots: false,
-    contours: false,
-    slope: false,
-  });
+  const defaultLayers = useMemo<LayerState>(
+    () => ({
+      pistes: true,
+      lifts: true,
+      trails: isBc,
+      roads: isBc,
+      labels: false,
+      parking: false,
+      lodging: false,
+      spots: false,
+      contours: false,
+      slope: false,
+    }),
+    [isBc],
+  );
+  const [layers, setLayers] = useState<LayerState>(defaultLayers);
 
   const [selectedSpot, setSelectedSpot] = useState<ResortSpot | null>(null);
   const [selectedPoi, setSelectedPoi] = useState<ResortPoi | null>(null);
@@ -457,10 +488,26 @@ export function Resort3dViewClean({
   useEffect(() => {
     const el = rootRef.current;
     if (!el) return;
-    const observer = new ResizeObserver(() => setViewportHeight(el.clientHeight));
+    const measure = () => {
+      setViewportHeight(el.clientHeight);
+      setSafeArea((prev) => {
+        const next = readSafeArea(safeProbeRef.current);
+        return prev.top === next.top && prev.bottom === next.bottom ? prev : next;
+      });
+    };
+    const observer = new ResizeObserver(measure);
+    measure();
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [hostChrome]);
+
+  // Behind the fully open drawer only a strip of map shows, so stop drawing it and save battery
+  const mapCovered = mobile && sheet === 'expand' && !page && !flightState;
+  const mapCoveredRef = useRef(mapCovered);
+  useEffect(() => {
+    mapCoveredRef.current = mapCovered;
+    viewer?.setActive(document.visibilityState === 'visible' && !mapCovered);
+  }, [viewer, mapCovered]);
 
   // Load Clean 3D engine and piste GeoJSONs
   useEffect(() => {
@@ -528,14 +575,14 @@ export function Resort3dViewClean({
         locale: engineLocale,
         tier: 'auto',
         strings: {
-          'credit.gsi': m.credits.gsi,
-          'credit.ign': m.credits.ign,
-          'credit.moe': m.credits.moe,
-          'credit.wikidata': m.credits.wikidata,
+          'credit.gsi': baseMessages.credits.gsi,
+          'credit.ign': baseMessages.credits.ign,
+          'credit.moe': baseMessages.credits.moe,
+          'credit.wikidata': baseMessages.credits.wikidata,
           'credit.osm':
-            m.credits.osm || (pisteMap?.attribution?.label ?? '© OpenStreetMap contributors'),
-          'mark.start': m.mark.start,
-          'mark.end': m.mark.end,
+            baseMessages.credits.osm || (pisteMap?.attribution?.label ?? '© OpenStreetMap contributors'),
+          'mark.start': baseMessages.mark.start,
+          'mark.end': baseMessages.mark.end,
           ...Object.fromEntries(views.map((view) => [`view.${view.id}`, view.label])),
         },
       });
@@ -604,7 +651,7 @@ export function Resort3dViewClean({
     })();
 
     const onVisibilityChange = () => {
-      instance?.setActive(document.visibilityState === 'visible');
+      instance?.setActive(document.visibilityState === 'visible' && !mapCoveredRef.current);
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
 
@@ -733,23 +780,23 @@ export function Resort3dViewClean({
     return () => window.removeEventListener('ski3d:focus-location', onFocus);
   }, [viewer]);
 
-  // Camera insets synced to panel / bottom sheet / replay bar
+  const drawerVisible = !isReplayMode && !flightState && !thumbCapture && !hostChrome.sheetHidden;
+  const sideOffset = mobile || !drawerVisible ? 0 : 1;
+
+  // Keep the focused part of the map clear of the drawer, the side card and the replay bar
   useEffect(() => {
     if (!viewer) return;
     const panelEl = panelRef.current;
     const apply = () => {
-      const insets = isReplayMode
-        ? { left: 0, bottom: replayBarHeight }
-        : flightState
-          ? { left: 0, bottom: 0 }
-          : mobile
-            ? { left: 0, bottom: sheetHeight }
-            : { left: panelOpen && panelEl ? panelEl.offsetWidth + 14 : 0, bottom: 0 };
-
+      const bottom = isReplayMode
+        ? replayBarHeight
+        : Math.max(hostChrome.bottom, mobile && drawerVisible ? drawerHeight : 0);
+      const left = sideOffset && panelEl ? panelEl.offsetLeft + panelEl.offsetWidth : 0;
       viewer.setInsets({
-        ...insets,
-        top: chromeInsets ? chromeInsets.content + (chromeInsets.inline ? 0 : 32) : 0,
-        still: mobile && !flightState && sheetAutoFoldedRef.current,
+        left: flightState ? 0 : left,
+        bottom: flightState ? 0 : bottom,
+        top: Math.max(hostChrome.top, embedded ? safeArea.top + 56 : 0),
+        still: false,
       });
     };
     apply();
@@ -757,7 +804,19 @@ export function Resort3dViewClean({
     const observer = new ResizeObserver(apply);
     observer.observe(panelEl);
     return () => observer.disconnect();
-  }, [viewer, mobile, panelOpen, flightState, sheetHeight, isReplayMode, replayBarHeight, chromeInsets]);
+  }, [
+    viewer,
+    mobile,
+    drawerVisible,
+    sideOffset,
+    flightState,
+    drawerHeight,
+    isReplayMode,
+    replayBarHeight,
+    hostChrome,
+    embedded,
+    safeArea.top,
+  ]);
 
   const computeRoute = useCallback(
     (
@@ -909,12 +968,12 @@ export function Resort3dViewClean({
       }
       return;
     }
-    if (tab === 'route' && !pickingEnd && activeRoute) {
+    if (tab !== 'plan' && !pickingEnd && activeRoute) {
       const stepGroup = activeStepIndex !== null ? mergedSteps[activeStepIndex] : null;
       viewer.setPlan({ steps: stepGroup ? stepGroup.steps : activeRoute.steps });
       return;
     }
-    if (tab === 'route' && (fromPoint || toPoint)) {
+    if (tab !== 'plan' && (fromPoint || toPoint)) {
       const toRef = (pt: SelectedEndpoint | null) =>
         pt ? { step: entrySelectRef(pt.entry), at: pt.at } : null;
       viewer.points({ from: toRef(fromPoint), to: toRef(toPoint) }, true);
@@ -982,12 +1041,12 @@ export function Resort3dViewClean({
     if (nextFrom && nextTo) {
       announceRouteRef.current = true;
       setPickingEnd(null);
-      if (mobile) setSheet('summary');
+      setSheet('summary');
     } else {
       const remaining: EndpointSide = nextFrom ? 'to' : 'from';
       setPickingEnd(remaining);
       setPickerAutoFocus(!mobile);
-      if (mobile && sheet === 'fold') {
+      if (sheet !== 'expand') {
         showToast(format(m.pick.onMapHint, { end: endpointLabel(remaining) }));
       }
     }
@@ -1015,17 +1074,15 @@ export function Resort3dViewClean({
       setPickingEnd(null);
       setSelectedEntry(entry);
       setCameraMode('whole');
+      setPage(null);
       setTab(entry.kind === 'piste' ? 'pistes' : 'lifts');
-      if (mobile) setSheet('summary');
-      else setPanelOpen(true);
+      setSheet('summary');
     }
   };
 
   const onMapMovedRef = useRef(() => {});
   onMapMovedRef.current = () => {
-    if (!mobile || flightState || isReplayMode || sheet === 'fold') return;
-    sheetAutoFoldedRef.current = true;
-    setSheet('fold');
+    if (mobile && sheet === 'expand' && !page && !flightState) setSheet('summary');
   };
 
   const onSpotSelectedRef = useRef<(id: string) => void>(() => {});
@@ -1033,7 +1090,7 @@ export function Resort3dViewClean({
     if (flightState) return;
     setSelectedPoi(null);
     setSelectedSpot(spots.find((s) => s.id === id) ?? null);
-    if (mobile) setSheet('fold');
+    setPage(null);
   };
 
   const onPoiSelectedRef = useRef<(poi: ResortPoi) => void>(() => {});
@@ -1041,7 +1098,7 @@ export function Resort3dViewClean({
     if (flightState) return;
     setSelectedSpot(null);
     setSelectedPoi(poi);
-    if (mobile) setSheet('fold');
+    setPage(null);
   };
 
   useEffect(() => {
@@ -1119,6 +1176,16 @@ export function Resort3dViewClean({
   }, [viewer]);
 
   const effectiveResortId = resortId || slugs[0] || 'resort';
+  const forecast = useResortForecast(effectiveResortId, packUrl);
+
+  const openTab = (next: PanelTab) => {
+    setPage(null);
+    setTab(next);
+    setSelectedEntry(null);
+    setPickingEnd(null);
+    setBrowseSuggestions(false);
+    setSheet('expand');
+  };
 
   const skiPlanner = useSkiResortPlanner({
     enabled: !embedded && !isReplayMode,
@@ -1130,8 +1197,7 @@ export function Resort3dViewClean({
     onClearExternalImport: () => setExtPlan(null),
     onToast: showToast,
     onNavStarted: () => {
-      if (mobile) setSheet('fold');
-      else setPanelOpen(false);
+      setSheet('fold');
     },
   });
 
@@ -1151,6 +1217,21 @@ export function Resort3dViewClean({
     ready: status === 'ready' && Boolean(viewer),
   });
 
+  const convertToPlan = (planTitle: string, waypoints: unknown[]) => {
+    if (embedded) {
+      const json = JSON.stringify(waypoints);
+      callHost((host) => {
+        if (host.onSkiPlanImported) host.onSkiPlanImported(planTitle, json);
+        else host.onSkiPlanChanged?.(json);
+      });
+      setSheet('fold');
+      return;
+    }
+    extPlanSeqRef.current += 1;
+    setExtPlan({ seq: extPlanSeqRef.current, title: planTitle, waypoints: waypoints as never });
+    openTab('plan');
+  };
+
   const lastLift = useLastLift({
     resortId: effectiveResortId,
     resortName: title,
@@ -1159,24 +1240,7 @@ export function Resort3dViewClean({
     onConvertToNavigation: (planTitle, steps) => {
       const waypoints = viewer?.exportPlanWaypoints?.(steps);
       if (!waypoints || waypoints.length < 2) return;
-      if (embedded) {
-        const host = getAndroidHost();
-        try {
-          if (host?.onSkiPlanImported) {
-            host.onSkiPlanImported(planTitle, JSON.stringify(waypoints));
-          } else if (host?.onSkiPlanWaypointsChanged) {
-            host.onSkiPlanWaypointsChanged(JSON.stringify(waypoints));
-          }
-        } catch {
-          // Ignore bridge error
-        }
-      } else {
-        extPlanSeqRef.current += 1;
-        setExtPlan({ seq: extPlanSeqRef.current, title: planTitle, waypoints: waypoints as never });
-        setTab('plan');
-        if (mobile) setSheet('expand');
-        else setPanelOpen(true);
-      }
+      convertToPlan(planTitle, waypoints);
     },
   });
 
@@ -1210,20 +1274,206 @@ export function Resort3dViewClean({
     };
   }, [thumbCapture, ready, status]);
 
-  const panelContent =
-    status === 'failed' ? (
-      <div role="alert" className="r3d-failed-box">
-        <span>{m.failed}</span>
-        <button
-          type="button"
-          onClick={() => setRetryCount((n) => n + 1)}
-          className="r3d-retry-btn"
-        >
-          {m.retry}
-        </button>
-      </div>
-    ) : ready ? (
-      pickingEnd ? (
+  const routeTab = (compact: boolean) => (
+    <RouteTab
+      m={m}
+      mobile={mobile}
+      regions={regionNames}
+      from={fromPoint}
+      to={toPoint}
+      filter={routeFilter}
+      route={activeRoute}
+      missing={missingReason}
+      steps={mergedSteps}
+      activeStep={activeStepIndex}
+      suggestions={suggestions}
+      browse={browseSuggestions}
+      compact={compact}
+      hasBlueRuns={hasBlueRuns}
+      onPick={(side) => {
+        openTab('route');
+        setPickingEnd(side);
+        setPickerAutoFocus(!mobile);
+      }}
+      onSwap={() => {
+        setFromPoint(toPoint);
+        setToPoint(fromPoint);
+        setActiveStepIndex(null);
+      }}
+      onReverse={() => {
+        setFromPoint(toPoint);
+        setToPoint(fromPoint);
+      }}
+      onClear={() => {
+        setFromPoint(null);
+        setToPoint(null);
+        setPickingEnd(null);
+        setBrowseSuggestions(false);
+        setActiveStepIndex(null);
+      }}
+      onFilter={(next) => {
+        setRouteFilter(next);
+        setActiveStepIndex(null);
+      }}
+      onSuggestion={(suggestion) => {
+        setSelectedSuggestionId(suggestion.id);
+        setFromPoint(suggestion.from);
+        setToPoint(suggestion.to);
+        setRouteFilter('any');
+        setBrowseSuggestions(false);
+        setActiveStepIndex(null);
+        setPickingEnd(null);
+        setSheet('summary');
+      }}
+      onBrowse={(next) => {
+        setBrowseSuggestions(next);
+        if (next) setSheet('expand');
+      }}
+      onStep={(idx) => {
+        setActiveStepIndex(idx);
+        setCameraRefreshSeq((n) => n + 1);
+        if (mobile) setSheet('summary');
+      }}
+      onFit={() => {
+        setActiveStepIndex(null);
+        setCameraRefreshSeq((n) => n + 1);
+        if (mobile) setSheet('summary');
+      }}
+      onFly={() => {
+        if (!activeRoute) return;
+        setActiveStepIndex(null);
+        setSheet('summary');
+        startFlight(
+          activeRoute.steps,
+          activeRoute.steps.map((step) => {
+            if (step.kind === 'walk') return m.route.walk;
+            const entry = entryById.get(step.id ?? '');
+            return entry ? formatEntryName(entry) : '';
+          }),
+          () => {},
+        );
+      }}
+      onConvertToPlan={() => {
+        if (!activeRoute || !viewer?.exportPlanWaypoints) return;
+        const waypoints = viewer.exportPlanWaypoints(activeRoute.steps);
+        if (!waypoints || waypoints.length < 2) {
+          showToast(m.skiPlanner?.convertEmpty || '無可轉換路線');
+          return;
+        }
+        convertToPlan(
+          fromPoint && toPoint
+            ? `${formatEntryName(fromPoint.entry)} → ${formatEntryName(toPoint.entry)}`
+            : title,
+          waypoints,
+        );
+        if (embedded) showToast(m.skiPlanner?.convertedToast || '已轉為可導航路線');
+      }}
+    />
+  );
+
+  const entryDetail = selectedEntry && (
+    <EntryDetailPanel
+      key={selectedEntry.id}
+      m={m}
+      entry={selectedEntry}
+      regions={regionNames}
+      camera={cameraMode}
+      onCamera={(mode) => {
+        setCameraMode(mode);
+        setCameraRefreshSeq((n) => n + 1);
+      }}
+      onFly={() => {
+        setSheet('summary');
+        startFlight(
+          selectedEntry.ids.map((id) => ({ kind: selectedEntry.kind, id, metres: 0 })),
+          selectedEntry.ids.map(() => formatEntryName(selectedEntry)),
+          () => setCameraMode('whole'),
+        );
+      }}
+      onUse={(side) =>
+        assignEndpoint({ entry: selectedEntry, at: side === 'from' ? 'start' : 'end' }, side)
+      }
+      onClose={() => setSelectedEntry(null)}
+    />
+  );
+
+  const loadingText = (
+    <p role="status" className="r3d-hint-text" style={{ margin: 0, fontSize: 14 }}>
+      {m.loading}
+      {progress && progress[1] > 0
+        ? `${m.join}${format(m.loadingProgress, {
+            loaded: formatMb(Math.min(progress[0], progress[1])),
+            total: formatMb(progress[1]),
+          })}`
+        : '…'}
+    </p>
+  );
+
+  const failedBox = (
+    <div role="alert" className="r3d-failed-box">
+      <span>{m.failed}</span>
+      <button type="button" onClick={() => setRetryCount((n) => n + 1)} className="r3d-retry-btn">
+        {m.retry}
+      </button>
+    </div>
+  );
+
+  const tabContent = () => {
+    if (tab === 'forecast') {
+      return (
+        <ResortForecastPanel controller={forecast} resortId={effectiveResortId} resortName={title} />
+      );
+    }
+    if (tab === 'about') {
+      return (
+        <div className="md-about">
+          <h3>{m.about.sources}</h3>
+          <ul>
+            {[m.credits.ign, m.credits.gsi, m.credits.moe, m.credits.wikidata, m.credits.osm].map(
+              (credit) => (
+                <li key={credit}>{credit}</li>
+              ),
+            )}
+          </ul>
+          <p>{m.dataNote}</p>
+          <h3>{m.about.controls}</h3>
+          <p>{m.about.touch}</p>
+          <p>
+            {m.dock.credit}{' '}
+            <a
+              href="https://github.com/cheanlee0321/3d_ski_resort_map_web"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {m.dock.sourceCode}
+            </a>
+          </p>
+        </div>
+      );
+    }
+    if (status === 'failed') return failedBox;
+    if (!ready) return loadingText;
+    if (tab === 'lastLift') {
+      return (
+        <LastLiftPanel
+          m={m.lastLift}
+          controller={{
+            ...lastLift,
+            open: true,
+            previewRouteOnMap: () => {
+              lastLift.previewRouteOnMap();
+              setSheet('summary');
+            },
+            startReturnNavigation: () => {
+              setSheet('summary');
+              lastLift.startReturnNavigation();
+            },
+          }}
+        />
+      );
+    }
+    if (pickingEnd) {
+      return (
         <EndpointPicker
           key={pickingEnd}
           m={m}
@@ -1235,11 +1485,14 @@ export function Resort3dViewClean({
           onPick={(pt) => assignEndpoint(pt, pickingEnd)}
           onCancel={() => setPickingEnd(null)}
           onMap={() => {
-            if (mobile) setSheet('fold');
+            setSheet('fold');
             showToast(format(m.pick.onMapHint, { end: endpointLabel(pickingEnd) }));
           }}
         />
-      ) : tab === 'plan' && !embedded ? (
+      );
+    }
+    if (tab === 'plan') {
+      return (
         <SkiResortPlannerTabContent
           planner={skiPlanner}
           heatmap={seasonHeatmap}
@@ -1247,225 +1500,261 @@ export function Resort3dViewClean({
           heatmapLabel={m.tools.heatmap || '熱力圖'}
           locale={locale}
         />
-      ) : tab === 'route' ? (
-        <RouteTab
+      );
+    }
+    if (tab === 'route') return routeTab(false);
+    return (
+      <>
+        {entryDetail}
+        <PisteLiftListTab
+          key={tab}
           m={m}
-          mobile={mobile}
+          kind={tab === 'pistes' ? 'piste' : 'lift'}
+          entries={entries}
           regions={regionNames}
-          from={fromPoint}
-          to={toPoint}
-          filter={routeFilter}
-          route={activeRoute}
-          missing={missingReason}
-          steps={mergedSteps}
-          activeStep={activeStepIndex}
-          suggestions={suggestions}
-          browse={browseSuggestions}
-          onPick={(side) => {
-            setSelectedEntry(null);
-            setTab('route');
-            setPickingEnd(side);
-            setPickerAutoFocus(!mobile);
-            if (mobile) setSheet('expand');
-          }}
-          onSwap={() => {
-            setFromPoint(toPoint);
-            setToPoint(fromPoint);
-            setActiveStepIndex(null);
-          }}
-          onClear={() => {
-            setFromPoint(null);
-            setToPoint(null);
-            setPickingEnd(null);
-            setBrowseSuggestions(false);
-            setActiveStepIndex(null);
-          }}
-          hasBlueRuns={hasBlueRuns}
-          onFilter={(next) => {
-            setRouteFilter(next);
-            setActiveStepIndex(null);
-          }}
-          onSuggestion={(suggestion) => {
-            setSelectedSuggestionId(suggestion.id);
-            setFromPoint(suggestion.from);
-            setToPoint(suggestion.to);
-            setRouteFilter('any');
-            setBrowseSuggestions(false);
-            setActiveStepIndex(null);
-            if (mobile) setSheet('summary');
-          }}
-          onBrowse={setBrowseSuggestions}
-          onStep={(idx) => {
-            setActiveStepIndex(idx);
-            setCameraRefreshSeq((n) => n + 1);
-          }}
-          onFit={() => {
-            setActiveStepIndex(null);
-            setCameraRefreshSeq((n) => n + 1);
-          }}
-          onFly={() => {
-            if (!activeRoute) return;
-            setActiveStepIndex(null);
-            startFlight(
-              activeRoute.steps,
-              activeRoute.steps.map((step) => {
-                if (step.kind === 'walk') return m.route.walk;
-                const entry = entryById.get(step.id ?? '');
-                return entry ? formatEntryName(entry) : '';
-              }),
-              () => {},
-            );
-          }}
-          onConvertToPlan={() => {
-            if (!activeRoute || !viewer?.exportPlanWaypoints) return;
-            const waypoints = viewer.exportPlanWaypoints(activeRoute.steps);
-            if (!waypoints || waypoints.length < 2) {
-              showToast(m.skiPlanner?.convertEmpty || '無可轉換路線');
-              return;
-            }
-            const routeTitle =
-              fromPoint && toPoint
-                ? `${formatEntryName(fromPoint.entry)} → ${formatEntryName(toPoint.entry)}`
-                : title;
-            if (embedded) {
-              const host = getAndroidHost();
-              try {
-                if (host?.onSkiPlanImported) {
-                  host.onSkiPlanImported(routeTitle, JSON.stringify(waypoints));
-                } else if (host?.onSkiPlanChanged) {
-                  host.onSkiPlanChanged(JSON.stringify(waypoints));
-                }
-              } catch {
-                // Ignore bridge error
-              }
-              if (mobile) setSheet('fold');
-              showToast(m.skiPlanner?.convertedToast || '已轉為可導航路線');
-            } else {
-              extPlanSeqRef.current += 1;
-              setExtPlan({
-                seq: extPlanSeqRef.current,
-                title: routeTitle,
-                waypoints: waypoints as never,
-              });
-              setTab('plan');
-              if (mobile) setSheet('expand');
-              else setPanelOpen(true);
-            }
-          }}
-          compact={mobile && sheet !== 'expand'}
-          onReverse={() => {
-            setFromPoint(toPoint);
-            setToPoint(fromPoint);
+          selected={selectedEntry}
+          onSelect={(entry) => {
+            setSelectedEntry(entry);
+            setCameraMode('whole');
+            setSheet('summary');
           }}
         />
-      ) : (
-        <>
-          {selectedEntry && (
-            <EntryDetailPanel
-              key={selectedEntry.id}
-              m={m}
-              entry={selectedEntry}
-              regions={regionNames}
-              camera={cameraMode}
-              onCamera={(mode) => {
-                setCameraMode(mode);
-                setCameraRefreshSeq((n) => n + 1);
-              }}
-              onFly={() => {
-                startFlight(
-                  selectedEntry.ids.map((id) => ({
-                    kind: selectedEntry.kind,
-                    id,
-                    metres: 0,
-                  })),
-                  selectedEntry.ids.map(() => formatEntryName(selectedEntry)),
-                  () => setCameraMode('whole'),
-                );
-              }}
-              onUse={(side) =>
-                assignEndpoint(
-                  { entry: selectedEntry, at: side === 'from' ? 'start' : 'end' },
-                  side,
-                )
-              }
-              onClose={() => setSelectedEntry(null)}
-            />
-          )}
-          <PisteLiftListTab
-            key={tab}
-            m={m}
-            kind={tab === 'pistes' ? 'piste' : 'lift'}
-            entries={entries}
-            regions={regionNames}
-            selected={selectedEntry}
-            onSelect={(entry) => {
-              setSelectedEntry(entry);
-              setCameraMode('whole');
-              if (mobile) setSheet('summary');
-            }}
-          />
-        </>
-      )
+      </>
+    );
+  };
+
+  const appHost = embedded ? getAppHost() : null;
+  const openSkiPlan = embedded
+    ? appHost?.onOpenSkiPlan && (() => callHost((host) => host.onOpenSkiPlan?.()))
+    : () => openTab('plan');
+
+  const peek =
+    status === 'failed' ? (
+      <div className="md-peek-pad">{failedBox}</div>
+    ) : ready && selectedEntry ? (
+      // No footer to send the buttons to here: they belong right under the name
+      <FooterPortalContext.Provider value={null}>
+        <div className="md-peek-pad">{entryDetail}</div>
+      </FooterPortalContext.Provider>
+    ) : ready && (fromPoint || toPoint) && tab !== 'plan' ? (
+      <div className="md-peek-pad is-route">{routeTab(true)}</div>
     ) : (
-      <p role="status" className="r3d-hint-text" style={{ margin: 0, fontSize: 14 }}>
-        {m.loading}
-        {progress && progress[1] > 0
-          ? `${m.join}${format(m.loadingProgress, {
-              loaded: formatMb(Math.min(progress[0], progress[1])),
-              total: formatMb(progress[1]),
-            })}`
-          : '…'}
-      </p>
+      <DrawerHome
+        m={m}
+        ready={ready}
+        forecast={forecast}
+        lastLift={lastLift}
+        analysisActive={terrainAnalysis.activeCount > 0}
+        onForecast={() => openTab('forecast')}
+        onLastLift={() => openTab('lastLift')}
+        onRoute={() => openTab('route')}
+        onSkiPlan={openSkiPlan || undefined}
+        onAnalysis={() => setPage('analysis')}
+        onAr={
+          appHost?.onOpenAr ? () => callHost((host) => host.onOpenAr?.()) : undefined
+        }
+      />
     );
 
-  const leftOverlayInset = mobile || !panelOpen || isReplayMode ? 14 : 382;
-  // A phone in landscape has a notch or Dynamic Island at the side; this is 0px everywhere else
-  const leftOverlayEdge = `calc(${leftOverlayInset}px + env(safe-area-inset-left, 0px))`;
-  const bottomOverlayOffset = isReplayMode ? replayBarHeight : mobile ? sheetHeight : null;
+  const applyLayers = (next: LayerState) => {
+    setLayers(next);
+    if (!next.spots) setSelectedSpot(null);
+    if (selectedPoi && !next[selectedPoi.kind]) setSelectedPoi(null);
+    viewer?.setLayers(next);
+  };
 
-  const navLayoutMode: 'column' | 'row' | 'hidden' =
-    mobile && bottomOverlayOffset !== null && viewportHeight !== null
-      ? (() => {
-          const available =
-            viewportHeight - bottomOverlayOffset - 34 - (chromeInsets ? topChromeOffset : 44) - 8;
-          return available >= 126 ? 'column' : available >= 77 ? 'row' : 'hidden';
-        })()
-      : // Phone in landscape: the column would run up into the toolbar
-        !mobile && viewportHeight !== null && viewportHeight < 430
-        ? viewportHeight - 82 - 89 >= (chromeInsets ? topChromeOffset - 32 : 14) + 79
-          ? 'row'
-          : 'hidden'
-        : 'column';
+  const layerAvailable = (key: keyof LayerState) =>
+    key === 'spots'
+      ? spots.length > 0
+      : key === 'parking' || key === 'lodging'
+        ? poiCounts[key] > 0
+        : true;
+  const layerRow = (key: keyof LayerState) => ({
+    kind: 'switch' as const,
+    id: key,
+    label: m.layers[key],
+    on: Boolean(layers[key]),
+    onChange: (on: boolean) => applyLayers({ ...layers, [key]: on }),
+  });
+  const terrainLayers: Array<keyof LayerState> = ['contours', 'slope'];
 
-  const floatingCardStyle = mobile
-    ? { top: chromeInsets ? topChromeOffset + 10 : 54, left: 10, right: 10 }
-    : { top: chromeInsets ? topChromeOffset + 26 : 70, left: leftOverlayEdge };
+  const drawerPage =
+    page === 'layers'
+      ? {
+          id: page,
+          title: m.tools.layers,
+          content: (
+            <LayersPage
+              m={m}
+              groups={[
+                { title: m.dock.terrainGroup, rows: terrainLayers.map(layerRow) },
+                {
+                  title: m.dock.contentGroup,
+                  rows: LAYER_ORDER.filter(
+                    (key) => !terrainLayers.includes(key) && layerAvailable(key),
+                  ).map(layerRow),
+                },
+                {
+                  title: m.dock.analysisGroup,
+                  rows: embedded
+                    ? [
+                        {
+                          kind: 'link' as const,
+                          id: 'heatmap',
+                          label: m.tools.heatmap,
+                          detail:
+                            seasonHeatmap.resortActivities.length > 0
+                              ? String(seasonHeatmap.resortActivities.length)
+                              : undefined,
+                          onClick: () => setPage('heatmap'),
+                        },
+                      ]
+                    : [],
+                },
+                {
+                  title: m.dock.viewsGroup,
+                  rows: views.map((view) => ({
+                    kind: 'link' as const,
+                    id: view.id,
+                    label: view.label,
+                    onClick: () => viewer?.setCamera({ mode: 'preset', presetId: view.id }),
+                  })),
+                },
+              ]}
+            />
+          ),
+        }
+      : page === 'analysis'
+        ? {
+            id: page,
+            title: m.dock.analysis,
+            onReset: terrainAnalysis.activeCount > 0 ? terrainAnalysis.resetAll : undefined,
+            content: (
+              <TerrainAnalysisPanel
+                controller={{ ...terrainAnalysis, open: true }}
+                m={m.terrainAnalysis}
+              />
+            ),
+          }
+        : page === 'heatmap'
+          ? {
+              id: page,
+              title: m.tools.heatmap,
+              content: (
+                <SeasonHeatmapPanel
+                  controller={{ ...seasonHeatmap, open: true }}
+                  m={m.seasonHeatmap}
+                  locale={locale}
+                />
+              ),
+            }
+          : null;
+
+  const closePage = () => setPage(page === 'heatmap' ? 'layers' : null);
+
+  // The phone's own Back key closes one panel at a time before it leaves the map
+  const handleBackRef = useRef<() => boolean>(() => false);
+  handleBackRef.current = () => {
+    if (flightState) void viewer?.controlFlight({ action: 'stop' });
+    else if (page) closePage();
+    else if (pickingEnd) setPickingEnd(null);
+    else if (selectedSpot || selectedPoi) {
+      setSelectedSpot(null);
+      setSelectedPoi(null);
+    } else if (sheet === 'expand') setSheet('summary');
+    else if (selectedEntry) setSelectedEntry(null);
+    else return false;
+    return true;
+  };
+  useEffect(() => registerBridgeHandlers({ handleBack: () => handleBackRef.current() }), []);
+
+  const showBack = Boolean(appHost?.onBack) && !thumbCapture;
+  const showSos = Boolean(appHost?.onOpenSos) && !thumbCapture;
+  useEffect(() => {
+    if (!showBack && !showSos) return;
+    callHost((host) => host.onChromeReady?.(true));
+    return () => callHost((host) => host.onChromeReady?.(false));
+  }, [showBack, showSos]);
+
+  // Short name so the title never shrinks; the app's own lists keep the full one
+  const shortTitle = getResortShortName(effectiveResortId, locale) ?? title;
+
+  const height = viewportHeight ?? 0;
+  const short = !mobile && height > 0 && height < 500;
+  const sideTop = short || showBack ? (short ? 12 : safeArea.top + 4) + 56 : safeArea.top + 14;
+
+  const bottomEdge = isReplayMode
+    ? replayBarHeight
+    : Math.max(hostChrome.bottom, mobile && drawerVisible ? drawerHeight : Math.max(12, safeArea.bottom) - 10);
+
+  // Too little room between the top and the drawer: the zoom keys go first, then the legend row
+  const columnTop = Math.max(safeArea.top + (showSos ? 82 : 16), hostChrome.top + 8);
+  const columnSpace = height - bottomEdge - 10 - 48 - 8 - columnTop;
+  const showZoom = short || height === 0 || columnSpace >= (embedded ? 336 : 392);
+  const showLegendRow = short || height === 0 || columnSpace >= 224;
+  const showMapTools = ready && !flightState && !thumbCapture && Boolean(viewer);
+  const cardOpen = Boolean(selectedSpot || selectedPoi);
+
+  const usedLevels = useMemo(() => {
+    const used = new Set(
+      entries.filter((entry) => entry.kind === 'piste').map((entry) => entry.level),
+    );
+    const shapes: Array<[number, PisteShape, string]> = [
+      [1, 'circle', m.level.beginner],
+      [BLUE_LEVEL, 'square', m.level.blue],
+      [2, 'triangle', m.level.intermediate],
+      [3, 'diamond', m.level.advanced],
+    ];
+    return shapes
+      .filter(([level]) => used.has(level))
+      .map(([, shape, label]) => ({ shape, label }));
+  }, [entries, m]);
+
+  const layersBadge = LAYER_ORDER.filter(
+    (key) => layerAvailable(key) && layers[key] && !defaultLayers[key],
+  ).length;
+
+  const drawerTabs: Array<{ id: PanelTab; label: string }> = [
+    { id: 'forecast', label: m.dock.forecast },
+    { id: 'lastLift', label: m.dock.lastLift },
+    { id: 'route', label: m.dock.route },
+    { id: 'pistes', label: m.tabs.pistes },
+    { id: 'lifts', label: m.tabs.lifts },
+    ...(embedded ? [] : [{ id: 'plan' as const, label: m.tabs.plan }]),
+    { id: 'about', label: m.dock.about },
+  ];
 
   return (
     <div
       ref={rootRef}
       style={{
         height: embedded || thumbCapture ? '100dvh' : (desktopHeight ?? 'calc(100dvh - 65px)'),
+        ['--map-bottom' as string]: `${Math.round(bottomEdge)}px`,
+        ['--map-column-top' as string]: `${Math.round(columnTop)}px`,
+        ...Object.fromEntries(
+          SAFE_SIDES.flatMap((side, i) =>
+            hostChrome.safe[i] > 0
+              ? [[`--gs-safe-${side}`, `max(env(safe-area-inset-${side}, 0px), ${hostChrome.safe[i]}px)`]]
+              : [],
+          ),
+        ),
       }}
-      className="r3d-root"
+      className={cx(
+        'r3d-root',
+        mobile ? 'is-portrait' : 'is-wide',
+        short && 'is-short',
+        height > 0 && height < 390 && 'is-tiny',
+        drawerVisible && !mobile && 'has-side-card',
+        (!showLegendRow || cardOpen || !showMapTools) && 'hides-info',
+      )}
     >
-      <img
-        src={poster}
-        alt={posterAlt}
-        className={cx('r3d-poster', ready && 'is-hidden')}
-      />
-      <div
-        ref={canvasHostRef}
-        className={cx('r3d-canvas-host', !ready && 'is-hidden')}
-      />
+      <div ref={safeProbeRef} aria-hidden="true" className="md-safe-probe" />
+      <img src={poster} alt={posterAlt} className={cx('r3d-poster', ready && 'is-hidden')} />
+      <div ref={canvasHostRef} className={cx('r3d-canvas-host', !ready && 'is-hidden')} />
+      <div aria-hidden="true" className="mc-status-fade" />
 
       {status === 'loading' && (
-        <div
-          aria-hidden="true"
-          data-testid="resort-3d-loading"
-          style={{ bottom: bottomOverlayOffset ?? 0 }}
-          className="r3d-loading-backdrop"
-        >
+        <div aria-hidden="true" data-testid="resort-3d-loading" className="r3d-loading-backdrop">
           <div className="r3d-loading-card">
             <span
               className="loading-spinner"
@@ -1498,140 +1787,67 @@ export function Resort3dViewClean({
         </div>
       )}
 
-      {ready && !flightState && !thumbCapture && viewer && (
+      {showMapTools && viewer && (
         <>
-          <div
-            className={cx('r3d-toolbar-anchor', Boolean(chromeInsets?.inline) && 'is-inline')}
-            style={
-              chromeInsets?.inline
-                ? {
-                    left: Math.max(leftOverlayInset, chromeInsets.side + 10),
-                    top: chromeInsets.top,
-                    height: chromeInsets.row,
-                  }
-                : chromeInsets
-                  ? { left: leftOverlayEdge, top: chromeInsets.content }
-                  : { left: leftOverlayEdge }
+          <MapButtons
+            m={m}
+            viewer={viewer}
+            layersOpen={page === 'layers'}
+            layersBadge={layersBadge}
+            zoom={showZoom}
+            onLayers={() => setPage(page === 'layers' ? null : 'layers')}
+            onOverview={() => {
+              setSelectedEntry(null);
+              setActiveStepIndex(null);
+              viewer.setCamera({ mode: 'overview' });
+            }}
+            fullscreen={
+              embedded || mobile
+                ? undefined
+                : { on: fullscreen, toggle: () => setFullscreen(!fullscreen) }
             }
-          >
-            <ResortToolbar
+          />
+          {showLegendRow && !cardOpen && (
+            <MapLegend
               m={m}
-              views={views}
+              levels={usedLevels}
               layers={layers}
               analysis={terrainAnalysis}
-              heatmap={embedded ? seasonHeatmap : undefined}
-              lastLift={lastLift}
-              locale={locale}
-              maxMenuHeight={
-                viewportHeight !== null
-                  ? viewportHeight -
-                    (chromeInsets ? topChromeOffset : mobile ? 12 : 14) -
-                    10 -
-                    (mobile ? (bottomOverlayOffset ?? 36) + 12 : 24)
-                  : undefined
-              }
-              onOverview={() => {
-                setSelectedEntry(null);
-                setActiveStepIndex(null);
-                viewer.setCamera({ mode: 'overview' });
-              }}
-              onView={(presetId) => {
-                if (mobile) setSheet('fold');
-                viewer.setCamera({ mode: 'preset', presetId });
-              }}
-              hasSpots={spots.length > 0}
-              hasParking={poiCounts.parking > 0}
-              hasLodging={poiCounts.lodging > 0}
-              onLayers={(next) => {
-                setLayers(next);
-                if (!next.spots) setSelectedSpot(null);
-                if (selectedPoi && !next[selectedPoi.kind]) setSelectedPoi(null);
-                viewer.setLayers(next);
-              }}
+              heatmap={seasonHeatmap}
             />
-            {!embedded && (
-              <button
-                type="button"
-                aria-label={fullscreen ? m.tools.exitFullScreen : m.tools.fullScreen}
-                title={fullscreen ? m.tools.exitFullScreen : m.tools.fullScreen}
-                aria-pressed={fullscreen}
-                onClick={() => setFullscreen(!fullscreen)}
-                className="r3d-fullscreen-btn"
-              >
-                <Icon name={fullscreen ? 'shrink' : 'expand'} width={18} height={18} />
-              </button>
-            )}
-          </div>
-
-          <div
-            className="r3d-nav-controls-anchor"
-            style={
-              bottomOverlayOffset !== null
-                ? { bottom: bottomOverlayOffset + 34, top: 'auto' }
-                : { bottom: 'calc(62px + env(safe-area-inset-bottom, 0px))' }
-            }
-            hidden={(mobile && !isReplayMode && sheet === 'expand') || navLayoutMode === 'hidden'}
-          >
-            <CompassZoomControls m={m} viewer={viewer} row={navLayoutMode === 'row'} />
-          </div>
-
-          {!(mobile && !isReplayMode && sheet === 'expand') &&
-            (isReplayMode ||
-              bottomOverlayOffset === null ||
-              viewportHeight === null ||
-              viewportHeight - bottomOverlayOffset >= 260) && (
-              <div
-                className="r3d-legend-anchor"
-                style={{
-                  bottom:
-                    bottomOverlayOffset !== null
-                      ? bottomOverlayOffset + 28
-                      : 'calc(22px + env(safe-area-inset-bottom, 0px))',
-                  left: mobile ? 10 : leftOverlayEdge,
-                  right: mobile ? 56 : undefined,
-                }}
-              >
-                <ResortLegendBar
-                  m={m}
-                  layers={layers}
-                  analysis={terrainAnalysis}
-                  heatmap={seasonHeatmap}
-                  hasBlueRuns={hasBlueRuns}
-                />
-              </div>
-            )}
+          )}
         </>
       )}
 
-      {ready && !flightState && !thumbCapture && !selectedSpot && selectedPoi && (
-        <div className="r3d-floating-card-anchor" style={floatingCardStyle}>
-          <PoiCard
-            key={selectedPoi.id}
-            m={m}
-            locale={locale}
-            poi={selectedPoi}
-            nearestLift={nearestLiftToPoi}
-            onClose={() => setSelectedPoi(null)}
-          />
-        </div>
-      )}
-
-      {ready && !flightState && !thumbCapture && selectedSpot && (
-        <div className="r3d-floating-card-anchor" style={floatingCardStyle}>
-          <SpotCard
-            key={selectedSpot.id}
-            m={m}
-            spot={selectedSpot}
-            multiResort={new Set(spots.map((s) => s.resortName)).size > 1}
-            onClose={() => setSelectedSpot(null)}
-          />
+      {showMapTools && cardOpen && (
+        <div className="r3d-floating-card-anchor">
+          {selectedSpot ? (
+            <SpotCard
+              key={selectedSpot.id}
+              m={m}
+              spot={selectedSpot}
+              multiResort={new Set(spots.map((s) => s.resortName)).size > 1}
+              onClose={() => setSelectedSpot(null)}
+            />
+          ) : (
+            selectedPoi && (
+              <PoiCard
+                key={selectedPoi.id}
+                m={m}
+                locale={locale}
+                poi={selectedPoi}
+                nearestLift={nearestLiftToPoi}
+                onClose={() => setSelectedPoi(null)}
+              />
+            )
+          )}
         </div>
       )}
 
       {ready && flightState && viewer && (
         <div
           className="r3d-flight-anchor"
-          style={{ marginBottom: 'env(safe-area-inset-bottom, 0px)' }}
+          style={{ marginBottom: 'var(--gs-safe-bottom)' }}
         >
           <FlightHud
             m={m}
@@ -1646,12 +1862,8 @@ export function Resort3dViewClean({
         <SkiResortPlannerMapOverlays
           planner={skiPlanner}
           mobile={mobile}
-          panelCollapsed={mobile ? sheet === 'fold' : !panelOpen}
-          onExpandPanel={() => {
-            setTab('plan');
-            if (mobile) setSheet('expand');
-            else setPanelOpen(true);
-          }}
+          panelCollapsed={sheet === 'fold'}
+          onExpandPanel={() => openTab('plan')}
         />
       )}
 
@@ -1663,49 +1875,45 @@ export function Resort3dViewClean({
         </div>
       )}
 
-      {thumbCapture ? null : isReplayMode ? (
+      {isReplayMode && !thumbCapture ? (
         <div ref={replayBarRef} className="r3d-replay-bar" hidden={!replay?.bar}>
           {replay?.bar}
         </div>
       ) : (
-        <ResortPanelShell
-          m={m}
-          mobile={mobile}
-          sheet={sheet}
-          onSheet={setSheet}
-          open={panelOpen}
-          onOpen={setPanelOpen}
-          title={title}
-          subtitle={subtitle}
-          about={about}
-          tab={tab}
-          onTab={(nextTab) => {
-            if (nextTab === 'plan' && embedded) {
-              setSelectedEntry(null);
-              setPickingEnd(null);
-              setBrowseSuggestions(false);
-              if (mobile) setSheet('fold');
-              try {
-                getAndroidHost()?.onOpenSkiPlan?.();
-              } catch {
-                // Ignore bridge error
-              }
-              return;
-            }
-            setTab(nextTab);
-            setSelectedEntry(null);
-            setPickingEnd(null);
-            setBrowseSuggestions(false);
-            if (mobile) setSheet('expand');
-          }}
-          tabsDisabled={!ready}
-          hidden={Boolean(flightState)}
-          panelRef={panelRef}
-          onShown={setSheetHeight}
-        >
-          {panelContent}
-        </ResortPanelShell>
+        !thumbCapture && (
+          <FooterPortalContext.Provider value={footerEl}>
+            <MapDrawer
+              m={m}
+              layout={mobile ? 'bottom' : 'side'}
+              sheet={sheet}
+              onSheet={setSheet}
+              hidden={!drawerVisible}
+              title={shortTitle}
+              status={forecastCacheLabel(m, format, forecast) ?? (embedded ? m.dock.offlineReady : null)}
+              tabs={drawerTabs}
+              tab={tab}
+              onTab={openTab}
+              page={drawerPage}
+              onPageDone={closePage}
+              peek={peek}
+              footerRef={setFooterEl}
+              panelRef={panelRef}
+              containerHeight={height}
+              safeTop={safeArea.top}
+              safeBottom={safeArea.bottom}
+              sideTop={sideTop}
+              onRest={setDrawerHeight}
+            >
+              {tabContent()}
+            </MapDrawer>
+          </FooterPortalContext.Provider>
+        )
       )}
+
+      {showBack && (
+        <MapBackButton m={m} onBack={() => callHost((host) => host.onBack?.())} />
+      )}
+      {showSos && <MapSosButton m={m} onSos={() => callHost((host) => host.onOpenSos?.())} />}
     </div>
   );
 }

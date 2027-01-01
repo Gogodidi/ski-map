@@ -145,7 +145,7 @@ export function useTerrainAnalysis({
     return () => ctrl.abort();
   }, [resortId, packUrl]);
 
-  // Listen to live ECMWF updates broadcast by WeatherForecastBar
+  // Listen to live ECMWF updates broadcast by useResortForecast
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const handler = (ev: Event) => {
@@ -554,6 +554,14 @@ export function TerrainAnalysisPanel({ controller, m }: TerrainAnalysisPanelProp
   );
 }
 
+export function terrainLegendBands(state: TerrainAnalysisState) {
+  if (state.overlayMode === 'slope') return SLOPE_LEGEND_BANDS;
+  if (state.overlayMode === 'avalanche') return AVALANCHE_LEGEND_BANDS;
+  if (state.overlayMode === 'aspect') return ASPECT_LEGEND_BANDS;
+  if (state.overlayMode === 'flat') return FLAT_LEGEND_BANDS;
+  return null;
+}
+
 interface TerrainAnalysisLegendProps {
   state: TerrainAnalysisState;
   m: TerrainAnalysisMessages;
@@ -565,16 +573,7 @@ export function TerrainAnalysisLegend({
   m,
   slopeTitle,
 }: TerrainAnalysisLegendProps) {
-  const bands =
-    state.overlayMode === 'slope'
-      ? SLOPE_LEGEND_BANDS
-      : state.overlayMode === 'avalanche'
-        ? AVALANCHE_LEGEND_BANDS
-        : state.overlayMode === 'aspect'
-          ? ASPECT_LEGEND_BANDS
-          : state.overlayMode === 'flat'
-            ? FLAT_LEGEND_BANDS
-            : null;
+  const bands = terrainLegendBands(state);
 
   const title =
     state.overlayMode === 'slope'

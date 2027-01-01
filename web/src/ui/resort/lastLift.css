@@ -8,13 +8,11 @@
   overscroll-behavior: contain;
   touch-action: pan-y;
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(24, 51, 75, 0.12);
+  background: var(--gs-color-overlay);
+  border: 1px solid var(--gs-color-border);
   box-shadow: 0 10px 30px rgba(24, 51, 75, 0.18);
   padding: 10px 12px 12px;
-  color: #18334b;
+  color: var(--gs-color-text);
   font-family: inherit;
   display: flex;
   flex-direction: column;
@@ -30,9 +28,9 @@
 
 .ll-title {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 800;
-  color: #18334b;
+  color: var(--gs-color-text);
 }
 
 .ll-close-btn {
@@ -41,7 +39,7 @@
   border-radius: 999px;
   border: none;
   background: transparent;
-  color: #526b80;
+  color: var(--gs-color-text2);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -50,8 +48,8 @@
 }
 
 .ll-close-btn:hover {
-  background: #edf4fa;
-  color: #18334b;
+  background: var(--gs-color-surface2);
+  color: var(--gs-color-text);
 }
 
 .ll-hero {
@@ -87,7 +85,7 @@
 }
 
 .ll-hero-badge {
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 800;
   letter-spacing: 0.02em;
   opacity: 0.94;
@@ -105,7 +103,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 600;
   opacity: 0.92;
   font-variant-numeric: tabular-nums;
@@ -125,21 +123,21 @@
 }
 
 .ll-label {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
-  color: #365773;
+  color: var(--gs-color-text2);
 }
 
 .ll-select,
 .ll-time-input {
   width: 100%;
-  height: 30px;
+  height: 44px;
   padding: 0 24px 0 9px;
   border-radius: 9px;
-  border: 1px solid #cbd9e6;
-  background: #ffffff;
-  color: #18334b;
-  font-size: 12px;
+  border: 1px solid var(--gs-color-border);
+  background: var(--gs-color-surface);
+  color: var(--gs-color-text);
+  font-size: 14px;
   font-weight: 700;
   font-family: inherit;
   line-height: 1.2;
@@ -157,35 +155,35 @@
 }
 
 .ll-chip {
-  height: 25px;
+  height: 38px;
   padding: 0 8px;
   border-radius: 999px;
-  border: 1px solid #d5e2ee;
-  background: #f5f9fd;
-  color: #365773;
-  font-size: 11px;
+  border: 1px solid var(--gs-color-border);
+  background: var(--gs-color-surface2);
+  color: var(--gs-color-text2);
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
 }
 
 .ll-chip:hover {
-  background: #e6f0fa;
+  background: var(--gs-color-accent-soft);
 }
 
 .ll-chip.is-active {
-  background: #1d5c99;
-  border-color: #1d5c99;
-  color: #ffffff;
+  background: var(--gs-color-accent);
+  border-color: var(--gs-color-accent);
+  color: var(--gs-color-on-accent);
 }
 
 .ll-route-summary {
   padding: 8px 10px;
   border-radius: 11px;
-  background: #f4f8fc;
-  border: 1px solid #dce7f2;
-  font-size: 12px;
+  background: var(--gs-color-surface2);
+  border: 1px solid var(--gs-color-border);
+  font-size: 14px;
   line-height: 1.45;
-  color: #274663;
+  color: var(--gs-color-text);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -199,29 +197,29 @@
 
 .ll-btn {
   flex: 1 1 auto;
-  height: 34px;
+  height: 44px;
   padding: 0 11px;
   border-radius: 10px;
-  border: 1px solid #cbd9e6;
-  background: #ffffff;
-  color: #18334b;
-  font-size: 12px;
+  border: 1px solid var(--gs-color-border);
+  background: var(--gs-color-surface);
+  color: var(--gs-color-text);
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
 
 .ll-btn:hover {
-  background: #edf4fa;
+  background: var(--gs-color-surface2);
 }
 
 .ll-btn.is-primary {
-  background: #1d5c99;
-  border-color: #1d5c99;
-  color: #ffffff;
+  background: var(--gs-color-accent);
+  border-color: var(--gs-color-accent);
+  color: var(--gs-color-on-accent);
 }
 
 .ll-btn.is-primary:hover {
-  background: #174b7d;
+  background: var(--gs-color-accent);
 }
 
 .ll-btn:disabled {
@@ -233,25 +231,25 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
-  color: #274663;
+  color: var(--gs-color-text);
   cursor: pointer;
 }
 
 .ll-switch input {
   width: 15px;
   height: 15px;
-  accent-color: #1d5c99;
+  accent-color: var(--gs-color-accent);
 }
 
 .ll-empty {
   padding: 12px;
   border-radius: 11px;
-  background: #f4f8fc;
-  border: 1px dashed #c8d9e8;
-  font-size: 12px;
-  color: #526b80;
+  background: var(--gs-color-surface2);
+  border: 1px dashed var(--gs-color-border);
+  font-size: 14px;
+  color: var(--gs-color-text2);
   text-align: center;
 }
 

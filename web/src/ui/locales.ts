@@ -607,6 +607,37 @@ export interface Resort3dMessages {
     parking: string;
     lodging: string;
   };
+  dock: {
+    back: string;
+    sos: string;
+    open: string;
+    collapse: string;
+    tools: string;
+    sections: string;
+    forecast: string;
+    lastLift: string;
+    route: string;
+    skiPlan: string;
+    analysis: string;
+    ar: string;
+    about: string;
+    done: string;
+    reset: string;
+    temperature: string;
+    newSnow: string;
+    left: string;
+    offlineReady: string;
+    forecastCached: string;
+    terrainGroup: string;
+    contentGroup: string;
+    analysisGroup: string;
+    viewsGroup: string;
+    legendOpen: string;
+    legendClose: string;
+    grade: { green: string; blue: string; red: string; black: string };
+    credit: string;
+    sourceCode: string;
+  };
   terrainLegend: {
     slopeTitle: string;
     contourLabel: string;
@@ -1001,6 +1032,37 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         parking: '停車場',
         lodging: '住宿',
       },
+      dock: {
+        back: '返回',
+        sos: 'SOS 求救',
+        open: '展開面板',
+        collapse: '收合面板',
+        tools: '工具',
+        sections: '雪場資訊',
+        forecast: '預報',
+        lastLift: '末班纜車',
+        route: '路線規劃',
+        skiPlan: '滑雪計畫',
+        analysis: '地形分析',
+        ar: 'AR 找山',
+        about: '關於',
+        done: '完成',
+        reset: '重設',
+        temperature: '氣溫',
+        newSnow: '24 小時新雪',
+        left: '剩 {{time}}',
+        offlineReady: '離線可用',
+        forecastCached: '預報快取 {{time}}',
+        terrainGroup: '地形顯示',
+        contentGroup: '地圖內容',
+        analysisGroup: '分析',
+        viewsGroup: '視角',
+        legendOpen: '展開圖例',
+        legendClose: '收合圖例',
+        grade: { green: '綠線', blue: '藍線', red: '紅線', black: '黑線' },
+        credit: '以 Che-An Lee 的 3D Ski Resort Map（GPL-3.0）為基礎修改。',
+        sourceCode: '原始專案',
+      },
       terrainLegend: {
         slopeTitle: '斜度',
         contourLabel: '等高線 20m / 100m',
@@ -1233,8 +1295,8 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
       },
       detail: {
         clear: '清除選擇',
-        flyPiste: '空中預覽這條雪道',
-        flyLift: '空中預覽這條纜車',
+        flyPiste: '空中預覽',
+        flyLift: '空中預覽',
         setFrom: '設為起點',
         setTo: '設為終點',
         liftFrom: '下站設為起點',
@@ -1759,6 +1821,37 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         parking: '駐車場',
         lodging: '宿泊施設',
       },
+      dock: {
+        back: '戻る',
+        sos: 'SOS 救助要請',
+        open: 'パネルを開く',
+        collapse: 'パネルを閉じる',
+        tools: 'ツール',
+        sections: 'ゲレンデ情報',
+        forecast: '予報',
+        lastLift: '最終リフト',
+        route: 'ルート',
+        skiPlan: '滑走プラン',
+        analysis: '地形分析',
+        ar: 'AR 山名',
+        about: '概要',
+        done: '完了',
+        reset: 'リセット',
+        temperature: '気温',
+        newSnow: '24時間新雪',
+        left: '残り {{time}}',
+        offlineReady: 'オフライン可',
+        forecastCached: '予報 {{time}} 保存分',
+        terrainGroup: '地形の表示',
+        contentGroup: '地図の内容',
+        analysisGroup: '分析',
+        viewsGroup: '視点',
+        legendOpen: '凡例を開く',
+        legendClose: '凡例を閉じる',
+        grade: { green: '緑', blue: '青', red: '赤', black: '黒' },
+        credit: 'Che-An Lee 氏の 3D Ski Resort Map（GPL-3.0）をもとに改変しています。',
+        sourceCode: '元のプロジェクト',
+      },
       terrainLegend: {
         slopeTitle: '斜度',
         contourLabel: '等高線 20m / 100m',
@@ -1991,17 +2084,17 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
       },
       detail: {
         clear: '選択を解除',
-        flyPiste: 'このコースを空中プレビュー',
-        flyLift: 'このリフトを空中プレビュー',
+        flyPiste: '空中プレビュー',
+        flyLift: '空中プレビュー',
         setFrom: '出発地に設定',
         setTo: '目的地に設定',
         liftFrom: '山麓駅を出発地に設定',
         liftTo: '山頂駅を目的地に設定',
-        whole: 'リフト全体',
-        bottom: '山麓駅を見る',
-        top: '山頂駅を見る',
-        chair: '搬器を見る',
-        cabin: 'ゴンドラを見る',
+        whole: '全体',
+        bottom: '山麓駅',
+        top: '山頂駅',
+        chair: '搬器',
+        cabin: 'ゴンドラ',
         cameras: 'カメラ',
       },
       flight: {
@@ -2517,6 +2610,37 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         parking: 'Parking',
         lodging: 'Lodging',
       },
+      dock: {
+        back: 'Back',
+        sos: 'SOS emergency',
+        open: 'Open panel',
+        collapse: 'Collapse panel',
+        tools: 'Tools',
+        sections: 'Resort information',
+        forecast: 'Forecast',
+        lastLift: 'Last lift',
+        route: 'Route',
+        skiPlan: 'Ski plan',
+        analysis: 'Terrain',
+        ar: 'AR peaks',
+        about: 'About',
+        done: 'Done',
+        reset: 'Reset',
+        temperature: 'Temperature',
+        newSnow: '24 h snow',
+        left: '{{time}} left',
+        offlineReady: 'Offline ready',
+        forecastCached: 'Forecast from {{time}}',
+        terrainGroup: 'Terrain',
+        contentGroup: 'On the map',
+        analysisGroup: 'Analysis',
+        viewsGroup: 'Viewpoints',
+        legendOpen: 'Open legend',
+        legendClose: 'Close legend',
+        grade: { green: 'Green', blue: 'Blue', red: 'Red', black: 'Black' },
+        credit: 'Based on 3D Ski Resort Map by Che-An Lee (GPL-3.0).',
+        sourceCode: 'Original project',
+      },
       terrainLegend: {
         slopeTitle: 'Slope',
         contourLabel: 'Contours 20m / 100m',
@@ -2749,8 +2873,8 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
       },
       detail: {
         clear: 'Clear selection',
-        flyPiste: 'Fly-through this piste',
-        flyLift: 'Fly-through this lift',
+        flyPiste: 'Fly-through',
+        flyLift: 'Fly-through',
         setFrom: 'Set as Start',
         setTo: 'Set as Destination',
         liftFrom: 'Set base as Start',

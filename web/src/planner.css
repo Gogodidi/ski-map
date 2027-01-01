@@ -5,8 +5,10 @@
   height: calc(100dvh - var(--app-header-h, 65px));
   width: 100%;
   overflow: hidden;
-  background: #edf3f8;
-  color: #18334b;
+  background: #f3f5f8;
+  color: #0e1621;
+  /* This page has light colours only, also when the phone is in dark mode */
+  color-scheme: light;
   font-family: 'Archivo Variable', Archivo, 'Segoe UI', 'Microsoft JhengHei', 'Hiragino Sans', sans-serif;
 }
 
@@ -50,7 +52,7 @@
   justify-content: center;
   gap: 12px;
   background: #f2f7fb;
-  color: #18334b;
+  color: #0e1621;
   font-size: 14px;
   font-weight: 600;
 }
@@ -59,8 +61,8 @@
   width: 34px;
   height: 34px;
   border-radius: 999px;
-  border: 3px solid #cbd9e6;
-  border-top-color: #1d5c99;
+  border: 3px solid #d3d9e1;
+  border-top-color: #0a5bd0;
   animation: plannerSpin 0.8s linear infinite;
 }
 
@@ -78,7 +80,7 @@
   display: flex;
   flex-direction: column;
   background: #ffffff;
-  border-right: 1px solid #cbd9e6;
+  border-right: 1px solid #d3d9e1;
   z-index: 20;
   box-shadow: 2px 0 14px rgba(24, 51, 75, 0.08);
   overflow: hidden;
@@ -109,17 +111,17 @@
   width: 100%;
   height: 34px;
   padding: 0 10px;
-  border: 1px solid #cbd9e6;
+  border: 1px solid #d3d9e1;
   border-radius: 8px;
   background: #ffffff;
-  color: #18334b;
+  color: #0e1621;
   font-size: 14.5px;
   font-weight: 700;
   outline: none;
 }
 
 .planner-title-input:focus {
-  border-color: #1d5c99;
+  border-color: #0a5bd0;
   box-shadow: 0 0 0 2px rgba(29, 92, 153, 0.14);
 }
 
@@ -137,9 +139,9 @@
   height: 30px;
   padding: 0 10px;
   border-radius: 8px;
-  border: 1px solid #cbd9e6;
+  border: 1px solid #d3d9e1;
   background: #ffffff;
-  color: #18334b;
+  color: #0e1621;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -165,8 +167,8 @@
 }
 
 .planner-btn.is-primary {
-  background: #1d5c99;
-  border-color: #1d5c99;
+  background: #0a5bd0;
+  border-color: #0a5bd0;
   color: #ffffff;
 }
 
@@ -176,8 +178,8 @@
 
 .planner-btn.is-active {
   background: #e3f0fc;
-  border-color: #1d5c99;
-  color: #10497f;
+  border-color: #0a5bd0;
+  color: #0847a3;
 }
 
 .planner-btn.is-danger:hover:not(:disabled) {
@@ -207,7 +209,7 @@
   display: inline-flex;
   padding: 2px;
   border-radius: 8px;
-  border: 1px solid #cbd9e6;
+  border: 1px solid #d3d9e1;
   background: #f0f5fa;
 }
 
@@ -224,7 +226,7 @@
 }
 
 .planner-seg-btn.active {
-  background: #1d5c99;
+  background: #0a5bd0;
   color: #ffffff;
 }
 
@@ -232,7 +234,7 @@
   margin: 0;
   font-size: 11.5px;
   line-height: 1.45;
-  color: #5b6f82;
+  color: #5a6676;
 }
 
 .planner-actions-grid {
@@ -252,7 +254,7 @@
 .planner-notice.is-info {
   background: #e8f3fd;
   border: 1px solid #b6d6f4;
-  color: #10497f;
+  color: #0847a3;
 }
 
 .planner-notice.is-warn {
@@ -263,7 +265,7 @@
 
 /* Summary metrics */
 .planner-summary-card {
-  border: 1px solid #d5e2ee;
+  border: 1px solid #d3d9e1;
   border-radius: 12px;
   background: #f8fbfe;
   padding: 10px;
@@ -290,14 +292,14 @@
 
 .planner-metric-label {
   font-size: 10px;
-  color: #60758a;
+  color: #5a6676;
   font-weight: 600;
 }
 
 .planner-metric-val {
   font-size: 13px;
   font-weight: 800;
-  color: #18334b;
+  color: #0e1621;
 }
 
 .planner-metric-val.is-up {
@@ -324,14 +326,14 @@
   width: auto;
   padding: 0 26px 0 10px !important;
   border-radius: 7px;
-  border: 1px solid #cbd9e6;
+  border: 1px solid #d3d9e1;
   background-color: #ffffff;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%2318334b' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 8px center;
   appearance: none;
   -webkit-appearance: none;
-  color: #18334b;
+  color: #0e1621;
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
@@ -351,7 +353,7 @@
 .planner-empty-state strong {
   display: block;
   font-size: 13.5px;
-  color: #18334b;
+  color: #0e1621;
   margin-bottom: 5px;
 }
 
@@ -390,7 +392,7 @@
   gap: 5px;
   font-size: 12.5px;
   font-weight: 800;
-  color: #18334b;
+  color: #0e1621;
 }
 
 .planner-day-swatch {
@@ -416,10 +418,10 @@
   width: 120px;
   height: 26px;
   padding: 0 6px;
-  border: 1px solid #cbd9e6;
+  border: 1px solid #d3d9e1;
   border-radius: 6px;
   background: #ffffff;
-  color: #18334b;
+  color: #0e1621;
   font-size: 11.5px;
 }
 
@@ -427,10 +429,10 @@
   width: 88px;
   height: 26px;
   padding: 0 6px;
-  border: 1px solid #cbd9e6;
+  border: 1px solid #d3d9e1;
   border-radius: 6px;
   background: #ffffff;
-  color: #18334b;
+  color: #0e1621;
   font-size: 11.5px;
 }
 
@@ -473,7 +475,7 @@
   border-radius: 999px;
   border: 1px solid #b6d0e8;
   background: #eef5fc;
-  color: #10497f;
+  color: #0847a3;
   font-size: 10.5px;
   font-weight: 700;
   cursor: pointer;
@@ -507,7 +509,7 @@
   width: 22px;
   height: 22px;
   border-radius: 999px;
-  background: #1d5c99;
+  background: #0a5bd0;
   color: #ffffff;
   font-size: 11px;
   font-weight: 800;
@@ -537,14 +539,14 @@
   border: 1px solid transparent;
   border-radius: 6px;
   background: transparent;
-  color: #18334b;
+  color: #0e1621;
   font-size: 12.5px;
   font-weight: 700;
 }
 
 .planner-wp-name:hover,
 .planner-wp-name:focus {
-  border-color: #cbd9e6;
+  border-color: #d3d9e1;
   background: #f8fbfe;
   outline: none;
 }
@@ -573,18 +575,18 @@
   align-items: center;
   gap: 6px;
   font-size: 11px;
-  color: #5b6f82;
+  color: #5a6676;
 }
 
 .planner-wp-eta {
   font-weight: 700;
-  color: #18334b;
+  color: #0e1621;
 }
 
 .planner-rest-select {
   height: 22px;
   padding: 0 20px 0 6px !important;
-  border: 1px solid #d5e2ee;
+  border: 1px solid #d3d9e1;
   border-radius: 5px;
   background-color: #ffffff;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9' viewBox='0 0 24 24' fill='none' stroke='%23364e63' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
@@ -601,7 +603,7 @@
   height: 22px;
   padding: 0 7px;
   border-radius: 999px;
-  border: 1px solid #d5e2ee;
+  border: 1px solid #d3d9e1;
   background: #ffffff;
   color: #526577;
   font-size: 10.5px;
@@ -657,15 +659,14 @@
   height: 38px;
   padding: 0 12px;
   border-radius: 10px;
-  border: 1px solid #cbd9e6;
+  border: 1px solid #d3d9e1;
   background: rgba(255, 255, 255, 0.95);
-  color: #18334b;
+  color: #0e1621;
   font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
   box-shadow: 0 3px 12px rgba(24, 51, 75, 0.14);
   white-space: nowrap;
-  backdrop-filter: blur(6px);
 }
 
 .planner-search-box {
@@ -680,17 +681,16 @@
   height: 38px;
   padding: 0 12px !important;
   border-radius: 10px;
-  border: 1px solid #cbd9e6;
+  border: 1px solid #d3d9e1;
   background: rgba(255, 255, 255, 0.95);
-  color: #18334b;
+  color: #0e1621;
   font-size: 13px;
   outline: none;
   box-shadow: 0 3px 12px rgba(24, 51, 75, 0.14);
-  backdrop-filter: blur(6px);
 }
 
 .planner-search-input:focus {
-  border-color: #1d5c99;
+  border-color: #0a5bd0;
 }
 
 .planner-search-dropdown {
@@ -701,7 +701,7 @@
   max-height: 310px;
   overflow-y: auto;
   border-radius: 12px;
-  border: 1px solid #cbd9e6;
+  border: 1px solid #d3d9e1;
   background: #ffffff;
   box-shadow: 0 12px 30px rgba(24, 51, 75, 0.18);
   z-index: 20;
@@ -736,7 +736,7 @@
   gap: 5px;
   font-size: 12.5px;
   font-weight: 700;
-  color: #18334b;
+  color: #0e1621;
 }
 
 .planner-search-badge {
@@ -745,12 +745,12 @@
   font-size: 9.5px;
   font-weight: 700;
   background: #e4eef7;
-  color: #1d5c99;
+  color: #0a5bd0;
 }
 
 .planner-search-item-sub {
   font-size: 11px;
-  color: #60758a;
+  color: #5a6676;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -781,7 +781,6 @@
   color: #ffffff;
   font-size: 11px;
   font-weight: 700;
-  backdrop-filter: blur(6px);
   box-shadow: 0 2px 8px rgba(24, 51, 75, 0.2);
 }
 
@@ -795,9 +794,9 @@
   width: 38px;
   height: 38px;
   border-radius: 10px;
-  border: 1px solid #cbd9e6;
+  border: 1px solid #d3d9e1;
   background: rgba(255, 255, 255, 0.95);
-  color: #18334b;
+  color: #0e1621;
   font-size: 12px;
   font-weight: 800;
   display: inline-flex;
@@ -805,7 +804,6 @@
   justify-content: center;
   cursor: pointer;
   box-shadow: 0 3px 10px rgba(24, 51, 75, 0.14);
-  backdrop-filter: blur(6px);
 }
 
 .planner-ctrl-btn:hover {
@@ -827,13 +825,13 @@
 }
 
 .planner-ctrl-btn.active {
-  background: #1d5c99;
-  border-color: #1d5c99;
+  background: #0a5bd0;
+  border-color: #0a5bd0;
   color: #ffffff;
 }
 
 .planner-ctrl-btn.planner-ctrl-watch {
-  color: #1d5c99;
+  color: #0a5bd0;
   font-size: 10.5px;
   font-weight: 800;
   line-height: 1;
@@ -866,7 +864,7 @@
   width: 224px;
   padding: 10px 12px;
   border-radius: 12px;
-  border: 1px solid #cbd9e6;
+  border: 1px solid #d3d9e1;
   background: rgba(255, 255, 255, 0.97);
   box-shadow: 0 10px 28px rgba(24, 51, 75, 0.18);
   display: flex;
@@ -880,7 +878,7 @@
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #5b6f82;
+  color: #5a6676;
 }
 
 .planner-basemap-grid {
@@ -899,7 +897,7 @@
   gap: 5px;
   padding: 7px 8px;
   border-radius: 8px;
-  border: 1px solid #d5e2ee;
+  border: 1px solid #d3d9e1;
   background: #f4f8fc;
 }
 
@@ -922,13 +920,13 @@
   border-radius: 6px;
   border: 1px solid #c3d4e4;
   background: #ffffff;
-  color: #18334b;
+  color: #0e1621;
   font-size: 11px;
   outline: none;
 }
 
 .planner-key-input:focus {
-  border-color: #1d5c99;
+  border-color: #0a5bd0;
 }
 
 .planner-maptiler-logo {
@@ -942,7 +940,7 @@
   padding: 4px 8px 4px 6px;
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.88);
-  color: #18334b;
+  color: #0e1621;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.01em;
@@ -961,7 +959,7 @@
   gap: 7px;
   font-size: 12px;
   font-weight: 600;
-  color: #18334b;
+  color: #0e1621;
   cursor: pointer;
 }
 
@@ -971,7 +969,7 @@
   height: 26px;
   border-radius: 999px;
   border: 2.5px solid #ffffff;
-  background: #1d5c99;
+  background: #0a5bd0;
   color: #ffffff;
   font-size: 11px;
   font-weight: 800;
@@ -1104,7 +1102,7 @@
   width: min(360px, calc(100% - 24px));
   padding: 13px 14px;
   border-radius: 14px;
-  border: 1px solid #cbd9e6;
+  border: 1px solid #d3d9e1;
   background: rgba(255, 255, 255, 0.98);
   box-shadow: 0 12px 32px rgba(24, 51, 75, 0.22);
   display: flex;
@@ -1123,12 +1121,12 @@
   margin: 0;
   font-size: 15px;
   font-weight: 800;
-  color: #18334b;
+  color: #0e1621;
 }
 
 .planner-popup-sub {
   font-size: 11.5px;
-  color: #5b6f82;
+  color: #5a6676;
 }
 
 .planner-popup-weather {
@@ -1141,7 +1139,7 @@
   padding: 3px 8px;
   border-radius: 999px;
   background: #eaf3fb;
-  color: #10497f;
+  color: #0847a3;
   font-size: 11.5px;
   font-weight: 700;
 }
@@ -1154,7 +1152,7 @@
 /* Bottom Dock: Elevation Profile & Route Weather */
 .planner-dock {
   flex-shrink: 0;
-  border-top: 1px solid #cbd9e6;
+  border-top: 1px solid #d3d9e1;
   background: #ffffff;
   z-index: 14;
   display: flex;
@@ -1193,8 +1191,8 @@
 
 .planner-dock-tab.active {
   background: #ffffff;
-  border-color: #cbd9e6;
-  color: #1d5c99;
+  border-color: #d3d9e1;
+  color: #0a5bd0;
 }
 
 .planner-dock-body {
@@ -1211,7 +1209,7 @@
   justify-content: center;
   text-align: center;
   font-size: 12.5px;
-  color: #60758a;
+  color: #5a6676;
 }
 
 .elevation-chart-wrap {
@@ -1245,7 +1243,7 @@
 }
 
 .ele-ro-time {
-  color: #cbd9e6;
+  color: #d3d9e1;
 }
 
 .elevation-readout .is-steep {
@@ -1278,7 +1276,7 @@
 
 .route-weather-note {
   font-size: 11.5px;
-  color: #5b6f82;
+  color: #5a6676;
 }
 
 .route-weather-error {
@@ -1335,7 +1333,7 @@
 
 .rw-day-header-row td {
   background: #f0f6fc;
-  color: #18334b;
+  color: #0e1621;
   font-weight: 800;
   padding: 5px 8px;
   text-align: left !important;
@@ -1393,7 +1391,7 @@
 
 .rw-wind-glyph {
   display: inline-block;
-  color: #1d5c99;
+  color: #0a5bd0;
   font-size: 12px;
   line-height: 1;
 }
@@ -1415,7 +1413,7 @@
   max-height: 82vh;
   background: #ffffff;
   border-radius: 16px;
-  border: 1px solid #cbd9e6;
+  border: 1px solid #d3d9e1;
   box-shadow: 0 20px 50px rgba(15, 31, 46, 0.3);
   display: flex;
   flex-direction: column;
@@ -1470,7 +1468,7 @@
 
 .planner-saved-info span {
   font-size: 11px;
-  color: #60758a;
+  color: #5a6676;
 }
 
 .planner-toast {
@@ -1526,7 +1524,7 @@
   font-size: 20px;
   line-height: 1.28;
   font-weight: 700;
-  color: #18334b;
+  color: #0e1621;
   letter-spacing: 0.1px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1543,8 +1541,8 @@
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: #edf4fa;
-  color: #1d5c99;
+  background: #eef1f5;
+  color: #0a5bd0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1568,7 +1566,7 @@
   display: flex;
   flex-shrink: 0;
   border-radius: 999px;
-  background: #edf4fa;
+  background: #eef1f5;
   padding: 4px;
 }
 
@@ -1579,7 +1577,7 @@
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: #5b6f82;
+  color: #5a6676;
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
@@ -1588,12 +1586,12 @@
 }
 
 .planner-shell .planner-left-tab:hover:not(.is-active) {
-  color: #18334b;
+  color: #0e1621;
 }
 
 .planner-shell .planner-left-tab.is-active {
   background: #ffffff;
-  color: #1d5c99;
+  color: #0a5bd0;
   box-shadow: 0 1px 5px rgba(24, 51, 75, 0.13);
 }
 
@@ -1621,7 +1619,7 @@
   border: 0;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.97);
-  color: #1d5c99;
+  color: #0a5bd0;
   font-size: 15px;
   line-height: 20px;
   font-weight: 600;
@@ -1684,7 +1682,7 @@
 }
 
 .planner-mobile-sheet-handle.is-active {
-  background: #edf4fa;
+  background: #eef1f5;
 }
 
 .planner-mobile-sheet-pill {
@@ -1705,7 +1703,7 @@
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: #1d5c99;
+  color: #0a5bd0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1767,6 +1765,11 @@
   .planner-search-box {
     width: 195px;
   }
+
+  .planner-search-dropdown {
+    right: auto;
+    width: min(330px, calc(100vw - 84px));
+  }
 }
 
 /* =========================================================================
@@ -1791,9 +1794,9 @@
   height: 30px;
   padding: 0 7px 0 11px;
   border-radius: 999px;
-  border: 1px solid #cbd9e6;
-  background: #edf4fa;
-  color: #18334b;
+  border: 1px solid #d3d9e1;
+  background: #eef1f5;
+  color: #0e1621;
   font-size: 12px;
   font-weight: 700;
   display: inline-flex;
@@ -1806,8 +1809,8 @@
 
 .planner-shell .planner-trail-switch.is-on {
   background: #e3f0fc;
-  border-color: #1d5c99;
-  color: #10497f;
+  border-color: #0a5bd0;
+  color: #0847a3;
 }
 
 .planner-switch-track {
@@ -1821,7 +1824,7 @@
 }
 
 .planner-trail-switch.is-on .planner-switch-track {
-  background: #1d5c99;
+  background: #0a5bd0;
 }
 
 .planner-switch-thumb {
@@ -1864,9 +1867,9 @@
 }
 
 .planner-shell .planner-icon-btn:hover:not(:disabled) {
-  background: #edf4fa;
-  color: #1d5c99;
-  border-color: #d5e2ee;
+  background: #eef1f5;
+  color: #0a5bd0;
+  border-color: #d3d9e1;
 }
 
 .planner-shell .planner-icon-btn.is-danger:hover:not(:disabled) {
@@ -1888,7 +1891,7 @@
   height: 14px;
   padding: 0 3px;
   border-radius: 999px;
-  background: #1d5c99;
+  background: #0a5bd0;
   color: #ffffff;
   font-size: 9px;
   font-weight: 800;
@@ -1910,17 +1913,17 @@
   height: 40px;
   padding: 0 34px 0 12px !important;
   border-radius: 11px;
-  border: 1px solid #cbd9e6;
+  border: 1px solid #d3d9e1;
   background: #f8fbfe;
   font-size: 14px;
   font-weight: 700;
-  color: #18334b;
+  color: #0e1621;
   outline: none;
 }
 
 .planner-shell .planner-title-field:focus {
   background: #ffffff;
-  border-color: #1d5c99;
+  border-color: #0a5bd0;
   box-shadow: 0 0 0 2px rgba(29, 92, 153, 0.14);
 }
 
@@ -1947,7 +1950,7 @@
   gap: 8px;
   padding: 9px 11px 7px;
   background: #f0f6fc;
-  border-bottom: 1.5px solid #cbd9e6;
+  border-bottom: 1.5px solid #d3d9e1;
 }
 
 .planner-day-heading {
@@ -1956,7 +1959,7 @@
   gap: 6px;
   font-size: 13.5px;
   font-weight: 800;
-  color: #18334b;
+  color: #0e1621;
 }
 
 .planner-day-solar {
@@ -1968,7 +1971,7 @@
 }
 
 .planner-day-solar strong {
-  color: #18334b;
+  color: #0e1621;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -1976,7 +1979,7 @@
 .planner-solar-label {
   font-size: 11px;
   font-weight: 600;
-  color: #60758a;
+  color: #5a6676;
 }
 
 .planner-solar-ico {
@@ -2008,11 +2011,11 @@
 }
 
 .planner-dt-item:hover {
-  background: #edf4fa;
+  background: #eef1f5;
 }
 
 .planner-dt-ico {
-  color: #1d5c99;
+  color: #0a5bd0;
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
@@ -2027,7 +2030,7 @@
 .planner-dt-label {
   font-size: 10px;
   font-weight: 600;
-  color: #60758a;
+  color: #5a6676;
 }
 
 .planner-dt-val {
@@ -2035,7 +2038,7 @@
   align-items: center;
   gap: 4px;
   font-size: 11.5px;
-  color: #18334b;
+  color: #0e1621;
   white-space: nowrap;
 }
 
@@ -2076,7 +2079,7 @@
 .planner-tl-time {
   font-size: 11.5px;
   font-weight: 800;
-  color: #18334b;
+  color: #0e1621;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -2122,7 +2125,7 @@
   padding: 0;
   border-radius: 999px;
   border: 2px solid #ffffff;
-  background: #1d5c99;
+  background: #0a5bd0;
   color: #ffffff;
   font-size: 10.5px;
   font-weight: 800;
@@ -2152,7 +2155,7 @@
 }
 
 .planner-tl-card.is-end {
-  background: #edf4fa;
+  background: #eef1f5;
   border-color: #c6daed;
 }
 
@@ -2171,14 +2174,14 @@
   border: 1px solid transparent;
   border-radius: 5px;
   background: transparent;
-  color: #18334b;
+  color: #0e1621;
   font-size: 12.5px;
   font-weight: 700;
 }
 
 .planner-shell .planner-tl-name:hover,
 .planner-shell .planner-tl-name:focus {
-  border-color: #cbd9e6;
+  border-color: #d3d9e1;
   background: #ffffff;
   outline: none;
 }
@@ -2187,7 +2190,7 @@
   padding: 0 4px;
   border: 0;
   background: transparent;
-  color: #60758a;
+  color: #5a6676;
   font-size: 10.5px;
   text-align: left;
   cursor: pointer;
@@ -2198,7 +2201,7 @@
 }
 
 .planner-shell .planner-tl-sub:hover {
-  color: #1d5c99;
+  color: #0a5bd0;
 }
 
 .planner-tl-actions {
@@ -2247,7 +2250,7 @@
 }
 
 .planner-tl-seg-metrics strong {
-  color: #18334b;
+  color: #0e1621;
   font-weight: 800;
 }
 
@@ -2269,7 +2272,7 @@
   width: fit-content;
   padding: 2px 8px;
   border-radius: 999px;
-  border: 1px dashed #cbd9e6;
+  border: 1px dashed #d3d9e1;
   background: #ffffff;
   color: #466078;
   font-size: 10.5px;
@@ -2278,8 +2281,8 @@
 }
 
 .planner-tl-rest:hover {
-  border-color: #1d5c99;
-  color: #1d5c99;
+  border-color: #0a5bd0;
+  color: #0a5bd0;
   background: #f0f6fc;
 }
 
@@ -2299,7 +2302,7 @@
   justify-content: space-between;
   gap: 6px;
   font-size: 12.5px;
-  color: #18334b;
+  color: #0e1621;
 }
 
 .planner-day-footer-metrics {
@@ -2318,7 +2321,7 @@
 .planner-mini-metric strong {
   font-size: 12px;
   font-weight: 800;
-  color: #18334b;
+  color: #0e1621;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
@@ -2333,7 +2336,7 @@
 
 .planner-mini-metric span {
   font-size: 9.5px;
-  color: #60758a;
+  color: #5a6676;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -2361,8 +2364,8 @@
 .planner-shell .planner-tap-hint:hover,
 .planner-shell .planner-tap-hint.is-active {
   background: #e8f3fd;
-  border-color: #1d5c99;
-  color: #10497f;
+  border-color: #0a5bd0;
+  color: #0847a3;
 }
 
 /* Quick stacked buttons */
@@ -2377,9 +2380,9 @@
   height: 36px;
   padding: 0 12px;
   border-radius: 10px;
-  border: 1px solid #d5e2ee;
-  background: #edf4fa;
-  color: #18334b;
+  border: 1px solid #d3d9e1;
+  background: #eef1f5;
+  color: #0e1621;
   font-size: 12.5px;
   font-weight: 700;
   display: inline-flex;
@@ -2413,7 +2416,7 @@
   gap: 3px;
   padding: 8px 10px;
   border-radius: 11px;
-  border: 1px solid #d5e2ee;
+  border: 1px solid #d3d9e1;
   background: #f8fbfe;
   min-width: 0;
 }
@@ -2421,7 +2424,7 @@
 .planner-setting-label {
   font-size: 10.5px;
   font-weight: 600;
-  color: #60758a;
+  color: #5a6676;
 }
 
 .planner-shell .planner-setting-select {
@@ -2435,7 +2438,7 @@
   background-position: right 0 center;
   appearance: none;
   -webkit-appearance: none;
-  color: #18334b;
+  color: #0e1621;
   font-size: 12.5px;
   font-weight: 800;
   cursor: pointer;
@@ -2446,7 +2449,7 @@
 .planner-notes-card,
 .planner-weather-card,
 .planner-util-card {
-  border: 1px solid #d5e2ee;
+  border: 1px solid #d3d9e1;
   border-radius: 13px;
   background: #f8fbfe;
   padding: 12px;
@@ -2459,7 +2462,7 @@
   margin: 0;
   font-size: 13.5px;
   font-weight: 800;
-  color: #18334b;
+  color: #0e1621;
 }
 
 .planner-overview-grid {
@@ -2477,7 +2480,7 @@
 .planner-ov-metric strong {
   font-size: 15px;
   font-weight: 800;
-  color: #18334b;
+  color: #0e1621;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2491,7 +2494,7 @@
 
 .planner-ov-metric span {
   font-size: 10.5px;
-  color: #60758a;
+  color: #5a6676;
   font-weight: 600;
 }
 
@@ -2514,9 +2517,9 @@
   box-sizing: border-box;
   padding: 8px 10px;
   border-radius: 9px;
-  border: 1px solid #cbd9e6;
+  border: 1px solid #d3d9e1;
   background: #ffffff;
-  color: #18334b;
+  color: #0e1621;
   font-family: inherit;
   font-size: 12.5px;
   line-height: 1.45;
@@ -2524,7 +2527,7 @@
 }
 
 .planner-notes-textarea:focus {
-  border-color: #1d5c99;
+  border-color: #0a5bd0;
   box-shadow: 0 0 0 2px rgba(29, 92, 153, 0.14);
 }
 
@@ -2544,8 +2547,8 @@
   width: 28px;
   height: 28px;
   border-radius: 8px;
-  background: #edf4fa;
-  color: #1d5c99;
+  background: #eef1f5;
+  color: #0a5bd0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2563,12 +2566,12 @@
 .planner-util-body strong {
   font-size: 12.5px;
   font-weight: 800;
-  color: #18334b;
+  color: #0e1621;
 }
 
 .planner-util-body span {
   font-size: 11px;
-  color: #60758a;
+  color: #5a6676;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2584,9 +2587,9 @@
   height: 28px;
   padding: 0 11px;
   border-radius: 999px;
-  border: 1px solid #cbd9e6;
-  background: #edf4fa;
-  color: #18334b;
+  border: 1px solid #d3d9e1;
+  background: #eef1f5;
+  color: #0e1621;
   font-size: 11.5px;
   font-weight: 700;
   display: inline-flex;
@@ -2642,9 +2645,9 @@
 }
 
 .planner-shell .planner-footer-btn.is-secondary {
-  border: 1px solid #cbd9e6;
-  background: #edf4fa;
-  color: #18334b;
+  border: 1px solid #d3d9e1;
+  background: #eef1f5;
+  color: #0e1621;
 }
 
 .planner-shell .planner-footer-btn.is-secondary:hover:not(:disabled) {
@@ -2652,8 +2655,8 @@
 }
 
 .planner-shell .planner-footer-btn.is-primary {
-  border: 1px solid #1d5c99;
-  background: #1d5c99;
+  border: 1px solid #0a5bd0;
+  background: #0a5bd0;
   color: #ffffff;
 }
 
@@ -2682,7 +2685,7 @@
 .route-weather-title {
   font-size: 13.5px;
   font-weight: 800;
-  color: #18334b;
+  color: #0e1621;
 }
 
 .rw-matrix-scroll {
@@ -2718,7 +2721,7 @@
   font-weight: 700;
   text-align: left !important;
   min-width: 68px;
-  border-right: 1px solid #d5e2ee !important;
+  border-right: 1px solid #d3d9e1 !important;
 }
 
 .rw-unit {
@@ -2730,7 +2733,7 @@
 
 .rw-matrix-day-cell {
   background: #eaf3fb;
-  color: #10497f;
+  color: #0847a3;
   font-weight: 800;
   font-size: 11px;
   text-align: center;
@@ -2739,13 +2742,13 @@
 
 .rw-matrix-cell {
   min-width: 38px;
-  color: #18334b;
+  color: #0e1621;
   font-weight: 600;
 }
 
 .rw-matrix-cell.is-time {
   font-weight: 800;
-  color: #18334b;
+  color: #0e1621;
   background: #fafcfe;
 }
 
@@ -2770,10 +2773,10 @@
 }
 
 .rw-matrix-cell.is-precip {
-  color: #1d5c99;
+  color: #0a5bd0;
   font-weight: 700;
 }
 
 .rw-matrix-cell.is-dir {
-  color: #1d5c99;
+  color: #0a5bd0;
 }

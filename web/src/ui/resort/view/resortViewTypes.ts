@@ -2,7 +2,9 @@ import type { ReactNode } from 'react';
 import { useFormat } from '../../i18n.tsx';
 import type { Resort3dMessages } from '../../locales.ts';
 
-export type PanelTab = 'route' | 'pistes' | 'lifts' | 'plan';
+export type PanelTab = 'forecast' | 'lastLift' | 'route' | 'pistes' | 'lifts' | 'plan' | 'about';
+/** A panel that takes over the drawer until the person taps Done. */
+export type DrawerPage = 'layers' | 'analysis' | 'heatmap';
 export type SheetSnap = 'fold' | 'summary' | 'expand';
 export type RouteFilter = 'any' | 'avoidAdvanced' | 'beginner';
 export type EndpointSide = 'from' | 'to';
@@ -268,15 +270,14 @@ export const LEVEL_KEYS = [
 
 export const LEVEL_COLORS: Record<string, string> = {
   unknown: '#526b80',
-  beginner: '#009858',
-  blue: '#1f7ae0',
-  intermediate: '#e23241',
-  advanced: '#101824',
+  beginner: '#178a4c',
+  blue: '#1a66d9',
+  intermediate: '#d93a22',
+  advanced: '#0f1720',
   trail: '#e07b00',
   road: '#8a7a68',
 };
 
-export const LIFT_COLOR = '#6f3cbe';
 
 export const LIFT_GROUPS: LiftGroup[] = ['chair', 'gondola', 'surface', 'carpet'];
 

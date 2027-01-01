@@ -1,0 +1,98 @@
+/* Design tokens 1.0. Shared with the iOS and Android apps; change them there too. */
+:root {
+  color-scheme: light dark;
+  --gs-color-bg: #f3f5f8;
+  --gs-color-surface: #ffffff;
+  --gs-color-surface2: #eef1f5;
+  --gs-color-sunken: #e4e8ee;
+  --gs-color-border: #d3d9e1;
+  --gs-color-border-strong: #aeb7c2;
+  --gs-color-text: #0e1621;
+  --gs-color-text2: #46505e;
+  --gs-color-text3: #5a6676;
+  --gs-color-accent: #0a5bd0;
+  --gs-color-accent-soft: #e3ecfa;
+  --gs-color-on-accent: #ffffff;
+  --gs-color-sos: #c8211a;
+  --gs-color-on-sos: #ffffff;
+  --gs-color-danger: #b42318;
+  --gs-color-success: #146c33;
+  --gs-color-danger-soft: #fbe7e5;
+  --gs-color-warning-soft: #fbf0dc;
+  --gs-color-warning: #8a5300;
+  --gs-color-scrim: rgba(8, 14, 22, 0.4);
+  --gs-color-overlay: rgba(255, 255, 255, 0.96);
+  --gs-color-overlay-border: rgba(8, 14, 22, 0.12);
+  --gs-color-status-fade: transparent;
+
+  --gs-piste-green: #178a4c;
+  --gs-piste-blue: #1a66d9;
+  --gs-piste-red: #d93a22;
+  --gs-piste-black: #0f1720;
+  --gs-piste-black-rim: transparent;
+  --gs-lift-a: #1f2329;
+  --gs-lift-b: #ffffff;
+  --gs-trail-text: #8a5300;
+
+  --gs-radius-xs: 6px;
+  --gs-radius-sm: 10px;
+  --gs-radius-md: 14px;
+  --gs-radius-lg: 20px;
+  --gs-radius-sheet: 22px;
+  --gs-radius-pill: 999px;
+  --gs-tap: 48px;
+
+  --gs-shadow-overlay: 0 1px 2px rgba(8, 14, 22, 0.1), 0 4px 12px rgba(8, 14, 22, 0.1);
+  --gs-shadow-sheet: 0 -2px 14px rgba(8, 14, 22, 0.16);
+
+  --gs-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --gs-sheet-ms: 320ms;
+
+  --gs-safe-top: env(safe-area-inset-top, 0px);
+  --gs-safe-right: env(safe-area-inset-right, 0px);
+  --gs-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --gs-safe-left: env(safe-area-inset-left, 0px);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --gs-color-bg: #0b0f14;
+    --gs-color-surface: #151b23;
+    --gs-color-surface2: #1d2530;
+    --gs-color-sunken: #0f141a;
+    --gs-color-border: #2b3541;
+    --gs-color-border-strong: #46525f;
+    --gs-color-text: #f1f4f8;
+    --gs-color-text2: #b6c0cc;
+    --gs-color-text3: #98a4b3;
+    --gs-color-accent: #62a8ff;
+    --gs-color-accent-soft: #15263d;
+    --gs-color-on-accent: #0b0f14;
+    --gs-color-danger: #ff7a6e;
+    --gs-color-success: #4cc57a;
+    --gs-color-danger-soft: #3a1b18;
+    --gs-color-warning-soft: #33260f;
+    --gs-color-warning: #f0b64a;
+    --gs-color-scrim: rgba(0, 0, 0, 0.55);
+    --gs-color-overlay: rgba(21, 27, 35, 0.96);
+    --gs-color-overlay-border: rgba(255, 255, 255, 0.14);
+    --gs-color-status-fade: linear-gradient(rgba(11, 15, 20, 0.78), transparent);
+
+    --gs-piste-green: #3cc57e;
+    --gs-piste-blue: #4d8ff5;
+    --gs-piste-red: #ff6a50;
+    --gs-piste-black-rim: #e6ebf1;
+    --gs-lift-a: #e6ebf1;
+    --gs-lift-b: #1f2329;
+    --gs-trail-text: #f0b64a;
+
+    --gs-shadow-overlay: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 14px rgba(0, 0, 0, 0.35);
+    --gs-shadow-sheet: 0 -1px 0 #2b3541;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --gs-sheet-ms: 120ms;
+  }
+}

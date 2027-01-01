@@ -93,8 +93,6 @@ body,
   background: var(--bg-glass);
   border: 1px solid var(--border-glass);
   border-radius: 12px;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   box-shadow: 0 10px 30px rgba(2, 6, 23, 0.28);
 }
 
@@ -391,7 +389,6 @@ body,
   display: flex;
   align-items: center;
   justify-content: center;
-  backdrop-filter: blur(6px);
 }
 
 .loading-card {

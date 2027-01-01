@@ -451,9 +451,9 @@ describe('CleanPisteGraph routing physics', () => {
       const aColor = coreMesh.geometry.getAttribute('aColor') as THREE.BufferAttribute;
       expect(aColor).toBeDefined();
 
-      const greenExpected = new THREE.Color(0x009858).convertLinearToSRGB();
-      const redExpected = new THREE.Color(0xe23241).convertLinearToSRGB();
-      const liftExpected = new THREE.Color(0x6f3cbe).convertLinearToSRGB();
+      const greenExpected = new THREE.Color(0x178a4c).convertLinearToSRGB();
+      const redExpected = new THREE.Color(0xd93a22).convertLinearToSRGB();
+      const liftExpected = new THREE.Color(0x1f2329).convertLinearToSRGB();
       const blueRoute = new THREE.Color(0x1d6fd8).convertLinearToSRGB();
       const rgbMatch = (i: number, target: THREE.Color) =>
         Math.abs(aColor.getX(i) - target.r) < 1e-3 &&

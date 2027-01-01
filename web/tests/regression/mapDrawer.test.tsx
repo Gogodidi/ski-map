@@ -1,0 +1,176 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { ensureSkiResortBridge, registerBridgeHandlers } from '../../src/core/androidBridge.ts';
+import { getResortShortName } from '../../src/data/resortMetadata.ts';
+import { I18nProvider } from '../../src/ui/i18n.tsx';
+import { MESSAGES } from '../../src/ui/locales.ts';
+import { DrawerHome, LayersPage, MapDrawer } from '../../src/ui/resort/view/MapDrawer.tsx';
+import type { SheetSnap } from '../../src/ui/resort/view/resortViewTypes.ts';
+
+const m = MESSAGES.en.resort3d;
+
+beforeAll(() => {
+  // jsdom has no layout, so nothing to observe
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+});
+const wrap = (ui: React.ReactNode) =>
+  render(
+    <I18nProvider locale="en" messages={MESSAGES.en}>
+      {ui}
+    </I18nProvider>,
+  );
+
+const drawer = (sheet: SheetSnap, extra: Partial<Parameters<typeof MapDrawer>[0]> = {}) => (
+  <MapDrawer
+    m={m}
+    layout="bottom"
+    sheet={sheet}
+    onSheet={() => {}}
+    hidden={false}
+    title="Les Arcs & La Plagne"
+    tabs={[{ id: 'forecast', label: 'Forecast' }]}
+    tab="forecast"
+    onTab={() => {}}
+    page={null}
+    onPageDone={() => {}}
+    peek={<p>tiles</p>}
+    footerRef={() => {}}
+    panelRef={{ current: null }}
+    containerHeight={852}
+    safeTop={59}
+    safeBottom={34}
+    sideTop={0}
+    onRest={() => {}}
+    {...extra}
+  >
+    <p>full content</p>
+  </MapDrawer>
+);
+
+describe('map drawer', () => {
+  it('shows the tiles half open and the tabs fully open', () => {
+    const { rerender } = wrap(drawer('summary'));
+    expect(screen.getByText('tiles')).toBeVisible();
+    expect(screen.getByText('full content')).not.toBeVisible();
+    rerender(
+      <I18nProvider locale="en" messages={MESSAGES.en}>
+        {drawer('expand')}
+      </I18nProvider>,
+    );
+    expect(screen.getByText('tiles')).not.toBeVisible();
+    expect(screen.getByText('full content')).toBeVisible();
+  });
+
+  it('keeps the map visible above the fully open drawer', () => {
+    const { container } = wrap(drawer('expand'));
+    const el = container.querySelector<HTMLElement>('.md-drawer');
+    expect(el?.style.height).toBe(`${852 - 59 - 72}px`);
+    expect(el?.style.transform).toBe('translateY(0px)');
+  });
+
+  it('reports its resting height including the home indicator', () => {
+    const onRest = vi.fn();
+    wrap(drawer('fold', { onRest }));
+    expect(onRest).toHaveBeenLastCalledWith(50 + 34);
+  });
+
+  it('moves focus to a page title and back to the button that opened it', () => {
+    const page = { id: 'layers' as const, title: 'Layers', content: <p>switches</p> };
+    const ui = (open: boolean) => (
+      <I18nProvider locale="en" messages={MESSAGES.en}>
+        <button type="button">opener</button>
+        {drawer('summary', { page: open ? page : null })}
+      </I18nProvider>
+    );
+    const { rerender } = render(ui(false));
+    screen.getByText('opener').focus();
+    rerender(ui(true));
+    expect(screen.getByRole('heading', { name: 'Layers' })).toHaveFocus();
+    rerender(ui(false));
+    expect(screen.getByText('opener')).toHaveFocus();
+  });
+});
+
+describe('drawer home', () => {
+  const props = {
+    m,
+    ready: true,
+    forecast: {
+      elevation: 'mid',
+      geo: null,
+      forecast: null,
+    } as never,
+    lastLift: { bases: [], config: { closingMinutes: 960 }, status: { remainingMinutes: 0 } } as never,
+    analysisActive: false,
+    onForecast: () => {},
+    onLastLift: () => {},
+    onRoute: () => {},
+    onAnalysis: () => {},
+  };
+
+  it('keeps all three tiles without data', () => {
+    const { container } = wrap(<DrawerHome {...props} />);
+    expect(container.querySelectorAll('.md-tile')).toHaveLength(3);
+    expect(container.textContent).toContain('—');
+  });
+
+  it('offers only what the app can open', () => {
+    const { rerender } = wrap(<DrawerHome {...props} />);
+    expect(screen.queryByText(m.dock.ar)).toBeNull();
+    expect(screen.queryByText(m.dock.skiPlan)).toBeNull();
+    const onAr = vi.fn();
+    rerender(
+      <I18nProvider locale="en" messages={MESSAGES.en}>
+        <DrawerHome {...props} onAr={onAr} onSkiPlan={() => {}} />
+      </I18nProvider>,
+    );
+    fireEvent.click(screen.getByText(m.dock.ar));
+    expect(onAr).toHaveBeenCalledOnce();
+    expect(screen.getByText(m.dock.skiPlan)).toBeInTheDocument();
+  });
+});
+
+describe('layers page', () => {
+  it('switches a layer without closing and leaves out empty groups', () => {
+    const onChange = vi.fn();
+    wrap(
+      <LayersPage
+        m={m}
+        groups={[
+          {
+            title: 'Terrain',
+            rows: [{ kind: 'switch', id: 'slope', label: 'Slope', on: false, onChange }],
+          },
+          { title: 'Nothing here', rows: [] },
+        ]}
+      />,
+    );
+    fireEvent.click(screen.getByRole('switch', { name: 'Slope' }));
+    expect(onChange).toHaveBeenCalledWith(true);
+    expect(screen.queryByText('Nothing here')).toBeNull();
+  });
+});
+
+describe('app bridge', () => {
+  it('tells the app whether Back closed a panel', () => {
+    const bridge = ensureSkiResortBridge();
+    expect(bridge.handleBack()).toBe(false);
+    const release = registerBridgeHandlers({ handleBack: () => true });
+    expect(bridge.handleBack()).toBe(true);
+    release();
+    expect(bridge.handleBack()).toBe(false);
+  });
+
+  it('keeps short names within the title row', () => {
+    for (const locale of ['zh-TW', 'ja', 'en']) {
+      expect(getResortShortName('paradiski', locale)?.length).toBeLessThanOrEqual(22);
+    }
+    expect(getResortShortName('niseko-united', 'en')).toBeNull();
+  });
+});

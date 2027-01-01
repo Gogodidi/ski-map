@@ -52,10 +52,10 @@ html[data-relive-active='1'] .planner-map-topright {
   flex-direction: column;
   justify-content: space-between;
   padding:
-    max(14px, env(safe-area-inset-top, 0px))
-    max(14px, env(safe-area-inset-right, 0px))
-    max(14px, env(safe-area-inset-bottom, 0px))
-    max(14px, env(safe-area-inset-left, 0px));
+    max(14px, var(--gs-safe-top))
+    max(14px, var(--gs-safe-right))
+    max(14px, var(--gs-safe-bottom))
+    max(14px, var(--gs-safe-left));
   font-family: 'Archivo Variable', Archivo, 'Segoe UI', 'PingFang TC', 'Microsoft JhengHei', 'Hiragino Sans', 'Noto Sans TC', system-ui, sans-serif;
   color: var(--relive-ink);
   box-sizing: border-box;
@@ -139,8 +139,6 @@ html[data-relive-active='1'] .planner-map-topright {
   padding: 9px 14px;
   border-radius: 16px;
   background: var(--relive-surface);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--relive-border);
   box-shadow: var(--relive-shadow);
   color: var(--relive-ink);
@@ -296,8 +294,6 @@ html[data-relive-active='1'] .planner-map-topright {
   border-radius: 999px;
   border: 1px solid var(--relive-border);
   background: var(--relive-surface);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   color: var(--relive-ink);
   font-size: 12.5px;
   font-weight: 700;
@@ -328,8 +324,6 @@ html[data-relive-active='1'] .planner-map-topright {
   border-radius: 999px;
   border: 1px solid var(--relive-border);
   background: var(--relive-surface);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   box-shadow: var(--relive-shadow-sm);
 }
 
@@ -381,8 +375,6 @@ html[data-relive-active='1'] .planner-map-topright {
   border-radius: 999px;
   border: 1px solid rgba(225, 29, 72, 0.28);
   background: var(--relive-surface);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   color: var(--relive-danger-hover);
   font-size: 12.5px;
   font-weight: 700;
@@ -408,8 +400,6 @@ html[data-relive-active='1'] .planner-map-topright {
   padding: 18px 20px;
   border-radius: 20px;
   background: var(--relive-surface);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--relive-border);
   color: var(--relive-ink);
   box-shadow: var(--relive-shadow);
@@ -471,8 +461,6 @@ html[data-relive-active='1'] .planner-map-topright {
   padding: 12px 16px;
   border-radius: 20px;
   background: var(--relive-surface);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--relive-border);
   color: var(--relive-ink);
   box-shadow: var(--relive-shadow);
@@ -843,8 +831,6 @@ html[data-relive-active='1'] .planner-map-topright {
   padding: 12px 14px;
   border-radius: 18px;
   background: var(--relive-surface);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--relive-border);
   box-shadow: var(--relive-shadow);
   color: var(--relive-ink);
@@ -1067,8 +1053,8 @@ html[data-relive-active='1'] .planner-map-topright {
 
 .relive-cutaway-tag {
   position: absolute;
-  top: max(76px, calc(env(safe-area-inset-top, 0px) + 64px));
-  left: max(14px, env(safe-area-inset-left, 0px));
+  top: max(76px, calc(var(--gs-safe-top) + 64px));
+  left: max(14px, var(--gs-safe-left));
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -1194,13 +1180,11 @@ html[data-relive-active='1'] .planner-map-topright {
 /* Mode 3: PiP + Live Track Sync */
 .relive-pip-card {
   position: absolute;
-  right: max(16px, env(safe-area-inset-right, 0px));
-  bottom: calc(188px + env(safe-area-inset-bottom, 0px));
+  right: max(16px, var(--gs-safe-right));
+  bottom: calc(188px + var(--gs-safe-bottom));
   width: min(286px, 50vw);
   border-radius: 16px;
   overflow: hidden;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   background: var(--relive-surface);
   border: 1px solid var(--relive-border);
   box-shadow: var(--relive-shadow);
@@ -1282,13 +1266,11 @@ html[data-relive-active='1'] .planner-map-topright {
 
 .relive-cine-card {
   position: absolute;
-  left: max(16px, env(safe-area-inset-left, 0px));
-  bottom: calc(188px + env(safe-area-inset-bottom, 0px));
+  left: max(16px, var(--gs-safe-left));
+  bottom: calc(188px + var(--gs-safe-bottom));
   width: min(332px, 60vw);
   border-radius: 18px;
   overflow: hidden;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   background: var(--relive-surface);
   border: 1px solid var(--relive-border);
   box-shadow: var(--relive-shadow);
@@ -1392,17 +1374,17 @@ html[data-relive-active='1'] .planner-map-topright {
 @media (max-width: 900px) {
   .relive-pip-card,
   .relive-cine-card {
-    bottom: calc(226px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(226px + var(--gs-safe-bottom));
   }
 }
 
 @media (max-width: 720px) {
   .relive-overlay {
     padding:
-      max(8px, env(safe-area-inset-top, 0px))
-      max(8px, env(safe-area-inset-right, 0px))
-      max(8px, env(safe-area-inset-bottom, 0px))
-      max(8px, env(safe-area-inset-left, 0px));
+      max(8px, var(--gs-safe-top))
+      max(8px, var(--gs-safe-right))
+      max(8px, var(--gs-safe-bottom))
+      max(8px, var(--gs-safe-left));
   }
 
   .relive-top-bar {
@@ -1541,15 +1523,15 @@ html[data-relive-active='1'] .planner-map-topright {
   }
 
   .relive-pip-card {
-    right: max(8px, env(safe-area-inset-right, 0px));
-    bottom: calc(234px + env(safe-area-inset-bottom, 0px));
+    right: max(8px, var(--gs-safe-right));
+    bottom: calc(234px + var(--gs-safe-bottom));
     width: min(210px, 56vw);
   }
 
   .relive-cine-card {
-    left: max(8px, env(safe-area-inset-left, 0px));
-    right: max(8px, env(safe-area-inset-right, 0px));
-    bottom: calc(234px + env(safe-area-inset-bottom, 0px));
+    left: max(8px, var(--gs-safe-left));
+    right: max(8px, var(--gs-safe-right));
+    bottom: calc(234px + var(--gs-safe-bottom));
     width: auto;
     max-width: 300px;
   }

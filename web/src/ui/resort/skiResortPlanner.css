@@ -17,22 +17,22 @@
   width: 100%;
   box-sizing: border-box;
   border-radius: 9999px;
-  border: 1px solid #cbd9e6;
-  background: #ffffff;
+  border: 1px solid var(--gs-color-border);
+  background: var(--gs-color-surface);
   padding: 0 16px;
   font-size: 14px;
   font-weight: 700;
-  color: #18334b;
+  color: var(--gs-color-text);
   outline: none;
 }
 
 .srp-title-input::placeholder {
-  color: #5b7288;
+  color: var(--gs-color-text2);
   font-weight: 500;
 }
 
 .srp-title-input:focus {
-  border-color: #1d5c99;
+  border-color: var(--gs-color-accent);
   box-shadow: 0 0 0 3px rgba(29, 92, 153, 0.14);
 }
 
@@ -46,7 +46,7 @@
   display: flex;
   gap: 4px;
   border-radius: 9999px;
-  background: #eaf2f9;
+  background: var(--gs-color-surface2);
   padding: 4px;
 }
 
@@ -56,7 +56,7 @@
   border: 0;
   border-radius: 9999px;
   background: transparent;
-  color: #18334b;
+  color: var(--gs-color-text);
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
@@ -70,21 +70,21 @@
 }
 
 .srp-mode-btn.is-active {
-  background: #1d5c99;
-  color: #ffffff;
+  background: var(--gs-color-accent);
+  color: var(--gs-color-on-accent);
   box-shadow: 0 1px 4px rgba(24, 51, 75, 0.18);
 }
 
 .srp-hint {
   margin: 0;
   border-radius: 12px;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
+  background: var(--gs-color-surface2);
+  border: 1px solid var(--gs-color-border);
   padding: 7px 12px;
   font-size: 12px;
   line-height: 1.45;
   font-weight: 500;
-  color: #0c4a6e;
+  color: var(--gs-color-accent);
 }
 
 .srp-util-row {
@@ -97,9 +97,9 @@
   flex: 1 1 0%;
   height: 32px;
   border-radius: 9999px;
-  border: 1px solid #cbd9e6;
-  background: #ffffff;
-  color: #18334b;
+  border: 1px solid var(--gs-color-border);
+  background: var(--gs-color-surface);
+  color: var(--gs-color-text);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -107,16 +107,16 @@
 }
 
 .srp-util-btn:hover:not(:disabled) {
-  background: #eaf2f9;
+  background: var(--gs-color-surface2);
 }
 
 .srp-util-btn.is-danger {
-  color: #be123c;
+  color: var(--gs-color-danger);
 }
 
 .srp-util-btn.is-danger:hover:not(:disabled) {
-  background: #fff1f2;
-  border-color: #fecdd3;
+  background: var(--gs-color-danger-soft);
+  border-color: var(--gs-color-danger);
 }
 
 .srp-util-btn:disabled {
@@ -130,29 +130,29 @@
   align-items: center;
   gap: 4px 10px;
   border-radius: 12px;
-  background: #e8f1f8;
+  background: var(--gs-color-surface2);
   padding: 8px 12px;
   font-size: 12px;
   font-weight: 600;
-  color: #18334b;
+  color: var(--gs-color-text);
   font-variant-numeric: tabular-nums;
 }
 
 .srp-metric-pts {
   font-weight: 800;
-  color: #1d5c99;
+  color: var(--gs-color-accent);
 }
 
 .srp-metric-up {
-  color: #047857;
+  color: var(--gs-color-success);
 }
 
 .srp-metric-down {
-  color: #be123c;
+  color: var(--gs-color-danger);
 }
 
 .srp-metric-eta {
-  color: #5b7288;
+  color: var(--gs-color-text2);
 }
 
 .srp-nav-cta {
@@ -200,9 +200,9 @@
   height: 40px;
   width: 100%;
   border-radius: 9999px;
-  border: 1px solid rgba(5, 150, 105, 0.35);
-  background: #ecfdf5;
-  color: #065f46;
+  border: 1px solid var(--gs-color-border);
+  background: var(--gs-color-surface2);
+  color: var(--gs-color-success);
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
@@ -210,7 +210,7 @@
 }
 
 .srp-convert-btn:hover {
-  background: #d1fae5;
+  background: var(--gs-color-accent-soft);
 }
 
 .srp-io-grid {
@@ -222,9 +222,9 @@
 .srp-io-btn {
   height: 32px;
   border-radius: 9999px;
-  border: 1px solid #cbd9e6;
-  background: #ffffff;
-  color: #1d5c99;
+  border: 1px solid var(--gs-color-border);
+  background: var(--gs-color-surface);
+  color: var(--gs-color-accent);
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
@@ -235,17 +235,17 @@
 }
 
 .srp-io-btn.is-neutral {
-  color: #18334b;
+  color: var(--gs-color-text);
 }
 
 .srp-io-btn:hover:not(:disabled) {
-  background: #eaf2f9;
+  background: var(--gs-color-surface2);
 }
 
 .srp-io-btn.is-active {
-  background: #1d5c99;
-  border-color: #1d5c99;
-  color: #ffffff;
+  background: var(--gs-color-accent);
+  border-color: var(--gs-color-accent);
+  color: var(--gs-color-on-accent);
 }
 
 .srp-io-btn:disabled {
@@ -257,8 +257,8 @@
   max-height: 176px;
   overflow-y: auto;
   border-radius: 12px;
-  border: 1px solid #cbd9e6;
-  background: #f0f7fd;
+  border: 1px solid var(--gs-color-border);
+  background: var(--gs-color-surface2);
   padding: 8px;
   scrollbar-width: thin;
 }
@@ -268,7 +268,7 @@
   padding: 8px 0;
   text-align: center;
   font-size: 12px;
-  color: #5b7288;
+  color: var(--gs-color-text2);
 }
 
 .srp-saved-list {
@@ -285,8 +285,8 @@
   align-items: center;
   gap: 6px;
   border-radius: 8px;
-  background: #ffffff;
-  border: 1px solid #e1ebf3;
+  background: var(--gs-color-surface);
+  border: 1px solid var(--gs-color-border);
   padding: 6px 10px;
   font-size: 12px;
 }
@@ -298,14 +298,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 600;
-  color: #18334b;
+  color: var(--gs-color-text);
 }
 
 .srp-saved-load {
   border: 0;
   border-radius: 9999px;
-  background: #eaf2f9;
-  color: #1d5c99;
+  background: var(--gs-color-surface2);
+  color: var(--gs-color-accent);
   font-size: 11px;
   font-weight: 700;
   padding: 3px 9px;
@@ -313,14 +313,14 @@
 }
 
 .srp-saved-load:hover {
-  background: #d7e8f6;
+  background: var(--gs-color-accent-soft);
 }
 
 .srp-saved-del {
   border: 0;
   border-radius: 9999px;
   background: transparent;
-  color: #e11d48;
+  color: var(--gs-color-danger);
   font-size: 11px;
   font-weight: 700;
   padding: 3px 6px;
@@ -328,7 +328,7 @@
 }
 
 .srp-saved-del:hover {
-  background: #fff1f2;
+  background: var(--gs-color-danger-soft);
 }
 
 .srp-wp-empty {
@@ -337,7 +337,7 @@
   text-align: center;
   font-size: 12px;
   line-height: 1.5;
-  color: #5b7288;
+  color: var(--gs-color-text2);
 }
 
 .srp-wp-list {
@@ -354,8 +354,8 @@
   align-items: flex-start;
   gap: 8px;
   border-radius: 12px;
-  border: 1px solid #d7e3ee;
-  background: #ffffff;
+  border: 1px solid var(--gs-color-border);
+  background: var(--gs-color-surface);
   padding: 8px;
 }
 
@@ -370,8 +370,8 @@
   justify-content: center;
   font-size: 10px;
   font-weight: 800;
-  color: #ffffff;
-  background: #0284c7;
+  color: var(--gs-color-on-accent);
+  background: var(--gs-color-accent);
 }
 
 .srp-wp-badge.is-start {
@@ -395,17 +395,17 @@
   width: 100%;
   box-sizing: border-box;
   border-radius: 6px;
-  border: 1px solid #d7e3ee;
+  border: 1px solid var(--gs-color-border);
   padding: 0 7px;
   font-size: 12px;
   font-weight: 600;
-  color: #18334b;
+  color: var(--gs-color-text);
   outline: none;
 }
 
 .srp-wp-name:focus,
 .srp-wp-note:focus {
-  border-color: #1d5c99;
+  border-color: var(--gs-color-accent);
 }
 
 .srp-wp-meta {
@@ -420,17 +420,17 @@
   min-width: 0;
   box-sizing: border-box;
   border-radius: 6px;
-  border: 1px solid #e2eaf2;
+  border: 1px solid var(--gs-color-border);
   padding: 0 6px;
   font-size: 11px;
-  color: #5b7288;
+  color: var(--gs-color-text2);
   outline: none;
 }
 
 .srp-wp-ele {
   flex-shrink: 0;
   font-size: 10px;
-  color: #5b7288;
+  color: var(--gs-color-text2);
   font-variant-numeric: tabular-nums;
 }
 
@@ -442,7 +442,7 @@
   border: 0;
   border-radius: 9999px;
   background: transparent;
-  color: #e11d48;
+  color: var(--gs-color-danger);
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
@@ -452,7 +452,7 @@
 }
 
 .srp-wp-del:hover {
-  background: #fff1f2;
+  background: var(--gs-color-danger-soft);
 }
 
 /* ---------- Canvas-level overlays ---------- */
@@ -633,12 +633,12 @@
   align-items: center;
   gap: 8px;
   border-radius: 9999px;
-  border: 1px solid #cbd9e6;
-  background: rgba(250, 253, 255, 0.97);
+  border: 1px solid var(--gs-color-border);
+  background: var(--gs-color-overlay);
   padding: 6px 12px;
   font-size: 12px;
   font-weight: 700;
-  color: #18334b;
+  color: var(--gs-color-text);
   box-shadow: 0 6px 24px rgba(24, 51, 75, 0.18);
   white-space: nowrap;
 }
@@ -648,19 +648,19 @@
 }
 
 .srp-mode-pill-label {
-  color: #1d5c99;
+  color: var(--gs-color-accent);
 }
 
 .srp-mode-pill-pts {
-  color: #5b7288;
+  color: var(--gs-color-text2);
   font-variant-numeric: tabular-nums;
 }
 
 .srp-mode-pill-btn {
   border: 0;
   border-radius: 9999px;
-  background: #eaf2f9;
-  color: #18334b;
+  background: var(--gs-color-surface2);
+  color: var(--gs-color-text);
   font-size: 11px;
   font-weight: 700;
   padding: 3px 9px;
@@ -668,16 +668,16 @@
 }
 
 .srp-mode-pill-btn:hover {
-  background: #d7e8f6;
+  background: var(--gs-color-accent-soft);
 }
 
 .srp-mode-pill-btn.is-primary {
-  background: #1d5c99;
-  color: #ffffff;
+  background: var(--gs-color-accent);
+  color: var(--gs-color-on-accent);
 }
 
 .srp-mode-pill-btn.is-primary:hover {
-  background: #174d82;
+  background: var(--gs-color-accent);
 }
 
 /* ---------- Inline Collapsible Elevation Profile inside Planner Tab ---------- */
@@ -687,8 +687,8 @@
   box-sizing: border-box;
   overflow: hidden;
   border-radius: 12px;
-  border: 1px solid #cbd9e6;
-  background: #f4f8fc;
+  border: 1px solid var(--gs-color-border);
+  background: var(--gs-color-surface2);
 }
 
 .srp-elev-toggle {
@@ -703,11 +703,11 @@
   cursor: pointer;
   font-size: 12px;
   font-weight: 700;
-  color: #18334b;
+  color: var(--gs-color-text);
 }
 
 .srp-elev-toggle:hover {
-  background: #eaf2f9;
+  background: var(--gs-color-surface2);
 }
 
 .srp-elev-toggle-meta {
@@ -716,13 +716,13 @@
   gap: 6px;
   font-size: 11px;
   font-weight: 600;
-  color: #1d5c99;
+  color: var(--gs-color-accent);
   font-variant-numeric: tabular-nums;
 }
 
 .srp-elev-body {
-  background: #ffffff;
-  border-top: 1px solid #dde8f2;
+  background: var(--gs-color-surface);
+  border-top: 1px solid var(--gs-color-border);
   padding: 6px 8px 4px;
 }
 
@@ -731,7 +731,7 @@
   padding: 12px 6px;
   text-align: center;
   font-size: 12px;
-  color: #5b7288;
+  color: var(--gs-color-text2);
 }
 
 .srp-elev-inline .elevation-chart-wrap {
@@ -747,7 +747,7 @@
   margin-bottom: 4px;
   font-size: 11px;
   font-weight: 600;
-  color: #18334b;
+  color: var(--gs-color-text);
   font-variant-numeric: tabular-nums;
 }
 
@@ -761,7 +761,7 @@
 
 .srp-elev-inline .ele-ro-time {
   margin-left: auto;
-  color: #5b7288;
+  color: var(--gs-color-text2);
 }
 
 .srp-elev-inline .elevation-svg {

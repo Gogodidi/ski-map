@@ -308,7 +308,6 @@ export function LastLiftPanel({ controller, m }: LastLiftPanelProps) {
     activeStart,
     planResult,
     status,
-    setEnabled,
     setBaseId,
     setFromId,
     setClosingMinutes,
@@ -381,14 +380,7 @@ export function LastLiftPanel({ controller, m }: LastLiftPanelProps) {
           </div>
 
           <div className="ll-label-row">
-            <label className="ll-switch">
-              <input
-                type="checkbox"
-                checked={config.enabled}
-                onChange={(e) => setEnabled(e.target.checked)}
-              />
-              <span>{m.pinCountdown}</span>
-            </label>
+            <span className="ll-label">{m.closingTimeAria}</span>
             <input
               type="time"
               className="ll-time-input"

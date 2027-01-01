@@ -1,6 +1,7 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ErrorInfo, type ReactNode } from 'react';
 import ReactDOM from 'react-dom/client';
 import '@fontsource-variable/archivo/wdth.css';
+import './tokens.css';
 import './portal.css';
 import {
   ensureSkiResortBridge,
@@ -40,7 +41,6 @@ import {
   isValidFeatureId,
   type FeatureId,
 } from './data/featuresGuideData.ts';
-import { WeatherForecastBar } from './ui/WeatherForecastBar.tsx';
 import {
   computeWatchState,
   getFirebaseRtdbUrl,
@@ -715,6 +715,7 @@ function App() {
               key={`${activeResort.id}-${locale}-clean`}
               resortId={activeResort.id}
               {...(localizedResortProps as never)}
+              embedded={embedMode}
             />
             {activeWatchToken && (
               <WatchOverlayBanner
@@ -731,13 +732,6 @@ function App() {
                     );
                   }
                 }}
-              />
-            )}
-            {!thumbCapture && (
-              <WeatherForecastBar
-                resortId={activeResort.id}
-                resortName={activeResortName}
-                packUrl={activeResort.props.packUrl}
               />
             )}
           </div>

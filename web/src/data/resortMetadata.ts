@@ -255,8 +255,8 @@ export interface WeatherForecastTarget {
  */
 export const RESORT_WEATHER_FORECASTS: Record<string, readonly WeatherForecastTarget[]> = {
   paradiski: [
-    { slug: 'Les-Arcs' },
-    { slug: 'La-Plagne' },
+    { slug: 'Les-Arcs', label: 'Les Arcs' },
+    { slug: 'La-Plagne', label: 'La Plagne' },
   ],
   'niseko-united': [{ slug: 'Niseko' }],
   furano: [{ slug: 'Furano' }],
@@ -391,4 +391,19 @@ export function buildWindyUrl(
   const latStr = lat.toFixed(4);
   const lonStr = lon.toFixed(4);
   return `https://www.windy.com/${latStr}/${lonStr}?${overlay},${latStr},${lonStr},${zoom}`;
+}
+
+/** Names that would not fit the map's title row, at most 22 characters. */
+const RESORT_SHORT_NAMES: Record<string, { zh: string; ja: string; en: string }> = {
+  paradiski: {
+    zh: 'Les Arcs・La Plagne',
+    ja: 'Les Arcs・La Plagne',
+    en: 'Les Arcs & La Plagne',
+  },
+};
+
+export function getResortShortName(id: string, locale: string): string | null {
+  const names = RESORT_SHORT_NAMES[id];
+  if (!names) return null;
+  return locale === 'ja' ? names.ja : locale === 'en' ? names.en : names.zh;
 }

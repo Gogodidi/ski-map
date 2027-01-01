@@ -1,13 +1,8 @@
 import {
   createContext,
   useContext,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
   useState,
   type ReactNode,
-  type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { Bed } from 'lucide-react';
@@ -18,7 +13,6 @@ import type { Resort3dMessages, SupportedLocale } from '../../locales.ts';
 import {
   BLUE_LEVEL,
   LEVEL_COLORS,
-  LIFT_COLOR,
   LIFT_GROUPS,
   classifyLiftGroup,
   filterCatalogEntries,
@@ -30,7 +24,6 @@ import {
   type EndpointSide,
   type LiftGroup,
   type MergedRouteStep,
-  type PanelTab,
   type PlannedRoute,
   type ResortPoi,
   type ResortSpot,
@@ -38,14 +31,12 @@ import {
   type RouteMissingReason,
   type RouteSuggestion,
   type SelectedEndpoint,
-  type SheetSnap,
 } from './resortViewTypes.ts';
 
 const SELECT_CHEVRON_BG =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5L6 6l4.5-4.5' stroke='%231d5c99' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E\")";
 
 const KANA_PATTERN = /[\u3040-\u30ff]/;
-const PANEL_TABS: PanelTab[] = ['route', 'pistes', 'lifts', 'plan'];
 const ROUTE_FILTER_OPTIONS: RouteFilter[] = ['any', 'avoidAdvanced', 'beginner'];
 
 /** Where blue runs exist, "beginner" means green and blue, and the middle option drops only black. */
@@ -53,7 +44,7 @@ export function routeFilterLabel(m: Resort3dMessages, opt: RouteFilter, hasBlueR
   return hasBlueRuns && opt !== 'any' ? m.route[`${opt}Europe`] : m.route[opt];
 }
 
-const FooterPortalContext = createContext<HTMLDivElement | null>(null);
+export const FooterPortalContext = createContext<HTMLDivElement | null>(null);
 
 function PanelFooterPortal({ children }: { children: ReactNode }) {
   const target = useContext(FooterPortalContext);
@@ -67,7 +58,7 @@ function EntryMark({ entry }: { entry: CatalogEntry }) {
         name="lift"
         width={20}
         height={20}
-        style={{ color: LIFT_COLOR, flexShrink: 0 }}
+        style={{ color: 'var(--gs-color-text)', flexShrink: 0 }}
       />
     );
   }
@@ -102,499 +93,6 @@ function TextLinkButton({
     <button type="button" onClick={onClick} className="r3d-text-link-btn">
       {children}
     </button>
-  );
-}
-
-function FitTitle({ text, size }: { text: string; size: number }) {
-  const ref = useRef<HTMLHeadingElement>(null);
-  const [state, setState] = useState({ size, wrap: false });
-
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-
-    const fit = () => {
-      el.style.whiteSpace = 'nowrap';
-      let current = size;
-      el.style.fontSize = `${current}px`;
-      while (current > 17 && el.scrollWidth > el.clientWidth + 0.5) {
-        current -= 1;
-        el.style.fontSize = `${current}px`;
-      }
-      const needsWrap = el.scrollWidth > el.clientWidth + 0.5;
-      el.style.whiteSpace = '';
-      el.style.fontSize = `${current}px`;
-      setState((prev) =>
-        prev.size === current && prev.wrap === needsWrap
-          ? prev
-          : { size: current, wrap: needsWrap },
-      );
-    };
-
-    fit();
-    const observer = new ResizeObserver(fit);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [text, size]);
-
-  return (
-    <h1
-      ref={ref}
-      style={{ fontSize: state.size }}
-      className={cx('r3d-fit-title', state.wrap && 'is-wrap')}
-    >
-      {text}
-    </h1>
-  );
-}
-
-function AboutDialog({
-  m,
-  mobile,
-  onClose,
-  children,
-}: {
-  m: Resort3dMessages;
-  mobile: boolean;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const titleRef = useRef<HTMLHeadingElement>(null);
-  const titleId = useId();
-
-  useEffect(() => {
-    const previous =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const dialog = dialogRef.current;
-    if (dialog && !dialog.open) {
-      dialog.showModal();
-    }
-    titleRef.current?.focus();
-    return () => {
-      dialog?.close();
-      previous?.focus();
-    };
-  }, []);
-
-  return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby={titleId}
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-      onClick={(event) => {
-        if (event.target === dialogRef.current) onClose();
-      }}
-      className={cx('r3d-dialog', mobile && 'is-mobile')}
-    >
-      <div className="r3d-dialog-inner">
-        <div className="r3d-dialog-head">
-          <h2 id={titleId} ref={titleRef} tabIndex={-1} className="r3d-dialog-title">
-            {m.panel.about}
-          </h2>
-          <button
-            type="button"
-            aria-label={m.panel.aboutClose}
-            onClick={onClose}
-            className="r3d-dialog-close"
-          >
-            <Icon name="close" width={20} height={20} />
-          </button>
-        </div>
-        {children}
-      </div>
-    </dialog>
-  );
-}
-
-interface MobileBottomSheetProps {
-  m: Resort3dMessages;
-  sheet: SheetSnap;
-  onSheet: (snap: SheetSnap) => void;
-  hidden: boolean;
-  panelRef: RefObject<HTMLElement>;
-  onShown: (height: number) => void;
-  bodyRef: RefObject<HTMLDivElement>;
-  title: string;
-  subtitle?: string;
-  tabs: ReactNode;
-  children: ReactNode;
-}
-
-function MobileBottomSheet({
-  m,
-  sheet,
-  onSheet,
-  hidden,
-  panelRef,
-  onShown,
-  bodyRef,
-  title,
-  subtitle,
-  tabs,
-  children,
-}: MobileBottomSheetProps) {
-  const dragRef = useRef<{ y: number; id: number; from: number; at: number | null } | null>(null);
-  const sheetRef = useRef<HTMLElement | null>(null);
-  const handleRef = useRef<HTMLDivElement | null>(null);
-  const foldHeightRef = useRef(36);
-
-  const [summaryHeight, setSummaryHeight] = useState<number | null>(null);
-  const [containerHeight, setContainerHeight] = useState(0);
-  const [dragging, setDragging] = useState(false);
-  const [pressed, setPressed] = useState(false);
-
-  const isFolded = sheet === 'fold' && !dragging;
-
-  useEffect(() => {
-    if (!pressed) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!sheetRef.current?.contains(event.target as Node)) {
-        setPressed(false);
-      }
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [pressed]);
-
-  useLayoutEffect(() => {
-    if (sheet === 'summary') {
-      bodyRef.current?.scrollTo({ top: 0 });
-    }
-  }, [sheet, bodyRef]);
-
-  useLayoutEffect(() => {
-    const el = sheetRef.current;
-    if (isFolded || !el) return;
-
-    const measure = () => {
-      setContainerHeight(el.parentElement?.clientHeight ?? 0);
-      const marker = el.querySelector('[data-summary-end]');
-      if (!marker) {
-        setSummaryHeight(null);
-        return;
-      }
-      const top = el.getBoundingClientRect().top;
-      const rect = marker.getBoundingClientRect();
-      const scrollTop = bodyRef.current?.scrollTop ?? 0;
-      setSummaryHeight(Math.ceil(rect.bottom - top + scrollTop + 14));
-    };
-
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [isFolded, bodyRef, children]);
-
-  useLayoutEffect(() => {
-    if (isFolded && handleRef.current) {
-      foldHeightRef.current = handleRef.current.offsetHeight;
-    }
-  });
-
-  const snapHeights: Record<SheetSnap, number> = {
-    fold: foldHeightRef.current,
-    summary: Math.min(summaryHeight ?? containerHeight * 0.45, containerHeight * 0.8),
-    expand: containerHeight * 0.8,
-  };
-
-  const toTranslate = (value: string) => `translateY(calc(100% - ${value}))`;
-  const snapTransform = (snap: SheetSnap) =>
-    snap === 'fold'
-      ? toTranslate('calc(32px + max(4px, env(safe-area-inset-bottom, 0px)))')
-      : toTranslate(`${snapHeights[snap]}px`);
-
-  const activeHeight = snapHeights[sheet];
-  const isExpanded = sheet === 'expand';
-
-  useEffect(() => {
-    if (!dragging && !isExpanded) {
-      onShown(activeHeight);
-    }
-  }, [activeHeight, dragging, isExpanded, onShown]);
-
-  const finishDrag = (endHeight: number, deltaY: number) => {
-    const order: SheetSnap[] = ['fold', 'summary', 'expand'];
-    let target = order.reduce((best, snap) =>
-      Math.abs(snapHeights[snap] - endHeight) < Math.abs(snapHeights[best] - endHeight)
-        ? snap
-        : best,
-    );
-    const currentIndex = order.indexOf(sheet);
-    if (target === sheet && Math.abs(deltaY) > 40) {
-      target = order[Math.max(0, Math.min(2, currentIndex + (deltaY > 0 ? 1 : -1)))];
-    }
-    if (sheetRef.current) {
-      sheetRef.current.style.transition = '';
-      sheetRef.current.style.transform = snapTransform(target);
-    }
-    onSheet(target);
-  };
-
-  return (
-    <section
-      ref={(node) => {
-        sheetRef.current = node;
-        if (panelRef) {
-          (panelRef as { current: HTMLElement | null }).current = node;
-        }
-      }}
-      style={{ transform: snapTransform(sheet) }}
-      className={cx('r3d-sheet', hidden && 'r3d-hidden')}
-    >
-      <div
-        ref={handleRef}
-        className={cx('r3d-sheet-handle-zone', isFolded && 'is-folded')}
-        onPointerDown={(event) => {
-          if ((event.target as HTMLElement).closest('button')) return;
-          const el = sheetRef.current;
-          const parent = el?.parentElement;
-          if (!el || !parent) return;
-          dragRef.current = {
-            y: event.clientY,
-            id: event.pointerId,
-            from: parent.getBoundingClientRect().bottom - el.getBoundingClientRect().top,
-            at: null,
-          };
-          event.currentTarget.setPointerCapture(event.pointerId);
-        }}
-        onPointerMove={(event) => {
-          const drag = dragRef.current;
-          const el = sheetRef.current;
-          if (!drag || drag.id !== event.pointerId || !el) return;
-          const deltaY = drag.y - event.clientY;
-          if (drag.at === null && Math.abs(deltaY) < 4) return;
-          if (drag.at === null) {
-            setPressed(true);
-            setDragging(true);
-            el.style.transition = 'none';
-          }
-          drag.at = Math.max(
-            snapHeights.fold,
-            Math.min(snapHeights.expand, drag.from + deltaY),
-          );
-          el.style.transform = toTranslate(`${drag.at}px`);
-        }}
-        onPointerUp={(event) => {
-          const drag = dragRef.current;
-          dragRef.current = null;
-          if (drag && drag.id === event.pointerId && drag.at !== null) {
-            setDragging(false);
-            finishDrag(drag.at, drag.y - event.clientY);
-          }
-        }}
-        onPointerCancel={() => {
-          const drag = dragRef.current;
-          dragRef.current = null;
-          if (drag?.at !== null && drag?.at !== undefined) {
-            setDragging(false);
-            finishDrag(drag.from, 0);
-          }
-        }}
-      >
-        <div
-          className={cx('r3d-sheet-grabber-bar', pressed && 'is-pressed')}
-          onPointerDown={() => setPressed(true)}
-        >
-          <span aria-hidden="true" className="r3d-sheet-pill" />
-          <button
-            type="button"
-            aria-label={isFolded ? m.panel.unfold : m.panel.fold}
-            aria-expanded={!isFolded}
-            onClick={() => onSheet(isFolded ? 'expand' : 'fold')}
-            className="r3d-sheet-toggle-btn"
-          >
-            <Icon
-              name="chevron"
-              width={18}
-              height={18}
-              style={{ transform: isFolded ? 'rotate(-90deg)' : 'rotate(90deg)' }}
-            />
-          </button>
-        </div>
-
-        {!isFolded && (
-          <>
-            <div className="r3d-sheet-title-row">
-              <div className="r3d-title-block">
-                <FitTitle text={title} size={19} />
-                {subtitle && <p className="r3d-subtitle r3d-truncate">{subtitle}</p>}
-              </div>
-            </div>
-            {tabs}
-          </>
-        )}
-      </div>
-
-      <div
-        ref={bodyRef}
-        hidden={isFolded}
-        style={{
-          paddingBottom: `calc(max(18px, env(safe-area-inset-bottom, 0px)) + ${
-            snapHeights.expand - activeHeight
-          }px)`,
-        }}
-        className="r3d-sheet-body"
-      >
-        {children}
-      </div>
-    </section>
-  );
-}
-
-export interface PanelShellProps {
-  m: Resort3dMessages;
-  mobile: boolean;
-  sheet: SheetSnap;
-  onSheet: (snap: SheetSnap) => void;
-  open: boolean;
-  onOpen: (open: boolean) => void;
-  title: string;
-  subtitle?: string;
-  about?: ReactNode;
-  tab: PanelTab;
-  onTab: (tab: PanelTab) => void;
-  tabsDisabled: boolean;
-  hidden: boolean;
-  panelRef: RefObject<HTMLElement>;
-  onShown: (height: number) => void;
-  children: ReactNode;
-}
-
-export function ResortPanelShell({
-  m,
-  mobile,
-  sheet,
-  onSheet,
-  open,
-  onOpen,
-  title,
-  subtitle,
-  about,
-  tab,
-  onTab,
-  tabsDisabled,
-  hidden,
-  panelRef,
-  onShown,
-  children,
-}: PanelShellProps) {
-  const bodyRef = useRef<HTMLDivElement>(null);
-  const [aboutOpen, setAboutOpen] = useState(false);
-  const [footerTarget, setFooterTarget] = useState<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    bodyRef.current?.scrollTo({ top: 0 });
-  }, [tab]);
-
-  const tabBar = (
-    <div role="tablist" aria-label={m.tabsA11y} className="r3d-tablist">
-      {PANEL_TABS.map((key) => (
-        <button
-          key={key}
-          type="button"
-          role="tab"
-          aria-selected={tab === key}
-          disabled={tabsDisabled}
-          onClick={() => onTab(key)}
-          className={cx('r3d-tab-btn', tab === key && 'is-active')}
-        >
-          {m.tabs[key]}
-        </button>
-      ))}
-    </div>
-  );
-
-  const aboutModal = aboutOpen && (
-    <AboutDialog m={m} mobile={mobile} onClose={() => setAboutOpen(false)}>
-      {about}
-    </AboutDialog>
-  );
-
-  if (mobile) {
-    return (
-      <>
-        {aboutModal}
-        <MobileBottomSheet
-          m={m}
-          sheet={sheet}
-          onSheet={onSheet}
-          hidden={hidden}
-          panelRef={panelRef}
-          onShown={onShown}
-          bodyRef={bodyRef}
-          title={title}
-          subtitle={subtitle}
-          tabs={tabBar}
-        >
-          {children}
-        </MobileBottomSheet>
-      </>
-    );
-  }
-
-  if (!open) {
-    return (
-      <>
-        {aboutModal}
-        <button
-          type="button"
-          onClick={() => onOpen(true)}
-          aria-expanded={false}
-          className={cx('r3d-unfold-btn', hidden && 'r3d-hidden')}
-        >
-          <Icon name="route" width={18} height={18} />
-          {m.panel.unfold}
-        </button>
-      </>
-    );
-  }
-
-  return (
-    <>
-      {aboutModal}
-      <section
-        ref={panelRef}
-        className={cx('r3d-side-panel', hidden && 'r3d-hidden')}
-      >
-        <div className="r3d-side-header">
-          <div className="r3d-title-row">
-            <div className="r3d-title-block">
-              <FitTitle text={title} size={23} />
-              {subtitle && <p className="r3d-subtitle">{subtitle}</p>}
-            </div>
-            <button
-              type="button"
-              aria-label={m.panel.fold}
-              title={m.panel.fold}
-              aria-expanded={true}
-              onClick={() => onOpen(false)}
-              className="r3d-icon-btn"
-            >
-              <Icon
-                name="chevron"
-                width={18}
-                height={18}
-                style={{ transform: 'rotate(180deg)' }}
-              />
-            </button>
-          </div>
-        </div>
-
-        <div className="r3d-tabs-wrap">{tabBar}</div>
-
-        <FooterPortalContext.Provider value={footerTarget}>
-          <div ref={bodyRef} className="r3d-panel-body">
-            {children}
-          </div>
-        </FooterPortalContext.Provider>
-
-        <div ref={setFooterTarget} className="r3d-panel-footer" />
-      </section>
-    </>
   );
 }
 
@@ -958,7 +456,6 @@ export function EntryDetailPanel({
           <button
             type="button"
             onClick={onFly}
-            data-summary-end=""
             className="r3d-btn-primary"
           >
             {isLift ? m.detail.flyLift : m.detail.flyPiste}
@@ -966,7 +463,10 @@ export function EntryDetailPanel({
         </div>
       </PanelFooterPortal>
 
-      <div className="r3d-action-row">
+      <div
+        data-summary-end={isLift ? undefined : ''}
+        className="r3d-action-row"
+      >
         <button type="button" onClick={() => onUse('from')} className="r3d-btn-chip">
           <span className="r3d-truncate">
             {isLift ? m.detail.liftFrom : m.detail.setFrom}
@@ -981,6 +481,7 @@ export function EntryDetailPanel({
 
       {cameraModes.length > 0 && (
         <div
+          data-summary-end=""
           role="radiogroup"
           aria-label={m.detail.cameras}
           className="r3d-camera-group"
@@ -1084,7 +585,10 @@ export function RouteTab({
   const showSuggestions = (!route || browse) && suggestions.length > 0;
 
   const routeActions = (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <div
+      data-summary-end={compact ? '' : undefined}
+      style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
+    >
       <div className="r3d-action-row">
         <button type="button" onClick={onClear} className="r3d-btn-secondary">
           {m.route.clear}
@@ -1092,7 +596,6 @@ export function RouteTab({
         <button
           type="button"
           onClick={onFly}
-          data-summary-end={compact ? '' : undefined}
           className="r3d-btn-primary"
         >
           {m.route.fly}
@@ -1103,7 +606,7 @@ export function RouteTab({
           {m.skiPlanner?.convertFromRoute || '轉為導航路線'}
         </button>
       )}
-      {steps.some((step) => !step.entry) && (
+      {!compact && steps.some((step) => !step.entry) && (
         <p className="r3d-hint-text" style={{ margin: 0, textAlign: 'center' }}>
           {m.route.walkNote}
         </p>
@@ -1116,7 +619,7 @@ export function RouteTab({
   return (
     <div className="r3d-route-root">
       <section className="r3d-section">
-        <div className="r3d-section-row">
+        <div className="r3d-section-row" hidden={compact && Boolean(route)}>
           {!compact && <SectionHeading>{m.route.title}</SectionHeading>}
           {route && !browse ? (
             <TextLinkButton onClick={() => onBrowse(true)}>
