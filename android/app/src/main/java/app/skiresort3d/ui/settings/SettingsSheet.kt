@@ -43,6 +43,7 @@ import app.skiresort3d.data.model.UnitSystem
 import app.skiresort3d.data.repository.AppUpdateManager
 import app.skiresort3d.service.BatteryOptimizationHelper
 import app.skiresort3d.ui.i18n.AppStrings
+import app.skiresort3d.ui.update.AutoUpdateSettingsRow
 import app.skiresort3d.ui.theme.AlpineIce
 import app.skiresort3d.ui.theme.AlpineInk
 import app.skiresort3d.ui.theme.AlpineMuted
@@ -309,6 +310,9 @@ fun SettingsSheet(
                         )
                     }
                 }
+            }
+            if (AppUpdateManager.ENABLED) {
+                AutoUpdateSettingsRow(localeCode = settings.resolvedLocaleCode())
             }
 
             Text(

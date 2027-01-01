@@ -1,0 +1,73 @@
+package app.skiresort3d.ui.update
+
+data class UpdateStrings(
+    val promptTitle: String,
+    val promptBody: String,
+    val promptAllow: String,
+    val promptLater: String,
+    val settingTitle: String,
+    val settingOn: String,
+    val settingNeedsConfirm: String,
+    val settingOff: String,
+    val channelName: String,
+    val confirmTitle: String,
+    val confirmBody: String,
+    val readyTitle: (String) -> String,
+    val readyBody: String,
+    val updatedTitle: (String) -> String,
+    val updatedBody: String,
+)
+
+fun updateStringsFor(localeCode: String): UpdateStrings = when {
+    localeCode.startsWith("ja") -> UpdateStrings(
+        promptTitle = "自動更新をオンにしますか？",
+        promptBody = "次の画面で Ski Map を許可すると、以後は Wi-Fi 接続時に新しいバージョンへ更新します。滑走の記録中やアプリの使用中には更新しません。",
+        promptAllow = "設定を開く",
+        promptLater = "あとで",
+        settingTitle = "自動更新",
+        settingOn = "オン・Wi-Fi 接続時",
+        settingNeedsConfirm = "オン・更新ごとに確認が必要です",
+        settingOff = "オフ・許可が必要です",
+        channelName = "アプリの更新",
+        confirmTitle = "Ski Map の更新を確認してください",
+        confirmBody = "タップして「更新」を選ぶと完了します。",
+        readyTitle = { "Ski Map $it の準備ができました" },
+        readyBody = "タップしてアプリを開き、更新してください。",
+        updatedTitle = { "Ski Map を $it に更新しました" },
+        updatedBody = "タップして開く",
+    )
+    localeCode.startsWith("en") -> UpdateStrings(
+        promptTitle = "Turn on automatic updates?",
+        promptBody = "Allow Ski Map on the next screen, and it will update itself on Wi-Fi from now on. It never updates while you are recording or using the app.",
+        promptAllow = "Open settings",
+        promptLater = "Later",
+        settingTitle = "Automatic updates",
+        settingOn = "On, over Wi-Fi",
+        settingNeedsConfirm = "On, each update needs your OK",
+        settingOff = "Off, permission needed",
+        channelName = "App updates",
+        confirmTitle = "Confirm the Ski Map update",
+        confirmBody = "Tap, then choose Update to finish.",
+        readyTitle = { "Ski Map $it is ready" },
+        readyBody = "Tap to open the app and update.",
+        updatedTitle = { "Ski Map was updated to $it" },
+        updatedBody = "Tap to open",
+    )
+    else -> UpdateStrings(
+        promptTitle = "要開啟自動更新嗎？",
+        promptBody = "在下一個畫面允許 Ski Map，之後連上 Wi-Fi 時就會自己更新到新版。記錄滑行或使用 App 時不會更新。",
+        promptAllow = "前往設定",
+        promptLater = "稍後再說",
+        settingTitle = "自動更新",
+        settingOn = "已開啟，連上 Wi-Fi 時更新",
+        settingNeedsConfirm = "已開啟，每次更新需按一次確認",
+        settingOff = "未開啟，需要你允許",
+        channelName = "App 更新",
+        confirmTitle = "請確認更新 Ski Map",
+        confirmBody = "點一下，再按「更新」就完成。",
+        readyTitle = { "Ski Map $it 已準備好" },
+        readyBody = "點一下開啟 App 更新。",
+        updatedTitle = { "Ski Map 已更新到 $it" },
+        updatedBody = "點一下開啟",
+    )
+}

@@ -21,6 +21,7 @@ import app.skiresort3d.ui.records.RecordsViewModel
 import app.skiresort3d.ui.team.TeamViewModel
 import app.skiresort3d.ui.theme.SkiResortTheme
 import app.skiresort3d.ui.webview.WebViewPool
+import app.skiresort3d.update.AppUpdateState
 
 class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()
@@ -76,6 +77,17 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        AppUpdateState.appVisible = true
+    }
+
+    override fun onStop() {
+        AppUpdateState.appVisible = false
+        AppUpdateState(this).markUsed(System.currentTimeMillis())
+        super.onStop()
     }
 
     override fun onNewIntent(intent: Intent) {

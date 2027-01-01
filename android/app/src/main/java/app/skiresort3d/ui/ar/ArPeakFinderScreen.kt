@@ -72,6 +72,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -103,6 +104,7 @@ data class ArPeakStrings(
     val elevationM: (Int) -> String,
     val bearingLabel: (Int, String) -> String,
     val resetOffsetBtn: String,
+    val noPeaksHint: (Int) -> String,
 )
 
 fun arPeakStringsFor(localeCode: String): ArPeakStrings = when {
@@ -117,6 +119,7 @@ fun arPeakStringsFor(localeCode: String): ArPeakStrings = when {
         elevationM = { "${it} m" },
         bearingLabel = { deg, dir -> "${deg}° $dir" },
         resetOffsetBtn = "補正リセット",
+        noPeaksHint = { km -> "この方向の${km}km以内に登録された山はありません" },
     )
     localeCode.startsWith("en") -> ArPeakStrings(
         title = "Offline AR Peak Finder",
@@ -129,6 +132,7 @@ fun arPeakStringsFor(localeCode: String): ArPeakStrings = when {
         elevationM = { "${it} m" },
         bearingLabel = { deg, dir -> "${deg}° $dir" },
         resetOffsetBtn = "Reset offset",
+        noPeaksHint = { km -> "No listed peaks within $km km this way" },
     )
     else -> ArPeakStrings(
         title = "離線 AR 山峰辨識",
@@ -141,6 +145,7 @@ fun arPeakStringsFor(localeCode: String): ArPeakStrings = when {
         elevationM = { "${it} m" },
         bearingLabel = { deg, dir -> "${deg}° $dir" },
         resetOffsetBtn = "重設偏角",
+        noPeaksHint = { km -> "這個方向 $km 公里內沒有收錄的山峰" },
     )
 }
 
@@ -474,6 +479,21 @@ fun ArPeakFinderScreen(
                     )
                 }
             }
+        }
+
+        if (projectedPeaks.isEmpty()) {
+            Text(
+                text = arStrings.noPeaksHint(maxDistanceKm.roundToInt()),
+                color = Color.White,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = 32.dp)
+                    .background(Color(0xB3061322), RoundedCornerShape(12.dp))
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+            )
         }
 
         // 4. Top Compass Tape + Close & Camera Permission Header

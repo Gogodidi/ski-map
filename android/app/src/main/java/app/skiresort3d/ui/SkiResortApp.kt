@@ -87,7 +87,9 @@ import app.skiresort3d.ui.theme.BcOrangeBg
 import app.skiresort3d.ui.theme.OfflineGreen
 import app.skiresort3d.ui.theme.OfflineGreenBg
 import app.skiresort3d.ui.theme.OnlineBlueBg
+import app.skiresort3d.data.repository.AppUpdateManager
 import app.skiresort3d.ui.update.AppUpdateDialog
+import app.skiresort3d.ui.update.AutoUpdatePermissionPrompt
 import app.skiresort3d.ui.viewer.ReplaySession
 import app.skiresort3d.ui.viewer.Resort3dScreen
 import app.skiresort3d.ui.webview.WebSlot
@@ -1192,9 +1194,14 @@ fun SkiResortApp(
         )
     }
 
+    if (AppUpdateManager.ENABLED && appUpdateState.availableUpdate == null) {
+        AutoUpdatePermissionPrompt(localeCode = localeCode)
+    }
+
     appUpdateState.availableUpdate?.let { remote ->
         AppUpdateDialog(
             remote = remote,
+            releaseNotes = remote.notesFor(localeCode),
             currentVersionName = BuildConfig.VERSION_NAME,
             downloadStatus = appUpdateState.downloadStatus,
             strings = strings,

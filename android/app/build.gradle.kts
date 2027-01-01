@@ -17,6 +17,10 @@ if (file("google-services.json").exists()) {
 val packBundle: String = (project.findProperty("packBundle") as? String)?.trim()?.lowercase()
     ?.takeIf { it == "thin" || it == "dev" || it == "full" || it == "trip" } ?: "trip"
 
+// Where the app looks for its own updates (see gradle.properties). Blank turns the update check off.
+val updateBaseUrl: String = (project.findProperty("updateBaseUrl") as? String)?.trim()?.trimEnd('/').orEmpty()
+require(updateBaseUrl.isEmpty() || updateBaseUrl.startsWith("https://")) { "updateBaseUrl must be https" }
+
 val keystorePropertiesFile = rootProject.file("keystore.properties")
 val keystoreProperties = Properties().apply {
     if (keystorePropertiesFile.isFile) {
@@ -43,11 +47,12 @@ android {
         applicationId = "com.ericlin.skimap"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "PACK_BUNDLE_MODE", "\"$packBundle\"")
+        buildConfigField("String", "UPDATE_BASE_URL", "\"$updateBaseUrl\"")
     }
 
     buildTypes {
@@ -107,6 +112,7 @@ dependencies {
     implementation(libs.androidx.webkit)
     implementation(libs.androidx.browser)
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)

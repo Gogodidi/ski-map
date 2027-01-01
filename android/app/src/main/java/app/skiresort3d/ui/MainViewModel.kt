@@ -16,6 +16,9 @@ import app.skiresort3d.data.model.ResortItem
 import app.skiresort3d.data.model.UnitSystem
 import app.skiresort3d.data.repository.AppUpdateDownloadStatus
 import app.skiresort3d.data.repository.AppUpdateManager
+import app.skiresort3d.update.AppUpdateInstaller
+import app.skiresort3d.update.AppUpdateState
+import app.skiresort3d.update.AppUpdateWorker
 import app.skiresort3d.data.repository.LocationFetchResult
 import app.skiresort3d.data.repository.LocationRepository
 import app.skiresort3d.data.repository.PackDownloadManager
@@ -128,6 +131,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 refreshUpdatablePackIds(manifest)
             }
             appUpdateManager.cleanupStaleUpdateApks(BuildConfig.VERSION_CODE)
+            AppUpdateWorker.schedule(getApplication())
             val currentSettings = settingsRepository.settingsFlow.first()
             val nowMs = System.currentTimeMillis()
             if (AppUpdateManager.ENABLED &&
@@ -136,7 +140,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 appUpdateManager.fetchLatestVersion().onSuccess { remote ->
                     settingsRepository.setLastUpdateCheckAtMs(nowMs)
                     if (AppUpdateManager.isUpdateAvailable(remote, BuildConfig.VERSION_CODE) &&
-                        remote.versionCode != currentSettings.skippedUpdateVersionCode
+                        remote.versionCode != currentSettings.skippedUpdateVersionCode &&
+                        AppUpdateState(getApplication()).shouldPrompt(
+                            versionCode = remote.versionCode,
+                            canInstallSilently = AppUpdateInstaller.canInstallSilently(getApplication()),
+                            nowMs = nowMs,
+                        )
                     ) {
                         _appUpdateState.update { it.copy(availableUpdate = remote) }
                     }
