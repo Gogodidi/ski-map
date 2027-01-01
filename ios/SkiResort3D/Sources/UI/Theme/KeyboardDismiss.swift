@@ -37,13 +37,16 @@ struct KeyboardDismissOnTap: UIViewRepresentable {
             guard let window else { return }
             let tap = UITapGestureRecognizer(target: self, action: #selector(dismissKeyboard))
             tap.cancelsTouchesInView = false // The tapped button still gets its tap.
+            tap.delaysTouchesEnded = false
             tap.delegate = self
             window.addGestureRecognizer(tap)
             installed = tap
         }
 
         @objc private func dismissKeyboard(_ tap: UITapGestureRecognizer) {
-            tap.view?.endEditing(true)
+            // After the tapped control has reacted: closing first would move it away from the finger.
+            let window = tap.view
+            DispatchQueue.main.async { window?.endEditing(true) }
         }
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
