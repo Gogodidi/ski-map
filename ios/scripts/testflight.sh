@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Archive the app and upload it to TestFlight (internal testing only).
+# Archive the app and upload it to TestFlight (internal and external testing).
 #   APPLE_TEAM_ID=XXXXXXXXXX scripts/testflight.sh archive   # build and sign; registers the bundle ID
 #   APPLE_TEAM_ID=XXXXXXXXXX scripts/testflight.sh upload    # send the archive made above
 # The App Store Connect key is read from ASC_CONFIG (key_path, key_id, issuer_id) and never printed.
@@ -33,7 +33,7 @@ case "${1:-}" in
   <key>destination</key><string>upload</string>
   <key>signingStyle</key><string>automatic</string>
   <key>teamID</key><string>${APPLE_TEAM_ID}</string>
-  <key>testFlightInternalTestingOnly</key><true/>
+  <key>testFlightInternalTestingOnly</key><false/>
 </dict></plist>
 PLIST
     xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportPath build/export \
