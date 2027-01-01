@@ -19,6 +19,7 @@ The original history is kept in this repository. Changes were made from January 
 - Paradiski: terrain, runs, lifts, forests and two-way route planning across the Vanoise Express
 - French local time, blue runs, and filters for European grades
 - Emergency numbers for France (112) and the two ski patrols
+- One bottom drawer for forecast, last lift, routes, layers and terrain; dark mode on the map
 - Offline download on the web; Paradiski is bundled in both apps
 - The apps use their own names and IDs, and no longer check the original release feed
 
