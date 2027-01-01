@@ -32,6 +32,7 @@ const COPY = {
     emergencyTitle: '緊急聯絡資訊',
     patrol: '雪場巡邏隊',
     dial119: '日本救護 119',
+    dial112: '法國緊急電話 112',
     copyCoords: '複製座標',
     copied: '已複製',
     collapse: '收合',
@@ -55,6 +56,7 @@ const COPY = {
     emergencyTitle: '緊急連絡先',
     patrol: 'パトロール',
     dial119: '救急 119',
+    dial112: 'フランス緊急通報 112',
     copyCoords: '座標をコピー',
     copied: 'コピー済',
     collapse: '折りたたむ',
@@ -78,6 +80,7 @@ const COPY = {
     emergencyTitle: 'Emergency Contacts',
     patrol: 'Ski Patrol',
     dial119: 'Japan 119',
+    dial112: 'France 112',
     copyCoords: 'Copy coords',
     copied: 'Copied',
     collapse: 'Hide',
@@ -260,7 +263,11 @@ export function WatchOverlayBanner({
                 {t.patrol}: {session.patrolPhone}
               </a>
             )}
-            <a href="tel:119">{t.dial119}</a>
+            {session.resortId === 'paradiski' ? (
+              <a href="tel:112">{t.dial112}</a>
+            ) : (
+              <a href="tel:119">{t.dial119}</a>
+            )}
           </div>
         </div>
       )}
