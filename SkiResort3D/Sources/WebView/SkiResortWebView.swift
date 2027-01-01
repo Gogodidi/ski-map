@@ -6,6 +6,48 @@ enum WebSlot {
     case resort
 }
 
+/// Decides what to do after iOS ends a map's web process: reload twice, then show a message.
+struct WebProcessRecovery {
+    static let maxReloads = 2
+    static let window: TimeInterval = 120
+
+    private var reloads: [Date] = []
+    private(set) var hasGivenUp = false
+
+    mutating func shouldReload(at now: Date) -> Bool {
+        reloads.removeAll { now.timeIntervalSince($0) > Self.window }
+        guard reloads.count < Self.maxReloads else {
+            hasGivenUp = true
+            return false
+        }
+        reloads.append(now)
+        hasGivenUp = false
+        return true
+    }
+
+    static func failureHTML(retry url: URL) -> String {
+        let lang = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+            .queryItems?.first { $0.name == "lang" }?.value ?? "zh-TW"
+        let text: (title: String, body: String, button: String)
+        if lang.hasPrefix("zh") {
+            text = ("地圖無法載入", "手機記憶體不足，地圖已停止。請關閉其他 App 後再試一次。", "重新載入")
+        } else if lang.hasPrefix("ja") {
+            text = ("地図を読み込めません", "メモリが不足したため、地図が停止しました。ほかのアプリを閉じてから、もう一度お試しください。", "再読み込み")
+        } else {
+            text = ("The map couldn't load", "Your iPhone ran low on memory and stopped the map. Close other apps, then try again.", "Reload")
+        }
+        let href = url.absoluteString.replacingOccurrences(of: "&", with: "&amp;")
+        return """
+        <!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
+        <style>:root{color-scheme:light dark}body{font:-apple-system-body;margin:0;min-height:100vh;display:flex;\
+        flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 32px;box-sizing:border-box}\
+        h1{font:-apple-system-title2;font-weight:700;margin:0 0 8px}p{margin:0 0 24px;opacity:.7}\
+        a{background:#0a84ff;color:#fff;text-decoration:none;padding:12px 24px;border-radius:12px}</style>
+        <h1>\(text.title)</h1><p>\(text.body)</p><a href="\(href)">\(text.button)</a>
+        """
+    }
+}
+
 /// Maintains persistent WKWebView instances for Explore (MapLibre) and Resort (Three.js 3D) tabs.
 @MainActor
 final class WebViewPool: NSObject, WKNavigationDelegate {
@@ -23,6 +65,7 @@ final class WebViewPool: NSObject, WKNavigationDelegate {
     var pendingTeammates: [BridgeTeammatePayload] = []
     var pendingWatchActive = false
     private var resortTopChrome: CGFloat = 0
+    private var recovery: [WebSlot: WebProcessRecovery] = [.explore: .init(), .resort: .init()]
     var onPageFinished: ((WebSlot) -> Void)?
 
     func acquire(slot: WebSlot, url: URL, callbacks: WebHostCallbacks) -> WKWebView {
@@ -56,6 +99,28 @@ final class WebViewPool: NSObject, WKNavigationDelegate {
             resortURL = url
             wv.load(URLRequest(url: url))
             return wv
+        }
+    }
+
+    /// Call when a screen opens again, so a map that gave up earlier gets a fresh start.
+    func retryIfFailed(slot: WebSlot) {
+        guard recovery[slot]?.hasGivenUp == true else { return }
+        recovery[slot] = WebProcessRecovery()
+        if let wv = slot == .explore ? exploreWebView : resortWebView,
+           let url = slot == .explore ? exploreURL : resortURL {
+            wv.load(URLRequest(url: url))
+        }
+    }
+
+    /// iOS ends the web content process when it uses too much memory. Without this the map
+    /// stays blank, with no message.
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        let slot: WebSlot = webView === exploreWebView ? .explore : .resort
+        guard let url = slot == .explore ? exploreURL : resortURL else { return }
+        if recovery[slot]?.shouldReload(at: Date()) == true {
+            webView.load(URLRequest(url: url))
+        } else {
+            webView.loadHTMLString(WebProcessRecovery.failureHTML(retry: url), baseURL: nil)
         }
     }
 
@@ -206,6 +271,7 @@ struct PooledSkiResortWebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> UIView {
         let container = UIView()
+        pool.retryIfFailed(slot: slot)
         let wv = pool.acquire(slot: slot, url: url, callbacks: callbacks)
         attach(wv, to: container)
         return container
