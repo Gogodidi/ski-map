@@ -153,7 +153,7 @@ fun PooledSkiResortWebView(
         )
     }
 
-    val webView = remember(slot, pool) {
+    val webView = remember(slot, pool, pool.generation(slot)) {
         when (slot) {
             WebSlot.EXPLORE -> pool.acquireExploreWebView(url, localeCode, callbacks)
             WebSlot.RESORT -> pool.acquireResortWebView(url, localeCode, callbacks)
@@ -171,8 +171,8 @@ fun PooledSkiResortWebView(
         onDispose {
             (webView.parent as? ViewGroup)?.removeView(webView)
             when (slot) {
-                WebSlot.EXPLORE -> pool.releaseExploreWebView()
-                WebSlot.RESORT -> pool.releaseResortWebView()
+                WebSlot.EXPLORE -> pool.releaseExploreWebView(webView)
+                WebSlot.RESORT -> pool.releaseResortWebView(webView)
             }
         }
     }

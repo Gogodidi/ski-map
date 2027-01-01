@@ -18,6 +18,9 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.compose.runtime.mutableIntStateOf
+import android.widget.Toast
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.webkit.ScriptHandler
 import androidx.webkit.WebMessageCompat
@@ -64,6 +67,23 @@ class PoolCallbacks(
  * Activity-scoped pool preserving live WebView instances for MapLibre Explore and Three.js Resort 3D
  * so tab switches never destroy/reload WebGL contexts or trigger renderer teardown churn.
  */
+/** Allows a few restarts in a short time, so a map that can't fit in memory doesn't loop. */
+internal class RendererRecovery {
+    private val restarts = ArrayDeque<Long>()
+
+    fun shouldRestart(nowMs: Long): Boolean {
+        while (restarts.isNotEmpty() && nowMs - restarts.first() > WINDOW_MS) restarts.removeFirst()
+        if (restarts.size >= MAX_RESTARTS) return false
+        restarts.addLast(nowMs)
+        return true
+    }
+
+    companion object {
+        const val MAX_RESTARTS = 2
+        const val WINDOW_MS = 120_000L
+    }
+}
+
 class WebViewPool(
     private val context: Context,
 ) {
@@ -79,6 +99,8 @@ class WebViewPool(
 
     private var exploreSlot: SlotEntry? = null
     private var resortSlot: SlotEntry? = null
+    private val generations = WebSlot.entries.associateWith { mutableIntStateOf(0) }
+    private val recoveries = WebSlot.entries.associateWith { RendererRecovery() }
     private var latestUserLocation: UserLocation? = null
     private var latestReplayTrackJson: String? = null
     private var latestReplaySlot: WebSlot? = null
@@ -194,8 +216,8 @@ class WebViewPool(
         acquireAndTrack(WebSlot.EXPLORE, entry, url, localeCode, callbacks)
     }
 
-    fun releaseExploreWebView() {
-        exploreSlot?.let {
+    fun releaseExploreWebView(webView: WebView) {
+        exploreSlot?.takeIf { it.webView === webView }?.let {
             it.isAttached = false
             resetCallbacks(it.callbacks)
             it.webView.onPause()
@@ -223,11 +245,41 @@ class WebViewPool(
         acquireAndTrack(WebSlot.RESORT, entry, url, localeCode, callbacks)
     }
 
-    fun releaseResortWebView() {
-        resortSlot?.let {
+    fun releaseResortWebView(webView: WebView) {
+        resortSlot?.takeIf { it.webView === webView }?.let {
             it.isAttached = false
             resetCallbacks(it.callbacks)
             it.webView.onPause()
+        }
+    }
+
+    /** Changes when a slot needs a new WebView, so the screen that shows it asks for one. */
+    fun generation(slot: WebSlot): Int = generations.getValue(slot).intValue
+
+    /**
+     * Android ends the renderer when a map uses too much memory, and that WebView can't be used
+     * again. Replace it up to [RendererRecovery.MAX_RESTARTS] times, then leave the map closed
+     * until the user opens it again. Without this the whole app closes.
+     */
+    private fun onRendererGone(slot: WebSlot, gone: WebView) {
+        val entry = (if (slot == WebSlot.EXPLORE) exploreSlot else resortSlot)
+            ?.takeIf { it.webView === gone }
+        if (entry != null) {
+            runCatching { entry.exportPort?.close() }
+            if (slot == WebSlot.EXPLORE) exploreSlot = null else resortSlot = null
+        }
+        (gone.parent as? ViewGroup)?.removeView(gone)
+        gone.destroy()
+        if (entry == null || !entry.isAttached) return
+        if (recoveries.getValue(slot).shouldRestart(SystemClock.elapsedRealtime())) {
+            generations.getValue(slot).intValue++
+        } else {
+            val message = when (entry.lastLocale?.take(2)) {
+                "zh" -> "手機記憶體不足，地圖已停止。請關閉其他 App 後再開啟地圖。"
+                "ja" -> "メモリが不足したため、地図が停止しました。ほかのアプリを閉じてから、もう一度開いてください。"
+                else -> "Your phone ran low on memory and stopped the map. Close other apps, then open the map again."
+            }
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
         }
     }
 
@@ -660,6 +712,7 @@ class WebViewPool(
                     }
                     attachReliveExportPort(entry)
                 },
+                onRendererGone = { gone -> onRendererGone(slot, gone) },
             )
 
             webChromeClient = object : WebChromeClient() {
