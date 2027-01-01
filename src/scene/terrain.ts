@@ -44,7 +44,9 @@ interface TileCell {
 const LAYER_PREFIXES = ['mid', 'hd', 'trace'] as const;
 const LAYER_MAX_DIST = [9500, 4600, 1750] as const;
 const MAX_CONCURRENT_LOADS = 6;
-const MAX_CACHE_TEXTURES = 96;
+// A 1032 px tile takes about 5.7 MB of graphics memory with its mipmaps.
+const MAX_TILE_CACHE_MB = 540;
+const MAX_TILE_CACHE_MB_MOBILE = 140;
 
 function slopeAngleToColor(deg: number, out: THREE.Color): void {
   if (deg < 15) {
@@ -62,14 +64,60 @@ function slopeAngleToColor(deg: number, out: THREE.Color): void {
   }
 }
 
+/**
+ * Flat grid in the XZ plane, laid out like a PlaneGeometry rotated to face up (row 0 at -Z).
+ * PlaneGeometry collects every value in plain number[] arrays, which takes hundreds of
+ * megabytes for a 1025 x 1025 grid. There are no normals: terrain materials are unlit.
+ */
+export function buildGridAttributes(
+  sizeX: number,
+  sizeZ: number,
+  cols: number,
+  rows: number,
+): { position: THREE.BufferAttribute; uv: THREE.BufferAttribute; index: THREE.BufferAttribute } {
+  const count = cols * rows;
+  const position = new Float32Array(count * 3);
+  const uv = new Float32Array(count * 2);
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const i = r * cols + c;
+      position[i * 3] = (c / (cols - 1) - 0.5) * sizeX;
+      position[i * 3 + 2] = (r / (rows - 1) - 0.5) * sizeZ;
+      uv[i * 2] = c / (cols - 1);
+      uv[i * 2 + 1] = 1 - r / (rows - 1);
+    }
+  }
+  const indexCount = (cols - 1) * (rows - 1) * 6;
+  const index = count > 65535 ? new Uint32Array(indexCount) : new Uint16Array(indexCount);
+  let k = 0;
+  for (let r = 0; r < rows - 1; r++) {
+    for (let c = 0; c < cols - 1; c++) {
+      const a = r * cols + c;
+      const b = a + cols;
+      index[k++] = a;
+      index[k++] = b;
+      index[k++] = a + 1;
+      index[k++] = b;
+      index[k++] = b + 1;
+      index[k++] = a + 1;
+    }
+  }
+  return {
+    position: new THREE.BufferAttribute(position, 3),
+    uv: new THREE.BufferAttribute(uv, 2),
+    index: new THREE.BufferAttribute(index, 1),
+  };
+}
+
 function buildNearGeometry(grid: HeightGrid): THREE.BufferGeometry {
   const sizeX = grid.maxX - grid.minX;
   const sizeZ = grid.maxZ - grid.minZ;
-  const geo = new THREE.PlaneGeometry(sizeX, sizeZ, grid.width - 1, grid.height - 1);
-  geo.rotateX(-Math.PI / 2);
-
-  const pos = geo.attributes.position as THREE.BufferAttribute;
-  const colors = new Float32Array(pos.count * 3);
+  const { position: pos, uv, index } = buildGridAttributes(sizeX, sizeZ, grid.width, grid.height);
+  const geo = new THREE.BufferGeometry();
+  geo.setIndex(index);
+  geo.setAttribute('position', pos);
+  geo.setAttribute('uv', uv);
+  const colors = new Uint8Array(pos.count * 3);
   const color = new THREE.Color();
   const dx = sizeX / (grid.width - 1);
   const dz = sizeZ / (grid.height - 1);
@@ -99,14 +147,13 @@ function buildNearGeometry(grid: HeightGrid): THREE.BufferGeometry {
       const nz = -dhdz;
       const nLen = Math.hypot(nx, ny, nz);
       const hill = Math.max(0.55, Math.min(1.12, 0.58 + 0.52 * ((nx * -0.55 + ny * 0.72 + nz * 0.42) / nLen)));
-      colors[i * 3] = Math.min(1, color.r * hill);
-      colors[i * 3 + 1] = Math.min(1, color.g * hill);
-      colors[i * 3 + 2] = Math.min(1, color.b * hill);
+      colors[i * 3] = Math.round(Math.min(1, color.r * hill) * 255);
+      colors[i * 3 + 1] = Math.round(Math.min(1, color.g * hill) * 255);
+      colors[i * 3 + 2] = Math.round(Math.min(1, color.b * hill) * 255);
     }
   }
 
-  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  geo.computeVertexNormals();
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3, true));
   return geo;
 }
 
@@ -281,6 +328,7 @@ function buildTileCellGeometry(
   near: HeightGrid,
   e: number,
   t: number,
+  shared: { uv: THREE.BufferAttribute; index: THREE.BufferAttribute; position: THREE.BufferAttribute },
 ): { geo: THREE.BufferGeometry; box: THREE.Box3; center: THREE.Vector3 } {
   const cellSizeX = (near.maxX - near.minX) / 8;
   const cellSizeZ = (near.maxZ - near.minZ) / 8;
@@ -289,10 +337,12 @@ function buildTileCellGeometry(
   const centerX = near.minX + (e + 0.5) * cellSizeX;
   const centerZ = near.minZ + (t + 0.5) * cellSizeZ;
 
-  const geo = new THREE.PlaneGeometry(cellSizeX, cellSizeZ, segsX, segsZ);
-  geo.rotateX(-Math.PI / 2);
-
-  const pos = geo.attributes.position as THREE.BufferAttribute;
+  // All 64 cells have the same outline, so only the heights need their own buffer.
+  const pos = shared.position.clone();
+  const geo = new THREE.BufferGeometry();
+  geo.setIndex(shared.index);
+  geo.setAttribute('position', pos);
+  geo.setAttribute('uv', shared.uv);
   let minY = Infinity;
   let maxY = -Infinity;
 
@@ -310,7 +360,6 @@ function buildTileCellGeometry(
     }
   }
 
-  geo.computeVertexNormals();
   const box = new THREE.Box3(
     new THREE.Vector3(centerX - cellSizeX * 0.5, minY, centerZ - cellSizeZ * 0.5),
     new THREE.Vector3(centerX + cellSizeX * 0.5, maxY, centerZ + cellSizeZ * 0.5),
@@ -537,15 +586,26 @@ export async function createTerrainRig(
   const tileDisposables: Array<{ dispose(): void }> = [];
   const cells: TileCell[] = [];
   const texLoader = new THREE.TextureLoader();
-  const lruCache = new Map<string, { tex: THREE.Texture; cell: TileCell; layer: number }>();
+  const lruCache = new Map<string, { tex: THREE.Texture; cell: TileCell; layer: number; mb: number }>();
+  let cachedMb = 0;
+  const maxCachedMb = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+    ? MAX_TILE_CACHE_MB_MOBILE
+    : MAX_TILE_CACHE_MB;
   let activeLoads = 0;
   let currentMode: TerrainMode = 'textured';
+
+  const tileGrid = buildGridAttributes(
+    (near.maxX - near.minX) / 8,
+    (near.maxZ - near.minZ) / 8,
+    Math.max(1, Math.round((near.width - 1) / 8)) + 1,
+    Math.max(1, Math.round((near.height - 1) / 8)) + 1,
+  );
 
   for (let e = 0; e < 8; e++) {
     for (let t = 0; t < 8; t++) {
       const key = `${e}${t}`;
       const inner = e >= 1 && e <= 6 && t >= 1 && t <= 6;
-      const { geo, box, center } = buildTileCellGeometry(near, e, t);
+      const { geo, box, center } = buildTileCellGeometry(near, e, t, tileGrid);
       const textures: TileCell['textures'] = [{ value: null }, { value: null }, { value: null }];
       const blend = new THREE.Vector3(0, 0, 0);
 
@@ -674,14 +734,15 @@ export async function createTerrainRig(
   const projScreen = new THREE.Matrix4();
 
   function evictIfNeeded(): void {
-    while (lruCache.size > MAX_CACHE_TEXTURES) {
-      const oldest = lruCache.entries().next().value;
-      if (!oldest) break;
-      const [cacheKey, entry] = oldest;
+    if (cachedMb <= maxCachedMb) return;
+    // Oldest first. Tiles that are still showing stay, or they would reload in a loop.
+    for (const [cacheKey, entry] of lruCache) {
+      if (cachedMb <= maxCachedMb) break;
+      if (entry.cell.blend.getComponent(entry.layer) > 0) continue;
       lruCache.delete(cacheKey);
+      cachedMb -= entry.mb;
       entry.cell.textures[entry.layer].value = null;
       entry.cell.loaded[entry.layer] = false;
-      entry.cell.blend.setComponent(entry.layer, 0);
       entry.tex.dispose();
     }
   }
@@ -710,8 +771,10 @@ export async function createTerrainRig(
         tex.anisotropy = Math.min(4, maxAnisotropy);
         cell.textures[layer].value = tex;
         cell.loaded[layer] = true;
-        lruCache.set(cacheKey, { tex, cell, layer });
+        const mb = (tex.image.width * tex.image.height * 4 * 1.334) / 1048576;
+        cachedMb += mb;
         evictIfNeeded();
+        lruCache.set(cacheKey, { tex, cell, layer, mb });
       },
       undefined,
       () => {

@@ -102,17 +102,120 @@ const BUILDING_PLINTH_COL: [number, number, number] = [0.46, 0.49, 0.53];
 const BUILDING_SNOW_COL: [number, number, number] = [0.95, 0.97, 0.99];
 const BUILDING_CHIMNEY_COL: [number, number, number] = [0.42, 0.39, 0.37];
 
+/** Metres per step of the packed wall coordinates (int16, so walls up to 655 m). */
+const WALL_UNIT = 0.02;
+
+/**
+ * Writes building vertices straight into typed arrays, 32 bytes each. Large packs such as
+ * Paradiski have about 18,000 buildings; collecting them in plain number[] arrays first took
+ * over 2 GB, and iOS ends the web content process long before that.
+ *
+ * Run the emitter once with capacity 0 to count vertices, then again to fill the arrays.
+ */
+export class BuildingVertexWriter {
+  count = 0;
+  private readonly position: Float32Array;
+  private readonly normal: Int8Array;
+  private readonly tint: Uint8Array;
+  private readonly wall: Int16Array;
+  private readonly meta: Uint16Array;
+
+  constructor(private readonly capacity: number) {
+    this.position = new Float32Array(capacity * 3);
+    this.normal = new Int8Array(capacity * 4);
+    this.tint = new Uint8Array(capacity * 4);
+    this.wall = new Int16Array(capacity * 4);
+    this.meta = new Uint16Array(capacity * 2);
+  }
+
+  push(
+    x: number, y: number, z: number,
+    nx: number, ny: number, nz: number,
+    cr: number, cg: number, cb: number,
+    u: number, v: number, dw: number, dh: number,
+    seed: number, floors: number, kind: number,
+  ): void {
+    const i = this.count++;
+    if (i >= this.capacity) return;
+    const i2 = i * 2;
+    const i3 = i * 3;
+    const i4 = i * 4;
+    this.position[i3] = x;
+    this.position[i3 + 1] = y;
+    this.position[i3 + 2] = z;
+    this.normal[i4] = Math.round(nx * 127);
+    this.normal[i4 + 1] = Math.round(ny * 127);
+    this.normal[i4 + 2] = Math.round(nz * 127);
+    this.tint[i4] = Math.round(cr * 255);
+    this.tint[i4 + 1] = Math.round(cg * 255);
+    this.tint[i4 + 2] = Math.round(cb * 255);
+    this.tint[i4 + 3] = 255;
+    this.wall[i4] = packWall(u);
+    this.wall[i4 + 1] = packWall(v);
+    this.wall[i4 + 2] = packWall(dw);
+    this.wall[i4 + 3] = packWall(dh);
+    this.meta[i2] = Math.round(seed * 65535);
+    this.meta[i2 + 1] = Math.min(16383, Math.max(0, Math.round(floors))) * 4 + kind;
+  }
+
+  toGeometry(): THREE.BufferGeometry {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(this.position, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(this.normal, 4, true));
+    geo.setAttribute('aTint', new THREE.BufferAttribute(this.tint, 4, true));
+    geo.setAttribute('aWall', new THREE.BufferAttribute(this.wall, 4));
+    geo.setAttribute('aMeta', new THREE.BufferAttribute(this.meta, 2));
+    geo.computeBoundingSphere();
+    return geo;
+  }
+}
+
+function packWall(metres: number): number {
+  return Math.max(-32768, Math.min(32767, Math.round(metres / WALL_UNIT)));
+}
+
+/** Most buildings a scene shows with terraces, parapets, eaves and chimneys. */
+export const FULL_DETAIL_BUILDING_BUDGET = 2400;
+
+/**
+ * Picks the buildings to draw in full detail: all of them in ordinary packs, and the ones
+ * closest to lift stations when a pack has more than the budget. The rest keep their walls,
+ * windows and snow roof. Before the lifts are known, a large pack starts with none.
+ */
+export function pickFullDetailBuildings(
+  buildings: ReadonlyArray<Building>,
+  zones: ReadonlyArray<ClearZone>,
+  budget = FULL_DETAIL_BUILDING_BUDGET,
+): Set<Building> {
+  if (buildings.length <= budget) return new Set(buildings);
+  if (zones.length === 0) return new Set();
+  const ranked = buildings.map((b) => {
+    const [x, z] = b.rings[0][0];
+    let best = Infinity;
+    for (const zone of zones) {
+      const dx = x - zone.x;
+      const dz = z - zone.z;
+      const d = dx * dx + dz * dz;
+      if (d < best) best = d;
+    }
+    return { b, best };
+  });
+  ranked.sort((a, b) => a.best - b.best);
+  return new Set(ranked.slice(0, budget).map((r) => r.b));
+}
+
 function createBuildingMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
-    vertexColors: true,
     side: THREE.DoubleSide,
     fog: true,
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog]),
     vertexShader: /* glsl */ `
       #include <fog_pars_vertex>
-      attribute vec2 aWallUV;
-      attribute vec2 aWallDim;
-      attribute vec3 aStyle;
+      // Packed by BuildingVertexWriter: aTint rgb; aWall = u, v, length, height in
+      // WALL_UNIT metres; aMeta = seed * 65535, floors * 4 + kind.
+      attribute vec4 aTint;
+      attribute vec4 aWall;
+      attribute vec2 aMeta;
 
       varying vec3 vColor;
       varying vec3 vWorldNormal;
@@ -122,14 +225,11 @@ function createBuildingMaterial(): THREE.ShaderMaterial {
       varying vec3 vStyle;
 
       void main() {
-        #ifdef USE_COLOR
-        vColor = color;
-        #else
-        vColor = vec3(0.85);
-        #endif
-        vWallUV = aWallUV;
-        vWallDim = aWallDim;
-        vStyle = aStyle;
+        vColor = aTint.rgb;
+        vWallUV = aWall.xy * ${WALL_UNIT};
+        vWallDim = aWall.zw * ${WALL_UNIT};
+        float floorCount = floor(aMeta.y * 0.25);
+        vStyle = vec3(aMeta.x / 65535.0, floorCount, aMeta.y - floorCount * 4.0);
 
         vec4 worldPos = modelMatrix * vec4(position, 1.0);
         vWorldPos = worldPos.xyz;
@@ -280,16 +380,24 @@ function createBuildingMaterial(): THREE.ShaderMaterial {
   });
 }
 
-function buildMergedBuildingsGeometry(
+export function buildMergedBuildingsGeometry(
   buildings: Building[],
-  sampler: TerrainHeightSampler,
+  sampler: Pick<TerrainHeightSampler, 'sampleHeight'>,
+  fullDetail: ReadonlySet<Building>,
 ): THREE.BufferGeometry {
-  const positions: number[] = [];
-  const normals: number[] = [];
-  const colors: number[] = [];
-  const wallUVs: number[] = [];
-  const wallDims: number[] = [];
-  const styles: number[] = [];
+  const counter = new BuildingVertexWriter(0);
+  emitBuildings(buildings, sampler, fullDetail, counter);
+  const writer = new BuildingVertexWriter(counter.count);
+  emitBuildings(buildings, sampler, fullDetail, writer);
+  return writer.toGeometry();
+}
+
+function emitBuildings(
+  buildings: Building[],
+  sampler: Pick<TerrainHeightSampler, 'sampleHeight'>,
+  fullDetail: ReadonlySet<Building>,
+  out: BuildingVertexWriter,
+): void {
   const skirt = 2.0;
 
   const pushVert = (
@@ -299,12 +407,7 @@ function buildMergedBuildingsGeometry(
     u = 0, v = 0, dw = 1, dh = 1,
     seed = 0, floors = 1, kind = 0,
   ) => {
-    positions.push(x, y, z);
-    normals.push(nx, ny, nz);
-    colors.push(cr, cg, cb);
-    wallUVs.push(u, v);
-    wallDims.push(dw, dh);
-    styles.push(seed, floors, kind);
+    out.push(x, y, z, nx, ny, nz, cr, cg, cb, u, v, dw, dh, seed, floors, kind);
   };
 
   const pushTri = (
@@ -472,6 +575,7 @@ function buildMergedBuildingsGeometry(
     // Build concrete retaining foundation podium (baseY..deckY) + level windowed walls (deckY..roofY)
     const foundH = Math.max(0.1, deckY - baseY);
     const wallH = Math.max(0.1, roofY - deckY);
+    const detailed = fullDetail.has(b);
     for (let i = 0; i < ring.length; i++) {
       const [x0, z0] = ring[i];
       const [x1, z1] = ring[(i + 1) % ring.length];
@@ -481,6 +585,16 @@ function buildMergedBuildingsGeometry(
       if (len < 0.05) continue;
       const nx = (windSign * dz) / len;
       const nz = (-windSign * dx) / len;
+
+      if (!detailed) {
+        // One wall quad from the ground up; windows still start at deckY (v = 0)
+        pushQuad(
+          x0, baseY, z0, x1, baseY, z1, x1, roofY, z1, x0, roofY, z0,
+          nx, 0, nz, wallCol, seed, floors, 1,
+          0, -foundH, len, wallH, len, wallH,
+        );
+        continue;
+      }
 
       // Engineered concrete retaining foundation podium
       if (deckY > baseY + 0.05) {
@@ -500,7 +614,7 @@ function buildMergedBuildingsGeometry(
     }
 
     // Projecting snow-topped terrace deck ledge for buildings on sloped ground
-    if (maxH - minH >= 1.0) {
+    if (detailed && maxH - minH >= 1.0) {
       const ledgeOut = 0.85;
       const ledgeBot = deckY - 0.38;
       const edgeNormals: Array<[number, number]> = [];
@@ -598,13 +712,14 @@ function buildMergedBuildingsGeometry(
       pushTri(e1[0], eaveY, e1[1], rm0[0], ridgeY, rm0[1], rm1[0], ridgeY, rm1[1], BUILDING_SNOW_COL, seed, floors, 0);
       pushTri(e1[0], eaveY, e1[1], rm1[0], ridgeY, rm1[1], e2[0], eaveY, e2[1], BUILDING_SNOW_COL, seed, floors, 0);
 
-      // Dark slate/timber eaves fascia trim along long edges
-      pushQuad(e0[0], eaveY - fasciaH, e0[1], e3[0], eaveY - fasciaH, e3[1], e3[0], eaveY, e3[1], e0[0], eaveY, e0[1], -wx, 0, -wz, trimCol, seed, floors, 2);
-      pushQuad(e1[0], eaveY - fasciaH, e1[1], e2[0], eaveY - fasciaH, e2[1], e2[0], eaveY, e2[1], e1[0], eaveY, e1[1], wx, 0, wz, trimCol, seed, floors, 2);
-
       // Gable end triangles in wall palette
       pushTri(p0[0], roofY, p0[1], m0x, ridgeY, m0z, p1[0], roofY, p1[1], wallCol, seed, floors, 0, [-lx, 0, -lz]);
       pushTri(p2[0], roofY, p2[1], m1x, ridgeY, m1z, p3[0], roofY, p3[1], wallCol, seed, floors, 0, [lx, 0, lz]);
+      if (!detailed) continue;
+
+      // Dark slate/timber eaves fascia trim along long edges
+      pushQuad(e0[0], eaveY - fasciaH, e0[1], e3[0], eaveY - fasciaH, e3[1], e3[0], eaveY, e3[1], e0[0], eaveY, e0[1], -wx, 0, -wz, trimCol, seed, floors, 2);
+      pushQuad(e1[0], eaveY - fasciaH, e1[1], e2[0], eaveY - fasciaH, e2[1], e2[0], eaveY, e2[1], e1[0], eaveY, e1[1], wx, 0, wz, trimCol, seed, floors, 2);
 
       // Dark metal ridge beam cap
       const ridgeCap = 0.22;
@@ -639,6 +754,7 @@ function buildMergedBuildingsGeometry(
       } catch {
         // Skip degenerate roof cap
       }
+      if (!detailed) continue;
 
       const paraBot = roofY - 0.40;
       const paraTop = roofY + 0.45;
@@ -674,16 +790,6 @@ function buildMergedBuildingsGeometry(
       }
     }
   }
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  geo.setAttribute('aWallUV', new THREE.Float32BufferAttribute(wallUVs, 2));
-  geo.setAttribute('aWallDim', new THREE.Float32BufferAttribute(wallDims, 2));
-  geo.setAttribute('aStyle', new THREE.Float32BufferAttribute(styles, 3));
-  geo.computeBoundingSphere();
-  return geo;
 }
 
 /**
@@ -1146,7 +1252,11 @@ export async function createStructuresAndForestRig(
   // 1. Buildings (high-detail alpine architecture with procedural windows & fog)
   const buildingsGroup = new THREE.Group();
   buildingsGroup.name = 'buildings';
-  let bldGeo = buildMergedBuildingsGeometry(activeBuildings, sampler);
+  let bldGeo = buildMergedBuildingsGeometry(
+    activeBuildings,
+    sampler,
+    pickFullDetailBuildings(activeBuildings, []),
+  );
   const bldMat = createBuildingMaterial();
   const bldMesh = new THREE.Mesh(bldGeo, bldMat);
   bldMesh.name = 'buildings_merged';
@@ -1637,10 +1747,13 @@ export async function createStructuresAndForestRig(
     }
 
     const filteredBuildings = filterStationBuildings(activeBuildings, zones);
-    const nextBldGeo = buildMergedBuildingsGeometry(filteredBuildings, sampler);
-    bldMesh.geometry = nextBldGeo;
     bldGeo.dispose();
-    bldGeo = nextBldGeo;
+    bldGeo = buildMergedBuildingsGeometry(
+      filteredBuildings,
+      sampler,
+      pickFullDetailBuildings(filteredBuildings, zones),
+    );
+    bldMesh.geometry = bldGeo;
 
     buildForestOverlayBuffer(
       overlayData,
