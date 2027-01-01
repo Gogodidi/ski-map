@@ -5,6 +5,7 @@ import {
   loadUint16HeightGrid,
   type HeightGrid,
 } from '../core/heightSampler.ts';
+import { notifyNativeSkiPlanChanged } from '../core/androidBridge.ts';
 import { createLocalProjection, type LocalProjection } from '../core/projection.ts';
 import {
   createSkiPlanOverlay,
@@ -1024,7 +1025,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
           toGeo: toGeoFn,
           nearRadius: nearR,
           snap: () => renderer.render(scene, camera),
-          onWaypointsChange: () => {},
+          onWaypointsChange: notifyNativeSkiPlanChanged,
         });
 
         teamOverlay = createTeamOverlay({

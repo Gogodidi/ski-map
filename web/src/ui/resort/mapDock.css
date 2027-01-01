@@ -1141,3 +1141,32 @@
   min-width: 160px;
   height: 48px;
 }
+
+/* Flight replay inside an app: Back and SOS stay on top and usable, and the map tools and
+ * drawer under the replay panel go away. No :has() here, older Android WebViews ignore it. */
+html[data-relive-active='1'] .r3d-root :is(.mc-column, .mc-legend, .md-drawer) {
+  display: none;
+}
+
+html[data-relive-active='1'] .r3d-root :is(.mc-back, .mc-sos) {
+  z-index: 95;
+}
+
+html[data-relive-active='1'] .r3d-root.has-app-keys .relive-overlay.relive-overlay {
+  padding-top: calc(var(--gs-safe-top) + 64px);
+}
+
+html[data-relive-active='1'] .r3d-root.has-app-keys.is-short .relive-overlay.relive-overlay {
+  padding-top: 76px;
+}
+
+/* The video label goes between the two keys; the figures below now take its usual place */
+html[data-relive-active='1'] .r3d-root.has-app-keys .relive-cutaway-tag {
+  top: calc(var(--gs-safe-top) + 16px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+html[data-relive-active='1'] .r3d-root.has-app-keys.is-short .relive-cutaway-tag {
+  top: 22px;
+}

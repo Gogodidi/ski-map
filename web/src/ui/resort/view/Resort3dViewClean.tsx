@@ -1743,6 +1743,7 @@ export function Resort3dViewClean({
         'r3d-root',
         mobile ? 'is-portrait' : 'is-wide',
         short && 'is-short',
+        (showBack || showSos) && 'has-app-keys',
         height > 0 && height < 390 && 'is-tiny',
         drawerVisible && !mobile && 'has-side-card',
         (!showLegendRow || cardOpen || !showMapTools) && 'hides-info',
