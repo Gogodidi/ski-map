@@ -2,9 +2,11 @@ package app.skiresort3d
 
 import android.content.Intent
 import android.net.Uri
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -56,7 +58,9 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             handleViewIntent(intent)
         }
-        enableEdgeToEdge()
+        // Every screen is light, also when the phone is in dark mode, so the system icons must stay dark
+        val bars = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         setContent {
             SkiResortTheme {
                 SkiResortApp(

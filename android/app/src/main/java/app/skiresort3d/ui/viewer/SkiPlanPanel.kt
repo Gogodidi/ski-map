@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -81,7 +83,7 @@ import app.skiresort3d.ui.theme.AlpineInk
 import app.skiresort3d.ui.theme.AlpineMuted
 import kotlin.math.abs
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SkiPlanToolbar(
     draft: SkiPlanDraftState,
@@ -185,7 +187,7 @@ fun SkiPlanToolbar(
                                 "draw" -> strings.planDrawMode
                                 else -> strings.planBrowseMode
                             },
-                            fontSize = 10.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = AlpineBlue,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -224,26 +226,26 @@ fun SkiPlanToolbar(
                 FilterChip(
                     selected = activeMode == "browse",
                     onClick = { onSetInteractionMode("browse") },
-                    leadingIcon = { Icon(Icons.Rounded.PanTool, null, Modifier.size(14.dp)) },
-                    label = { Text(strings.planBrowseMode, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1) },
+                    leadingIcon = { Icon(Icons.Rounded.PanTool, null, Modifier.size(16.dp)) },
+                    label = { Text(strings.planBrowseMode, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1) },
                 )
                 FilterChip(
                     selected = activeMode == "tap",
                     onClick = { onSetInteractionMode("tap") },
-                    leadingIcon = { Icon(Icons.Rounded.AddLocationAlt, null, Modifier.size(14.dp)) },
-                    label = { Text(strings.planTapMode, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1) },
+                    leadingIcon = { Icon(Icons.Rounded.AddLocationAlt, null, Modifier.size(16.dp)) },
+                    label = { Text(strings.planTapMode, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1) },
                 )
                 FilterChip(
                     selected = activeMode == "draw",
                     onClick = { onSetInteractionMode("draw") },
-                    leadingIcon = { Icon(Icons.Rounded.Draw, null, Modifier.size(14.dp)) },
-                    label = { Text(strings.planDrawMode, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1) },
+                    leadingIcon = { Icon(Icons.Rounded.Draw, null, Modifier.size(16.dp)) },
+                    label = { Text(strings.planDrawMode, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1) },
                 )
                 Spacer(modifier = Modifier.weight(1f))
-                IconButton(onClick = { onToggleCollapsed(true) }, modifier = Modifier.size(30.dp)) {
+                IconButton(onClick = { onToggleCollapsed(true) }, modifier = Modifier.size(44.dp)) {
                     Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = strings.planCollapse)
                 }
-                IconButton(onClick = onClose, modifier = Modifier.size(30.dp)) {
+                IconButton(onClick = onClose, modifier = Modifier.size(44.dp)) {
                     Icon(Icons.Rounded.Close, contentDescription = strings.cancelBtn)
                 }
             }
@@ -254,25 +256,29 @@ fun SkiPlanToolbar(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(
-                    text = "${draft.waypoints.size} pts",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = AlpineBlue,
-                )
-                Text(formatDist(metrics.totalDistance3dM, unitSystem), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = AlpineInk)
-                Text("+${formatEle(ascentM, unitSystem)}", fontSize = 11.sp, color = Color(0xFF047857))
-                Text("-${formatEle(metrics.verticalDropM, unitSystem)}", fontSize = 11.sp, color = Color(0xFFBE123C))
-                Text("~${formatDuration(metrics.estimatedDurationSec)}", fontSize = 11.sp, color = AlpineMuted)
-                Spacer(modifier = Modifier.weight(1f))
-                IconButton(onClick = onUndo, enabled = draft.waypoints.isNotEmpty(), modifier = Modifier.size(28.dp)) {
-                    Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = strings.planUndo, modifier = Modifier.size(18.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(
+                        text = "${draft.waypoints.size} pts",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = AlpineBlue,
+                    )
+                    Text(formatDist(metrics.totalDistance3dM, unitSystem), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = AlpineInk)
+                    Text("+${formatEle(ascentM, unitSystem)}", fontSize = 13.sp, color = Color(0xFF047857))
+                    Text("-${formatEle(metrics.verticalDropM, unitSystem)}", fontSize = 13.sp, color = Color(0xFFBE123C))
+                    Text("~${formatDuration(metrics.estimatedDurationSec)}", fontSize = 13.sp, color = AlpineMuted)
                 }
-                IconButton(onClick = onReverse, enabled = draft.waypoints.size >= 2, modifier = Modifier.size(28.dp)) {
-                    Icon(Icons.Rounded.SwapVert, contentDescription = strings.planReverse, modifier = Modifier.size(18.dp))
+                IconButton(onClick = onUndo, enabled = draft.waypoints.isNotEmpty(), modifier = Modifier.size(44.dp)) {
+                    Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = strings.planUndo, modifier = Modifier.size(22.dp))
                 }
-                IconButton(onClick = { showEditSheet = true }, modifier = Modifier.size(28.dp)) {
-                    Icon(Icons.Rounded.Edit, contentDescription = strings.planEditPoints, modifier = Modifier.size(17.dp))
+                IconButton(onClick = onReverse, enabled = draft.waypoints.size >= 2, modifier = Modifier.size(44.dp)) {
+                    Icon(Icons.Rounded.SwapVert, contentDescription = strings.planReverse, modifier = Modifier.size(22.dp))
+                }
+                IconButton(onClick = { showEditSheet = true }, modifier = Modifier.size(44.dp)) {
+                    Icon(Icons.Rounded.Edit, contentDescription = strings.planEditPoints, modifier = Modifier.size(21.dp))
                 }
             }
 
@@ -292,7 +298,7 @@ fun SkiPlanToolbar(
                         ) {
                             Text(
                                 text = strings.planElevationTitle,
-                                fontSize = 10.sp,
+                                fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = AlpineInk,
                             )
@@ -319,38 +325,40 @@ fun SkiPlanToolbar(
                 OutlinedButton(
                     onClick = onSave,
                     enabled = draft.waypoints.size >= 2,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.weight(1f).height(48.dp),
                 ) {
                     Icon(Icons.Rounded.Save, null, Modifier.size(15.dp))
                     Spacer(modifier = Modifier.width(3.dp))
-                    Text(strings.saveBtn, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(strings.saveBtn, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
                 Button(
                     onClick = onNavigate,
                     enabled = draft.waypoints.size >= 2,
                     colors = ButtonDefaults.buttonColors(containerColor = AlpineBlue),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.weight(1.1f),
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.weight(1.3f).height(48.dp),
                 ) {
                     Icon(Icons.Rounded.Navigation, null, Modifier.size(15.dp))
                     Spacer(modifier = Modifier.width(3.dp))
-                    Text(strings.navStartBtn, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(strings.navStartBtn, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
                 OutlinedButton(
                     onClick = { showRoutesSheet = true },
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp),
-                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(0.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.size(48.dp),
                 ) {
                     Icon(Icons.Rounded.FolderOpen, contentDescription = strings.planSavedRoutes, modifier = Modifier.size(16.dp))
                 }
                 OutlinedButton(
                     onClick = onShareGpx,
                     enabled = draft.waypoints.isNotEmpty(),
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp),
-                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(0.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.size(48.dp),
                 ) {
                     Icon(Icons.Rounded.Share, null, Modifier.size(16.dp))
                 }
@@ -413,14 +421,14 @@ fun SkiPlanToolbar(
                                         value = wp.name,
                                         onValueChange = { onUpdateWaypoint(idx, it, wp.note) },
                                         singleLine = true,
-                                        label = { Text("Name", fontSize = 10.sp) },
+                                        label = { Text("Name", fontSize = 13.sp) },
                                         modifier = Modifier.fillMaxWidth(),
                                     )
                                     OutlinedTextField(
                                         value = wp.note,
                                         onValueChange = { onUpdateWaypoint(idx, wp.name, it) },
                                         singleLine = true,
-                                        label = { Text("Note", fontSize = 10.sp) },
+                                        label = { Text("Note", fontSize = 13.sp) },
                                         modifier = Modifier.fillMaxWidth(),
                                     )
                                 }
@@ -508,13 +516,13 @@ fun SkiPlanToolbar(
                                         )
                                         Text(
                                             text = route.locationLabel ?: "",
-                                            fontSize = 11.sp,
+                                            fontSize = 13.sp,
                                             color = AlpineMuted,
                                             maxLines = 1,
                                         )
                                     }
                                     IconButton(onClick = { onDeleteSavedRoute(route.id) }, modifier = Modifier.size(32.dp)) {
-                                        Icon(Icons.Rounded.Delete, contentDescription = strings.deleteBtn, tint = Color(0xFFDC2626), modifier = Modifier.size(18.dp))
+                                        Icon(Icons.Rounded.Delete, contentDescription = strings.deleteBtn, tint = Color(0xFFDC2626), modifier = Modifier.size(22.dp))
                                     }
                                 }
                             }
@@ -566,8 +574,8 @@ private fun MiniElevationProfile(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text(formatEle(minEle, unitSystem), fontSize = 9.sp, color = AlpineMuted)
-            Text(formatEle(maxEle, unitSystem), fontSize = 9.sp, color = AlpineInk, fontWeight = FontWeight.Bold)
+            Text(formatEle(minEle, unitSystem), fontSize = 13.sp, color = AlpineMuted)
+            Text(formatEle(maxEle, unitSystem), fontSize = 13.sp, color = AlpineInk, fontWeight = FontWeight.Bold)
         }
         Canvas(
             modifier = Modifier

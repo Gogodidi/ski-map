@@ -30,6 +30,9 @@ class AndroidHostBridge(
     private val onCloseReplay: () -> Unit = {},
     private val onOpenWatch: () -> Unit = {},
     private val onOpenSos: () -> Unit = {},
+    private val onBack: () -> Unit = {},
+    private val onOpenAr: () -> Unit = {},
+    private val onChromeReady: (Boolean) -> Unit = {},
 ) {
     @JavascriptInterface
     fun openView(view: String, resortId: String?) {
@@ -104,6 +107,22 @@ class AndroidHostBridge(
     fun onOpenSos() {
         onOpenSos.invoke()
     }
+
+    @JavascriptInterface
+    fun onBack() {
+        onBack.invoke()
+    }
+
+    @JavascriptInterface
+    fun onOpenAr() {
+        onOpenAr.invoke()
+    }
+
+    /** True once the page draws its own Back and SOS keys, false when they go away. */
+    @JavascriptInterface
+    fun onChromeReady(ready: Boolean) {
+        onChromeReady.invoke(ready)
+    }
 }
 
 /**
@@ -126,6 +145,8 @@ fun PooledSkiResortWebView(
     onCloseReplay: () -> Unit = {},
     onOpenWatch: () -> Unit = {},
     onOpenSos: () -> Unit = {},
+    onBack: () -> Unit = {},
+    onOpenAr: () -> Unit = {},
 ) {
     val currentHistoryCallback by rememberUpdatedState(onHistoryUrlChanged)
     val currentOpenResort by rememberUpdatedState(onRequestOpenResort)
@@ -137,6 +158,8 @@ fun PooledSkiResortWebView(
     val currentCloseReplay by rememberUpdatedState(onCloseReplay)
     val currentOpenWatch by rememberUpdatedState(onOpenWatch)
     val currentOpenSos by rememberUpdatedState(onOpenSos)
+    val currentBack by rememberUpdatedState(onBack)
+    val currentOpenAr by rememberUpdatedState(onOpenAr)
 
     val callbacks = remember {
         PoolCallbacks(
@@ -150,6 +173,8 @@ fun PooledSkiResortWebView(
             onCloseReplay = { currentCloseReplay() },
             onOpenWatch = { currentOpenWatch() },
             onOpenSos = { currentOpenSos() },
+            onBack = { currentBack() },
+            onOpenAr = { currentOpenAr() },
         )
     }
 

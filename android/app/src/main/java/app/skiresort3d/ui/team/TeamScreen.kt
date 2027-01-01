@@ -176,7 +176,7 @@ fun TeamScreen(
                         Text(
                             text = if (uiState.backendMode == TeamBackendMode.FIREBASE) strings.teamFirebaseLiveBadge else strings.teamDemoBadge,
                             color = if (uiState.backendMode == TeamBackendMode.FIREBASE) OfflineGreen else Color(0xFF9A5200),
-                            fontSize = 10.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                         )
@@ -302,7 +302,7 @@ fun TeamScreen(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(r.title, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = AlpineInk)
-                                        Text(r.activityType.uppercase(), fontSize = 10.sp, color = AlpineBlue, fontWeight = FontWeight.Bold)
+                                        Text(r.activityType.uppercase(), fontSize = 13.sp, color = AlpineBlue, fontWeight = FontWeight.Bold)
                                     }
                                     Icon(Icons.Rounded.Add, contentDescription = null, tint = AlpineBlue)
                                 }
@@ -609,7 +609,7 @@ private fun SquadTabContent(
                             Text(strings.teamLiveSharingTitle, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = AlpineInk)
                             Text(
                                 text = if (uiState.sharingState.isSharing) "ON · ${uiState.sharingState.intervalSec}s" else "OFF",
-                                fontSize = 11.sp,
+                                fontSize = 13.sp,
                                 color = if (uiState.sharingState.isSharing) OfflineGreen else AlpineMuted,
                                 fontWeight = FontWeight.SemiBold,
                             )
@@ -624,12 +624,12 @@ private fun SquadTabContent(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text("Interval", fontSize = 11.sp, color = AlpineMuted, modifier = Modifier.width(62.dp))
+                            Text("Interval", fontSize = 13.sp, color = AlpineMuted, modifier = Modifier.width(62.dp))
                             listOf(3, 5, 10).forEach { sec ->
                                 FilterChip(
                                     selected = intervalSec == sec,
                                     onClick = { intervalSec = sec },
-                                    label = { Text("${sec}s", fontSize = 11.sp) },
+                                    label = { Text("${sec}s", fontSize = 13.sp) },
                                 )
                             }
                         }
@@ -637,12 +637,12 @@ private fun SquadTabContent(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text("Auto-off", fontSize = 11.sp, color = AlpineMuted, modifier = Modifier.width(62.dp))
+                            Text("Auto-off", fontSize = 13.sp, color = AlpineMuted, modifier = Modifier.width(62.dp))
                             listOf(0 to "∞", 60 to "1h", 120 to "2h", 240 to "4h").forEach { (mins, lbl) ->
                                 FilterChip(
                                     selected = autoStopMin == mins,
                                     onClick = { autoStopMin = mins },
-                                    label = { Text(lbl, fontSize = 11.sp) },
+                                    label = { Text(lbl, fontSize = 13.sp) },
                                 )
                             }
                         }
@@ -800,13 +800,13 @@ private fun MemberRowCard(
                     )
                     if (member.isCaptain) {
                         Surface(color = OnlineBlueBg, shape = RoundedCornerShape(6.dp)) {
-                            Text(strings.teamCaptainBadge, color = AlpineBlue, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp))
+                            Text(strings.teamCaptainBadge, color = AlpineBlue, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp))
                         }
                     }
                 }
                 Text(
                     text = listOfNotNull(staleText, distText).joinToString(" · "),
-                    fontSize = 11.sp,
+                    fontSize = 13.sp,
                     color = if (staleText == "Live") OfflineGreen else AlpineMuted,
                     fontWeight = if (staleText == "Live") FontWeight.SemiBold else FontWeight.Normal,
                 )
@@ -871,12 +871,12 @@ private fun TeamRoutesTabContent(
                         }
                         Text(route.title, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, color = AlpineInk, modifier = Modifier.weight(1f))
                         Surface(color = OnlineBlueBg, shape = RoundedCornerShape(6.dp)) {
-                            Text("v${route.version}", color = AlpineBlue, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                            Text("v${route.version}", color = AlpineBlue, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
                         }
                     }
                     Text(
                         text = "${route.activityType.uppercase()} · ${route.waypoints.size} pts · ${route.updatedByName}",
-                        fontSize = 11.sp,
+                        fontSize = 13.sp,
                         color = AlpineMuted,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -994,7 +994,7 @@ private fun GroupRidesTabContent(
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(Icons.Rounded.FiberManualRecord, null, tint = Color(0xFFDC2626), modifier = Modifier.size(14.dp))
                             Text(active.title, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = AlpineInk, modifier = Modifier.weight(1f))
-                            Text("${active.consentedUids.size} opted in", fontSize = 11.sp, color = OfflineGreen, fontWeight = FontWeight.Bold)
+                            Text("${active.consentedUids.size} opted in", fontSize = 13.sp, color = OfflineGreen, fontWeight = FontWeight.Bold)
                         }
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                             Text(strings.teamConsentLabel, fontSize = 12.sp, color = AlpineInk, modifier = Modifier.weight(1f))
@@ -1043,11 +1043,11 @@ private fun GroupRidesTabContent(
                         ) {
                             Box(Modifier.size(10.dp).clip(CircleShape).background(color))
                             Text(ms.displayName, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = AlpineInk, modifier = Modifier.width(62.dp), maxLines = 1)
-                            Text(formatDist(ms.distanceM, unitSystem), fontSize = 11.sp, color = AlpineInk, modifier = Modifier.weight(1f))
-                            Text("-${formatEle(ms.verticalDropM, unitSystem)}", fontSize = 11.sp, color = AlpineMuted)
-                            Text(formatSpeed(ms.maxSpeedKmh, unitSystem), fontSize = 11.sp, color = AlpineBlue, fontWeight = FontWeight.SemiBold)
+                            Text(formatDist(ms.distanceM, unitSystem), fontSize = 13.sp, color = AlpineInk, modifier = Modifier.weight(1f))
+                            Text("-${formatEle(ms.verticalDropM, unitSystem)}", fontSize = 13.sp, color = AlpineMuted)
+                            Text(formatSpeed(ms.maxSpeedKmh, unitSystem), fontSize = 13.sp, color = AlpineBlue, fontWeight = FontWeight.SemiBold)
                             Surface(color = AlpineIce, shape = RoundedCornerShape(6.dp)) {
-                                Text(ms.sourceLabel, fontSize = 9.sp, color = AlpineMuted, modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp))
+                                Text(ms.sourceLabel, fontSize = 13.sp, color = AlpineMuted, modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp))
                             }
                             if (ms.gpxContent.isNotBlank()) {
                                 IconButton(
@@ -1147,7 +1147,7 @@ private fun GroupRidesTabContent(
                             )
                             Box(Modifier.size(10.dp).clip(CircleShape).background(color))
                             Text(ms.displayName, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = AlpineInk, modifier = Modifier.weight(1f), maxLines = 1)
-                            Text(formatDist(ms.distanceM, unitSystem), fontSize = 11.sp, color = AlpineMuted)
+                            Text(formatDist(ms.distanceM, unitSystem), fontSize = 13.sp, color = AlpineMuted)
                         }
                     }
                 }

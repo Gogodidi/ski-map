@@ -118,13 +118,13 @@ fun ExploreScreen(
                         ) {
                             Text(
                                 text = strings.teamRouteUpdatedBanner(routeUpdateVersion),
-                                fontSize = 11.sp,
+                                fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFF92400E),
                                 modifier = Modifier.weight(1f),
                             )
                             androidx.compose.material3.TextButton(onClick = onDismissRouteUpdate) {
-                                Text(strings.cancelBtn, fontSize = 11.sp, color = Color(0xFF92400E))
+                                Text(strings.cancelBtn, fontSize = 13.sp, color = Color(0xFF92400E))
                             }
                             androidx.compose.material3.Button(
                                 onClick = onApplyRouteUpdate,
@@ -132,7 +132,7 @@ fun ExploreScreen(
                                 shape = RoundedCornerShape(8.dp),
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                             ) {
-                                Text(strings.teamApplyUpdateBtn, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text(strings.teamApplyUpdateBtn, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }

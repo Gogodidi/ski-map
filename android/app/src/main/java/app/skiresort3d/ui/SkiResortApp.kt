@@ -167,6 +167,12 @@ fun SkiResortApp(
     var missingPackOpen by remember { mutableStateOf<PendingResortOpen?>(null) }
     var showLocationDisclosure by remember { mutableStateOf(false) }
     var pendingActionAfterPermission by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var mapPermissionAnswer by remember { mutableStateOf<((Boolean) -> Unit)?>(null) }
+    val answerMapPermission: (Boolean) -> Unit = { granted ->
+        val answer = mapPermissionAnswer
+        mapPermissionAnswer = null
+        answer?.invoke(granted)
+    }
 
     // Keep off-route threshold synced with Settings
     LaunchedEffect(state.settings.offRouteThresholdM) {
@@ -365,6 +371,7 @@ fun SkiResortApp(
             grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
         val pending = pendingActionAfterPermission
         pendingActionAfterPermission = null
+        answerMapPermission(granted)
         if (granted) pending?.invoke() else viewModel.reportPermissionDenied()
     }
 
@@ -382,6 +389,20 @@ fun SkiResortApp(
             pendingActionAfterPermission = action
             showLocationDisclosure = true
         }
+    }
+
+    // The 3D map's own locate key asks through the same explanation as the rest of the app
+    DisposableEffect(webViewPool) {
+        webViewPool.setLocationPermissionRequester { onResult ->
+            if (viewModel.hasLocationPermission()) {
+                onResult(true)
+            } else {
+                answerMapPermission(false)
+                mapPermissionAnswer = onResult
+                showLocationDisclosure = true
+            }
+        }
+        onDispose { webViewPool.setLocationPermissionRequester(null) }
     }
 
     val requestLocationFlow: (Boolean, String?) -> Unit = { autoOpenIfClose, activeResortId ->
@@ -692,15 +713,12 @@ fun SkiResortApp(
         activeResort?.let { overlay ->
             Resort3dScreen(
                 resortId = overlay.resortId,
-                resortName = overlay.resortName,
                 from = overlay.from,
                 localeCode = localeCode,
                 unitSystem = state.settings.unitSystem,
                 strings = strings,
                 packRepository = viewModel.packRepository,
                 webViewPool = webViewPool,
-                isLocating = state.isLocating,
-                isWatchActive = activeWatchSession?.isActive == true,
                 replaySession = overlay.replaySession,
                 skiPlanDraft = skiPlanDraft,
                 resortRoutes = remember(savedRoutes, overlay.resortId) {
@@ -718,14 +736,6 @@ fun SkiResortApp(
                 onCloseReplay = {
                     if (overlay.replaySession != null) {
                         activeResort = null
-                    }
-                },
-                onTogglePlan = {
-                    if (skiPlanDraft.isOpen && skiPlanDraft.resortId == overlay.resortId) {
-                        navigationViewModel.setPlanCollapsed(!skiPlanDraft.isCollapsed)
-                    } else {
-                        navigationViewModel.openSkiPlan(overlay.resortId, overlay.resortName)
-                        webViewPool.setSkiPlanWaypoints("[]")
                     }
                 },
                 onTogglePlanCollapsed = navigationViewModel::setPlanCollapsed,
@@ -793,12 +803,7 @@ fun SkiResortApp(
                     teamViewModel.onStopNavigatingTeamRoute()
                     navigationViewModel.stopNavigation()
                 },
-                onRefreshLocation = { requestLocationFlow(false, overlay.resortId) },
                 onOpenArPeaks = { showArPeakFinder = true },
-                onOpenWatch = {
-                    watchError = null
-                    showWatchSheet = true
-                },
                 onOpenSos = { showSosConfirm = true },
                 onBack = {
                     navigationViewModel.closeSkiPlan()
@@ -816,6 +821,7 @@ fun SkiResortApp(
             onDismissRequest = {
                 showLocationDisclosure = false
                 pendingActionAfterPermission = null
+                answerMapPermission(false)
             },
             title = { Text(strings.locationDisclosureTitle, fontWeight = FontWeight.Bold) },
             text = { Text(strings.locationDisclosureBody, fontSize = 14.sp, lineHeight = 20.sp) },
@@ -841,6 +847,7 @@ fun SkiResortApp(
                     onClick = {
                         showLocationDisclosure = false
                         pendingActionAfterPermission = null
+                        answerMapPermission(false)
                     },
                 ) {
                     Text(strings.locationDisclosureCancel)
@@ -1013,6 +1020,16 @@ fun SkiResortApp(
                 }
             },
             dismissButton = {
+                // The 3D map has no key of its own for the live-tracking page, so it opens from here
+                TextButton(
+                    onClick = {
+                        showSosConfirm = false
+                        watchError = null
+                        showWatchSheet = true
+                    },
+                ) {
+                    Text(if (activeWatchSession?.isActive == true) strings.watchActivePill else strings.watchBtnLabel)
+                }
                 TextButton(onClick = { showSosConfirm = false }) {
                     Text(strings.cancelBtn)
                 }

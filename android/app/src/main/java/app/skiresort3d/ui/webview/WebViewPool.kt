@@ -19,6 +19,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import android.widget.Toast
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
@@ -44,6 +45,7 @@ import org.json.JSONObject
 
 private const val TAG = "SkiResortWebView"
 private const val LOCALE_STORAGE_KEY = "ski3d.locale"
+private const val BACK_TIMEOUT_MS = 500L
 
 enum class WebSlot {
     EXPLORE,
@@ -61,7 +63,29 @@ class PoolCallbacks(
     var onCloseReplay: () -> Unit = {},
     var onOpenWatch: () -> Unit = {},
     var onOpenSos: () -> Unit = {},
+    var onBack: () -> Unit = {},
+    var onOpenAr: () -> Unit = {},
 )
+
+/**
+ * What the app draws over the 3D map, in dp (the page's px), so the page keeps its own keys clear.
+ *
+ * @property top lower edge of the navigation prompt, 0 without one
+ * @property bottom height of the app's bottom panel, system bar included
+ * @property safe system bars and cutout as top, right, bottom, left
+ */
+data class MapChrome(
+    val top: Int = 0,
+    val bottom: Int = 0,
+    val sheetHidden: Boolean = false,
+    val safe: List<Int> = listOf(0, 0, 0, 0),
+) {
+    fun toScript(): String {
+        val sheet = if (sheetHidden) "hidden" else "auto"
+        return "window.skiResortApp={v:2,top:$top,bottom:$bottom,sheet:'$sheet',safe:[${safe.joinToString(",")}]};" +
+            "window.dispatchEvent(new Event('skiresort:chrome'));"
+    }
+}
 
 /**
  * Activity-scoped pool preserving live WebView instances for MapLibre Explore and Three.js Resort 3D
@@ -101,6 +125,9 @@ class WebViewPool(
     private var resortSlot: SlotEntry? = null
     private val generations = WebSlot.entries.associateWith { mutableIntStateOf(0) }
     private val recoveries = WebSlot.entries.associateWith { RendererRecovery() }
+    private val mapChromeReady = mutableStateOf(false)
+    private var latestMapChrome = MapChrome()
+    private var locationPermissionRequester: (((Boolean) -> Unit) -> Unit)? = null
     private var latestUserLocation: UserLocation? = null
     private var latestReplayTrackJson: String? = null
     private var latestReplaySlot: WebSlot? = null
@@ -122,6 +149,47 @@ class WebViewPool(
 
     fun setFileChooserHandler(handler: ((Array<String>, (List<Uri>) -> Unit) -> Unit)?) {
         fileChooserHandler = handler
+    }
+
+    /** Asks the user for the location permission when the map's own locate key needs it. */
+    fun setLocationPermissionRequester(requester: (((Boolean) -> Unit) -> Unit)?) {
+        locationPermissionRequester = requester
+    }
+
+    /** False while the 3D page can't show its Back and SOS keys: the app then shows its own. */
+    val isMapChromeReady: Boolean get() = mapChromeReady.value
+
+    fun setMapChrome(chrome: MapChrome) {
+        if (latestMapChrome == chrome) return
+        latestMapChrome = chrome
+        resortSlot?.webView?.let(::pushMapChromeTo)
+    }
+
+    private fun pushMapChromeTo(webView: WebView) {
+        webView.post { webView.evaluateJavascript(latestMapChrome.toScript(), null) }
+    }
+
+    /**
+     * Lets the 3D page close its top panel first. [onResult] gets false when nothing was open, or
+     * when the page doesn't answer, so Back always works.
+     */
+    fun handleMapBack(onResult: (Boolean) -> Unit) {
+        val wv = resortSlot?.webView
+        if (wv == null || !mapChromeReady.value) {
+            onResult(false)
+            return
+        }
+        var answered = false
+        val answer = { handled: Boolean ->
+            if (!answered) {
+                answered = true
+                onResult(handled)
+            }
+        }
+        wv.evaluateJavascript(
+            "!!(window.SkiResortBridge&&window.SkiResortBridge.handleBack&&window.SkiResortBridge.handleBack())",
+        ) { raw -> answer(raw == "true") }
+        wv.postDelayed({ answer(false) }, BACK_TIMEOUT_MS)
     }
 
     private fun launchFileChooser(
@@ -267,6 +335,7 @@ class WebViewPool(
         if (entry != null) {
             runCatching { entry.exportPort?.close() }
             if (slot == WebSlot.EXPLORE) exploreSlot = null else resortSlot = null
+            if (slot == WebSlot.RESORT) mapChromeReady.value = false
         }
         (gone.parent as? ViewGroup)?.removeView(gone)
         gone.destroy()
@@ -294,6 +363,8 @@ class WebViewPool(
         callbacks.onCloseReplay = {}
         callbacks.onOpenWatch = {}
         callbacks.onOpenSos = {}
+        callbacks.onBack = {}
+        callbacks.onOpenAr = {}
     }
 
     fun setUserLocation(location: UserLocation?) {
@@ -546,6 +617,8 @@ class WebViewPool(
         entry.callbacks.onCloseReplay = callbacks.onCloseReplay
         entry.callbacks.onOpenWatch = callbacks.onOpenWatch
         entry.callbacks.onOpenSos = callbacks.onOpenSos
+        entry.callbacks.onBack = callbacks.onBack
+        entry.callbacks.onOpenAr = callbacks.onOpenAr
 
         val wv = entry.webView
         val localeChanged = entry.lastLocale != localeCode
@@ -556,6 +629,7 @@ class WebViewPool(
         }
         if (needsReload) {
             entry.lastUrl = url
+            if (slot == WebSlot.RESORT) mapChromeReady.value = false
             syncLocaleStorage(wv, localeCode)
             wv.loadUrl(url)
         } else {
@@ -683,6 +757,11 @@ class WebViewPool(
                     onCloseReplay = { post { callbacks.onCloseReplay() } },
                     onOpenWatch = { post { callbacks.onOpenWatch() } },
                     onOpenSos = { post { callbacks.onOpenSos() } },
+                    onBack = { post { callbacks.onBack() } },
+                    onOpenAr = { post { callbacks.onOpenAr() } },
+                    onChromeReady = { ready ->
+                        post { if (slot == WebSlot.RESORT) mapChromeReady.value = ready }
+                    },
                 ),
                 "AndroidHost",
             )
@@ -705,6 +784,7 @@ class WebViewPool(
                         pushNavRouteTo(this, latestNavJson)
                     }
                     if (slot == WebSlot.RESORT) {
+                        pushMapChromeTo(this)
                         setPlanInteractionMode(latestInteractionMode)
                         latestSkiPlanJson?.let { setSkiPlanWaypoints(it) }
                     } else if (slot == WebSlot.EXPLORE) {
@@ -727,7 +807,12 @@ class WebViewPool(
                     val isAllowedOrigin = parsedOrigin != null &&
                         parsedOrigin.scheme.equals("https", ignoreCase = true) &&
                         parsedOrigin.host.equals(PackRepository.ASSET_HOST, ignoreCase = true)
-                    callback?.invoke(origin, hasLocationPerm && isAllowedOrigin, false)
+                    val requester = locationPermissionRequester
+                    if (isAllowedOrigin && !hasLocationPerm && requester != null) {
+                        requester { granted -> callback?.invoke(origin, granted, false) }
+                    } else {
+                        callback?.invoke(origin, hasLocationPerm && isAllowedOrigin, false)
+                    }
                 }
 
                 override fun onConsoleMessage(consoleMessage: ConsoleMessage): Boolean {

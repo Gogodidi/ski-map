@@ -1,35 +1,45 @@
 package app.skiresort3d.ui.viewer
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Draw
-import androidx.compose.material.icons.rounded.Landscape
-import androidx.compose.material.icons.rounded.MyLocation
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.skiresort3d.data.db.RouteEntity
@@ -42,24 +52,23 @@ import app.skiresort3d.ui.navigation.NavigationHud
 import app.skiresort3d.ui.navigation.SkiPlanDraftState
 import app.skiresort3d.ui.theme.AlpineBlue
 import app.skiresort3d.ui.theme.AlpineIce
-import app.skiresort3d.ui.theme.OfflineGreen
-import app.skiresort3d.ui.theme.OfflineGreenBg
+import app.skiresort3d.ui.theme.AlpineInk
+import app.skiresort3d.ui.theme.SosRed
+import app.skiresort3d.ui.webview.MapChrome
 import app.skiresort3d.ui.webview.PooledSkiResortWebView
 import app.skiresort3d.ui.webview.WebSlot
 import app.skiresort3d.ui.webview.WebViewPool
+import kotlin.math.roundToInt
 
 @Composable
 fun Resort3dScreen(
     resortId: String,
-    resortName: String,
     from: String?,
     localeCode: String,
     unitSystem: UnitSystem,
     strings: AppStrings,
     packRepository: PackRepository,
     webViewPool: WebViewPool,
-    isLocating: Boolean,
-    isWatchActive: Boolean = false,
     replaySession: ReplaySession? = null,
     skiPlanDraft: SkiPlanDraftState = SkiPlanDraftState(),
     resortRoutes: List<RouteEntity> = emptyList(),
@@ -69,7 +78,6 @@ fun Resort3dScreen(
     onApplyRouteUpdate: () -> Unit = {},
     onDismissRouteUpdate: () -> Unit = {},
     onCloseReplay: (() -> Unit)? = null,
-    onTogglePlan: () -> Unit = {},
     onTogglePlanCollapsed: (Boolean) -> Unit = {},
     onSetInteractionMode: (String) -> Unit = {},
     onToggleDrawMode: (Boolean) -> Unit = {},
@@ -91,14 +99,12 @@ fun Resort3dScreen(
     onClosePlan: () -> Unit = {},
     onSkipNavWaypoint: () -> Unit = {},
     onStopNav: () -> Unit = {},
-    onRefreshLocation: () -> Unit,
     onOpenArPeaks: () -> Unit = {},
-    onOpenWatch: () -> Unit = {},
     onOpenSos: () -> Unit = {},
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BackHandler(onBack = onBack)
+    BackHandler { webViewPool.handleMapBack { handled -> if (!handled) onBack() } }
 
     DisposableEffect(replaySession) {
         if (replaySession != null && replaySession.useThreeJs) {
@@ -131,255 +137,196 @@ fun Resort3dScreen(
     val showNavHud = navigationState.isActive && navigationState.route?.activityType == "ski" &&
         navigationState.route.resortId == resortId
 
-    Column(
+    val insets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    var navHeightPx by remember { mutableIntStateOf(0) }
+    var planHeightPx by remember { mutableIntStateOf(0) }
+    val chrome = with(density) {
+        fun dp(px: Int) = px.toDp().value.roundToInt()
+        val top = dp(insets.getTop(density))
+        val bottom = dp(insets.getBottom(density))
+        MapChrome(
+            top = if (showNavHud) top + MAP_KEYS_HEIGHT.value.roundToInt() + dp(navHeightPx) else 0,
+            bottom = if (showPlanToolbar) bottom + dp(planHeightPx) else 0,
+            sheetHidden = showPlanToolbar,
+            safe = listOf(top, dp(insets.getRight(density, direction)), bottom, dp(insets.getLeft(density, direction))),
+        )
+    }
+    LaunchedEffect(chrome) { webViewPool.setMapChrome(chrome) }
+
+    Box(
         modifier = modifier
             .fillMaxSize()
-            .background(AlpineIce)
-            .navigationBarsPadding(),
+            .background(AlpineIce),
     ) {
-        Surface(
-            color = Color.White,
-            shadowElevation = 2.dp,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Row(
+        PooledSkiResortWebView(
+            slot = WebSlot.RESORT,
+            pool = webViewPool,
+            url = url,
+            localeCode = localeCode,
+            modifier = Modifier.fillMaxSize(),
+            onRequestOpenExplore = onBack,
+            onRequestOpenPortal = onBack,
+            onOpenSkiPlan = onOpenPlanFromWeb,
+            onSkiPlanChanged = onPlanWaypointsFromWeb,
+            onSkiPlanImported = onPlanImportedFromWeb,
+            onCloseReplay = { onCloseReplay?.invoke() },
+            onOpenSos = onOpenSos,
+            onBack = onBack,
+            onOpenAr = onOpenArPeaks,
+        )
+
+        // The page draws these itself. Until it does, or after it crashed, they must still be there.
+        if (!webViewPool.isMapChromeReady) {
+            MapFallbackKeys(
+                backLabel = strings.backBtn,
+                sosLabel = strings.sosBtnLabel,
+                onBack = onBack,
+                onSos = onOpenSos,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    .align(Alignment.TopCenter)
+                    .windowInsetsPadding(insets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+            )
+        }
+
+        if (showNavHud) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .windowInsetsPadding(insets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                    .padding(top = MAP_KEYS_HEIGHT)
+                    .onSizeChanged { navHeightPx = it.height },
             ) {
-                Surface(
-                    onClick = onBack,
-                    color = AlpineBlue.copy(alpha = 0.10f),
-                    shape = RoundedCornerShape(999.dp),
-                ) {
-                    Text(
-                        text = if (from == "explore") strings.backToExplore else strings.backToList,
-                        color = AlpineBlue,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                    )
-                }
-
-                Text(
-                    text = resortName,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Color(0xFF18334B),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                NavigationHud(
+                    state = navigationState,
+                    unitSystem = unitSystem,
+                    keepScreenOn = keepScreenOnNav,
+                    strings = strings,
+                    onSkipNext = onSkipNavWaypoint,
+                    onStop = onStopNav,
                 )
-
-                if (replaySession == null) {
+                if (routeUpdateVersion != null) {
                     Surface(
-                        onClick = onTogglePlan,
-                        color = if (showPlanToolbar) AlpineBlue else AlpineBlue.copy(alpha = 0.10f),
-                        shape = RoundedCornerShape(999.dp),
+                        color = Color(0xFFFEF3C7),
+                        shadowElevation = 4.dp,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(3.dp),
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Draw,
-                                contentDescription = strings.planSkiBtn,
-                                tint = if (showPlanToolbar) Color.White else AlpineBlue,
-                                modifier = Modifier.size(14.dp),
-                            )
                             Text(
-                                text = strings.planSkiBtn,
-                                color = if (showPlanToolbar) Color.White else AlpineBlue,
-                                fontSize = 10.sp,
+                                text = strings.teamRouteUpdatedBanner(routeUpdateVersion),
+                                fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
+                                color = Color(0xFF92400E),
+                                modifier = Modifier.weight(1f),
                             )
-                        }
-                    }
-                }
-
-                Surface(
-                    color = OfflineGreenBg,
-                    shape = RoundedCornerShape(999.dp),
-                ) {
-                    Text(
-                        text = strings.offlineReadyPill,
-                        color = OfflineGreen,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                    )
-                }
-
-                Surface(
-                    onClick = onOpenArPeaks,
-                    color = AlpineBlue.copy(alpha = 0.10f),
-                    shape = RoundedCornerShape(999.dp),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Landscape,
-                            contentDescription = "AR",
-                            tint = AlpineBlue,
-                            modifier = Modifier.size(13.dp),
-                        )
-                        Text(
-                            text = "AR",
-                            color = AlpineBlue,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1,
-                        )
-                    }
-                }
-
-                Surface(
-                    onClick = onOpenWatch,
-                    color = if (isWatchActive) OfflineGreen else AlpineBlue.copy(alpha = 0.10f),
-                    shape = RoundedCornerShape(999.dp),
-                ) {
-                    Text(
-                        text = if (isWatchActive) strings.watchActivePill else strings.watchBtnLabel,
-                        color = if (isWatchActive) Color.White else AlpineBlue,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    )
-                }
-
-                Surface(
-                    onClick = onOpenSos,
-                    color = Color(0xFFDC2626),
-                    shape = RoundedCornerShape(999.dp),
-                ) {
-                    Text(
-                        text = strings.sosBtnLabel,
-                        color = Color.White,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    )
-                }
-
-                IconButton(
-                    onClick = onRefreshLocation,
-                    enabled = !isLocating,
-                    modifier = Modifier.size(32.dp),
-                ) {
-                    if (isLocating) {
-                        CircularProgressIndicator(
-                            color = AlpineBlue,
-                            strokeWidth = 2.dp,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Rounded.MyLocation,
-                            contentDescription = strings.refreshLocationDesc,
-                            tint = AlpineBlue,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                }
-            }
-        }
-
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            PooledSkiResortWebView(
-                slot = WebSlot.RESORT,
-                pool = webViewPool,
-                url = url,
-                localeCode = localeCode,
-                modifier = Modifier.fillMaxSize(),
-                onRequestOpenExplore = onBack,
-                onRequestOpenPortal = onBack,
-                onOpenSkiPlan = onOpenPlanFromWeb,
-                onSkiPlanChanged = onPlanWaypointsFromWeb,
-                onSkiPlanImported = onPlanImportedFromWeb,
-                onCloseReplay = { onCloseReplay?.invoke() },
-            )
-
-            if (showNavHud) {
-                Column(modifier = Modifier.align(Alignment.TopCenter)) {
-                    NavigationHud(
-                        state = navigationState,
-                        unitSystem = unitSystem,
-                        keepScreenOn = keepScreenOnNav,
-                        strings = strings,
-                        onSkipNext = onSkipNavWaypoint,
-                        onStop = onStopNav,
-                    )
-                    if (routeUpdateVersion != null) {
-                        Surface(
-                            color = Color(0xFFFEF3C7),
-                            shadowElevation = 4.dp,
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            androidx.compose.material3.TextButton(onClick = onDismissRouteUpdate) {
+                                Text(strings.cancelBtn, fontSize = 13.sp, color = Color(0xFF92400E))
+                            }
+                            androidx.compose.material3.Button(
+                                onClick = onApplyRouteUpdate,
+                                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = AlpineBlue),
+                                shape = RoundedCornerShape(8.dp),
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                             ) {
-                                Text(
-                                    text = strings.teamRouteUpdatedBanner(routeUpdateVersion),
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF92400E),
-                                    modifier = Modifier.weight(1f),
-                                )
-                                androidx.compose.material3.TextButton(onClick = onDismissRouteUpdate) {
-                                    Text(strings.cancelBtn, fontSize = 11.sp, color = Color(0xFF92400E))
-                                }
-                                androidx.compose.material3.Button(
-                                    onClick = onApplyRouteUpdate,
-                                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = AlpineBlue),
-                                    shape = RoundedCornerShape(8.dp),
-                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                ) {
-                                    Text(strings.teamApplyUpdateBtn, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                }
+                                Text(strings.teamApplyUpdateBtn, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
                 }
             }
+        }
 
-            if (showPlanToolbar) {
-                SkiPlanToolbar(
-                    draft = skiPlanDraft,
-                    unitSystem = unitSystem,
-                    strings = strings,
-                    resortRoutes = resortRoutes,
-                    onToggleCollapsed = onTogglePlanCollapsed,
-                    onSetInteractionMode = onSetInteractionMode,
-                    onToggleDrawMode = onToggleDrawMode,
-                    onUndo = onUndoPlan,
-                    onReverse = onReversePlan,
-                    onClear = onClearPlan,
-                    onTitleChange = onPlanTitleChange,
-                    onUpdateWaypoint = onUpdatePlanWaypoint,
-                    onDeleteWaypoint = onDeletePlanWaypoint,
-                    onLoadSavedRoute = onLoadSavedRoute,
-                    onDeleteSavedRoute = onDeleteSavedRoute,
-                    onImportGpx = onImportGpx,
-                    onSave = onSavePlan,
-                    onNavigate = onNavigatePlan,
-                    onShareGpx = onSharePlanGpx,
-                    onClose = onClosePlan,
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                )
+        if (showPlanToolbar) {
+            SkiPlanToolbar(
+                draft = skiPlanDraft,
+                unitSystem = unitSystem,
+                strings = strings,
+                resortRoutes = resortRoutes,
+                onToggleCollapsed = onTogglePlanCollapsed,
+                onSetInteractionMode = onSetInteractionMode,
+                onToggleDrawMode = onToggleDrawMode,
+                onUndo = onUndoPlan,
+                onReverse = onReversePlan,
+                onClear = onClearPlan,
+                onTitleChange = onPlanTitleChange,
+                onUpdateWaypoint = onUpdatePlanWaypoint,
+                onDeleteWaypoint = onDeletePlanWaypoint,
+                onLoadSavedRoute = onLoadSavedRoute,
+                onDeleteSavedRoute = onDeleteSavedRoute,
+                onImportGpx = onImportGpx,
+                onSave = onSavePlan,
+                onNavigate = onNavigatePlan,
+                onShareGpx = onSharePlanGpx,
+                onClose = onClosePlan,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .then(
+                        // Fills the strip behind the system bar under the open panel
+                        if (skiPlanDraft.isCollapsed) Modifier
+                        else Modifier.background(Color.White, RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)),
+                    )
+                    .windowInsetsPadding(insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                    .onSizeChanged { planHeightPx = it.height },
+            )
+        }
+    }
+}
+
+/** Space the Back and SOS keys take below the status bar. */
+private val MAP_KEYS_HEIGHT = 64.dp
+
+/** Same place and size as the page's own keys, so nothing moves when the page takes over. */
+@Composable
+private fun MapFallbackKeys(
+    backLabel: String,
+    sosLabel: String,
+    onBack: () -> Unit,
+    onSos: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+    ) {
+        Surface(
+            onClick = onBack,
+            color = Color.White,
+            contentColor = AlpineInk,
+            shadowElevation = 3.dp,
+            shape = CircleShape,
+            modifier = Modifier
+                .padding(top = 4.dp)
+                .height(48.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.padding(start = 14.dp, end = 18.dp),
+            ) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, modifier = Modifier.size(22.dp))
+                Text(backLabel, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
+        }
+        Surface(
+            onClick = onSos,
+            color = SosRed,
+            contentColor = Color.White,
+            border = BorderStroke(2.dp, Color.White),
+            shadowElevation = 3.dp,
+            shape = CircleShape,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .size(56.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(sosLabel, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
             }
         }
     }

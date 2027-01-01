@@ -115,7 +115,7 @@ fun NavigationHud(
         ) {
             Surface(
                 onClick = { isCollapsed = false },
-                color = Color(0xF218334B),
+                color = Color(0xF20E1621),
                 shape = RoundedCornerShape(999.dp),
                 shadowElevation = 6.dp,
             ) {
@@ -171,7 +171,7 @@ fun NavigationHud(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Surface(
-            color = Color(0xF218334B),
+            color = Color(0xF20E1621),
             shape = RoundedCornerShape(16.dp),
             shadowElevation = 6.dp,
             modifier = Modifier.fillMaxWidth(),
@@ -216,7 +216,7 @@ fun NavigationHud(
                     Text(
                         text = "${state.targetIndex + 1}/${state.waypoints.size} · $remDistStr · ETA $etaStr",
                         color = Color(0xFFD5E5F5),
-                        fontSize = 11.sp,
+                        fontSize = 13.sp,
                         maxLines = 1,
                     )
                 }

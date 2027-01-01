@@ -2,14 +2,16 @@ package app.skiresort3d.ui.resorts
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
@@ -57,12 +59,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.skiresort3d.R
 import app.skiresort3d.data.geo.GeoUtils
 import app.skiresort3d.data.model.PrefectureItem
 import app.skiresort3d.data.model.ResortItem
@@ -82,6 +82,9 @@ import app.skiresort3d.ui.theme.OnlineBlueBg
 import coil.compose.AsyncImage
 import java.util.Locale
 import kotlin.math.roundToInt
+
+/** The resort this build was made for: shown first, as a large card. */
+private const val TRIP_RESORT_ID = "paradiski"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -115,70 +118,31 @@ fun ResortsListScreen(
                 titleContentColor = AlpineInk,
             ),
             title = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.brand_logo),
-                        contentDescription = strings.appTitle,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.height(30.dp),
-                    )
-                    Text(
-                        text = strings.appTitle,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 18.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Surface(
-                        color = AlpineBlue.copy(alpha = 0.10f),
-                        shape = RoundedCornerShape(999.dp),
-                    ) {
-                        Text(
-                            text = "${state.visibleResortCount}",
-                            color = AlpineBlue,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-                        )
-                    }
-                }
+                Text(
+                    text = strings.tabResorts,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 24.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             },
             actions = {
-                Surface(
+                IconButton(
                     onClick = onRequestNearestResort,
                     enabled = !state.isLocating,
-                    color = AlpineBlue,
-                    shape = RoundedCornerShape(999.dp),
-                    modifier = Modifier.padding(end = 4.dp),
+                    modifier = Modifier.size(48.dp),
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                    ) {
-                        if (state.isLocating) {
-                            CircularProgressIndicator(
-                                color = Color.White,
-                                strokeWidth = 2.dp,
-                                modifier = Modifier.size(14.dp),
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Rounded.MyLocation,
-                                contentDescription = strings.nearestResortBtn,
-                                tint = Color.White,
-                                modifier = Modifier.size(15.dp),
-                            )
-                        }
-                        Text(
-                            text = if (state.isLocating) strings.locatingLabel else strings.nearestResortBtn,
-                            color = Color.White,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
+                    if (state.isLocating) {
+                        CircularProgressIndicator(
+                            color = AlpineBlue,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Rounded.MyLocation,
+                            contentDescription = strings.nearestResortBtn,
+                            tint = AlpineInk,
                         )
                     }
                 }
@@ -196,7 +160,7 @@ fun ResortsListScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 4.dp),
+                .padding(horizontal = 16.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -208,7 +172,7 @@ fun ResortsListScreen(
                 placeholder = {
                     Text(
                         text = strings.searchPlaceholder,
-                        fontSize = 13.sp,
+                        fontSize = 16.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -231,33 +195,32 @@ fun ResortsListScreen(
                         }
                     }
                 },
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(14.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = Color.White,
                     unfocusedContainerColor = Color.White,
                     focusedBorderColor = AlpineBlue,
-                    unfocusedBorderColor = AlpineBorder,
+                    unfocusedBorderColor = Color.Transparent,
                 ),
             )
 
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(14.dp),
                 color = Color.White,
-                border = BorderStroke(1.dp, AlpineBorder),
                 modifier = Modifier
-                    .height(52.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .height(56.dp)
+                    .clip(RoundedCornerShape(14.dp))
                     .clickable(enabled = !isSearching, onClick = onToggleExpandAll),
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 10.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
                         imageVector = if (state.allExpanded) Icons.Rounded.UnfoldLess else Icons.Rounded.UnfoldMore,
                         contentDescription = if (state.allExpanded) strings.collapseAll else strings.expandAll,
                         tint = if (isSearching) AlpineMuted.copy(alpha = 0.4f) else AlpineBlue,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(24.dp),
                     )
                 }
             }
@@ -290,11 +253,28 @@ fun ResortsListScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                val trip = if (isSearching) null else state.filteredGroups.firstNotNullOfOrNull { group ->
+                    group.resorts.firstOrNull { it.id == TRIP_RESORT_ID }
+                }
+                if (trip != null) {
+                    item(key = "trip") {
+                        TripCard(
+                            resort = trip,
+                            localeCode = localeCode,
+                            unitSystem = state.settings.unitSystem,
+                            strings = strings,
+                            onClick = { onOpenResort(trip) },
+                        )
+                    }
+                }
                 items(
-                    items = state.filteredGroups,
+                    // The trip's resort has its card above, so don't list it twice
+                    items = state.filteredGroups.mapNotNull { group ->
+                        group.copy(resorts = group.resorts.filter { it != trip }).takeIf { it.resorts.isNotEmpty() }
+                    },
                     key = { it.prefecture.regionName },
                 ) { group ->
                     val isExpanded = isSearching || group.prefecture.regionName !in state.collapsedPrefectures
@@ -412,57 +392,45 @@ private fun PrefectureSection(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Surface(
-            color = Color.White,
-            shape = RoundedCornerShape(14.dp),
-            border = BorderStroke(1.dp, AlpineBorder),
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .clickable(onClick = onToggle),
+                .clip(RoundedCornerShape(10.dp))
+                .clickable(onClick = onToggle)
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 11.dp),
+                modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    val prefTitle = prefecture.formatTitle(localeCode)
-                    val areaName = prefecture.areaGroupName(localeCode)
-                    Text(
-                        text = prefTitle,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = AlpineInk,
-                    )
-                    if (!areaName.equals(prefTitle, ignoreCase = true)) {
-                        Text(
-                            text = areaName,
-                            fontSize = 11.sp,
-                            color = AlpineMuted,
-                        )
-                    }
-                }
-                Surface(
-                    color = AlpineBlue.copy(alpha = 0.10f),
-                    shape = RoundedCornerShape(999.dp),
-                ) {
-                    Text(
-                        text = "${resorts.size}",
-                        color = AlpineBlue,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp),
-                    )
-                }
-                Spacer(modifier = Modifier.width(6.dp))
-                Icon(
-                    imageVector = if (isExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                    contentDescription = null,
-                    tint = AlpineMuted,
+                Text(
+                    text = when (localeCode) {
+                        "ja" -> prefecture.jaName
+                        "en" -> prefecture.enName
+                        else -> prefecture.regionName
+                    },
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = AlpineInk,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Text(
+                    text = "${resorts.size}",
+                    color = AlpineMuted,
+                    fontSize = 15.sp,
                 )
             }
+            Icon(
+                imageVector = if (isExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                contentDescription = null,
+                tint = AlpineMuted,
+            )
         }
 
         AnimatedVisibility(visible = isExpanded) {
@@ -489,6 +457,64 @@ private fun PrefectureSection(
 }
 
 @Composable
+private fun TripCard(
+    resort: ResortItem,
+    localeCode: String,
+    unitSystem: UnitSystem,
+    strings: AppStrings,
+    onClick: () -> Unit,
+) {
+    Card(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        AsyncImage(
+            model = "file:///android_asset/${resort.imagePath}",
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .background(Color(0xFFDCE9F3)),
+        )
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = when (localeCode) {
+                    "ja" -> "今回の旅行"
+                    "en" -> "This trip"
+                    else -> "本次行程"
+                },
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = AlpineBlue,
+            )
+            Text(
+                text = resort.displayName(localeCode),
+                fontSize = 22.sp,
+                lineHeight = 28.sp,
+                fontWeight = FontWeight.Bold,
+                color = AlpineInk,
+            )
+            Text(
+                text = buildList {
+                    add(formatElevationRange(resort.botEle, resort.topEle, unitSystem))
+                    if (resort.packBundled) add(strings.packReadyBadge)
+                }.joinToString("  ·  "),
+                fontSize = 15.sp,
+                color = AlpineMuted,
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
 private fun ResortCard(
     resort: ResortItem,
     prefecture: PrefectureItem,
@@ -508,8 +534,7 @@ private fun ResortCard(
     Card(
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        border = BorderStroke(1.dp, AlpineBorder),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
@@ -523,8 +548,8 @@ private fun ResortCard(
         ) {
             Box(
                 modifier = Modifier
-                    .width(104.dp)
-                    .aspectRatio(16f / 10f)
+                    .width(112.dp)
+                    .aspectRatio(4f / 3f)
                     .clip(RoundedCornerShape(10.dp))
                     .background(Color(0xFFDCE9F3)),
             ) {
@@ -547,7 +572,7 @@ private fun ResortCard(
                         Text(
                             text = strings.bcBadge,
                             color = Color.White,
-                            fontSize = 9.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.ExtraBold,
                             modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
                         )
@@ -561,24 +586,24 @@ private fun ResortCard(
             ) {
                 Text(
                     text = resort.displayName(localeCode),
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = AlpineInk,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = resort.displaySubtitle(prefecture, localeCode),
-                    fontSize = 11.sp,
+                    fontSize = 13.sp,
                     color = AlpineMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(modifier = Modifier.height(2.dp))
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Surface(
                         color = if (resort.packBundled) OfflineGreenBg else OnlineBlueBg,
@@ -601,7 +626,7 @@ private fun ResortCard(
                         Text(
                             text = badgeLabel,
                             color = if (resort.packBundled) OfflineGreen else AlpineBlue,
-                            fontSize = 10.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                         )
@@ -631,7 +656,7 @@ private fun ResortCard(
                             Text(
                                 text = updateLabel,
                                 color = AlpineBlue,
-                                fontSize = 10.sp,
+                                fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                             )
@@ -645,7 +670,7 @@ private fun ResortCard(
                             Text(
                                 text = strings.distanceAway(GeoUtils.formatDistance(distanceKm, unitSystem)),
                                 color = AlpineBlue,
-                                fontSize = 10.sp,
+                                fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
@@ -654,13 +679,13 @@ private fun ResortCard(
                     } else {
                         Text(
                             text = elevationText,
-                            fontSize = 11.sp,
+                            fontSize = 13.sp,
                             color = AlpineMuted,
-                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            modifier = Modifier.padding(vertical = 3.dp),
                         )
                     }
                     if (isDownloaded) {
-                        Spacer(modifier = Modifier.weight(1f))
                         Text(
                             text = when (localeCode) {
                                 "ja" -> "削除"
@@ -668,12 +693,12 @@ private fun ResortCard(
                                 else -> "刪除"
                             },
                             color = AlpineMuted,
-                            fontSize = 10.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
                                 .clickable(onClick = onDeletePack)
-                                .padding(horizontal = 4.dp, vertical = 2.dp),
+                                .padding(horizontal = 8.dp, vertical = 8.dp),
                         )
                     }
                 }

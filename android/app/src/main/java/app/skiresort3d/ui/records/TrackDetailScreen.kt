@@ -320,7 +320,7 @@ fun TrackDetailScreen(
 private fun KpiCell(label: String, value: String, modifier: Modifier = Modifier) {
     Surface(color = AlpineIce, shape = RoundedCornerShape(10.dp), modifier = modifier) {
         Column(modifier = Modifier.padding(horizontal = 9.dp, vertical = 8.dp)) {
-            Text(label, fontSize = 10.sp, color = AlpineMuted, maxLines = 1)
+            Text(label, fontSize = 13.sp, color = AlpineMuted, maxLines = 1)
             Spacer(modifier = Modifier.height(2.dp))
             Text(value, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = AlpineInk, maxLines = 1)
         }
@@ -368,7 +368,7 @@ private fun SegmentRow(seg: TrackSegmentEntity, unitSystem: UnitSystem, strings:
                 Text(
                     text = label,
                     color = chipFg,
-                    fontSize = 11.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                 )

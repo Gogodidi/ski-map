@@ -162,7 +162,7 @@ fun RecordsScreen(
                     Spacer(modifier = Modifier.size(4.dp))
                     Text(
                         text = if (subTab == 0) strings.importTrackBtn else strings.importRouteGpxBtn,
-                        fontSize = 11.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                     )
                 }
@@ -389,7 +389,7 @@ private fun SavedRouteCard(
                     Text(
                         text = if (isSki) strings.modeSki else strings.modeHike,
                         color = if (isSki) AlpineBlue else OfflineGreen,
-                        fontSize = 10.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                     )
@@ -485,7 +485,7 @@ private fun RecordingControlCard(
                     Surface(color = AlpineIce, shape = RoundedCornerShape(999.dp)) {
                         Text(
                             text = "${recordingIntervalSec}s",
-                            fontSize = 11.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = AlpineMuted,
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
@@ -583,7 +583,7 @@ private fun RecordingControlCard(
 private fun LiveMetricBox(label: String, value: String, modifier: Modifier = Modifier) {
     Surface(color = AlpineIce, shape = RoundedCornerShape(12.dp), modifier = modifier) {
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-            Text(label, fontSize = 11.sp, color = AlpineMuted)
+            Text(label, fontSize = 13.sp, color = AlpineMuted)
             Text(value, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = AlpineInk)
         }
     }
@@ -624,7 +624,7 @@ private fun TrackHistoryCard(
                     Text(
                         text = if (isSki) strings.modeSki else strings.modeHike,
                         color = if (isSki) AlpineBlue else OfflineGreen,
-                        fontSize = 10.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                     )
@@ -634,7 +634,7 @@ private fun TrackHistoryCard(
                         Text(
                             text = strings.demCorrectedBadge,
                             color = AlpineMuted,
-                            fontSize = 10.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                         )
@@ -645,14 +645,14 @@ private fun TrackHistoryCard(
                         Text(
                             text = strings.importedBadge,
                             color = Color(0xFF8A4B00),
-                            fontSize = 10.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                         )
                     }
                 }
                 Spacer(modifier = Modifier.weight(1f))
-                Text(dateStr, fontSize = 11.sp, color = AlpineMuted)
+                Text(dateStr, fontSize = 13.sp, color = AlpineMuted)
             }
 
             Text(

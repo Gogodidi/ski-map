@@ -132,7 +132,7 @@ fun AppUpdateDialog(
                         ) {
                             Text(
                                 text = strings.updateReleaseNotesLabel,
-                                fontSize = 11.sp,
+                                fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = AlpineMuted,
                             )

@@ -123,7 +123,7 @@ fun BleSafetyRopeCard(
                     )
                     Text(
                         text = strings.ropeSubtitle,
-                        fontSize = 11.sp,
+                        fontSize = 13.sp,
                         lineHeight = 15.sp,
                         color = AlpineMuted,
                     )
@@ -134,7 +134,7 @@ fun BleSafetyRopeCard(
                 Text(
                     text = ropeState.statusError!!,
                     color = SosRed,
-                    fontSize = 11.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
@@ -165,7 +165,7 @@ fun BleSafetyRopeCard(
                     ) {
                         Text(
                             strings.ropeStartCaptainBtn,
-                            fontSize = 11.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -196,7 +196,7 @@ fun BleSafetyRopeCard(
                         Spacer(Modifier.size(4.dp))
                         Text(
                             strings.ropeScanJoinBtn,
-                            fontSize = 11.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -213,7 +213,7 @@ fun BleSafetyRopeCard(
                         Text(
                             text = strings.ropeListenOnlyHint,
                             color = Color(0xFF92400E),
-                            fontSize = 11.sp,
+                            fontSize = 13.sp,
                             modifier = Modifier.padding(8.dp),
                         )
                     }
@@ -239,8 +239,8 @@ fun BleSafetyRopeCard(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                         ) {
-                            Text(strings.ropeYouLabel, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
-                            Text("#${ropeState.mySlot}", color = Color.White.copy(alpha = 0.85f), fontSize = 10.sp)
+                            Text(strings.ropeYouLabel, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("#${ropeState.mySlot}", color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
                         }
                     }
                     NeighborNodeBox(
@@ -260,7 +260,7 @@ fun BleSafetyRopeCard(
                         Text(
                             text = ropeState.lastAlertText!!,
                             color = SosRed,
-                            fontSize = 11.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                         )
@@ -272,12 +272,12 @@ fun BleSafetyRopeCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Text(strings.ropeTimeoutLabel, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = AlpineMuted)
+                    Text(strings.ropeTimeoutLabel, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AlpineMuted)
                     listOf(30, 60, 90).forEach { sec ->
                         FilterChip(
                             selected = ropeState.timeoutSec == sec,
                             onClick = { BleSafetyRopeService.setTimeout(context, sec) },
-                            label = { Text("${sec}s", fontSize = 11.sp) },
+                            label = { Text("${sec}s", fontSize = 13.sp) },
                         )
                     }
                 }
@@ -293,7 +293,7 @@ fun BleSafetyRopeCard(
                     ) {
                         Icon(Icons.Rounded.QrCode2, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.size(4.dp))
-                        Text(strings.ropeShowQrBtn, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(strings.ropeShowQrBtn, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                     Button(
                         onClick = { BleSafetyRopeService.setWaitForMe(context, !ropeState.waitForMe) },
@@ -305,7 +305,7 @@ fun BleSafetyRopeCard(
                     ) {
                         Text(
                             text = if (ropeState.waitForMe) strings.ropeWaitActiveBtn else strings.ropeWaitBtn,
-                            fontSize = 11.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                         )
@@ -313,7 +313,7 @@ fun BleSafetyRopeCard(
                     TextButton(
                         onClick = { BleSafetyRopeService.stop(context) },
                     ) {
-                        Text(strings.ropeStopBtn, color = SosRed, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(strings.ropeStopBtn, color = SosRed, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -402,10 +402,10 @@ private fun NeighborNodeBox(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
         ) {
-            Text(label, fontSize = 10.sp, color = AlpineMuted)
+            Text(label, fontSize = 13.sp, color = AlpineMuted)
             Text(
                 text = peer?.name ?: strings.ropeNoPeerLabel,
-                fontSize = 11.sp,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
                 color = fg,
                 maxLines = 1,
@@ -418,7 +418,7 @@ private fun NeighborNodeBox(
                     peer.distanceBand == RopeDistanceBand.MID -> "MID"
                     else -> "FAR"
                 }
-                Text(badge, fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, color = fg)
+                Text(badge, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = fg)
             }
         }
     }

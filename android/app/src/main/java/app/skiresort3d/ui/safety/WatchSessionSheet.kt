@@ -234,7 +234,7 @@ fun WatchSessionSheet(
 
                 Text(
                     text = strings.watchOfflineHint,
-                    fontSize = 11.sp,
+                    fontSize = 13.sp,
                     lineHeight = 15.sp,
                     color = AlpineMuted,
                 )
@@ -307,7 +307,7 @@ fun WatchSessionSheet(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         text = strings.watchExtendLabel,
-                        fontSize = 11.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         color = AlpineMuted,
                     )
@@ -350,7 +350,7 @@ fun WatchSessionSheet(
                         )
                         Text(
                             text = strings.watchQrHint,
-                            fontSize = 11.sp,
+                            fontSize = 13.sp,
                             color = AlpineMuted,
                         )
                     }
@@ -364,7 +364,7 @@ fun WatchSessionSheet(
                 ) {
                     Text(
                         text = shareUrl,
-                        fontSize = 11.sp,
+                        fontSize = 13.sp,
                         fontFamily = FontFamily.Monospace,
                         color = AlpineInk,
                         modifier = Modifier.padding(10.dp),

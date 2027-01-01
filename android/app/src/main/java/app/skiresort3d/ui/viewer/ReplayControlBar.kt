@@ -133,7 +133,7 @@ fun ReplayControlBar(
                             rate = r
                             onRateChange(r)
                         },
-                        label = { Text("${r.toInt()}x", fontSize = 11.sp, fontWeight = FontWeight.Bold) },
+                        label = { Text("${r.toInt()}x", fontSize = 13.sp, fontWeight = FontWeight.Bold) },
                     )
                 }
             }
