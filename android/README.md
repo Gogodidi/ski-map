@@ -48,6 +48,17 @@ python scripts/sync_web_assets.py --mode thin
 python scripts/package_release_packs.py --tag maps-v1
 ```
 
+### Releasing to the download page
+
+The page in `site/` and the update feed live together at the address in `gradle.properties` (`updateBaseUrl`).
+The app checks twice a day on Wi-Fi, then verifies the SHA-256, package name, version and signing key before installing.
+From Android 12 on it can install without a tap, and only while it is not in use.
+
+1. Give Android and iOS the same version: `versionName` in `app/build.gradle.kts` and `MARKETING_VERSION` in `../ios/project.yml`. Raise `versionCode` by one.
+2. Add `release-notes/<version>.json` with `zh-TW`, `ja` and `en`.
+3. Build with `./gradlew testDebugUnitTest assembleRelease` and sign with the release key. The key never goes into this repository or to the server.
+4. Once the iPhone build is on TestFlight, run `python3 scripts/publish_release.py --apk <signed.apk> --ios-ready --publish`. Without `--publish` it only checks.
+
 ### Versioning Convention
 - Semantic versioning `vMAJOR.MINOR.PATCH` (`versionName`), paired with a monotonically increasing integer `versionCode` in [app/build.gradle.kts](app/build.gradle.kts).
 

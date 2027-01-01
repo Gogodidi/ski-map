@@ -22,6 +22,7 @@ The original history is kept in this repository. Changes were made from January 
 - One bottom drawer for forecast, last lift, routes, layers and terrain; dark mode on the map
 - Offline download on the web; Paradiski is bundled in both apps
 - The apps use their own names and IDs, and no longer check the original release feed
+- The Android app updates itself from its own download page (`android/site/`)
 
 ## Build
 

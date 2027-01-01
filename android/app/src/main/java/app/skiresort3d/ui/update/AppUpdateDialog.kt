@@ -46,6 +46,7 @@ import kotlin.math.roundToInt
 @Composable
 fun AppUpdateDialog(
     remote: RemoteAppVersion,
+    releaseNotes: String,
     currentVersionName: String,
     downloadStatus: AppUpdateDownloadStatus,
     strings: AppStrings,
@@ -98,6 +99,7 @@ fun AppUpdateDialog(
     val sizeLabel = if (remote.sizeBytes > 0L) formatUpdateBytesMb(remote.sizeBytes) else "APK"
 
     AlertDialog(
+        containerColor = Color.White,
         onDismissRequest = { if (!isBusy) onDismiss() },
         title = {
             Text(
@@ -116,7 +118,7 @@ fun AppUpdateDialog(
                     color = AlpineBlue,
                 )
 
-                if (remote.releaseNotes.isNotBlank()) {
+                if (releaseNotes.isNotBlank()) {
                     Surface(
                         color = AlpineIce,
                         shape = RoundedCornerShape(10.dp),
@@ -137,7 +139,7 @@ fun AppUpdateDialog(
                                 color = AlpineMuted,
                             )
                             Text(
-                                text = remote.releaseNotes.trim(),
+                                text = releaseNotes.trim(),
                                 fontSize = 13.sp,
                                 color = AlpineInk,
                                 lineHeight = 18.sp,

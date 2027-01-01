@@ -2,13 +2,19 @@ package app.skiresort3d.data.repository
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import androidx.core.content.pm.PackageInfoCompat
 import app.skiresort3d.BuildConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -31,7 +37,10 @@ data class RemoteAppVersion(
     val sizeBytes: Long = 0L,
     val sha256: String = "",
     val releaseNotes: String = "",
-)
+    val releaseNotesByLocale: Map<String, String> = emptyMap(),
+) {
+    fun notesFor(localeCode: String): String = releaseNotesByLocale[localeCode] ?: releaseNotes
+}
 
 sealed interface AppUpdateDownloadStatus {
     data object Idle : AppUpdateDownloadStatus
@@ -76,6 +85,11 @@ class AppUpdateManager(
     suspend fun downloadApk(
         remote: RemoteAppVersion,
         onStatus: (AppUpdateDownloadStatus) -> Unit,
+    ): Result<File> = downloadMutex.withLock { downloadApkLocked(remote, onStatus) }
+
+    private suspend fun downloadApkLocked(
+        remote: RemoteAppVersion,
+        onStatus: (AppUpdateDownloadStatus) -> Unit,
     ): Result<File> = withContext(Dispatchers.IO) {
         val dir = updatesDir().apply { mkdirs() }
         val targetFile = File(dir, "app-update-${remote.versionCode}.apk")
@@ -83,10 +97,11 @@ class AppUpdateManager(
         try {
             val downloadUrl = resolveApkUrl(remote)
 
-            if (targetFile.isFile && remote.sha256.isNotBlank()) {
+            if (targetFile.isFile) {
                 onStatus(AppUpdateDownloadStatus.Verifying)
                 val existingSha = computeFileSha256(targetFile)
                 if (verifySha256(existingSha, remote.sha256)) {
+                    verifyArchive(targetFile, remote)
                     onStatus(AppUpdateDownloadStatus.ReadyToInstall(targetFile))
                     return@withContext Result.success(targetFile)
                 } else {
@@ -157,6 +172,13 @@ class AppUpdateManager(
                 error("APK SHA-256 checksum mismatch")
             }
 
+            try {
+                verifyArchive(partFile, remote)
+            } catch (e: Exception) {
+                partFile.delete()
+                throw e
+            }
+
             if (targetFile.exists()) targetFile.delete()
             if (!partFile.renameTo(targetFile)) {
                 partFile.copyTo(targetFile, overwrite = true)
@@ -183,6 +205,16 @@ class AppUpdateManager(
     }
 
     fun cleanupStaleUpdateApks(currentVersionCode: Int = BuildConfig.VERSION_CODE) {
+        // A running background download owns the .part file
+        if (!downloadMutex.tryLock()) return
+        try {
+            deleteStaleUpdateApks(currentVersionCode)
+        } finally {
+            downloadMutex.unlock()
+        }
+    }
+
+    private fun deleteStaleUpdateApks(currentVersionCode: Int) {
         val dir = updatesDir()
         if (!dir.isDirectory) return
         dir.listFiles()?.forEach { file ->
@@ -200,6 +232,36 @@ class AppUpdateManager(
                 }
             }
         }
+    }
+
+    /**
+     * Android refuses an update signed with another key, but only after asking the user.
+     * Checking first means a bad file is never offered.
+     */
+    private fun verifyArchive(apk: File, remote: RemoteAppVersion) {
+        val pm = context.packageManager
+        val archive = pm.getPackageArchiveInfo(apk.path, signatureFlags) ?: error("Not a readable APK")
+        val problem = archiveProblem(
+            packageName = archive.packageName,
+            versionCode = PackageInfoCompat.getLongVersionCode(archive),
+            signers = signerDigests(archive),
+            expectedPackageName = context.packageName,
+            expectedVersionCode = remote.versionCode.toLong(),
+            installedSigners = signerDigests(pm.getPackageInfo(context.packageName, signatureFlags)),
+        )
+        if (problem != null) error(problem)
+    }
+
+    @Suppress("DEPRECATION")
+    private val signatureFlags: Int =
+        if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
+
+    @Suppress("DEPRECATION")
+    private fun signerDigests(info: PackageInfo): Set<String> {
+        val signatures = if (Build.VERSION.SDK_INT >= 28) info.signingInfo?.apkContentsSigners else info.signatures
+        return signatures.orEmpty().filterNotNull().map { signature ->
+            MessageDigest.getInstance("SHA-256").digest(signature.toByteArray()).joinToString("") { "%02x".format(it) }
+        }.toSet()
     }
 
     fun canRequestPackageInstalls(): Boolean = context.packageManager.canRequestPackageInstalls()
@@ -250,7 +312,8 @@ class AppUpdateManager(
                 instanceFollowRedirects = false
                 connectTimeout = connectTimeoutMs
                 readTimeout = readTimeoutMs
-                setRequestProperty("User-Agent", "SkiResort3D-Android")
+                useCaches = false
+                setRequestProperty("User-Agent", "SkiMap-Android")
             }
             val code = try {
                 conn.responseCode
@@ -278,14 +341,14 @@ class AppUpdateManager(
     }
 
     companion object {
-        /** The release feed belongs to the upstream app, whose APKs cannot update this one. */
-        const val ENABLED = false
+        val ENABLED: Boolean = BuildConfig.UPDATE_BASE_URL.isNotBlank()
 
-        const val RELEASE_REPO_PREFIX =
-            "https://github.com/cheanlee0321/3d_ski_resort_map_android-releases/releases/"
-        const val VERSION_JSON_URL = "${RELEASE_REPO_PREFIX}latest/download/app_version.json"
-        const val LATEST_APK_URL = "${RELEASE_REPO_PREFIX}latest/download/app-release.apk"
-        const val AUTO_CHECK_INTERVAL_MS = 24L * 60L * 60L * 1000L
+        private val FEED_PREFIX = "${BuildConfig.UPDATE_BASE_URL}/"
+        private val VERSION_JSON_URL = "${FEED_PREFIX}app_version.json"
+        const val AUTO_CHECK_INTERVAL_MS = 12L * 60L * 60L * 1000L
+
+        /** One download at a time: the dialog and the background worker share the same files. */
+        private val downloadMutex = Mutex()
 
         private val UPDATE_APK_REGEX = Regex("^app-update-(\\d+)\\.apk$")
         private val json = Json { ignoreUnknownKeys = true }
@@ -296,12 +359,12 @@ class AppUpdateManager(
         fun isUpdateAvailable(remote: RemoteAppVersion, currentVersionCode: Int): Boolean =
             remote.versionCode > currentVersionCode
 
-        fun isTrustedApkUrl(url: String): Boolean =
-            url.startsWith(RELEASE_REPO_PREFIX)
+        fun isTrustedApkUrl(url: String, feedPrefix: String = FEED_PREFIX): Boolean =
+            feedPrefix.startsWith("https://") && url.startsWith(feedPrefix) && ".." !in url
 
-        fun resolveApkUrl(remote: RemoteAppVersion): String {
-            val candidate = remote.apkUrl.trim().ifBlank { LATEST_APK_URL }
-            if (!isTrustedApkUrl(candidate)) {
+        fun resolveApkUrl(remote: RemoteAppVersion, feedPrefix: String = FEED_PREFIX): String {
+            val candidate = remote.apkUrl.trim()
+            if (!isTrustedApkUrl(candidate, feedPrefix)) {
                 throw IllegalArgumentException("Untrusted APK URL: $candidate")
             }
             return candidate
@@ -309,8 +372,23 @@ class AppUpdateManager(
 
         fun verifySha256(actualHex: String, expectedHex: String): Boolean {
             val trimmed = expectedHex.trim()
-            if (trimmed.isBlank()) return true
-            return actualHex.equals(trimmed, ignoreCase = true)
+            return trimmed.isNotEmpty() && actualHex.equals(trimmed, ignoreCase = true)
+        }
+
+        /** Returns why the APK must not be installed, or null when it is a genuine update of this app. */
+        fun archiveProblem(
+            packageName: String?,
+            versionCode: Long,
+            signers: Set<String>,
+            expectedPackageName: String,
+            expectedVersionCode: Long,
+            installedSigners: Set<String>,
+        ): String? = when {
+            packageName != expectedPackageName -> "APK is for another app"
+            versionCode != expectedVersionCode -> "APK version does not match the release feed"
+            // Some Android versions can't read a file's signers. The system still checks them on install.
+            signers.isNotEmpty() && signers != installedSigners -> "APK is signed with another key"
+            else -> null
         }
     }
 }

@@ -13,8 +13,8 @@ class DemElevationSamplerTest {
         val candidates = listOf(
             File("src/main/assets/web/packs/$resortId/near.bin"),
             File("app/src/main/assets/web/packs/$resortId/near.bin"),
-            File("../3d_ski_resort_map_web/public/packs/$resortId/near.bin"),
-            File("../../3d_ski_resort_map_web/public/packs/$resortId/near.bin"),
+            File("../web/public/packs/$resortId/near.bin"),
+            File("../../web/public/packs/$resortId/near.bin"),
         )
         return candidates.firstOrNull { it.isFile }
     }
