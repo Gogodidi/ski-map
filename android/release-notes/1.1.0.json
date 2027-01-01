@@ -1,5 +1,5 @@
 {
-  "zh-TW": "App 會自己更新到新版，不用再重新下載。\nAR 找山：這個方向沒有收錄的山峰時會直接說明。",
-  "ja": "アプリが自動で新しいバージョンに更新されるようになりました。\nAR 山座同定：その方向に登録された山がない場合に表示でお知らせします。",
-  "en": "The app now updates itself, with no need to download it again.\nAR peak finder: it now tells you when there are no listed peaks in view."
+  "zh-TW": "App 會自己更新到新版，不用再重新下載。\nAR 找山：這個方向沒有收錄的山峰時會直接說明。\n在地圖上點出的路線會正確出現在滑雪計畫裡。\n看飛行重播時，返回和 SOS 按鈕不再被蓋住。",
+  "ja": "アプリが自動で新しいバージョンに更新されるようになりました。\nAR 山座同定：その方向に登録された山がない場合に表示でお知らせします。\n地図でタップしたルートが滑走プランに正しく反映されます。\nフライト再生中も「戻る」と SOS ボタンが隠れません。",
+  "en": "The app now updates itself, with no need to download it again.\nAR peak finder: it now tells you when there are no listed peaks in view.\nRoutes you tap on the map now show up in your ski plan.\nBack and SOS stay visible while you watch a replay."
 }
