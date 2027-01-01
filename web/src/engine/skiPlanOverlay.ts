@@ -1002,6 +1002,8 @@ export function createSkiPlanOverlay(ctx: SkiPlanOverlayContext): SkiPlanOverlay
       applyInteractionMode(mode);
     },
     setPlanWaypoints(waypoints) {
+      // The app echoes our own edits back; taking them as new would wipe the undo history.
+      if (JSON.stringify(waypoints) === JSON.stringify(planWaypoints)) return;
       undoStack = [];
       planWaypoints = Array.isArray(waypoints) ? waypoints.map((w) => ({ ...w })) : [];
       renderPlan();
