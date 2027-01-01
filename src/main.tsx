@@ -409,6 +409,10 @@ function App() {
   useEffect(() => {
     if (embedMode) {
       document.documentElement.dataset.embed = 'android';
+      // The app shows the page edge to edge, so let env(safe-area-inset-*) report the home indicator
+      document
+        .querySelector('meta[name="viewport"]')
+        ?.setAttribute('content', 'width=device-width, initial-scale=1.0, viewport-fit=cover');
     } else {
       delete document.documentElement.dataset.embed;
     }

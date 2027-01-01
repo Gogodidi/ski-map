@@ -1654,7 +1654,7 @@ html[data-embed='android'] .ecmwf-drawer {
 
 .gps-status-toast {
   position: absolute;
-  top: 56px;
+  top: calc(var(--r3d-chrome-top, 0px) + 94px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 26;

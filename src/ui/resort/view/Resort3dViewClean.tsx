@@ -99,8 +99,11 @@ function subscribeMobileQuery(cb: () => void) {
   return () => mql.removeEventListener('change', cb);
 }
 
-function readEmbeddedChromeInsets(embedded: boolean): EmbeddedChromeInsets | null {
-  if (!embedded || typeof window === 'undefined') return null;
+/** Fired by the native app when its top bar moves, e.g. on rotation or when navigation starts. */
+const APP_CHROME_EVENT = 'skiresort:chrome';
+
+function readEmbeddedChromeInsets(): EmbeddedChromeInsets | null {
+  if (typeof window === 'undefined') return null;
   const raw = (window as unknown as { skiResortApp?: Record<string, unknown> }).skiResortApp;
   if (!raw || typeof raw !== 'object') return null;
   const isValidCoord = (value: unknown): value is number =>
@@ -308,8 +311,18 @@ export function Resort3dViewClean({
 
   const [chromeInsets, setChromeInsets] = useState<EmbeddedChromeInsets | null>(null);
   useEffect(() => {
-    setChromeInsets(readEmbeddedChromeInsets(embedded));
-  }, [embedded]);
+    const read = () => {
+      const next = readEmbeddedChromeInsets();
+      setChromeInsets(next);
+      document.documentElement.style.setProperty(
+        '--r3d-chrome-top',
+        `${next && !next.inline ? next.content : 0}px`,
+      );
+    };
+    read();
+    window.addEventListener(APP_CHROME_EVENT, read);
+    return () => window.removeEventListener(APP_CHROME_EVENT, read);
+  }, []);
 
   const topChromeOffset = chromeInsets
     ? chromeInsets.inline
