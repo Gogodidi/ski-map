@@ -124,10 +124,10 @@ function apnsSender({ key: pem, keyId, teamId, topic, host = 'https://api.push.a
   const access = reuse(40 * 60_000, clock, () =>
     jwt({ alg: 'ES256', kid: keyId }, { iss: teamId, iat: Math.floor(clock() / 1000) }, key));
 
-  return async (row, { ttl, id, text }) => {
+  return async (row, { ttl, id, text, event }) => {
     const authorization = `bearer ${await access()}`;
     const payload = JSON.stringify({
-      aps: { alert: text, sound: 'default', 'content-available': 1 },
+      aps: { alert: text, sound: 'default', 'content-available': 1, ...(event === 'invite' && { category: 'meetup_invite' }) },
       type: 'team_sync',
       meetup: id,
     });
@@ -235,7 +235,7 @@ export function createPush(store, { auth, clock = Date.now, senders = {}, log = 
           const row = await store.get(code, ROW + member);
           if (!row || !senders[row.kind]) return;
           const text = wording(event, { who, at, lang: row.lang, tz: row.tz });
-          if ((await senders[row.kind](row, { ttl, id, text })) === 'gone') await store.remove(code, row.rowKey, row.etag);
+          if ((await senders[row.kind](row, { ttl, id, text, event })) === 'gone') await store.remove(code, row.rowKey, row.etag);
         } catch (e) {
           log(`push: ${e?.message}`);
         }

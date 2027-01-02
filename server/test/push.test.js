@@ -117,6 +117,7 @@ test('an invitation reaches closed apps, without saying where', async () => {
   assert.deepEqual(ios.map((m) => m.body.aps.alert), [
     { title: '小安 wants to meet', body: '10/02, 11:00. Open the app to see where, and say if you will come.' },
   ]);
+  assert.equal(ios[0].body.aps.category, 'meetup_invite', 'the app puts the answer buttons on it');
   const { headers } = ios[0];
   assert.deepEqual([headers['apns-topic'], headers['apns-push-type'], headers['apns-priority'], headers['apns-collapse-id']], ['app.test', 'alert', '10', ID(1)]);
   assert.equal(Number(headers['apns-expiration']), now / 1000 + 5 * 3600);

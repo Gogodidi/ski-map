@@ -146,6 +146,15 @@ struct Resort3DView: View {
             onStayChanged: { id, json in
                 viewModel.ownStayChanged(resortId: id, json: json)
             },
+            onMeetupNew: {
+                viewModel.newMeetupFromMap(resortId: session.resort.id)
+            },
+            onMeetupPicked: { json in
+                viewModel.meetupFlow.placePicked(json: json, resort: session.resort.id)
+            },
+            onMeetupTapped: { id in
+                viewModel.meetupFlow.openId = id
+            },
             onDayRoutesChanged: { json in
                 viewModel.dayRouteStore.save(json)
             }
