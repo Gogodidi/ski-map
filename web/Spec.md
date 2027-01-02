@@ -701,7 +701,7 @@
 - **純運算核心（`src/planner/lastLift.ts`）**：
   - **返程基地候選（`extractReturnBaseCandidates`）**：自動提取當前雪場所有纜車山麓站並依海拔由低至高排序，並於未手動指定時**自動挑選第一個與出發位置實際可達之最低基地站**（避免選中地圖視野內相鄰未聯通雪場之纜車）。
   - **出發位置自動配對（`extractStartPointCandidates` / `findNearestStartCandidate`）**：排除一般道路與登山步道，支援自動對齊使用者目前 GPS 最近雪道／纜車（半徑 `≤ 4 km`），無 GPS 時預設取最高山頂站，並開放下拉手動指定任意點模擬計算。
-  - **四段式即時倒數與緩衝分級（`computeLastLiftStatus`）**：依 JST 系統時間與設定關門時間（預設 `16:00`，快選 `15:30 / 16:00 / 16:30 / 17:00 / 20:30 夜滑` 或自訂）結合 `viewer.planRoute(...).durationS` 估算回程耗時與剩餘緩衝分鐘：
+  - **四段式即時倒數與緩衝分級（`computeLastLiftStatus`）**：依雪場當地時間與關門時間（`closingTimeFor`：回程會搭的纜車中最早關的官網時間；有纜車沒有官網時間時以 `16:00` 估計並標明；也可自己設定，快選 `15:30 / 16:00 / 16:30 / 17:00 / 20:30 夜滑` 或自訂）結合 `viewer.planRoute(...).durationS` 估算回程耗時與剩餘緩衝分鐘：
     - `safe`（綠）：緩衝 `≥ 25 min`
     - `caution`（琥珀）：`10 ≤ 緩衝 < 25 min`
     - `urgent`（紅）：`0 ≤ 緩衝 < 10 min`

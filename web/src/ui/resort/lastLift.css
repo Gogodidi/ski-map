@@ -109,6 +109,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+.ll-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--gs-color-text2);
+}
+
+.ll-note.is-warn {
+  color: var(--gs-color-danger);
+  font-weight: 700;
+}
+
 .ll-field {
   display: flex;
   flex-direction: column;

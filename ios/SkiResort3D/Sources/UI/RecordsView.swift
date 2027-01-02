@@ -320,7 +320,6 @@ private struct RecordingSectionCard: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var confirmStop = false
     @State private var pulse = false
     @State private var lastState: RecordingState?
 
@@ -336,10 +335,6 @@ private struct RecordingSectionCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: GS.Radius.lg, style: .continuous).fill(GS.Color.surface))
         .overlay(RoundedRectangle(cornerRadius: GS.Radius.lg, style: .continuous).strokeBorder(GS.Color.border, lineWidth: 1))
-        .confirmationDialog(strings.recordsStopConfirm, isPresented: $confirmStop, titleVisibility: .visible) {
-            Button(strings.stopRecording, role: .destructive, action: onStop)
-            Button(strings.recordsKeepRecording, role: .cancel) {}
-        }
         .onAppear { lastState = locationManager.recordingState }
         .onChange(of: locationManager.recordingState) { state in
             let old = lastState ?? state
@@ -418,7 +413,7 @@ private struct RecordingSectionCard: View {
                         locationManager.resumeRecording()
                     }
                 },
-                onStop: { confirmStop = true }
+                onStop: onStop
             )
         }
     }
