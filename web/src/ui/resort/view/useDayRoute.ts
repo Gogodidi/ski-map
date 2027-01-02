@@ -48,15 +48,21 @@ export type DayRouteView = 'list' | 'route' | 'edit' | 'live';
 /** What is wrong with a stop, if anything. */
 export type StopProblem = 'gap' | 'missing' | 'closed' | null;
 
+/** A lift and a run often share one name, so the kind is told too. */
+export interface ClosedPiece {
+  id: string;
+  kind: RouteStep['kind'];
+}
+
 export interface PlannedStops {
   stops: RouteStop[];
   chain: RouteChain;
   steps: RouteStep[];
   problems: StopProblem[];
-  /** What is closed on the way to each stop, by id, because there was no way round it. */
-  closedOn: string[][];
+  /** What is closed on the way to each stop, because there was no way round it. */
+  closedOn: ClosedPiece[][];
   /** The same for the way home. */
-  closedHome: string[];
+  closedHome: ClosedPiece[];
   /** The day should end somewhere, but no way there was found. */
   noWayHome: boolean;
 }
@@ -106,12 +112,12 @@ const NO_CHAIN: RouteChain = {
 /** Crossing a closed run for a few metres is not worth a warning. */
 const CLOSED_MIN_M = 80;
 
-function closedAmong(steps: readonly RouteStep[], closed: ReadonlySet<string>): string[] {
-  const metres = new Map<string, number>();
+function closedAmong(steps: readonly RouteStep[], closed: ReadonlySet<string>): ClosedPiece[] {
+  const found = new Map<string, { kind: RouteStep['kind']; metres: number }>();
   for (const { kind, id, metres: m } of steps) {
-    if (id && closed.has(id)) metres.set(id, (metres.get(id) ?? 0) + (kind === 'lift' ? Infinity : m));
+    if (id && closed.has(id)) found.set(id, { kind, metres: (found.get(id)?.metres ?? 0) + (kind === 'lift' ? Infinity : m) });
   }
-  return [...metres].filter(([, m]) => m >= CLOSED_MIN_M).map(([id]) => id);
+  return [...found].filter(([, { metres }]) => metres >= CLOSED_MIN_M).map(([id, { kind }]) => ({ id, kind }));
 }
 
 const chainStop = ({ ids, at, place }: RouteStop): ChainStop => (place ? { ids: [], place } : { ids, at });
