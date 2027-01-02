@@ -190,7 +190,12 @@ export function MapDrawer({
         (panelRef as { current: HTMLElement | null }).current = node;
       }}
       aria-label={page ? page.title : title}
-      className={cx('md-drawer', isSide ? 'is-side' : 'is-bottom', hidden && 'r3d-hidden')}
+      className={cx(
+        'md-drawer',
+        isSide ? 'is-side' : 'is-bottom',
+        showFull && 'is-full',
+        hidden && 'r3d-hidden',
+      )}
       style={
         isSide
           ? { top: sideTop, height: visible }
