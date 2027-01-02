@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useCallback,
   useEffect,
   useMemo,
@@ -160,6 +161,12 @@ const MAP_SOURCES: Array<{ id: keyof Resort3dMessages['credits']; url?: string; 
   { id: 'osm', url: 'https://www.openstreetmap.org/copyright', license: 'ODbL-1.0' },
   { id: 'ign', url: 'https://geoservices.ign.fr/', license: 'Etalab-2.0' },
   { id: 'gsi', url: 'https://maps.gsi.go.jp/development/ichiran.html' },
+  {
+    id: 'canopy',
+    url: 'https://registry.opendata.aws/dataforgood-fb-forests/',
+    license: 'CC BY 4.0',
+  },
+  { id: 'sentinel', url: 'https://registry.opendata.aws/sentinel-2-l2a-cogs/' },
   { id: 'moe' },
   { id: 'wikidata', url: 'https://www.wikidata.org/', license: 'CC0' },
 ];
@@ -1473,6 +1480,7 @@ export function Resort3dViewClean({
       );
     }
     if (tab === 'about') {
+      const statusPages = officialStatusPages(resortId);
       return (
         <div className="md-about">
           <h3>{m.about.sources}</h3>
@@ -1490,6 +1498,19 @@ export function Resort3dViewClean({
               </li>
             ))}
           </ul>
+          {statusPages.length > 0 && (
+            <p>
+              {m.about.status}
+              {statusPages.map((page, i) => (
+                <Fragment key={page.id}>
+                  {i > 0 && ' · '}
+                  <a href={page.url} target="_blank" rel="noopener noreferrer">
+                    {page.name}
+                  </a>
+                </Fragment>
+              ))}
+            </p>
+          )}
           <p>{m.dataNote}</p>
           <h3>{m.about.controls}</h3>
           <p>{m.about.touch}</p>
