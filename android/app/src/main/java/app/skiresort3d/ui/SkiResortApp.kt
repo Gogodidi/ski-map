@@ -63,6 +63,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.skiresort3d.data.repository.versionLabel
 import app.skiresort3d.BuildConfig
 import app.skiresort3d.data.db.RouteEntity
 import app.skiresort3d.data.geo.DemElevationSampler
@@ -1465,7 +1466,7 @@ fun SkiResortApp(
         AppUpdateDialog(
             remote = remote,
             releaseNotes = remote.notesFor(localeCode),
-            currentVersionName = BuildConfig.VERSION_NAME,
+            currentVersionName = versionLabel(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
             downloadStatus = appUpdateState.downloadStatus,
             strings = strings,
             canInstallPackages = { viewModel.appUpdateManager.canRequestPackageInstalls() },
