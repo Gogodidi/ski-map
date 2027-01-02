@@ -506,7 +506,7 @@ function EditTab({ m, d, day, stay, entries, places, locale, regions, legendOff,
 function RouteButtons({ d, day, onStart }: PanelProps & { onStart: (route: DayRoute) => void }) {
   const route = day.opened!;
   return (
-    <div className="r3d-action-row">
+    <div className="r3d-action-row dr-go">
       <button
         type="button"
         className="r3d-btn-secondary"

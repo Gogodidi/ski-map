@@ -300,6 +300,13 @@ button.dr-row-main {
   font-style: normal;
 }
 
+/* Three buttons fit a 360 px phone in every language without breaking a word */
+.dr-go > button {
+  min-width: 64px;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+
 .dr-off {
   display: flex;
   align-items: center;
