@@ -181,7 +181,7 @@ struct PushAddress: Encodable, Equatable {
 @MainActor
 final class MeetupCenter: ObservableObject {
     /// How long before the time the first reminder comes.
-    static let remindBefore: TimeInterval = 15 * 60
+    nonisolated static let remindBefore: TimeInterval = 15 * 60
     /// The service forgets addresses that never come back.
     private static let pushAgain: TimeInterval = 7 * 24 * 3600
 
@@ -190,11 +190,11 @@ final class MeetupCenter: ObservableObject {
     @Published var refused = false
 
     /// Sets the reminders again.
-    var onReminders: (MeetupState) -> Void = { _ in }
-    var onNews: (MeetupNews, MeetupState) -> Void = { _, _ in }
+    var onReminders: @MainActor (MeetupState) -> Void = { _ in }
+    var onNews: @MainActor (MeetupNews, MeetupState) -> Void = { _, _ in }
     /// Set by the backend: there is something to send.
-    var onWaiting: () -> Void = {}
-    var pushAddress: () -> PushAddress? = { nil }
+    var onWaiting: @MainActor () -> Void = {}
+    var pushAddress: @MainActor () -> PushAddress? = { nil }
 
     private let storage: MeetupStorage
     private let now: () -> Date

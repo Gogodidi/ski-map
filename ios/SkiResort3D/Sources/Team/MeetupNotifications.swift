@@ -131,7 +131,7 @@ extension LiveTeamBackend {
         let meetups = MeetupCenter(storage: DeviceMeetupStorage())
         let reminders = MeetupReminders()
         // Read each time: the language can change while the app runs.
-        func strings() -> AppStrings { SettingsStore().strings }
+        @MainActor func strings() -> AppStrings { SettingsStore().strings }
         meetups.onReminders = { reminders.set($0, strings: strings()) }
         meetups.onNews = { MeetupNotices.tell($0, $1, strings: strings()) }
         meetups.pushAddress = { TeamPush.address(language: strings().languageCode) }
