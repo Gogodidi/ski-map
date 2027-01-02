@@ -423,7 +423,7 @@ final class LiveTeamTests: XCTestCase {
 
         let membership = TeamMembership(code: "ABC234", memberId: "0123456789abcdef", token: "tok")
         do {
-            _ = try await client.sync(membership, position: nil)
+            _ = try await client.sync(membership, sent: nil)
             XCTFail("expected an error")
         } catch { XCTAssertEqual(error as? TeamApiError, .notMember) }
         XCTAssertEqual(StubProtocol.seen.last?.url?.path, "/api/teams/ABC234/sync")
@@ -431,7 +431,7 @@ final class LiveTeamTests: XCTestCase {
 
         // A Wi-Fi sign-in page must not throw the user out of the team.
         do {
-            _ = try await client.sync(membership, position: nil)
+            _ = try await client.sync(membership, sent: nil)
             XCTFail("expected an error")
         } catch { XCTAssertEqual(error as? TeamApiError, .offline) }
     }
