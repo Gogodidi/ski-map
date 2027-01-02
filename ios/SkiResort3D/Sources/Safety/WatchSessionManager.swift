@@ -27,12 +27,13 @@ final class ForegroundNotifications: NSObject, UNUserNotificationCenterDelegate 
 final class WatchSessionManager: ObservableObject {
     @Published private(set) var activeSession: WatchSession?
     @Published private(set) var remainingSec: Int64 = 0
-    /// Notifications are not allowed, so the reminder cannot appear.
+    /// The reminder cannot appear: notifications are not allowed, or iOS refused the request.
     @Published private(set) var remindersOff = false
 
     private let notificationId = "skiresort3d.watch.overdue"
     private let storageKey = "skiresort3d.ios.watch_session.v1"
     private var countdownTimer: Timer?
+    private var scheduleTask: Task<Void, Never>?
 
     var isActive: Bool { activeSession != nil }
 
@@ -74,6 +75,7 @@ final class WatchSessionManager: ObservableObject {
 
     func stopSession() {
         activeSession = nil
+        scheduleTask?.cancel()
         remainingSec = 0
         countdownTimer?.invalidate()
         countdownTimer = nil
@@ -89,7 +91,7 @@ final class WatchSessionManager: ObservableObject {
                 guard let self else { return }
                 let allowedNow = self.remindersOff && !denied
                 self.remindersOff = denied
-                // The reminder was not scheduled while notifications were off
+                // The reminder was not scheduled before
                 if allowedNow, let session = self.activeSession, session.deadline > Date() {
                     self.scheduleNotification(for: session, strings: strings)
                 }
@@ -120,20 +122,35 @@ final class WatchSessionManager: ObservableObject {
     }
 
     private func scheduleNotification(for session: WatchSession, strings: AppStrings) {
-        let center = UNUserNotificationCenter.current()
-        let notificationId = notificationId
-        center.requestAuthorization(options: [.alert, .sound, .badge]) { [weak self] granted, _ in
-            Task { @MainActor in self?.remindersOff = !granted }
-            guard granted else { return }
-            center.removePendingNotificationRequests(withIdentifiers: [notificationId])
+        scheduleTask?.cancel()
+        scheduleTask = Task { [weak self, notificationId] in
+            let center = UNUserNotificationCenter.current()
+            let granted = (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
+            guard !Task.isCancelled else { return }
+            guard granted else {
+                self?.remindersOff = true
+                return
+            }
             let content = UNMutableNotificationContent()
             content.title = strings.watchReminderTitle
             content.body = strings.watchReminderBody(session.label)
             content.sound = .default
-            let interval = max(5, session.deadline.timeIntervalSinceNow)
-            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
-            let req = UNNotificationRequest(identifier: notificationId, content: content, trigger: trigger)
-            center.add(req)
+            // Right after the user first allows notifications, iOS can still refuse the request
+            for attempt in 0..<4 {
+                if attempt > 0 { try? await Task.sleep(nanoseconds: 1_000_000_000) }
+                guard !Task.isCancelled else { return }
+                let interval = max(5, session.deadline.timeIntervalSinceNow)
+                let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
+                // The same identifier replaces the earlier reminder
+                let request = UNNotificationRequest(identifier: notificationId, content: content, trigger: trigger)
+                guard (try? await center.add(request)) != nil else { continue }
+                if let self, self.activeSession == nil {
+                    center.removePendingNotificationRequests(withIdentifiers: [notificationId])
+                }
+                self?.remindersOff = false
+                return
+            }
+            self?.remindersOff = true
         }
     }
 }

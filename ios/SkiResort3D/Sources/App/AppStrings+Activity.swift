@@ -116,9 +116,9 @@ extension AppStrings {
                          "Time is up for %@. Confirm you are safe, or add more time."), label)
     }
     var watchRemindersOff: String {
-        t("通知沒有開啟，時間到時這支手機不會提醒你。請到「設定」允許通知。",
-          "通知がオフのため、時間になってもお知らせできません。「設定」で通知を許可してください。",
-          "Notifications are off, so this phone can't remind you when time is up. Allow them in Settings.")
+        t("提醒沒有設定成功，時間到時這支手機不會通知你。請到「設定」確認已允許通知。",
+          "リマインダーを設定できませんでした。時間になっても通知されません。「設定」で通知が許可されているか確認してください。",
+          "The reminder could not be set, so this phone will not notify you when time is up. Check in Settings that notifications are allowed.")
     }
     var watchStopConfirm: String { t("結束留守計時？", "見守りを終了しますか？", "End the safety watch?") }
 
