@@ -113,6 +113,7 @@ struct BleSafetyRopeCard: View {
             .foregroundColor(GS.Color.text)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
+        HelpButton(topic: "rope-ios", strings: s)
     }
 
     private func stateChip(strings s: AppStrings) -> some View {

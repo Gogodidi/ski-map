@@ -162,6 +162,9 @@ struct TripListView: View {
             ToolbarItem(placement: .navigationBarTrailing) {
                 if model.isBusy { ProgressView() }
             }
+            ToolbarItem(placement: .navigationBarTrailing) {
+                HelpButton(topic: "trips", strings: s, compact: false)
+            }
         }
     }
 

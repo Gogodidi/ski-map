@@ -70,6 +70,7 @@ import app.skiresort3d.data.model.UnitSystem
 import app.skiresort3d.service.ActiveRecordingState
 import app.skiresort3d.service.BatteryOptimizationHelper
 import app.skiresort3d.service.RecordingStatus
+import app.skiresort3d.ui.help.HelpButton
 import app.skiresort3d.ui.i18n.AppStrings
 import app.skiresort3d.ui.i18n.RideStrings
 import app.skiresort3d.ui.i18n.rideStringsFor
@@ -149,11 +150,14 @@ fun RecordsScreen(
                 titleContentColor = AlpineInk,
             ),
             title = {
-                Text(
-                    text = strings.recordsTitle,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 19.sp,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = strings.recordsTitle,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 19.sp,
+                    )
+                    HelpButton(if (subTab == 0) "recording" else "routes", strings.localeCode)
+                }
             },
             actions = {
                 OutlinedButton(

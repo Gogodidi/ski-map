@@ -25,7 +25,21 @@ import type { Resort3dMessages } from '../../locales.ts';
 import { formatUpdatedTime, type ResortForecastController } from '../../ResortForecast.tsx';
 import { formatMinutesHHmm } from '../../../planner/lastLift.ts';
 import type { LastLiftController } from '../LastLiftPanel.tsx';
+import { HelpButton } from '../../help/HelpCard.tsx';
 import type { DrawerPage, PanelTab, SheetSnap } from './resortViewTypes.ts';
+
+/** Help card of each tab; the others explain the map as a whole. */
+const TAB_HELP: Partial<Record<PanelTab, string>> = {
+  forecast: 'forecast',
+  lastLift: 'last-lift',
+  route: 'route',
+  pistes: 'pistes',
+  lifts: 'lifts',
+  day: 'my-route',
+};
+/** Help card of a page that has another name than its card. */
+const PAGE_HELP: Partial<Record<DrawerPage, string>> = { meet: 'meetup' };
+const MAP_HELP = [...Object.values(TAB_HELP), 'stay', 'dining', 'layers', 'analysis', 'heatmap'];
 
 /** Height of the title row: what stays visible when the drawer is folded. */
 export const DRAWER_HEAD_PX = 50;
@@ -226,6 +240,7 @@ export function MapDrawer({
 
   const canDrag = !isSide && !page;
   const expanded = Boolean(page) || sheet !== 'fold';
+  const helpTopic = (page && (PAGE_HELP[page.id] ?? page.id)) ?? (sheet === 'expand' ? TAB_HELP[tab] : undefined) ?? 'map';
 
   return (
     <section
@@ -288,6 +303,7 @@ export function MapDrawer({
           <h2 ref={titleRef} tabIndex={-1} className="md-title">
             {page ? page.title : title}
           </h2>
+          <HelpButton topic={helpTopic} more={helpTopic === 'map' ? MAP_HELP : undefined} />
           {!page && status && <span className="md-status">{status}</span>}
           {page?.onReset && (
             <button type="button" className="md-text-btn" onClick={page.onReset}>

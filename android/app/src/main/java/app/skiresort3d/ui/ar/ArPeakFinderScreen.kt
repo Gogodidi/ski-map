@@ -88,6 +88,7 @@ import app.skiresort3d.data.ar.ProjectedPeak
 import app.skiresort3d.data.geo.DemElevationSampler
 import app.skiresort3d.data.geo.ResortDemGrid
 import app.skiresort3d.data.repository.PackRepository
+import app.skiresort3d.ui.help.HelpButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
@@ -570,6 +571,7 @@ fun ArPeakFinderScreen(
                         }
                     }
                 }
+                HelpButton("ar", localeCode, tint = Color.White)
                 IconButton(onClick = onClose, modifier = Modifier.size(34.dp)) {
                     Icon(
                         imageVector = Icons.Rounded.Close,

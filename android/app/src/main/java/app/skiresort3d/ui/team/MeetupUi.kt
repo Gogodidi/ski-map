@@ -59,6 +59,7 @@ import app.skiresort3d.data.team.Meetup
 import app.skiresort3d.data.team.MeetupState
 import app.skiresort3d.data.team.TeamMember
 import app.skiresort3d.service.MeetupNotifier
+import app.skiresort3d.ui.help.HelpButton
 import app.skiresort3d.ui.theme.AlpineBlue
 import app.skiresort3d.ui.theme.AlpineInk
 import app.skiresort3d.ui.theme.AlpineMuted
@@ -318,7 +319,7 @@ internal fun statusOf(p: Meetup.Person, m: Meetup, t: MeetupStrings): String {
 
 /** The Team tab's own card. */
 @Composable
-fun MeetupCard(state: MeetupState, uiState: TeamUiState, t: MeetupStrings, actions: MeetupActions) {
+fun MeetupCard(state: MeetupState, uiState: TeamUiState, t: MeetupStrings, localeCode: String, actions: MeetupActions) {
     val now = rememberNow()
     val context = LocalContext.current
     val alone = uiState.team?.members.orEmpty().none { it.uid != state.me }
@@ -327,7 +328,8 @@ fun MeetupCard(state: MeetupState, uiState: TeamUiState, t: MeetupStrings, actio
     TeamPanel {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(Icons.Rounded.Flag, contentDescription = null, tint = MeetupPurple, modifier = Modifier.size(22.dp))
-            Text(t.title, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = AlpineInk)
+            Text(t.title, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = AlpineInk, modifier = Modifier.weight(1f))
+            HelpButton("meetup", localeCode)
         }
         Text(if (alone) t.needPeople else t.intro, fontSize = 14.sp, color = AlpineMuted)
         for (m in state.current(now)) {
