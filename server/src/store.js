@@ -67,13 +67,16 @@ export class TableStore {
     await this.client.upsertEntity(row, 'Replace');
   }
 
-  /** Changes some fields of a row. Returns false when the row is gone, so nothing is revived. */
-  async merge(row) {
+  /**
+   * Changes some fields of a row; with an etag, only if the row is still that version.
+   * Returns false when it is not, or is gone, so nothing is revived.
+   */
+  async merge(row, etag = '*') {
     try {
-      await this.client.updateEntity(row, 'Merge');
+      await this.client.updateEntity(row, 'Merge', { etag });
       return true;
     } catch (e) {
-      if (e.statusCode === 404) return false;
+      if (e.statusCode === 404 || e.statusCode === 412) return false;
       throw e;
     }
   }

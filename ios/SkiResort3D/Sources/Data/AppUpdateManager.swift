@@ -56,6 +56,9 @@ final class AppUpdateManager {
         return Int(raw) ?? 1
     }
 
+    /// Names this build's release notes, such as "1.4.0-10".
+    static var currentRelease: String { "\(currentVersionName)-\(currentBuildNumber)" }
+
     static func parseVersionJSON(_ data: Data) throws -> RemoteIOSVersion {
         try JSONDecoder().decode(RemoteIOSVersion.self, from: data)
     }

@@ -171,37 +171,26 @@ struct AvatarEditor<Intro: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if !headerScrolls { header }
-            ScrollViewReader { scroll in
-                ScrollView {
-                    if headerScrolls { header }
-                    LazyVGrid(
-                        columns: [GridItem(.adaptive(minimum: 60), spacing: GS.Space.s8)],
-                        spacing: GS.Space.s8,
-                        pinnedViews: .sectionHeaders
-                    ) {
-                        Section {
-                            ForEach(shown, id: \.self) { id in pictureButton(id) }
-                        } header: {
-                            filters
-                        } footer: {
-                            VStack(alignment: .leading, spacing: GS.Space.s12) {
-                                if shown.isEmpty {
-                                    Text(strings.avatarNoResults).font(GS.Font.body).foregroundColor(GS.Color.text)
-                                }
-                                Text(strings.teamProfileFooter).font(GS.Font.footnote).foregroundColor(GS.Color.text2)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.vertical, GS.Space.s12)
-                        }
+            if headerScrolls {
+                ScrollViewReader { scroll in
+                    ScrollView {
+                        header
+                        grid { filters }
+                            .id(Self.picturesTop)
                     }
-                    .padding(.horizontal, GS.Size.edge)
-                    .id(Self.picturesTop)
+                    .scrollDismissesKeyboard(.immediately)
+                    // Otherwise the first new pictures stay above, behind the pinned search bar
+                    .onChange(of: query) { _ in scroll.scrollTo(Self.picturesTop, anchor: .top) }
+                    .onChange(of: categoryId) { _ in scroll.scrollTo(Self.picturesTop, anchor: .top) }
                 }
-                .scrollDismissesKeyboard(.immediately)
-                // Otherwise the first new pictures stay above, behind the pinned search bar
-                .onChange(of: query) { _ in scroll.scrollTo(Self.picturesTop, anchor: .top) }
-                .onChange(of: categoryId) { _ in scroll.scrollTo(Self.picturesTop, anchor: .top) }
+            } else {
+                header
+                filters.padding(.horizontal, GS.Size.edge)
+                // A new list for each search and category, so that it always starts at the top. Scrolling the old
+                // one there can miss while the keyboard opens and the rows above it change their height.
+                ScrollView { grid { EmptyView() } }
+                    .scrollDismissesKeyboard(.immediately)
+                    .id([categoryId, query])
             }
         }
         .frame(maxWidth: GS.Size.contentMaxWidth)
@@ -222,6 +211,30 @@ struct AvatarEditor<Intro: View>: View {
         .alert(strings.teamProfilePhotoFailed, isPresented: $photoFailed) {
             Button(strings.confirm, role: .cancel) {}
         }
+    }
+
+    private func grid<Pinned: View>(@ViewBuilder pinned: () -> Pinned) -> some View {
+        LazyVGrid(
+            columns: [GridItem(.adaptive(minimum: 60), spacing: GS.Space.s8)],
+            spacing: GS.Space.s8,
+            pinnedViews: .sectionHeaders
+        ) {
+            Section {
+                ForEach(shown, id: \.self) { id in pictureButton(id) }
+            } header: {
+                pinned()
+            } footer: {
+                VStack(alignment: .leading, spacing: GS.Space.s12) {
+                    if shown.isEmpty {
+                        Text(strings.avatarNoResults).font(GS.Font.body).foregroundColor(GS.Color.text)
+                    }
+                    Text(strings.teamProfileFooter).font(GS.Font.footnote).foregroundColor(GS.Color.text2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, GS.Space.s12)
+            }
+        }
+        .padding(.horizontal, GS.Size.edge)
     }
 
     private var shown: [String] {

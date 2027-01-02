@@ -70,10 +70,10 @@ function Stats({ d, plan }: { d: DayRouteMessages; plan: PlannedStops | null }) 
 const listed = (ids: readonly string[], nameOf: NameOf): string =>
   [...new Set(ids.map(nameOf).filter(Boolean))].slice(0, 4).join('、');
 
-/** `from` leaves out the stops already behind the rider. */
-function ClosedNotice({ d, plan, nameOf, from = 0 }: { d: DayRouteMessages; plan: PlannedStops | null; nameOf: NameOf; from?: number }) {
+/** `from` leaves out the ways already behind the rider, `stopsFrom` the stops that are shown elsewhere. */
+function ClosedNotice({ d, plan, nameOf, from = 0, stopsFrom = 0 }: { d: DayRouteMessages; plan: PlannedStops | null; nameOf: NameOf; from?: number; stopsFrom?: number }) {
   if (!plan) return null;
-  const stops = [...new Set(plan.stops.filter((_, i) => i >= from && plan.problems[i] === 'closed').map((stop) => stop.name))];
+  const stops = [...new Set(plan.stops.filter((_, i) => i >= stopsFrom && plan.problems[i] === 'closed').map((stop) => stop.name))];
   const way = listed([...plan.closedOn.slice(from).flat(), ...plan.closedHome], nameOf);
   const lines = [
     stops.length > 0 ? fill(d.closedStops, { names: stops.slice(0, 4).join('、') }) : null,
@@ -631,12 +631,13 @@ function RouteTabView({ d, day, nameOf }: NamedProps) {
 
 // ---------- While skiing ----------
 
-function LiveNow({ d, day, nameOf }: NamedProps) {
+export function LiveNow({ d, day, nameOf }: NamedProps) {
   const live = day.live!;
   const { route, progress, plan, base, connecting } = live;
   const stop = plan?.stops[progress.leg] ?? route.stops[route.at];
   const next = route.stops[route.at + 1];
   const problem = plan?.problems[progress.leg] ?? null;
+  const nextProblem = plan?.problems[progress.leg + 1] ?? null;
   const status = progress.finished
     ? null
     : live.hasFix
@@ -660,16 +661,17 @@ function LiveNow({ d, day, nameOf }: NamedProps) {
             ]
               .filter(Boolean)
               .join(' · ')}
+            {problem && !progress.finished && <em>{problemText(d, problem)}</em>}
           </span>
         </span>
       </div>
       {!progress.finished && (
         <p className="dr-next">
           {next ? fill(d.next, { name: day.stopName(next) }) : d.last}
-          {problem && <em>{problemText(d, problem)}</em>}
+          {next && nextProblem && <em>{problemText(d, nextProblem)}</em>}
         </p>
       )}
-      {!progress.finished && <ClosedNotice d={d} plan={plan} nameOf={nameOf} from={progress.leg} />}
+      {!progress.finished && <ClosedNotice d={d} plan={plan} nameOf={nameOf} from={progress.leg} stopsFrom={progress.leg + 2} />}
       {progress.off !== null && !progress.finished && (
         <div role="alert" className="dr-off">
           <span>{fill(d.off, { d: roughLength(progress.off) })}</span>

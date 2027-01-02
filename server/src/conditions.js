@@ -11,6 +11,7 @@ const TIME_ZONE = 'Europe/Paris';
 
 const LES_ARCS = 'https://www.lesarcs.com/en/practical-guide-les-arcs/ski-resorts-and-ski-lifts';
 const LES_ARCS_LIVE = 'https://www.lesarcs.com/en/live-les-arcs';
+const LA_PLAGNE_WEATHER = 'https://en.la-plagne.com/weather';
 const LA_PLAGNE = 'https://ouvertures.la-plagne.com';
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
@@ -168,7 +169,44 @@ export function parseLesArcsSnow(html, at) {
 /** The European danger scale in words; a word that is not on it stays unknown. */
 const AVALANCHE_LEVELS = { LOW: 1, MODERATE: 2, CONSIDERABLE: 3, HIGH: 4, VERY_HIGH: 5 };
 
-/** The file does not say when the snow was measured, so the app gets the time it was read instead. */
+const LA_PLAGNE_SNOW = {
+  url: LA_PLAGNE_WEATHER,
+  webcams: [],
+  webcamsUrl: 'https://en.la-plagne.com/discover/ski-area/webcams',
+};
+const highestFirst = (places) => places.sort((a, b) => (b.altitude ?? 0) - (a.altitude ?? 0));
+
+/** The weather page has one block for today at each height, with fresh snow, which their data file leaves out. */
+export function parseLaPlagneWeather(html, at) {
+  const text = decode(html.replace(/<(script|style|svg)\b.*?<\/\1>/gs, '').replace(/<[^>]*>/g, ' '));
+  const today =
+    /Fresh snow : (.{1,12}?) Depth of snow : (.{1,12}?) Last snowfall : (.{1,12}?) Wind speed : .{0,20}?Avalanche risk at (\d{3,4})m : (.{0,40}?)Last updated: (\d{2})\/(\d{2})\/(\d{4}) (\d{1,2}):(\d{2})/g;
+  const places = [];
+  const levels = [];
+  const stated = [];
+  for (const [, fresh, total, last, altitude, risk, ...updated] of text.matchAll(today)) {
+    const level = Number(/\(([1-5])\/5\)/.exec(risk)?.[1] ?? 0);
+    if (level) levels.push(level);
+    const [day, month, year, hour, minute] = updated.map(Number);
+    stated.push(franceTime(year, month, day, hour, minute));
+    const totalCm = depth(total);
+    if (totalCm === null) continue;
+    const [, d, m, y] = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(last) ?? [];
+    const name = new RegExp(`(Village|Station|LIVE 3000) ${altitude}m`).exec(text)?.[1] ?? 'La Plagne';
+    places.push({ name, altitude: Number(altitude), totalCm, freshCm: depth(fresh), ...(y ? { lastSnow: `${y}-${m}-${d}` } : {}) });
+  }
+  if (places.length === 0) throw new Error('no snow on the weather page');
+  return {
+    ...LA_PLAGNE_SNOW,
+    at,
+    // The oldest counts when the heights differ
+    statedAt: stated.includes(null) ? null : Math.min(...stated),
+    avalanche: levels.length > 0 ? Math.max(...levels) : null,
+    places: highestFirst(places),
+  };
+}
+
+/** For when the weather page can't be read: the same depths and levels, without fresh snow or an update time. */
 export function parseLaPlagneSnow(dynamics, at) {
   const weather = new Map((dynamics.weather ?? []).map((w) => [w.id, w]));
   const places = [];
@@ -183,13 +221,11 @@ export function parseLaPlagneSnow(dynamics, at) {
   }
   if (places.length === 0 && avalanche === null) throw new Error('no snow entries');
   return {
-    url: 'https://en.la-plagne.com/weather',
+    ...LA_PLAGNE_SNOW,
     at,
     statedAt: null,
     avalanche,
-    places: places.sort((a, b) => (b.altitude ?? 0) - (a.altitude ?? 0)),
-    webcams: [],
-    webcamsUrl: 'https://en.la-plagne.com/discover/ski-area/webcams',
+    places: highestFirst(places),
   };
 }
 
@@ -220,7 +256,7 @@ const SOURCES = [
     id: 'la-plagne',
     name: 'La Plagne',
     url: 'https://en.la-plagne.com/discover/ski-area/piste-map',
-    read(fetcher, now) {
+    read(fetcher, now, log) {
       const statics = download(fetcher, `${LA_PLAGNE}/datas_statics.json`);
       const dynamics = download(fetcher, `${LA_PLAGNE}/datas_dynamics.json`).then(({ text, changed }) => ({
         data: JSON.parse(text),
@@ -232,7 +268,12 @@ const SOURCES = [
           items: parseLaPlagne(JSON.parse(text), data, now),
           at,
         })),
-        snow: dynamics.then(({ data, at }) => parseLaPlagneSnow(data, at)),
+        snow: download(fetcher, LA_PLAGNE_WEATHER)
+          .then(({ text }) => parseLaPlagneWeather(text, now))
+          .catch((e) => {
+            log(`conditions: la-plagne weather page: ${e?.name} ${e?.message}`);
+            return dynamics.then(({ data, at }) => parseLaPlagneSnow(data, at));
+          }),
       };
     },
   },
@@ -250,7 +291,7 @@ export function createConditions({ clock = Date.now, fetcher = fetch, log = () =
       state.nextTry = now + RETRY_MS;
       log(`conditions: ${source.id} ${part}: ${e?.name} ${e?.message}`);
     };
-    const { lifts, snow } = source.read(fetcher, now);
+    const { lifts, snow } = source.read(fetcher, now, log);
     state.job = Promise.all([
       lifts
         .then(({ items, at }) => {

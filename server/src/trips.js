@@ -5,6 +5,7 @@ import { cleanText, fail, inRange } from './common.js';
  * any team. Being in a trip never shares a position by itself.
  *   a_team        tripResort, tripStart, tripEnd
  *   b_<memberId>  lodging: where this member stays (JSON)
+ *                 scores: totals of each day and season for the leaderboard (JSON), only while this member shares them
  *   e_<date>      what the group plans for one day
  */
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -13,6 +14,13 @@ const MAX_AHEAD_MS = 3 * 366 * DAY_MS;
 const KEEP_AFTER_MS = 90 * DAY_MS;
 const MAX_ROUTE_BYTES = 8 * 1024;
 const MAX_STOPS = 60;
+const MAX_SEASONS = 20;
+const SEASON_DAYS = 366;
+/** The most that a day can have: metres, seconds of skiing down, and the top speed in km/h. */
+const DAY_LIMITS = { runs: 500, drop: 50_000, distance: 500_000, time: 86_400, speed: 250 };
+/** Of the best single day of a season. */
+const BEST_LIMITS = { bestDrop: DAY_LIMITS.drop, bestDistance: DAY_LIMITS.distance };
+const ADDED_LIMITS = { addedRuns: 500, addedDrop: 50_000 };
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Midnight UTC of a real calendar date, or NaN. */
@@ -55,6 +63,39 @@ function parseLodging(body) {
     if (parsed) days[date] = parsed;
   }
   return { stay: parsePlace(body?.stay), days };
+}
+
+/** One decimal for the speed, whole numbers for the rest. */
+const rounded = (key, value) => (key === 'speed' ? Math.round(value * 10) / 10 : Math.round(value));
+
+function parseTotals(value, limits, days = 1) {
+  return Object.fromEntries(
+    Object.entries(limits).map(([key, max]) => {
+      const most = key === 'speed' ? max : max * days;
+      return [key, inRange(value?.[key], 0, most) ? rounded(key, value[key]) : fail(400, 'bad_scores')];
+    }),
+  );
+}
+
+/**
+ * Totals of each day and each season, and nothing else: no places, no route, no time of day. What was
+ * filled in by hand stays apart. A season goes by the year it starts in, from July to June.
+ */
+function parseScores(body) {
+  const days = Object.entries(body?.days ?? {});
+  const seasons = Object.entries(body?.seasons ?? {});
+  if (days.length > MAX_DAYS || seasons.length > MAX_SEASONS) fail(400, 'bad_scores');
+  if (days.some(([date]) => Number.isNaN(dayTime(date)))) fail(400, 'bad_dates');
+  if (seasons.some(([year]) => !/^(?:19|20)\d{2}$/.test(year))) fail(400, 'bad_dates');
+  return {
+    days: Object.fromEntries(days.map(([date, day]) => [date, parseTotals(day, { ...DAY_LIMITS, ...ADDED_LIMITS })])),
+    seasons: Object.fromEntries(
+      seasons.map(([year, season]) => [
+        year,
+        { ...parseTotals(season, { days: SEASON_DAYS, ...BEST_LIMITS }), ...parseTotals(season, DAY_LIMITS, SEASON_DAYS) },
+      ]),
+    ),
+  };
 }
 
 /** Only what other phones need to rebuild the route from their own map. Start and end are someone's lodging, so they stay out. */
@@ -109,6 +150,9 @@ export function createTrips(store, team) {
     }
     const out = team.view(ctx.state, ctx.id, now);
     const lodging = new Map(ctx.state.members.map((m) => [m.rowKey.slice(2), parsed(m.lodging)]));
+    const inTrip = ([date]) => date >= trip.start && date <= trip.end;
+    const scores = new Map(ctx.state.members.filter((m) => m.scores).map((m) => [m.rowKey.slice(2), parsed(m.scores)]));
+    const daysOf = ({ days }) => Object.fromEntries(Object.entries(days).filter(inTrip));
     return {
       ...out,
       trip: { ...trip, days },
@@ -116,6 +160,9 @@ export function createTrips(store, team) {
         ...member,
         stay: lodging.get(member.id)?.stay ?? null,
         stays: lodging.get(member.id)?.days ?? {},
+        // null: does not share any
+        scores: scores.has(member.id) ? daysOf(scores.get(member.id)) : null,
+        seasons: scores.get(member.id)?.seasons ?? {},
       })),
     };
   }
@@ -140,15 +187,42 @@ export function createTrips(store, team) {
     return { status: 200, json: await view(ctx, now) };
   }
 
+  /**
+   * `join` starts sharing. Without it only someone who shares is updated, so that an update
+   * still on its way in does not bring back what its owner has just taken down.
+   */
+  async function saveScores(ctx, body, now) {
+    const code = ctx.state.team.partitionKey;
+    const scores = JSON.stringify(parseScores(body));
+    let { me } = ctx;
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      if (!me.scores && body?.join !== true) return { status: 200, json: await view(ctx, now) };
+      if (await store.merge({ partitionKey: code, rowKey: me.rowKey, scores }, me.etag)) {
+        ctx.me.scores = scores;
+        return { status: 200, json: await view(ctx, now) };
+      }
+      me = await store.get(code, me.rowKey);
+      if (!me) fail(401, 'not_member');
+      ctx.me.scores = me.scores;
+    }
+    return fail(503, 'try_again');
+  }
+
   return {
     async route(what, req, body, code, now) {
       const date = DAY.exec(what)?.[1];
-      if (!date && !['GET trip', 'PUT trip', 'PUT me/lodging'].includes(what)) return null;
+      if (!date && !['GET trip', 'PUT trip', 'PUT me/lodging', 'PUT me/scores', 'DELETE me/scores'].includes(what)) return null;
       const ctx = await team.auth(req, code);
       if (!ctx.state.team.tripResort) fail(404, 'not_a_trip');
       if (date) return what.startsWith('PUT') ? saveDay(ctx, date, body, now) : fail(404, 'not_found');
       if (what === 'GET trip') {
         if (now - (ctx.me.seenAt ?? 0) > DAY_MS) await store.merge({ partitionKey: code, rowKey: ctx.me.rowKey, seenAt: now });
+        return { status: 200, json: await view(ctx, now) };
+      }
+      if (what === 'PUT me/scores') return saveScores(ctx, body, now);
+      if (what === 'DELETE me/scores') {
+        if (!(await store.merge({ partitionKey: code, rowKey: ctx.me.rowKey, scores: '' }))) fail(401, 'not_member');
+        ctx.me.scores = '';
         return { status: 200, json: await view(ctx, now) };
       }
       if (what === 'PUT trip') {

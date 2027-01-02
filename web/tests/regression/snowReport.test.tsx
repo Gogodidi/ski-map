@@ -67,7 +67,7 @@ describe('snow today', () => {
 
     const other = within(screen.getByRole('region', { name: 'La Plagne' }));
     expect(other.getAllByText('沒有資料')).toHaveLength(2);
-    expect(other.getByText(/官網沒有寫測量時間/)).toBeVisible();
+    expect(other.getByText('1/2 10:00 讀取（當地時間）')).toBeVisible();
     expect(other.getByText(/PRAJOURDAN/)).not.toHaveTextContent('OLD');
   });
 

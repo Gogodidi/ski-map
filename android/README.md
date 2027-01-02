@@ -54,8 +54,8 @@ The page in `site/` and the update feed live together at the address in `gradle.
 The app checks twice a day on Wi-Fi, then verifies the SHA-256, package name, version and signing key before installing.
 From Android 12 on it can install without a tap, and only while it is not in use.
 
-1. Give Android and iOS the same version: `versionName` in `app/build.gradle.kts` and `MARKETING_VERSION` in `../ios/project.yml`. Raise `versionCode` by one.
-2. Add `release-notes/<version>.json` with `zh-TW`, `ja` and `en`, and the picture that shows what is new: `release-cards/<version>.png` and `<version>-dark.png` for the download page, and `<version>-art.png` and `<version>-art-dark.png` (3:2, no text) for the "What's new" screen.
+1. Give Android and iOS the same version and build: `versionName` and `versionCode` in `app/build.gradle.kts`, `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `../ios/project.yml`. Every release raises the build number. The version can stay the same.
+2. Name the files below `<version>-<build>`, such as `1.4.0-10`. Add `release-notes/<name>.json` with `zh-TW`, `ja` and `en`, and the picture that shows what is new: `release-cards/<name>.png` and `<name>-dark.png` for the download page, and `<name>-art.png` and `<name>-art-dark.png` (3:2, no text) for the "What's new" screen.
 3. Build with `./gradlew testDebugUnitTest assembleRelease` and sign with the release key. The key never goes into this repository or to the server.
 4. Once the iPhone build is on TestFlight, run `python3 scripts/publish_release.py --apk <signed.apk> --ios-ready --publish`. Without `--publish` it only checks.
 

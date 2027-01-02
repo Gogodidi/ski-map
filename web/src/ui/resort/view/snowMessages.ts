@@ -40,7 +40,7 @@ export const SNOW_MESSAGES: Record<SupportedLocale, SnowMessages> = {
     noData: '沒有資料',
     loading: '正在讀取官網資料…',
     updated: '{{time}} 讀取（當地時間），官網標示 {{stated}} 更新',
-    read: '{{time}} 讀取（當地時間），官網沒有寫測量時間',
+    read: '{{time}} 讀取（當地時間）',
     old: '不是今天的資料',
   },
   ja: {
@@ -59,7 +59,7 @@ export const SNOW_MESSAGES: Record<SupportedLocale, SnowMessages> = {
     noData: '情報なし',
     loading: '公式サイトの情報を読み込み中…',
     updated: '{{time}} 取得（現地時間）。公式サイトの表示は {{stated}} 更新',
-    read: '{{time}} 取得（現地時間）。測定時刻は公式サイトに記載なし',
+    read: '{{time}} 取得（現地時間）',
     old: '今日の情報ではありません',
   },
   en: {
@@ -79,7 +79,7 @@ export const SNOW_MESSAGES: Record<SupportedLocale, SnowMessages> = {
     noData: 'No data',
     loading: 'Reading the resort websites…',
     updated: 'Read {{time}} (local time); the website shows {{stated}} as its update',
-    read: 'Read {{time}} (local time); the website does not say when it was measured',
+    read: 'Read {{time}} (local time)',
     old: 'Not from today',
   },
 };
