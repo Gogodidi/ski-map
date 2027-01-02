@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 import { useFormat } from '../../i18n.tsx';
 import type { RunLabel } from '../../../scene/runLabels.ts';
+import type { DiningInfo, MealType } from '../../../data/dining.ts';
 import type { RunStatus } from '../../../data/resortConditions.ts';
 import type { Resort3dMessages } from '../../locales.ts';
 
 export type PanelTab = 'forecast' | 'lastLift' | 'route' | 'pistes' | 'lifts' | 'plan' | 'about';
 /** A panel that takes over the drawer until the person taps Done. */
-export type DrawerPage = 'layers' | 'analysis' | 'heatmap' | 'stay';
+export type DrawerPage = 'layers' | 'analysis' | 'heatmap' | 'stay' | 'dining';
 export type SheetSnap = 'fold' | 'summary' | 'expand';
 export type RouteFilter = 'any' | 'avoidAdvanced' | 'beginner';
 export type EndpointSide = 'from' | 'to';
@@ -119,7 +120,7 @@ export interface ResortSpot {
 
 export interface ResortPoi {
   id: string;
-  kind: 'parking' | 'lodging';
+  kind: 'parking' | 'lodging' | 'dining';
   type: string;
   lat: number;
   lon: number;
@@ -129,6 +130,10 @@ export interface ResortPoi {
   stars?: string | number;
   rooms?: string | number;
   website?: string;
+  /** Metres above the sea, once the place is on the map. */
+  ele?: number;
+  /** What a restaurant serves, and when. */
+  dining?: DiningInfo;
 }
 
 export interface LayerState {
@@ -143,6 +148,7 @@ export interface LayerState {
   runNames: boolean;
   parking: boolean;
   lodging: boolean;
+  dining: boolean;
   spots: boolean;
 }
 
@@ -197,10 +203,14 @@ export interface Ski3dViewerHandle {
   ) => void;
   setSpots: (opts: { spots: Array<Record<string, unknown>>; selected: string | null }) => void;
   setPoi: (opts: { id: string | null }) => void;
-  /** Adds places to stay that the resort pack does not have. Returns how many lie on the map. */
+  /** Adds places to stay or eat that the resort pack does not have. Returns how many lie on the map. */
   addLodging?: (list: ResortPoi[]) => number;
   /** Every place to stay on the map, from the pack and added. */
   lodging?: () => ResortPoi[];
+  /** Every place to eat or drink on the map. */
+  dining?: () => ResortPoi[];
+  /** Shows only places that serve this, or all with null. */
+  setMealFilter?: (type: MealType | null) => void;
   /** Pins that always show: where this person and their friends stay. */
   setStays?: (stays: Array<{ id: string; lat: number; lon: number; label: string; mine: boolean }>) => void;
   /** While on, a tap on the ground gives its place as 'groundPicked' and selects nothing else. */
@@ -314,6 +324,7 @@ export const LAYER_ORDER: Array<keyof LayerState> = [
   'labels',
   'parking',
   'lodging',
+  'dining',
   'spots',
 ];
 

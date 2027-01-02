@@ -397,7 +397,8 @@ final class WebViewPool: NSObject, ObservableObject, WKNavigationDelegate {
             decisionHandler(.allow)
             return
         }
-        if scheme == "http" || scheme == "https" {
+        // WKWebView does nothing with a phone number by itself
+        if scheme == "http" || scheme == "https" || scheme == "tel" {
             UIApplication.shared.open(url)
             decisionHandler(.cancel)
             return

@@ -15,6 +15,7 @@ import {
   pisteMapSchema,
 } from '../../pisteHelpers.ts';
 import { ensureSkiResortBridge, registerBridgeHandlers } from '../../../core/androidBridge.ts';
+import { loadDining, type MealType } from '../../../data/dining.ts';
 import { loadExtraLodging } from '../../../data/lodging.ts';
 import { buildMapNames, loadMapPlaces } from '../../../data/mapPlaces.ts';
 import { newCustomStayId, saveMyStay, STAY_NAME_MAX, type Stay } from '../../../planner/myStay.ts';
@@ -63,6 +64,7 @@ import {
   routeFilterLabel,
   SpotCard,
 } from './ResortPanels.tsx';
+import { DiningCard, DiningPage } from './DiningPanel.tsx';
 import { GroundPickCard, nearestLiftTo, StayPage, useMyStay } from './StayPanel.tsx';
 import {
   ROUTE_FILTER_PARAM_MAP,
@@ -414,6 +416,7 @@ export function Resort3dViewClean({
       runNames: !thumbCapture,
       parking: false,
       lodging: false,
+      dining: !thumbCapture,
       spots: false,
       contours: false,
       slope: false,
@@ -427,10 +430,13 @@ export function Resort3dViewClean({
 
   const [selectedSpot, setSelectedSpot] = useState<ResortSpot | null>(null);
   const [selectedPoi, setSelectedPoi] = useState<ResortPoi | null>(null);
-  const [poiCounts, setPoiCounts] = useState({ parking: 0, lodging: 0 });
+  const [poiCounts, setPoiCounts] = useState({ parking: 0, lodging: 0, dining: 0 });
   const [selectedEntry, setSelectedEntry] = useState<CatalogEntry | null>(null);
   /** Choosing where to stay: for this phone, or because the app asked for a place, or both. */
   const [stayFlow, setStayFlow] = useState<'own' | 'app' | 'appAndOwn' | null>(null);
+  /** Looking for a place to eat: a closed card leads back to the list. */
+  const [diningFlow, setDiningFlow] = useState(false);
+  const [mealFilter, setMealFilter] = useState<MealType | null>(null);
   const [groundPick, setGroundPick] = useState<{ place: { lat: number; lon: number } | null; name: string } | null>(null);
   const [cameraMode, setCameraMode] = useState<CameraTargetMode>('whole');
 
@@ -581,7 +587,7 @@ export function Resort3dViewClean({
         };
         isReady = true;
         readyInfo = { packVersion: info.packVersion, tier: info.tier };
-        setPoiCounts(info.pois ?? { parking: 0, lodging: 0 });
+        setPoiCounts({ parking: 0, lodging: 0, dining: 0, ...info.pois });
       });
 
       instance.on('error', () => {
@@ -648,7 +654,9 @@ export function Resort3dViewClean({
 
       const extraLodging = instance.addLodging?.(await loadExtraLodging(resortId ?? '')) ?? 0;
       if (cancelled) return;
-      if (extraLodging > 0) setPoiCounts((prev) => ({ ...prev, lodging: prev.lodging + extraLodging }));
+      const dining = instance.addLodging?.(await loadDining(resortId ?? '')) ?? 0;
+      if (cancelled) return;
+      setPoiCounts((prev) => ({ ...prev, lodging: prev.lodging + extraLodging, dining }));
 
       setEntries(catalogEntries);
 
@@ -1152,11 +1160,19 @@ export function Resort3dViewClean({
 
   useEffect(() => {
     // Places to stay show while someone picks one, without changing the layer they chose
-    viewer?.setLayers(stayFlow ? { ...layers, lodging: true } : layers);
-  }, [viewer, layers, stayFlow]);
+    viewer?.setLayers({
+      ...layers,
+      lodging: layers.lodging || stayFlow !== null,
+      dining: (layers.dining && stayFlow === null) || diningFlow,
+    });
+  }, [viewer, layers, stayFlow, diningFlow]);
+
+  useEffect(() => {
+    viewer?.setMealFilter?.(diningFlow ? mealFilter : null);
+  }, [viewer, diningFlow, mealFilter]);
 
   const nearestLiftToPoi = useMemo(
-    () => (selectedPoi ? nearestLiftTo(selectedPoi, entries) : null),
+    () => (selectedPoi ? nearestLiftTo(selectedPoi, entries, selectedPoi.kind === 'dining') : null),
     [selectedPoi, entries],
   );
 
@@ -1317,6 +1333,21 @@ export function Resort3dViewClean({
     if (stayAbandoned) endStay(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stayAbandoned]);
+
+  const openDining = () => {
+    setSelectedEntry(null);
+    setSelectedSpot(null);
+    setSelectedPoi(null);
+    setPickingEnd(null);
+    setMealFilter(null);
+    setDiningFlow(true);
+    setPage('dining');
+  };
+  // Closing the list, or opening something else on the map, shows every restaurant again
+  const diningDone = diningFlow && page !== 'dining' && selectedPoi?.kind !== 'dining';
+  useEffect(() => {
+    if (diningDone) setDiningFlow(false);
+  }, [diningDone]);
 
   const openStayRef = useRef(openStay);
   openStayRef.current = openStay;
@@ -1664,6 +1695,7 @@ export function Resort3dViewClean({
         onSkiPlan={openSkiPlan || undefined}
         onAnalysis={() => setPage('analysis')}
         onStay={() => openStay('own')}
+        onDining={poiCounts.dining > 0 ? openDining : undefined}
         onAr={
           appHost?.onOpenAr ? () => callHost((host) => host.onOpenAr?.()) : undefined
         }
@@ -1677,13 +1709,12 @@ export function Resort3dViewClean({
     setLayers(next);
     if (!next.spots) setSelectedSpot(null);
     if (selectedPoi && !next[selectedPoi.kind]) setSelectedPoi(null);
-    viewer?.setLayers(next);
   };
 
   const layerAvailable = (key: keyof LayerState) =>
     key === 'spots'
       ? spots.length > 0
-      : key === 'parking' || key === 'lodging'
+      : key === 'parking' || key === 'lodging' || key === 'dining'
         ? poiCounts[key] > 0
         : true;
   const layerRow = (key: keyof LayerState) => ({
@@ -1697,6 +1728,11 @@ export function Resort3dViewClean({
 
   const lodging = useMemo(
     () => (page === 'stay' ? (viewer?.lodging?.() ?? []) : []),
+    [viewer, page],
+  );
+
+  const diningPlaces = useMemo(
+    () => (page === 'dining' ? (viewer?.dining?.() ?? []) : []),
     [viewer, page],
   );
 
@@ -1802,7 +1838,27 @@ export function Resort3dViewClean({
                   />
                 ),
               }
-            : null;
+            : page === 'dining'
+              ? {
+                  id: page,
+                  title: m.dining.title,
+                  content: (
+                    <DiningPage
+                      m={m}
+                      locale={locale}
+                      places={diningPlaces}
+                      entries={entries}
+                      filter={mealFilter}
+                      onFilter={setMealFilter}
+                      onPick={(poi) => {
+                        setPage(null);
+                        setSelectedPoi(poi);
+                        viewer?.focusPlace?.(poi);
+                      }}
+                    />
+                  ),
+                }
+              : null;
 
 
   const closePage = () => {
@@ -1812,6 +1868,7 @@ export function Resort3dViewClean({
   const closePoi = () => {
     setSelectedPoi(null);
     if (stayFlow) setPage('stay');
+    else if (diningFlow) setPage('dining');
   };
   const cancelGroundPick = () => {
     setGroundPick(null);
@@ -2015,7 +2072,17 @@ export function Resort3dViewClean({
               onClose={() => setSelectedSpot(null)}
             />
           ) : (
-            selectedPoi && (
+            selectedPoi &&
+            (selectedPoi.dining ? (
+              <DiningCard
+                key={selectedPoi.id}
+                m={m}
+                locale={locale}
+                poi={{ ...selectedPoi, dining: selectedPoi.dining }}
+                nearestLift={nearestLiftToPoi}
+                onClose={closePoi}
+              />
+            ) : (
               <PoiCard
                 key={selectedPoi.id}
                 m={m}
@@ -2042,7 +2109,7 @@ export function Resort3dViewClean({
                 }
                 onClose={closePoi}
               />
-            )
+            ))
           )}
         </div>
       )}
