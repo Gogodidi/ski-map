@@ -6,6 +6,10 @@ Run on the Mac that holds the signing key, signed in with `az login`:
     python3 scripts/publish_release.py --apk signed.apk --ios-ready            # check only
     python3 scripts/publish_release.py --apk signed.apk --ios-ready --publish
 
+To change only the page, without a new version:
+
+    python3 scripts/publish_release.py --page-only --publish
+
 Both platforms ship the same version together, so this refuses to run when ios/project.yml has
 another version, and --ios-ready confirms that the iPhone build is on TestFlight. When the owner
 decides that Android may go out first, pass --android-first instead.
@@ -69,12 +73,22 @@ def upload(path: Path, name: str, content_type: str, cache: str, overwrite: bool
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--apk", type=Path, required=True)
+    p.add_argument("--apk", type=Path)
+    p.add_argument("--page-only", action="store_true", help="upload only the files in site/")
     p.add_argument("--apksigner", default="apksigner", help="apksigner command or apksigner.jar")
     p.add_argument("--ios-ready", action="store_true", help="the same version is on TestFlight")
     p.add_argument("--android-first", action="store_true", help="the owner agreed to release Android before iOS")
     p.add_argument("--publish", action="store_true", help="upload; without it, only check")
     a = p.parse_args()
+    if a.page_only:
+        for f in sorted((ANDROID / "site").iterdir()):
+            print(f.name)
+            if a.publish:
+                upload(f, f.name, TYPES[f.suffix], "no-cache")
+        print("Uploaded the page." if a.publish else "Checked. Nothing was uploaded.")
+        return
+    if not a.apk:
+        p.error("--apk is required")
 
     gradle = ANDROID / "app/build.gradle.kts"
     version, code = find(r'versionName = "([^"]+)"', gradle), int(find(r"versionCode = (\d+)", gradle))

@@ -68,6 +68,10 @@ class PoolCallbacks(
     var onOpenSos: () -> Unit = {},
     var onBack: () -> Unit = {},
     var onOpenAr: () -> Unit = {},
+    /** The place chosen after [WebViewPool.pickStay] as JSON, empty when nothing was chosen. */
+    var onStayPicked: (String) -> Unit = {},
+    /** Resort id and the stay saved on this phone as JSON, empty without one. */
+    var onStayChanged: (String, String) -> Unit = { _, _ -> },
 )
 
 /**
@@ -164,6 +168,7 @@ class WebViewPool(
     private var latestMultiReplaySlot: WebSlot? = null
     private var latestMultiReplayJson: String? = null
     private var latestTeammatesJson: String = "[]"
+    private var latestStaysJson: String = "[]"
     private var latestDrawMode: Boolean = false
     private var latestInteractionMode: String = "browse"
     private var latestSkiPlanJson: String? = null
@@ -414,6 +419,8 @@ class WebViewPool(
         callbacks.onOpenSos = {}
         callbacks.onBack = {}
         callbacks.onOpenAr = {}
+        callbacks.onStayPicked = {}
+        callbacks.onStayChanged = { _, _ -> }
     }
 
     fun setUserLocation(location: UserLocation?) {
@@ -668,6 +675,8 @@ class WebViewPool(
         entry.callbacks.onOpenSos = callbacks.onOpenSos
         entry.callbacks.onBack = callbacks.onBack
         entry.callbacks.onOpenAr = callbacks.onOpenAr
+        entry.callbacks.onStayPicked = callbacks.onStayPicked
+        entry.callbacks.onStayChanged = callbacks.onStayChanged
 
         val wv = entry.webView
         val localeChanged = entry.lastLocale != localeCode
@@ -684,6 +693,7 @@ class WebViewPool(
         } else {
             pushUserLocationTo(wv, latestUserLocation)
             pushTeammatesTo(wv, latestTeammatesJson)
+            pushStaysTo(wv, latestStaysJson)
             if (latestReplaySlot == slot && latestReplayTrackJson != null) {
                 pushReplayTrackTo(wv, latestReplayTrackJson)
             }
@@ -808,6 +818,8 @@ class WebViewPool(
                     onOpenSos = { post { callbacks.onOpenSos() } },
                     onBack = { post { callbacks.onBack() } },
                     onOpenAr = { post { callbacks.onOpenAr() } },
+                    onStayPicked = { json -> post { callbacks.onStayPicked(json) } },
+                    onStayChanged = { id, json -> post { callbacks.onStayChanged(id, json) } },
                     onChromeReady = { ready ->
                         post { if (slot == WebSlot.RESORT) mapChromeReady.value = ready }
                     },
@@ -823,6 +835,7 @@ class WebViewPool(
                     syncLocaleStorage(this, activeLocale)
                     pushUserLocationTo(this, latestUserLocation)
                     pushTeammatesTo(this, latestTeammatesJson)
+                    pushStaysTo(this, latestStaysJson)
                     if (latestReplaySlot == slot && latestReplayTrackJson != null) {
                         pushReplayTrackTo(this, latestReplayTrackJson)
                     }
@@ -1021,6 +1034,27 @@ class WebViewPool(
             "team",
             "if(b.setTeammates){b.setTeammates($expr);return true;}return false;",
         )
+    }
+
+    /**
+     * Opens the page to choose a place to stay. The answer comes through [PoolCallbacks.onStayPicked].
+     * With [save] the place also becomes the stay saved on this phone.
+     */
+    fun pickStay(save: Boolean = false) {
+        val webView = resortSlot?.webView ?: return
+        evalBridgeRetry(webView, "pickStay", "if(b.pickStay){b.pickStay($save);return true;}return false;")
+    }
+
+    /** Marks where the members of a ski trip stay; `[]` brings back the stay saved on this phone. */
+    fun setStays(json: String) {
+        latestStaysJson = json.ifBlank { "[]" }
+        pushStaysTo(resortSlot?.webView, latestStaysJson)
+    }
+
+    private fun pushStaysTo(webView: WebView?, json: String) {
+        if (webView == null) return
+        val expr = jsJsonExpr(json, "[]")
+        evalBridgeRetry(webView, "stays", "if(b.setStays){b.setStays($expr);return true;}return false;")
     }
 
     private fun pushMultiReplayTo(webView: WebView?, json: String?) {

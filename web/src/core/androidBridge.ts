@@ -1,3 +1,4 @@
+import { setSharedStays, type SharedStay } from '../planner/myStay.ts';
 import type { SavedRoute } from '../types/route.ts';
 
 export interface BridgeLocation {
@@ -113,6 +114,13 @@ export interface SkiResortBridgeApi {
   clearSkiPlan: () => void;
   setNavigationRoute: (route: BridgeNavOverlay | null) => void;
   setWatchActive: (active: boolean) => void;
+  /** Where the members of a ski trip stay. The one with `mine` takes the place of the stay saved on this phone. */
+  setStays: (list: Array<Omit<SharedStay, 'id'> & { id?: string }>) => void;
+  /**
+   * Opens the page to choose a place to stay. The answer comes as `AndroidHost.onStayPicked`.
+   * With `save` the place also becomes the stay saved on this phone.
+   */
+  pickStay: (save?: boolean) => void;
   loadRouteJson: (json: string | SavedRoute) => void;
   exportRouteJson: () => SavedRoute | null;
   exportRouteGpx: () => string | null;
@@ -131,6 +139,7 @@ export interface BridgeHandlers {
   exportRouteJson?: () => SavedRoute | null;
   exportRouteGpx?: () => string | null;
   handleBack?: () => boolean;
+  pickStay?: (save: boolean) => void;
 }
 
 declare global {
@@ -154,6 +163,10 @@ declare global {
       onOpenSos?: () => void;
       onBack?: () => void;
       onOpenAr?: () => void;
+      /** The chosen place `{id,name,lat,lon}` as JSON, or an empty text when nothing was chosen. */
+      onStayPicked?: (json: string) => void;
+      /** The stay saved on this phone for a resort, sent when its map opens and after each change. */
+      onStayChanged?: (resortId: string, json: string) => void;
       onChromeReady?: (ready: boolean) => void;
     };
   }
@@ -173,6 +186,8 @@ const state: BridgeState = {
 
 const listeners = new Set<BridgeListener>();
 let activeHandlers: BridgeHandlers = {};
+/** The app asked for a place to stay before the map was ready. */
+let stayPickWaiting: { save: boolean } | null = null;
 
 function cloneState(): BridgeState {
   return {
@@ -208,6 +223,11 @@ function emit(): void {
 
 export function registerBridgeHandlers(handlers: BridgeHandlers): () => void {
   activeHandlers = { ...activeHandlers, ...handlers };
+  if (stayPickWaiting && handlers.pickStay) {
+    const { save } = stayPickWaiting;
+    stayPickWaiting = null;
+    handlers.pickStay(save);
+  }
   return () => {
     const next: BridgeHandlers = { ...activeHandlers };
     (Object.keys(handlers) as Array<keyof BridgeHandlers>).forEach((k) => {
@@ -313,6 +333,13 @@ export function ensureSkiResortBridge(): SkiResortBridgeApi {
     setWatchActive(active) {
       state.watchActive = Boolean(active);
       emit();
+    },
+    setStays(list) {
+      setSharedStays(list);
+    },
+    pickStay(save = false) {
+      if (activeHandlers.pickStay) activeHandlers.pickStay(save === true);
+      else stayPickWaiting = { save: save === true };
     },
     loadRouteJson(json) {
       let parsed: SavedRoute | null = null;

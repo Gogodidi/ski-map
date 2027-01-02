@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Ski Map</title>
-<meta name="description" content="Les Arcs 和 La Plagne 的離線 3D 滑雪地圖，Android 版下載。">
+<meta name="description" content="Les Arcs 和 La Plagne 的離線 3D 滑雪地圖，iPhone 和 Android 都可以安裝。">
 <meta property="og:title" content="Ski Map">
-<meta property="og:description" content="Les Arcs 和 La Plagne 的離線 3D 滑雪地圖，Android 版下載。">
+<meta property="og:description" content="Les Arcs 和 La Plagne 的離線 3D 滑雪地圖，iPhone 和 Android 都可以安裝。">
 <link rel="icon" href="icon.png">
 <style>
 :root{color-scheme:light dark;--sheet:light-dark(#fff,#141c26);--ink:light-dark(#0e1a29,#f1f5f9);--mute:light-dark(#4a5a6d,#a9b6c5);--line:light-dark(#dde5ee,#2a3644);--blue:light-dark(#0b5cd5,#6ba6ff);--on:light-dark(#fff,#071426)}
@@ -21,10 +21,11 @@ p{margin:8px 0}
 .top{display:flex;gap:16px;align-items:center}
 .top img{flex:none;width:64px;height:64px;border-radius:16px;border:1px solid var(--line)}
 .top p{margin:4px 0 0;color:var(--mute)}
-#get{display:block;margin:24px 0 8px;padding:16px;border-radius:16px;background:var(--blue);color:var(--on);font-size:19px;font-weight:700;text-align:center;text-decoration:none}
-#get:not([href]){opacity:.5}
-#get:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-#meta{color:var(--mute);font-size:15px;text-align:center}
+.get{display:block;margin:24px 0 8px;padding:14px 16px;border:2px solid var(--blue);border-radius:16px;color:var(--blue);font-size:19px;font-weight:700;text-align:center;text-decoration:none}
+#gets>:first-child .get{background:var(--blue);color:var(--on)}
+.get:not([href]){opacity:.5}
+.get:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.meta{color:var(--mute);font-size:15px;text-align:center}
 #warn{margin:20px 0 0;padding:14px 16px;border-radius:14px;background:light-dark(#fff0d6,#3b2c0e)}
 ol{margin:0;padding-left:1.4em}li{margin:8px 0}li::marker{font-weight:700}
 #notes{white-space:pre-line}
@@ -42,13 +43,16 @@ a{color:var(--blue)}
 <nav aria-label="Language"><button data-l="zh-TW">中文</button><button data-l="ja">日本語</button><button data-l="en">EN</button></nav>
 <div class="top"><img src="icon.png" alt=""><div><h1>Ski Map</h1><p data-t="tag">Les Arcs 和 La Plagne 的離線 3D 滑雪地圖</p></div></div>
 <p id="warn" hidden></p>
-<a id="get" data-t="get">下載 Android 版</a>
-<p id="meta"></p>
+<div id="gets"><div id="getA"><a id="get" class="get" data-t="get">下載 Android 版</a><p id="meta" class="meta"></p></div>
+<div id="getI"><a class="get" href="https://testflight.apple.com/join/64bGTn64" data-t="getI">安裝 iPhone 版</a><p class="meta" data-t="needI">透過 TestFlight 安裝 · iOS 16 以上 · 新版要等 Apple 審查，可能比 Android 晚</p></div></div>
 <section id="new" hidden><h2 data-t="newT">這一版更新了什麼</h2><picture id="card" hidden><source media="(prefers-color-scheme:dark)"><img alt=""></picture><p id="notes"></p></section>
-<h2 data-t="howT">第一次安裝</h2>
+<div id="hows"><section id="howA"><h2 data-t="howT">第一次安裝 Android 版</h2>
 <ol><li data-t="s1">下載完成後點開檔案。手機問能不能安裝時，按「設定」並允許你的瀏覽器。</li><li data-t="s2">按「安裝」。如果出現 Google Play 安全防護的提醒，選擇掃描，再繼續安裝。</li><li data-t="s3">第一次打開 Ski Map 時按「前往設定」，允許它安裝更新。</li></ol>
 <h2 data-t="upT">之後會自動更新</h2>
-<p data-t="up">連上 Wi-Fi、而且你沒在使用 App 時，Ski Map 會自己更新。有些手機會跳出通知，點一下再按「更新」就好。Android 11 以下每次都需要按一次。</p>
+<p data-t="up">連上 Wi-Fi、而且你沒在使用 App 時，Ski Map 會自己更新。有些手機會跳出通知，點一下再按「更新」就好。Android 11 以下每次都需要按一次。</p></section>
+<section id="howI"><h2 data-t="howTI">第一次安裝 iPhone 版</h2>
+<ol><li data-t="i1">按「安裝 iPhone 版」。如果還沒有 TestFlight，照畫面先從 App Store 安裝，它是 Apple 的免費 App。</li><li data-t="i2">回到這個網頁，再按一次「安裝 iPhone 版」。</li><li data-t="i3">在 TestFlight 按「接受」，再按「安裝」。</li></ol>
+<p data-t="upI">之後 TestFlight 可以自動更新。如果沒有更新，打開 TestFlight，進入 Gogo Ski Map 再按「更新」。</p></section></div>
 <footer><p data-t="safe">地圖不能取代現場的雪道標示、封閉公告和巡邏隊指示。</p>
 <p><span data-t="src">改作自 Che-An Lee 的 3D Ski Resort Map，以 GPL-3.0 授權。</span> <a href="https://github.com/Gogodidi/ski-map" data-t="code">原始碼</a></p>
 <p>© OpenStreetMap contributors (ODbL) · IGN (Etalab 2.0)</p></footer>
@@ -57,18 +61,21 @@ a{color:var(--blue)}
 {
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const zh=Object.fromEntries(all('[data-t]').map(e=>[e.dataset.t,e.textContent]));
-Object.assign(zh,{need:'Android 8 以上',none:'新版準備中，請晚點再來。',ios:'這是 Android 版。iPhone 版要透過 TestFlight 安裝，請向給你這個網址的人要邀請。',inapp:'請用 Chrome 或手機的瀏覽器打開這個網址，在聊天 App 裡可能無法下載。'});
+Object.assign(zh,{need:'Android 8 以上',none:'新版準備中，請晚點再來。',inapp:'請用 Chrome 或手機的瀏覽器打開這個網址，在聊天 App 裡可能無法下載。'});
 const T={'zh-TW':zh,
-ja:{tag:'レザルクとラ・プラーニュのオフライン 3D スキーマップ',get:'Android 版をダウンロード',newT:'このバージョンの変更点',howT:'はじめてのインストール',s1:'ダウンロードしたファイルを開きます。インストールの許可を求められたら「設定」からブラウザを許可してください。',s2:'「インストール」を押します。Google Play プロテクトの確認が出たら、スキャンしてから続けてください。',s3:'Ski Map を最初に開いたとき「設定を開く」を押し、更新のインストールを許可してください。',upT:'以後は自動で更新',up:'Wi-Fi に接続していてアプリを使っていないときに、自動で更新します。機種によっては通知が出るので、タップして「更新」を押してください。Android 11 以前では毎回確認が必要です。',safe:'この地図は、現地のコース標識、閉鎖情報、パトロールの指示に代わるものではありません。',src:'Che-An Lee 氏の 3D Ski Resort Map を改変したものです（GPL-3.0）。',code:'ソースコード',need:'Android 8 以降',none:'新しいバージョンを準備中です。',ios:'これは Android 版です。iPhone 版は TestFlight から入れます。この URL を送った人に招待を頼んでください。',inapp:'Chrome などのブラウザでこのページを開いてください。チャットアプリ内ではダウンロードできないことがあります。'},
-en:{tag:'Offline 3D ski map of Les Arcs and La Plagne',get:'Download for Android',newT:'What changed in this version',howT:'First install',s1:'Open the downloaded file. If your phone asks about installing it, tap Settings and allow your browser.',s2:'Tap Install. If Google Play Protect shows a notice, scan the app, then continue.',s3:'When you first open Ski Map, tap Open settings and allow it to install updates.',upT:'After that, it updates itself',up:'Ski Map updates on Wi-Fi while you are not using it. Some phones show a notification first: tap it, then tap Update. Android 11 and older ask every time.',safe:'The map is no substitute for piste signs, closures or ski patrol instructions.',src:'A modified version of 3D Ski Resort Map by Che-An Lee, under GPL-3.0.',code:'Source code',need:'Android 8 or later',none:'A new version is on its way. Please check back soon.',ios:'This is the Android version. The iPhone version installs through TestFlight: ask the person who sent you this link for an invite.',inapp:'Open this page in Chrome or your phone’s browser. Downloads may not work inside a chat app.'}};
-const ua=navigator.userAgent,ios=/iPhone|iPad/.test(ua),inapp=/ Line\/|FBAN|FBAV|Instagram|MicroMessenger/.test(ua);
+ja:{tag:'レザルクとラ・プラーニュのオフライン 3D スキーマップ',get:'Android 版をダウンロード',newT:'このバージョンの変更点',howT:'Android 版をはじめてインストール',s1:'ダウンロードしたファイルを開きます。インストールの許可を求められたら「設定」からブラウザを許可してください。',s2:'「インストール」を押します。Google Play プロテクトの確認が出たら、スキャンしてから続けてください。',s3:'Ski Map を最初に開いたとき「設定を開く」を押し、更新のインストールを許可してください。',upT:'以後は自動で更新',up:'Wi-Fi に接続していてアプリを使っていないときに、自動で更新します。機種によっては通知が出るので、タップして「更新」を押してください。Android 11 以前では毎回確認が必要です。',safe:'この地図は、現地のコース標識、閉鎖情報、パトロールの指示に代わるものではありません。',src:'Che-An Lee 氏の 3D Ski Resort Map を改変したものです（GPL-3.0）。',code:'ソースコード',need:'Android 8 以降',none:'新しいバージョンを準備中です。',getI:'iPhone 版をインストール',needI:'TestFlight からインストール · iOS 16 以降 · 新しいバージョンは Apple の審査後に届くため、Android より遅れることがあります',howTI:'iPhone 版をはじめてインストール',i1:'「iPhone 版をインストール」を押します。TestFlight がない場合は、画面の案内に従って App Store から先に入れてください。Apple の無料アプリです。',i2:'このページに戻り、もう一度「iPhone 版をインストール」を押します。',i3:'TestFlight で「同意する」、続けて「インストール」を押します。',upI:'以後は TestFlight が自動で更新できます。更新されないときは、TestFlight で Gogo Ski Map を開いて「アップデート」を押してください。',inapp:'Chrome などのブラウザでこのページを開いてください。チャットアプリ内ではダウンロードできないことがあります。'},
+en:{tag:'Offline 3D ski map of Les Arcs and La Plagne',get:'Download for Android',newT:'What changed in this version',howT:'First install on Android',s1:'Open the downloaded file. If your phone asks about installing it, tap Settings and allow your browser.',s2:'Tap Install. If Google Play Protect shows a notice, scan the app, then continue.',s3:'When you first open Ski Map, tap Open settings and allow it to install updates.',upT:'After that, it updates itself',up:'Ski Map updates on Wi-Fi while you are not using it. Some phones show a notification first: tap it, then tap Update. Android 11 and older ask every time.',safe:'The map is no substitute for piste signs, closures or ski patrol instructions.',src:'A modified version of 3D Ski Resort Map by Che-An Lee, under GPL-3.0.',code:'Source code',need:'Android 8 or later',none:'A new version is on its way. Please check back soon.',getI:'Install for iPhone',needI:'Installs through TestFlight · iOS 16 or later · New versions wait for Apple’s review, so they can arrive later than on Android',howTI:'First install on iPhone',i1:'Tap “Install for iPhone”. If you don’t have TestFlight yet, follow the page to get it from the App Store. It is a free app from Apple.',i2:'Come back to this page and tap “Install for iPhone” again.',i3:'In TestFlight, tap Accept, then Install.',upI:'After that, TestFlight can update it automatically. If it doesn’t, open TestFlight, choose Gogo Ski Map and tap Update.',inapp:'Open this page in Chrome or your phone’s browser. Downloads may not work inside a chat app.'}};
+const ua=navigator.userAgent,ios=/iPhone|iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),android=/Android/.test(ua),inapp=/ Line\/|FBAN|FBAV|Instagram|MicroMessenger/.test(ua);
 // LINE opens the phone's own browser when the address carries this
 if(/ Line\//.test(ua)&&!ios&&!location.search.includes('openExternalBrowser'))location.replace(location.pathname+'?openExternalBrowser=1');
+// The reader's own phone comes first, and a phone shows only its own steps
+if(ios){$('#gets').prepend($('#getI'));$('#howA').hidden=true}
+if(android)$('#howI').hidden=true;
 let rel=null,done=false,lang;
 const draw=()=>{const t=T[lang];document.documentElement.lang=lang==='zh-TW'?'zh-Hant':lang;
  all('[data-t]').forEach(e=>e.textContent=t[e.dataset.t]);
  all('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===lang));
- $('#warn').hidden=!(ios||inapp);$('#warn').textContent=ios?t.ios:t.inapp;
+ $('#warn').hidden=ios||!inapp;$('#warn').textContent=t.inapp;
  if(rel){$('#get').href=rel.apkUrl;$('#meta').textContent=`${rel.versionName} · ${Math.round(rel.sizeBytes/1e6)} MB · ${t.need}`;
   const n=rel.releaseNotesByLocale?.[lang]||rel.releaseNotes;$('#new').hidden=!n;$('#notes').textContent=n||'';$('#card img').alt=n||''}
  else if(done)$('#meta').textContent=t.none};

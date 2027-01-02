@@ -6,7 +6,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { Binoculars, CalendarDays, ChevronDown, ChevronUp, Flame, Mountain, Route } from 'lucide-react';
+import { BedDouble, Binoculars, CalendarDays, ChevronDown, ChevronUp, Flame, Mountain, Route } from 'lucide-react';
 import { cx } from '../../cx.ts';
 import { useFormat } from '../../i18n.tsx';
 import type { Resort3dMessages } from '../../locales.ts';
@@ -323,6 +323,7 @@ export interface DrawerHomeProps {
   onRoute: () => void;
   onSkiPlan?: () => void;
   onAnalysis: () => void;
+  onStay?: () => void;
   onAr?: () => void;
 }
 
@@ -347,6 +348,7 @@ export function DrawerHome({
   onRoute,
   onSkiPlan,
   onAnalysis,
+  onStay,
   onAr,
 }: DrawerHomeProps) {
   const format = useFormat();
@@ -375,6 +377,7 @@ export function DrawerHome({
       active: analysisActive,
       needsMap: true,
     },
+    onStay && { id: 'stay', label: m.stay.tool, Icon: BedDouble, onClick: onStay, needsMap: true },
     onAr && { id: 'ar', label: m.dock.ar, Icon: Binoculars, onClick: onAr },
   ].filter(Boolean) as Array<{
     id: string;
