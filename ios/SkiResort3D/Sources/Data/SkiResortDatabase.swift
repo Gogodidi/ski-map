@@ -187,6 +187,60 @@ actor SkiResortDatabase {
         replaceSegments(trackId: track.id, segments: segments)
     }
 
+    /// Fills the finished ski recordings of the same time with what only `points` have. With `storedAs`, these
+    /// points are a record of their own, which then goes away.
+    /// - Returns: the recordings of that time, each with whether it got more points; empty when there are none
+    func fillIn(_ points: [TrackPoint], storedAs: String? = nil) -> [(track: TrackRecord, gotMore: Bool)] {
+        guard let db, let first = points.first?.timestampMs, let last = points.last?.timestampMs else { return [] }
+        let phones = fetchTracks()
+            .filter { $0.id != storedAs && !$0.isRecording && $0.activityType == "ski" }
+            .filter { $0.startTimeMs <= last && ($0.endTimeMs ?? $0.startTimeMs) >= first }
+            .sorted { $0.startTimeMs < $1.startTimeMs }
+            .map { (track: $0, points: fetchPoints(trackId: $0.id)) }
+            .filter { WatchFill.isSameOuting(phone: $0.points, watch: points) }
+        guard !phones.isEmpty else { return [] }
+
+        var result: [(track: TrackRecord, gotMore: Bool)] = []
+        Self.execStatic(db, "BEGIN TRANSACTION;")
+        for (phone, extra) in zip(phones, WatchFill.missing(phones: phones.map(\.points), watch: points)) {
+            var track = phone.track
+            if let from = extra.first?.timestampMs, let to = extra.last?.timestampMs {
+                let all = WatchFill.filled(phone.points, with: extra, trackId: track.id)
+                track.startTimeMs = min(track.startTimeMs, from)
+                track.endTimeMs = max(track.endTimeMs ?? to, to)
+                track.pointCount = all.count
+                deletePoints(trackId: track.id)
+                all.forEach(insertPoint)
+                upsertTrack(track)
+                guard countPoints(trackId: track.id) == all.count else {
+                    // A full disk, for one. The recording stays as it was.
+                    Self.execStatic(db, "ROLLBACK;")
+                    return phones.map { ($0.track, false) }
+                }
+            }
+            result.append((track, !extra.isEmpty))
+        }
+        if let storedAs { deleteTrack(id: storedAs) }
+        Self.execStatic(db, "COMMIT;")
+        return result
+    }
+
+    private func deletePoints(trackId: String) {
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "DELETE FROM track_points WHERE track_id = ?;", -1, &stmt, nil) == SQLITE_OK else { return }
+        defer { sqlite3_finalize(stmt) }
+        bindText(stmt, 1, trackId)
+        sqlite3_step(stmt)
+    }
+
+    private func countPoints(trackId: String) -> Int {
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "SELECT COUNT(*) FROM track_points WHERE track_id = ?;", -1, &stmt, nil) == SQLITE_OK else { return -1 }
+        defer { sqlite3_finalize(stmt) }
+        bindText(stmt, 1, trackId)
+        return sqlite3_step(stmt) == SQLITE_ROW ? Int(sqlite3_column_int(stmt, 0)) : -1
+    }
+
     func insertPoint(_ point: TrackPoint) {
         guard let db else { return }
         let sql = """

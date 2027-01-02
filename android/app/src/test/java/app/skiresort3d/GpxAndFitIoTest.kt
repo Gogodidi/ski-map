@@ -55,6 +55,15 @@ class GpxAndFitIoTest {
         assertFalse(TrackFileImporter.isSameRoute(emptyList(), emptyList()))
     }
 
+    /** Two files without times would otherwise look like the same skiing, and the second one would get lost. */
+    @Test
+    fun madeUpTimesAreMarked() {
+        fun gpx(points: String) = "<gpx><trk><trkseg>$points</trkseg></trk></gpx>".toByteArray()
+        assertFalse(TrackFileImporter.parse(gpx("""<trkpt lat="45.57" lon="6.80"/><trkpt lat="45.58" lon="6.81"/>"""), "day.gpx", "a").hasTimes)
+        val timed = """<trkpt lat="45.57" lon="6.80"><time>2026-01-15T09:12:34Z</time></trkpt>"""
+        assertTrue(TrackFileImporter.parse(gpx(timed), "day.gpx", "a").hasTimes)
+    }
+
     @Test
     fun tcxParserExtractsTrackpoints() {
         val tcx = """

@@ -54,9 +54,21 @@ class TrackRepository(
             .firstOrNull { TrackFileImporter.isSameRoute(trackDao.getPoints(it.id), points) }
     }
 
-    /** Recordings that run at some time in this span, also one that is running now. */
-    suspend fun findTracksBetween(span: LongRange): List<TrackEntity> = withContext(Dispatchers.IO) {
-        trackDao.findTracksBetween(span.first, span.last)
+    /**
+     * Puts what only [points] have into the recordings of the same time.
+     * @return those recordings, each with whether it got more; empty when nothing was recorded then
+     */
+    suspend fun fillIn(points: List<TrackPointEntity>, storedAs: String? = null): Map<String, Boolean> = withContext(Dispatchers.IO) {
+        trackDao.fillIn(points, storedAs).also { filled -> filled.filterValues { it }.keys.forEach { recompute(it) } }
+    }
+
+    /** A day from the watch that came in before the phone's own recording of it joins that recording. */
+    suspend fun joinWatchDays() = withContext(Dispatchers.IO) {
+        trackDao.findSkiTracksWithPrefix(WATCH_ID).forEach { day ->
+            // Points are many, so only those of a day that has something else too.
+            val others = trackDao.findSkiTracksBetween(day.startedAtMs, day.endedAtMs ?: day.startedAtMs).any { it.id != day.id }
+            if (others) fillIn(trackDao.getPoints(day.id), storedAs = day.id)
+        }
     }
 
     suspend fun insertImportedTrack(
@@ -145,5 +157,10 @@ class TrackRepository(
 
     suspend fun deleteTrack(trackId: String) = withContext(Dispatchers.IO) {
         trackDao.deleteTrack(trackId)
+    }
+
+    companion object {
+        /** Before Garmin's number of an activity, in the id of its record. */
+        const val WATCH_ID = "garmin-"
     }
 }

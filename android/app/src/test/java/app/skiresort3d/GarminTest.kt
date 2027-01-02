@@ -10,7 +10,6 @@ import app.skiresort3d.data.garmin.GarminImporter
 import app.skiresort3d.data.garmin.GarminProblem
 import app.skiresort3d.data.garmin.GarminResult
 import app.skiresort3d.data.garmin.GarminStorage
-import app.skiresort3d.data.garmin.isSameOuting
 import app.skiresort3d.data.garmin.trackFileInZip
 import app.skiresort3d.data.io.TrackFileImporter
 import kotlinx.coroutines.test.runTest
@@ -64,16 +63,17 @@ class GarminTest {
     }
 
     private class FakeImporter : GarminImporter {
-        var recorded = emptyList<LongRange>()
+        var recordingSince: Long? = null
+        var outcome = GarminImportOutcome.ADDED
         var broken = emptySet<Long>()
         val added = mutableListOf<Long>()
 
-        override suspend fun isRecorded(span: LongRange) = recorded.any { isSameOuting(it, span) }
+        override fun mustWait(span: LongRange) = recordingSince?.let { it <= span.last } == true
 
         override suspend fun add(zip: ByteArray, activity: GarminActivity): GarminImportOutcome {
             check(activity.activityId !in broken)
             added += activity.activityId
-            return GarminImportOutcome.ADDED
+            return outcome
         }
     }
 
@@ -174,17 +174,39 @@ class GarminTest {
     }
 
     @Test
-    fun leavesOutWhatThePhoneRecorded() = runTest {
+    fun whatThePhoneRecordedTooIsSettledOnceAndStaysAway() = runTest {
         api.list = listOf(activity(1))
-        importer.recorded = listOf(activity(1).span!!)
+        for ((outcome, result) in mapOf(
+            GarminImportOutcome.ALREADY_RECORDED to GarminResult(alreadyRecorded = 1),
+            GarminImportOutcome.FILLED_IN to GarminResult(filledIn = 1),
+        )) {
+            importer.outcome = outcome
+            storage.done = emptySet()
+            val garmin = garmin()
+            garmin.connect("good")
+            assertEquals(result, garmin.state.value.lastResult)
+            // Also when the phone's recording has been deleted since.
+            importer.outcome = GarminImportOutcome.ADDED
+            garmin.sync()
+            assertEquals(GarminResult(), garmin.state.value.lastResult)
+        }
+        assertEquals(listOf(1L, 1L), importer.added)
+    }
+
+    @Test
+    fun waitsForTheRecordingThatIsStillRunning() = runTest {
+        api.list = listOf(activity(1), activity(2, start = "2027-02-14 06:00:00"))
+        importer.recordingSince = activity(1).span!!.first + 60_000
         val garmin = garmin()
         garmin.connect("good")
-        assertEquals(GarminResult(alreadyRecorded = 1), garmin.state.value.lastResult)
-        assertTrue(api.downloads.isEmpty())
-        // Without the phone's recording, the watch's can come in after all.
-        importer.recorded = emptyList()
-        garmin.sync()
-        assertEquals(listOf(1L), importer.added)
+        assertEquals(listOf(2L), importer.added)
+        assertEquals(GarminResult(added = 1, waiting = 1), garmin.state.value.lastResult)
+        importer.recordingSince = null
+        garmin.recordingEnded()
+        assertEquals(listOf(2L, 1L), importer.added)
+        // Nothing waits any more.
+        garmin.recordingEnded()
+        assertEquals(GarminResult(added = 1), garmin.state.value.lastResult)
     }
 
     @Test
@@ -235,14 +257,6 @@ class GarminTest {
         assertEquals(LocalDate.of(2026, 9, 1), GarminConnect.seasonStart(LocalDate.of(2027, 2, 28)))
         assertEquals(LocalDate.of(2026, 9, 1), GarminConnect.seasonStart(LocalDate.of(2026, 9, 1)))
         assertEquals(LocalDate.of(2025, 9, 1), GarminConnect.seasonStart(LocalDate.of(2026, 8, 31)))
-    }
-
-    @Test
-    fun sameOutingNeedsHalfOfTheShorterRecording() {
-        assertTrue(isSameOuting(0L..100L, 40L..60L))
-        assertTrue(isSameOuting(0L..100L, 50L..200L))
-        assertFalse(isSameOuting(0L..100L, 80L..200L))
-        assertFalse(isSameOuting(0L..100L, 100L..200L))
     }
 
     @Test
