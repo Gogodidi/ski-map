@@ -69,8 +69,8 @@ struct TripForm: View {
                 } label: {
                     LabeledContent(s.tripResort, value: viewModel.resort(resortId)?.localizedName(for: s.languageCode) ?? s.tripChooseResort)
                 }
-                DatePicker(s.tripStarts, selection: startDate, in: earliest.noon()..., displayedComponents: .date)
-                DatePicker(s.tripEnds, selection: endDate, in: start.noon()...start.adding(TripLimit.days - 1).noon(), displayedComponents: .date)
+                TripDateRow(label: s.tripStarts, date: startDate, range: earliest.noon()...Date.distantFuture)
+                TripDateRow(label: s.tripEnds, date: endDate, range: start.noon()...start.adding(TripLimit.days - 1).noon())
             }
             .environment(\.locale, CalendarDay.locale(s.languageCode))
             Section(s.tripName) {
@@ -104,6 +104,30 @@ struct TripForm: View {
     }
 
     private var endDate: Binding<Date> { Binding(get: { end.noon() }, set: { end = CalendarDay($0) }) }
+}
+
+/// At the largest text sizes the date goes below its name: side by side they are wider than a small phone.
+struct TripDateRow: View {
+    @Environment(\.dynamicTypeSize) private var textSize
+    let label: String
+    @Binding var date: Date
+    let range: ClosedRange<Date>
+
+    var body: some View {
+        if textSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: GS.Space.s8) {
+                Text(label).fixedSize(horizontal: false, vertical: true).accessibilityHidden(true)
+                // The date itself cannot wrap.
+                picker.labelsHidden().dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            }
+        } else {
+            picker
+        }
+    }
+
+    private var picker: some View {
+        DatePicker(label, selection: $date, in: range, displayedComponents: .date)
+    }
 }
 
 private struct TripResortPicker: View {

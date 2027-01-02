@@ -99,16 +99,15 @@ final class TripsModel: ObservableObject {
     }
 
     /// A code can be for a trip or for a plain team, and only the service knows which.
-    func lookUp(code: String, onTrip: @escaping () -> Void, onTeam: @escaping (String) -> Void) {
+    func lookUp(code: String, onTrip: @escaping ([TripPage]) -> Void, onTeam: @escaping (String) -> Void) {
         if let mine = trips.first(where: { $0.code == code }) {
-            onTrip()
-            path = [.trip(mine.id)]
+            onTrip([.trip(mine.id)])
             return
         }
         run {
             let invite = try await self.store.invite(code: code)
             guard invite.trip != nil else { return onTeam(code) }
-            onTrip()
+            onTrip([])
             self.invitation = TripInvitation(code: code, invite: invite)
         }
     }

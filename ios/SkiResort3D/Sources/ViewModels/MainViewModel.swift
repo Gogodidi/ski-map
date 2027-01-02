@@ -77,6 +77,8 @@ final class MainViewModel: ObservableObject {
     /// Name and avatar are asked for before anything else, once. The rest of the app opens after it.
     @Published private(set) var profileSetupOpen: Bool
     private var urlAfterSetup: URL?
+    /// An invitation that arrived while the map was open.
+    private var urlAfterMap: URL?
     /// A recording was not started, because it would stay empty.
     @Published var showRecordingLocationDenied = false
     /// Starts once the user has answered the location prompt.
@@ -352,13 +354,21 @@ final class MainViewModel: ObservableObject {
             return
         }
         let isInvite = url.host == "join"
-        if whatsNew != nil || (isInvite && (activeResortSession != nil || showSettings)) {
+        if isInvite && (activeResortSession != nil || urlAfterMap != nil) {
+            // A page opened while the map is still closing can stay blank, and how long closing takes varies.
+            urlAfterMap = url
+            whatsNew = nil
+            showSettings = false
+            guard activeResortSession != nil else { return }
+            activeResortSession = nil
+            // In case the map was never on screen, so that nothing tells that it has closed.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { self.openUrlAfterMap() }
+            return
+        }
+        if whatsNew != nil || (isInvite && showSettings) {
             // Nothing can be presented while the notes, or what covers the tabs, are still closing.
             whatsNew = nil
-            if isInvite {
-                activeResortSession = nil
-                showSettings = false
-            }
+            if isInvite { showSettings = false }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.handleIncomingURL(url) }
             return
         }
@@ -367,9 +377,21 @@ final class MainViewModel: ObservableObject {
         } else if url.host == "explore" {
             openPlanner()
         } else if isInvite, let code = TeamQrHelper.parseJoinCode(from: url.absoluteString) {
-            openTrips()
+            selectedTab = .trips
             useInviteCode(code, agreed: false)
         }
+    }
+
+    /// The map is off the screen.
+    func mapClosed() {
+        trips.mapClosed()
+        openUrlAfterMap()
+    }
+
+    private func openUrlAfterMap() {
+        guard let url = urlAfterMap else { return }
+        urlAfterMap = nil
+        DispatchQueue.main.async { self.handleIncomingURL(url) }
     }
 
     // MARK: - Trips
@@ -379,9 +401,10 @@ final class MainViewModel: ObservableObject {
         selectedTab = .trips
     }
 
-    func openTrips() {
-        trips.path = []
+    /// Goes to the page in one step: emptying the path first would close and open the same page at once.
+    func openTrips(_ path: [TripPage] = []) {
         selectedTab = .trips
+        if trips.path != path { trips.path = path }
     }
 
     /// A code can be for a trip or for a plain team.
@@ -391,7 +414,7 @@ final class MainViewModel: ObservableObject {
             trips.problem = .teamNotFound
             return
         }
-        trips.lookUp(code: code, onTrip: { [weak self] in self?.openTrips() }, onTeam: { [weak self] code in
+        trips.lookUp(code: code, onTrip: { [weak self] in self?.openTrips($0) }, onTeam: { [weak self] code in
             guard let self else { return }
             self.selectedTab = .team
             if agreed { self.joinTeam(code: code) } else { self.invitedTeamCode = code }

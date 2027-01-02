@@ -104,7 +104,7 @@ struct TripDetailView: View {
     }
 }
 
-private struct TripHeader: View {
+struct TripHeader: View {
     let trip: SavedTrip
     let resort: ResortItem?
     let today: CalendarDay
@@ -121,8 +121,10 @@ private struct TripHeader: View {
                 Text(resort?.localizedName(for: strings.languageCode) ?? trip.resortId).font(GS.Font.title2).foregroundColor(GS.Color.text)
                 Text(strings.tripDatesLabel(trip.start, trip.end)).font(GS.Font.subhead).foregroundColor(GS.Color.text2)
                 ViewThatFits(in: .horizontal) {
-                    HStack(spacing: GS.Space.s8) { buttons }
-                    VStack(spacing: GS.Space.s8) { buttons }
+                    HStack(spacing: GS.Space.s8) { buttons(wrap: false) }
+                    VStack(spacing: GS.Space.s8) { buttons(wrap: false) }
+                    // The largest text on a small phone
+                    VStack(spacing: GS.Space.s8) { buttons(wrap: true) }
                 }
                 .padding(.top, GS.Space.s12)
             }
@@ -135,10 +137,10 @@ private struct TripHeader: View {
     }
 
     @ViewBuilder
-    private var buttons: some View {
-        Button(action: onMap) { Label(strings.tripOpenMap, systemImage: "map").fixedSize() }
+    private func buttons(wrap: Bool) -> some View {
+        Button(action: onMap) { Label(strings.tripOpenMap, systemImage: "map").fixedSize(horizontal: !wrap, vertical: true) }
             .buttonStyle(.gsSecondary)
-        Button(action: onInvite) { Label(strings.tripInvite, systemImage: "person.badge.plus").fixedSize() }
+        Button(action: onInvite) { Label(strings.tripInvite, systemImage: "person.badge.plus").fixedSize(horizontal: !wrap, vertical: true) }
             .buttonStyle(.gsSecondary)
     }
 }

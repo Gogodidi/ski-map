@@ -58,6 +58,7 @@ import app.skiresort3d.data.model.UnitSystem
 import app.skiresort3d.data.tracking.RideLeg
 import app.skiresort3d.data.tracking.TrackStatsCalculator
 import app.skiresort3d.ui.common.DoneKeyboardOptions
+import app.skiresort3d.ui.common.FormDialog
 import app.skiresort3d.ui.common.dismissKeyboardOnTouch
 import app.skiresort3d.ui.common.doneKeyboardActions
 import app.skiresort3d.ui.common.keyboardField
@@ -324,21 +325,12 @@ fun TrackDetailScreen(
     }
 
     if (showRenameDialog) {
-        AlertDialog(
-            onDismissRequest = { showRenameDialog = false },
+        FormDialog(
+            title = strings.renameTrackTitle,
+            cancel = strings.cancelBtn,
+            onDismiss = { showRenameDialog = false },
             modifier = Modifier.dismissKeyboardOnTouch(),
-            title = { Text(strings.renameTrackTitle, fontWeight = FontWeight.Bold) },
-            text = {
-                OutlinedTextField(
-                    value = renameText,
-                    onValueChange = { renameText = it },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().keyboardField(),
-                    keyboardOptions = DoneKeyboardOptions,
-                    keyboardActions = doneKeyboardActions(),
-                )
-            },
-            confirmButton = {
+            confirm = {
                 TextButton(onClick = {
                     onRename(renameText)
                     showRenameDialog = false
@@ -346,12 +338,16 @@ fun TrackDetailScreen(
                     Text(strings.saveBtn, fontWeight = FontWeight.Bold)
                 }
             },
-            dismissButton = {
-                TextButton(onClick = { showRenameDialog = false }) {
-                    Text(strings.cancelBtn)
-                }
-            },
-        )
+        ) {
+            OutlinedTextField(
+                value = renameText,
+                onValueChange = { renameText = it },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().keyboardField(),
+                keyboardOptions = DoneKeyboardOptions,
+                keyboardActions = doneKeyboardActions(),
+            )
+        }
     }
 
     if (showDeleteConfirm) {
