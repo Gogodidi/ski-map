@@ -1,0 +1,162 @@
+package app.skiresort3d.ui.trips
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import app.skiresort3d.BuildConfig
+import app.skiresort3d.data.team.TeamApiClient
+import app.skiresort3d.data.team.TeamApiException
+import app.skiresort3d.data.team.TeamBackendFactory
+import app.skiresort3d.data.team.TeamMembership
+import app.skiresort3d.data.team.TeamProblem
+import app.skiresort3d.data.trips.DeviceTripStorage
+import app.skiresort3d.data.trips.SavedTrip
+import app.skiresort3d.data.trips.TripApiClient
+import app.skiresort3d.data.trips.TripDay
+import app.skiresort3d.data.trips.TripDayChangedException
+import app.skiresort3d.data.trips.TripInvite
+import app.skiresort3d.data.trips.TripPlace
+import app.skiresort3d.data.trips.TripSnapshot
+import app.skiresort3d.data.trips.TripStore
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+sealed interface TripMessage {
+    data class Problem(val problem: TeamProblem) : TripMessage
+    data object DayChanged : TripMessage
+    data object Removed : TripMessage
+}
+
+data class TripInvitation(val code: String, val invite: TripInvite)
+
+class TripsViewModel(application: Application) : AndroidViewModel(application) {
+    private val team = TeamBackendFactory.create(application)
+    private val photoApi = TeamApiClient(BuildConfig.TEAM_API_URL)
+    private val store = TripStore(TripApiClient(BuildConfig.TEAM_API_URL), DeviceTripStorage(application)) { team.profile.value }
+
+    /** A build without the service has no trips to offer. */
+    val available = BuildConfig.TEAM_API_URL.isNotEmpty()
+    val trips: StateFlow<List<SavedTrip>> = store.trips
+
+    private val _openId = MutableStateFlow<String?>(null)
+    val openId: StateFlow<String?> = _openId.asStateFlow()
+    private val _busy = MutableStateFlow(false)
+    val busy: StateFlow<Boolean> = _busy.asStateFlow()
+    private val _offline = MutableStateFlow(false)
+    val offline: StateFlow<Boolean> = _offline.asStateFlow()
+    private val _message = MutableStateFlow<TripMessage?>(null)
+    val message: StateFlow<TripMessage?> = _message.asStateFlow()
+    private val _invitation = MutableStateFlow<TripInvitation?>(null)
+    val invitation: StateFlow<TripInvitation?> = _invitation.asStateFlow()
+
+    /** By photo version, which changes with the picture. */
+    private val _photos = MutableStateFlow<Map<String, ByteArray>>(emptyMap())
+    val photos: StateFlow<Map<String, ByteArray>> = _photos.asStateFlow()
+
+    fun open(id: String?) {
+        _openId.value = id
+        if (id != null) refresh()
+    }
+
+    fun messageShown() {
+        _message.value = null
+    }
+
+    fun dismissInvitation() {
+        _invitation.value = null
+    }
+
+    fun refresh() {
+        if (trips.value.isEmpty()) return
+        viewModelScope.launch {
+            try {
+                if (store.refresh().isNotEmpty()) gone()
+                _offline.value = false
+                loadPhotos()
+            } catch (e: TeamApiException) {
+                _offline.value = true
+            }
+        }
+    }
+
+    /** @param onTeam the code is for a plain team, which the Team tab joins. */
+    fun lookUp(code: String, onTeam: (String) -> Unit) {
+        val mine = trips.value.firstOrNull { it.code == code }
+        if (mine != null) return open(mine.id)
+        run {
+            val invite = store.invite(code)
+            if (invite.trip == null) onTeam(code) else _invitation.value = TripInvitation(code, invite)
+        }
+    }
+
+    fun create(name: String, trip: TripSnapshot.Trip) = run { entered(store.create(name, trip)) }
+
+    fun join(code: String) = run { entered(store.join(code)) }
+
+    private suspend fun entered(id: String) {
+        _openId.value = id
+        loadPhotos()
+    }
+
+    fun change(id: String, name: String, trip: TripSnapshot.Trip) = run { store.change(id, name, trip) }
+
+    fun saveDay(id: String, date: String, day: TripDay, onDone: () -> Unit) = run {
+        store.saveDay(id, date, day)
+        onDone()
+    }
+
+    fun saveLodging(id: String, place: TripPlace?, date: String?) = run { store.saveLodging(id, place, date) }
+
+    fun removeMember(id: String, memberId: String) = run { store.removeMember(id, memberId) }
+
+    fun leave(id: String, delete: Boolean) = run {
+        // First stop sharing with them, so that the team tab does not keep a team that is gone.
+        if (team.currentTeam.value?.id == id) team.exitTrip()
+        if (delete) store.delete(id) else store.leave(id)
+        gone(told = true)
+    }
+
+    /** @param onReady positions can be shared now; nothing has been shared yet. */
+    fun shareLocationWith(trip: SavedTrip, onReady: () -> Unit) = run {
+        val result = team.enterTrip(TeamMembership(trip.id, trip.memberId, trip.token), trip.code, trip.name)
+        // The team screen shows what went wrong by itself.
+        if (result is app.skiresort3d.data.team.TeamOpResult.Success) onReady()
+    }
+
+    private fun gone(told: Boolean = false) {
+        if (store.trip(_openId.value) == null) _openId.value = null
+        if (!told) _message.value = TripMessage.Removed
+    }
+
+    private fun run(block: suspend () -> Unit) {
+        if (_busy.value) return
+        _busy.value = true
+        viewModelScope.launch {
+            try {
+                block()
+            } catch (e: TripDayChangedException) {
+                _message.value = TripMessage.DayChanged
+            } catch (e: TeamApiException) {
+                if (e.problem == TeamProblem.NOT_MEMBER) gone() else _message.value = TripMessage.Problem(e.problem)
+            } finally {
+                _busy.value = false
+            }
+        }
+    }
+
+    private suspend fun loadPhotos() {
+        for (trip in trips.value) for (member in trip.members) {
+            val version = member.photo
+            if (version.isEmpty() || version in _photos.value) continue
+            val photo = try {
+                photoApi.photo(TeamMembership(trip.id, trip.memberId, trip.token), member.id)
+            } catch (_: TeamApiException) {
+                continue
+            }
+            _photos.update { it + (version to photo) }
+        }
+    }
+}

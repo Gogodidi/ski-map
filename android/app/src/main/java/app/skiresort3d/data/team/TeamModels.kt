@@ -126,6 +126,7 @@ object TeamRules {
     const val MAX_MEMBERS = 20
     const val DEMO_INVITE_CODE = "DEMO26"
     private const val CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    private val INVITE_LINK = Regex("""join[/#]([A-Za-z0-9]{6})""", RegexOption.IGNORE_CASE)
     val MEMBER_COLORS = listOf(
         "#0284c7", // Sky blue
         "#7c3aed", // Violet
@@ -146,7 +147,7 @@ object TeamRules {
 
     fun normalizeInviteCode(raw: String): String {
         val trimmed = raw.trim()
-        val fromLink = Regex("""join/([A-Za-z0-9]{6})""", RegexOption.IGNORE_CASE)
+        val fromLink = INVITE_LINK
             .find(trimmed)
             ?.groupValues
             ?.getOrNull(1)
@@ -175,6 +176,11 @@ object TeamRules {
             LeaveValidationResult.Allowed
         }
     }
+
+    fun isInviteLink(text: String): Boolean = INVITE_LINK.containsMatchIn(text)
+
+    /** Opens in any browser, so it also helps someone who does not have the app yet. */
+    fun buildTripLink(apiUrl: String, code: String): String = "$apiUrl/join#${code.uppercase()}"
 
     fun buildInviteLink(code: String): String = "skiresort3d://join/${code.uppercase()}"
 }

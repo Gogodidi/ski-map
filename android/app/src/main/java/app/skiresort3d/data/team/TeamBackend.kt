@@ -29,6 +29,13 @@ interface TeamBackend {
     suspend fun createTeam(name: String): TeamOpResult<TeamInfo>
     suspend fun joinTeam(inviteCode: String): TeamOpResult<TeamInfo>
     suspend fun leaveTeam(): TeamOpResult<Unit>
+
+    /** Shares positions with the people of a trip, who are a team already. */
+    suspend fun enterTrip(membership: TeamMembership, inviteCode: String, name: String): TeamOpResult<Unit> =
+        TeamOpResult.Error("Not available")
+
+    /** Stops that, and stays in the trip. */
+    suspend fun exitTrip(): TeamOpResult<Unit> = leaveTeam()
     suspend fun disbandTeam(): TeamOpResult<Unit>
     suspend fun transferCaptain(targetUid: String): TeamOpResult<Unit>
     suspend fun kickMember(targetUid: String, blacklist: Boolean): TeamOpResult<Unit>

@@ -275,7 +275,7 @@ private fun ConnectionChip(connection: TeamConnection, t: TeamStrings) {
 
 /** Round photo, emoji or initial on the member's color. Decorative: the name always stands next to it. */
 @Composable
-private fun Avatar(name: String, colorHex: String, avatar: TeamAvatar?, size: Dp) {
+internal fun Avatar(name: String, colorHex: String, avatar: TeamAvatar?, size: Dp) {
     val color = remember(colorHex) {
         runCatching { Color(android.graphics.Color.parseColor(colorHex)) }.getOrDefault(AlpineBlue)
     }
@@ -628,7 +628,7 @@ private fun LeaveRow(
 }
 
 @Composable
-private fun ConfirmDialog(question: String, action: String, strings: AppStrings, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+internal fun ConfirmDialog(question: String, action: String, strings: AppStrings, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         text = { Text(question, fontSize = 16.sp, color = AlpineInk) },
@@ -641,7 +641,7 @@ private fun ConfirmDialog(question: String, action: String, strings: AppStrings,
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ProfileDialog(
+internal fun ProfileDialog(
     profile: TeamProfile,
     strings: AppStrings,
     t: TeamStrings,
