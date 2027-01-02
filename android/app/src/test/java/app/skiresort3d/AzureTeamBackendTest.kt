@@ -3,6 +3,7 @@ package app.skiresort3d
 import app.skiresort3d.data.team.AzureTeamBackend
 import app.skiresort3d.data.team.LiveMemberLocation
 import app.skiresort3d.data.team.Meetup
+import app.skiresort3d.data.team.NearbyReport
 import app.skiresort3d.data.team.PushAddress
 import app.skiresort3d.data.team.TeamApi
 import app.skiresort3d.data.team.TeamApiException
@@ -11,8 +12,13 @@ import app.skiresort3d.data.team.TeamMembership
 import app.skiresort3d.data.team.TeamOpResult
 import app.skiresort3d.data.team.TeamProblem
 import app.skiresort3d.data.team.TeamProfile
+import app.skiresort3d.data.team.TeamRope
 import app.skiresort3d.data.team.TeamSnapshot
 import app.skiresort3d.data.team.TeamStorage
+import app.skiresort3d.data.team.TeamUpload
+import app.skiresort3d.data.team.SosDelivery
+import app.skiresort3d.service.ForgottenRecording
+import app.skiresort3d.service.RecordingStatus
 import app.skiresort3d.ui.team.teamStringsFor
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
@@ -29,6 +35,9 @@ class AzureTeamBackendTest {
         override var inviteCode = ""
         override var profile = TeamProfile(name = "Ann", emoji = "🦊")
         override var positionSent = false
+        override var sharesWhileRecording = true
+        override var sosUntilMs = 0L
+        override var rope: TeamRope? = null
     }
 
     /** A service with me and Bo in it, whose clock is an hour ahead of this phone's. */
@@ -36,9 +45,13 @@ class AzureTeamBackendTest {
         val calls = mutableListOf<String>()
         var fail: TeamProblem? = null
         var mine: TeamSnapshot.Location? = null
+        var mySos = false
+        var boSos = false
+        var boSaidAt = 0L
         var stops = 3
         var boPhoto = "v1"
         var refuseProfile = false
+        var bo: TeamSnapshot.Location? = TeamSnapshot.Location(45.57, 6.8, at = now + HOUR - 30_000)
 
         private fun call(name: String) {
             calls += name
@@ -50,19 +63,22 @@ class AzureTeamBackendTest {
             me = "ann",
             token = token,
             share = stops,
-            team = TeamSnapshot.Team("TEAM22", "ABC234", "Crew", "ann"),
+            team = TeamSnapshot.Team("TEAM22", "ABC234", "Crew", "ann", rope = "00ff"),
             members = listOf(
-                TeamSnapshot.Member("ann", "Ann", "#0284c7", "🦊", "", mine),
-                TeamSnapshot.Member("bo", "Bo", "#7c3aed", "", boPhoto, TeamSnapshot.Location(45.57, 6.8, at = now + HOUR - 30_000)),
+                TeamSnapshot.Member("ann", "Ann", "#0284c7", "🦊", "", mine, slot = 0, sos = mySos),
+                TeamSnapshot.Member("bo", "Bo", "#7c3aed", "", boPhoto, bo, slot = 1, sos = boSos, saidAt = boSaidAt),
             ),
         )
 
         override suspend fun create(teamName: String, profile: TeamProfile) = call("create").let { snapshot("token") }
         override suspend fun join(code: String, profile: TeamProfile) = call("join $code").let { snapshot("token") }
-        override suspend fun sync(m: TeamMembership, position: LiveMemberLocation?, ageMs: Long, share: Int): TeamSnapshot {
-            if (position != null) assertEquals(stops, share)
-            call(if (position == null) "sync" else "sync ${position.lat} age $ageMs")
-            if (position != null) mine = TeamSnapshot.Location(position.lat, position.lon, at = now + HOUR - ageMs)
+        override suspend fun sync(m: TeamMembership, sent: TeamUpload?): TeamSnapshot {
+            val position = sent?.position
+            call("sync" + (if (position == null) "" else " ${position.lat} age ${sent.ageMs}") + if (sent?.sos == true) " sos" else "")
+            if (sent != null && sent.share == stops) {
+                mySos = sent.sos
+                if (position != null) mine = TeamSnapshot.Location(position.lat, position.lon, at = now + HOUR - sent.ageMs)
+            }
             return snapshot()
         }
         override suspend fun updateProfile(m: TeamMembership, profile: TeamProfile) = call("profile ${profile.name}").let {
@@ -70,7 +86,7 @@ class AzureTeamBackendTest {
             snapshot()
         }
         override suspend fun photo(m: TeamMembership, memberId: String) = call("photo $memberId").let { byteArrayOf(1, 2) }
-        override suspend fun deleteMyPosition(m: TeamMembership) = call("delete").also { mine = null; stops++ }
+        override suspend fun deleteMyPosition(m: TeamMembership) = call("delete").also { mine = null; mySos = false; stops++ }
         override suspend fun leave(m: TeamMembership) = call("leave")
         override suspend fun disband(m: TeamMembership) = call("disband")
         override suspend fun makeCaptain(m: TeamMembership, memberId: String) = call("captain").let { snapshot() }
@@ -85,9 +101,8 @@ class AzureTeamBackendTest {
     private var now = 1_800_000_000_000L
     private val storage = MemoryStorage()
     private val api = FakeApi()
-    private val stopped = mutableListOf<Boolean>()
 
-    private fun backend() = AzureTeamBackend(api, storage, clock = { now }, onSharingStopped = { stopped += it }, runsLoop = false)
+    private fun backend() = AzureTeamBackend(api, storage, clock = { now }, runsLoop = false)
     private fun fix(lat: Double, at: Long = now) = LiveMemberLocation("ann", "Ann", "#0284c7", lat, 6.8, updatedAtMs = at)
 
     @Test
@@ -105,7 +120,7 @@ class AzureTeamBackendTest {
         b.enterTrip(TeamMembership("TEAM22", "ann", "token"), "ABC234", "Les Arcs")
         b.syncOnce()
         assertEquals(listOf("sync", "photo bo"), api.calls) // Being in the trip sends no position.
-        b.setSharingWithTeam(true)
+        b.setRecording(RecordingStatus.RECORDING)
         b.publishLiveLocation(fix(45.5))
         b.syncOnce()
         assertTrue(b.enterTrip(TeamMembership("OTHER2", "ann", "token"), "XYZ234", "Other") is TeamOpResult.Error)
@@ -120,7 +135,7 @@ class AzureTeamBackendTest {
     fun sendsEachFixOnceAndShowsTeammatesOnThisPhonesClock() = runTest {
         val b = backend()
         b.joinTeam("skiresort3d://join/abc234")
-        b.setSharingWithTeam(true)
+        b.setRecording(RecordingStatus.RECORDING)
         b.publishLiveLocation(fix(45.5, now - 4_000))
         b.syncOnce()
         b.syncOnce()
@@ -137,7 +152,7 @@ class AzureTeamBackendTest {
     fun anOldLastKnownFixIsNotSent() = runTest {
         val b = backend()
         b.createTeam("Crew")
-        b.setSharingWithTeam(true)
+        b.setRecording(RecordingStatus.RECORDING)
         b.publishLiveLocation(fix(45.5, now - 3 * HOUR))
         b.syncOnce()
         assertFalse(api.calls.any { it.startsWith("sync 45") })
@@ -147,18 +162,16 @@ class AzureTeamBackendTest {
     fun turningSharingOffDeletesThePositionEvenAfterARestartOffline() = runTest {
         val b = backend()
         b.createTeam("Crew")
-        b.setSharingWithTeam(true)
+        b.setRecording(RecordingStatus.RECORDING)
         b.publishLiveLocation(fix(45.5))
         b.syncOnce()
-        b.setSharingWithTeam(false)
-        assertTrue("the location service keeps the app awake until the position is gone", stopped.isEmpty())
+        b.setRecording(RecordingStatus.PAUSED)
         assertTrue(b.removingPosition.value)
         assertNull(b.liveLocations.value.firstOrNull { it.uid == "ann" })
         api.fail = TeamProblem.OFFLINE
         b.syncOnce()
         assertEquals(TeamConnection.OFFLINE, b.connection.value)
         assertTrue(storage.positionSent)
-        assertEquals(listOf(false), stopped) // Deleting has to wait for a connection.
 
         api.fail = null
         api.calls.clear()
@@ -176,13 +189,12 @@ class AzureTeamBackendTest {
     fun beingRemovedForgetsTheTeamAndStopsSharing() = runTest {
         val b = backend()
         b.createTeam("Crew")
-        b.setSharingWithTeam(true)
+        b.setRecording(RecordingStatus.RECORDING)
         api.fail = TeamProblem.NOT_MEMBER
         b.syncOnce()
         assertNull(b.currentTeam.value)
         assertNull(storage.membership)
         assertFalse(b.sharingWithTeam.value)
-        assertEquals(listOf(true), stopped)
         assertEquals(TeamProblem.NOT_MEMBER, b.problem.value)
         assertTrue(b.liveLocations.value.isEmpty())
     }
@@ -191,7 +203,7 @@ class AzureTeamBackendTest {
     fun leavingOfflineKeepsTheTeamButStopsSharing() = runTest {
         val b = backend()
         b.createTeam("Crew")
-        b.setSharingWithTeam(true)
+        b.setRecording(RecordingStatus.RECORDING)
         api.fail = TeamProblem.OFFLINE
         assertTrue(b.leaveTeam() is TeamOpResult.Error)
         assertEquals("ABC234", b.currentTeam.value?.inviteCode)
@@ -231,7 +243,7 @@ class AzureTeamBackendTest {
     fun aRefusedProfileDoesNotHoldUpPositions() = runTest {
         val b = backend()
         b.createTeam("Crew")
-        b.setSharingWithTeam(true)
+        b.setRecording(RecordingStatus.RECORDING)
         api.refuseProfile = true
         b.saveProfile(TeamProfile("Anna", "🐻"))
         b.publishLiveLocation(fix(45.5))
@@ -240,6 +252,175 @@ class AzureTeamBackendTest {
         assertTrue("sync 45.5 age 0" in api.calls)
         b.syncOnce()
         assertEquals(1, api.calls.count { it == "profile Anna" })
+    }
+
+    @Test
+    fun beingInATeamSharesNothingUntilTheRecordingStarts() = runTest {
+        val b = backend()
+        b.createTeam("Crew")
+        b.publishLiveLocation(fix(45.5))
+        b.syncOnce()
+        assertFalse(b.sharingWithTeam.value)
+        b.setRecording(RecordingStatus.RECORDING)
+        assertTrue(b.sharingWithTeam.value)
+        b.publishLiveLocation(fix(45.6))
+        b.syncOnce()
+        b.setRecording(RecordingStatus.PAUSED)
+        b.publishLiveLocation(fix(45.7))
+        b.syncOnce()
+        b.setRecording(RecordingStatus.RECORDING)
+        b.publishLiveLocation(fix(45.8))
+        b.syncOnce()
+        b.setRecording(RecordingStatus.IDLE)
+        b.syncOnce()
+        assertEquals(
+            listOf("sync 45.6 age 0", "delete", "sync 45.8 age 0", "delete"),
+            api.calls.filter { it == "delete" || it.startsWith("sync 45") },
+        )
+    }
+
+    @Test
+    fun aRecordingCanStayPrivate() = runTest {
+        val b = backend()
+        b.createTeam("Crew")
+        b.setSharesWhileRecording(false)
+        b.setRecording(RecordingStatus.RECORDING)
+        assertFalse(b.sharingWithTeam.value)
+        assertFalse(storage.sharesWhileRecording)
+        b.setSharesWhileRecording(true)
+        assertTrue(b.sharingWithTeam.value)
+    }
+
+    @Test
+    fun aCallForHelpSharesWithoutARecordingAndSurvivesARestart() = runTest {
+        val b = backend()
+        b.createTeam("Crew")
+        b.setSos(true)
+        b.publishLiveLocation(fix(45.5, now - HOUR)) // Old, but better than nothing.
+        b.syncOnce()
+        assertTrue("sync 45.5 age $HOUR sos" in api.calls)
+
+        val restarted = backend()
+        assertTrue(restarted.sos.value)
+        assertTrue(restarted.sharingWithTeam.value)
+        now += 13 * HOUR
+        restarted.syncOnce()
+        assertFalse(restarted.sos.value)
+        assertEquals("delete", api.calls.last { !it.startsWith("sync") && !it.startsWith("photo") })
+
+        // While recording, taking it back needs no new position.
+        restarted.setRecording(RecordingStatus.RECORDING)
+        restarted.setSos(true)
+        restarted.publishLiveLocation(fix(45.6))
+        restarted.syncOnce()
+        restarted.setSos(false)
+        restarted.syncOnce()
+        assertEquals(listOf("sync 45.6 age 0 sos", "sync"), api.calls.takeLast(2))
+        assertFalse(api.mySos)
+    }
+
+    @Test
+    fun aCallForHelpGetsThroughWithoutAPositionAndAfterBeingTurnedAway() = runTest {
+        val b = backend()
+        b.createTeam("Crew")
+        b.setSos(true)
+        api.stops++ // A stop of this phone arrived late, so the service wants the next number.
+        b.syncOnce()
+        assertFalse(api.mySos)
+        assertEquals(SosDelivery.SENDING, b.sosDelivery.value)
+        b.syncOnce()
+        assertTrue(api.mySos)
+        assertEquals(SosDelivery.WITHOUT_POSITION, b.sosDelivery.value)
+        b.publishLiveLocation(fix(45.5))
+        b.syncOnce()
+        assertEquals(SosDelivery.DELIVERED, b.sosDelivery.value)
+        b.setSos(false)
+        b.syncOnce()
+        assertEquals("delete", api.calls[api.calls.size - 2])
+    }
+
+    @Test
+    fun theLastWordCountsWhicheverWayItCame() = runTest {
+        val b = backend()
+        val calls = mutableListOf<String>()
+        b.onTeammateSos = { calls += it.displayName }
+        b.createTeam("Crew")
+        fun bo() = b.currentTeam.value!!.members.single { it.uid == "bo" }
+        fun heard(sos: Boolean, hasLeft: Boolean = false) = b.setNearby(mapOf(1 to NearbyReport(now, sos, null, hasLeft)))
+
+        heard(sos = true)
+        assertTrue(bo().isSos)
+        // Bo ends the call and stops out of Bluetooth range. Only the service knows.
+        now += 10_000
+        api.bo = null
+        api.boSaidAt = now + HOUR
+        b.syncOnce()
+        assertFalse(bo().isSos)
+        assertTrue(b.liveLocations.value.isEmpty())
+        // A second call soon after is told again.
+        now += 60_000
+        api.boSos = true
+        api.boSaidAt = now + HOUR
+        b.syncOnce()
+        b.syncOnce()
+        assertEquals(listOf("Bo", "Bo"), calls)
+        // Then this phone has no signal, and hears that Bo is fine, and later that Bo stopped.
+        now += 10_000
+        heard(sos = false)
+        assertFalse(bo().isSos)
+        api.bo = TeamSnapshot.Location(45.57, 6.8, at = now + HOUR)
+        b.syncOnce()
+        now += 10_000
+        heard(sos = false, hasLeft = true)
+        assertTrue(b.liveLocations.value.isEmpty())
+        // Someone this phone has not heard of yet.
+        b.setNearby(mapOf(9 to NearbyReport(now, isSos = true, null)))
+        assertEquals("#9", calls.last())
+    }
+
+    @Test
+    fun theNewerOfNetworkAndBluetoothIsShown() = runTest {
+        val b = backend()
+        val calls = mutableListOf<String>()
+        b.onTeammateSos = { calls += it.displayName }
+        b.createTeam("Crew")
+        assertEquals(TeamRope("00ff", 0, storage.rope!!.people), b.rope.value)
+        fun bo() = b.liveLocations.value.single { it.uid == "bo" }
+
+        b.setNearby(mapOf(1 to NearbyReport(now - 60_000, isSos = false, NearbyReport.Position(45.1, 6.8, null, now - 60_000))))
+        assertEquals(45.57, bo().lat, 0.0)
+        b.setNearby(mapOf(1 to NearbyReport(now, isSos = true, NearbyReport.Position(45.2, 6.8, null, now - 5_000))))
+        assertEquals(45.2, bo().lat, 0.0)
+        assertTrue(bo().isNearby && bo().isSos)
+        b.syncOnce()
+        assertEquals(listOf("Bo"), calls) // Once, although it was seen twice.
+
+        // Bo is fine again, and only the service knows.
+        now += 20_000
+        api.bo = TeamSnapshot.Location(45.3, 6.8, at = now + HOUR)
+        b.syncOnce()
+        assertFalse(bo().isSos)
+        assertEquals(45.3, bo().lat, 0.0)
+
+        // Without a signal after a restart, the team and its key are still there.
+        val offline = backend()
+        assertEquals("00ff", offline.rope.value?.key)
+        offline.setNearby(mapOf(1 to NearbyReport(now, isSos = false, NearbyReport.Position(45.4, 6.8, null, now))))
+        assertEquals("Bo", offline.liveLocations.value.single().displayName)
+    }
+
+    @Test
+    fun aForgottenRecordingEnds() {
+        val lunch = ForgottenRecording(0L)
+        lunch.moved(45.5, 6.8, 0L)
+        lunch.moved(45.501, 6.8, HOUR) // 110 m away
+        assertFalse(lunch.isOver(2 * HOUR - 1))
+        assertTrue(lunch.isOver(2 * HOUR))
+        lunch.moved(45.51, 6.8, 2 * HOUR - 1)
+        assertFalse(lunch.isOver(3 * HOUR))
+        lunch.paused(true, 3 * HOUR)
+        assertFalse(lunch.isOver(11 * HOUR))
+        assertTrue(lunch.isOver(12 * HOUR))
     }
 
     @Test

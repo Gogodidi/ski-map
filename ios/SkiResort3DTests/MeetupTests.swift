@@ -58,7 +58,7 @@ private final class FakeService: TeamApi {
         return true
     }
     func removePush(_ m: TeamMembership) async throws { try call("no push") }
-    func sync(_ m: TeamMembership, position: TeamPositionUpload?) async throws -> TeamSnapshot {
+    func sync(_ m: TeamMembership, sent: TeamUpload?) async throws -> TeamSnapshot {
         try call("sync")
         return snapshot()
     }
@@ -78,6 +78,9 @@ private final class TeamMemory: TeamStorage {
     var profile = TeamProfile(name: "Ann")
     var sharingUntil: Date?
     var mustDeletePosition = false
+    var sharesWhileRecording = true
+    var sosUntil: Date?
+    var rope: TeamRope?
 }
 
 @MainActor

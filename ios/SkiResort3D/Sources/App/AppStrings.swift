@@ -218,10 +218,6 @@ struct AppStrings {
 
     // Phase 2: BLE Safety Rope
     var bleTitle: String { t("BLE 安全繩 (離線)", "BLE セーフティロープ", "BLE Safety Rope") }
-    var bleCodePlaceholder: String { t("安全繩代碼", "コード", "Rope Code") }
-    var bleCodeLabel: String { t("代碼", "コード", "Code") }
-    var bleStart: String { t("啟動", "開始", "Start") }
-    var bleStop: String { t("停止", "停止", "Stop") }
     var bleWait: String { t("等我一下", "待って", "Wait") }
     var bleNoPeers: String { t("掃描附近隊友中...", "近くのメンバーを検索中...", "Scanning for nearby peers...") }
 

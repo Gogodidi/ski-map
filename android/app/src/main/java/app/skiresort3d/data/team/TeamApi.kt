@@ -44,7 +44,7 @@ data class TeamSnapshot(
     val meetups: List<Meetup> = emptyList(),
 ) {
     @Serializable
-    data class Team(val id: String, val code: String, val name: String, val captainId: String)
+    data class Team(val id: String, val code: String, val name: String, val captainId: String, val rope: String? = null)
 
     @Serializable
     data class Member(
@@ -54,6 +54,11 @@ data class TeamSnapshot(
         val emoji: String = "",
         val photo: String = "",
         val location: Location? = null,
+        val slot: Int? = null,
+        /** Calls the team for help, maybe without a position. */
+        val sos: Boolean = false,
+        /** When the member last shared, called or stopped, on the service's clock. */
+        val saidAt: Long = 0L,
     )
 
     @Serializable
@@ -67,12 +72,23 @@ data class TeamSnapshot(
     )
 }
 
+/** What goes to the team while this phone shares. */
+data class TeamUpload(
+    /** [TeamSnapshot.share] of the last answer. */
+    val share: Int,
+    /** I call for help. Sent each time, so that it gets through without a new position. */
+    val sos: Boolean,
+    /** null when there is nothing new. */
+    val position: LiveMemberLocation?,
+    /** Age of the fix instead of a clock time, so a wrong phone clock does no harm. */
+    val ageMs: Long,
+)
+
 interface TeamApi {
     suspend fun create(teamName: String, profile: TeamProfile): TeamSnapshot
     suspend fun join(code: String, profile: TeamProfile): TeamSnapshot
 
-    /** @param ageMs age of the fix instead of a clock time, so a wrong phone clock does no harm. */
-    suspend fun sync(m: TeamMembership, position: LiveMemberLocation?, ageMs: Long, share: Int): TeamSnapshot
+    suspend fun sync(m: TeamMembership, sent: TeamUpload?): TeamSnapshot
     suspend fun updateProfile(m: TeamMembership, profile: TeamProfile): TeamSnapshot
     suspend fun photo(m: TeamMembership, memberId: String): ByteArray
     suspend fun deleteMyPosition(m: TeamMembership)
@@ -101,12 +117,15 @@ class TeamApiClient(private val baseUrl: String) : TeamApi {
     override suspend fun join(code: String, profile: TeamProfile) =
         snapshot("POST", "teams/$code/members", null, buildJsonObject { put("profile", profileJson(profile)) })
 
-    override suspend fun sync(m: TeamMembership, position: LiveMemberLocation?, ageMs: Long, share: Int) =
+    override suspend fun sync(m: TeamMembership, sent: TeamUpload?) =
         snapshot(
             "POST", "teams/${m.code}/sync", m.token,
             buildJsonObject {
-                if (position != null) {
-                    put("share", share)
+                if (sent != null) {
+                    put("share", sent.share)
+                    put("sos", sent.sos)
+                }
+                sent?.position?.let { position ->
                     put(
                         "location",
                         buildJsonObject {
@@ -115,7 +134,7 @@ class TeamApiClient(private val baseUrl: String) : TeamApi {
                             position.ele?.takeIf { it.isFinite() }?.let { put("ele", it) }
                             position.headingDeg?.takeIf { it.isFinite() }?.let { put("heading", it.toDouble()) }
                             position.speedMps?.takeIf { it.isFinite() }?.let { put("speed", it.toDouble()) }
-                            put("ageMs", ageMs)
+                            put("ageMs", sent.ageMs)
                         },
                     )
                 }

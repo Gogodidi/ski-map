@@ -3,9 +3,9 @@ package app.skiresort3d.data.team
 import android.content.Context
 import app.skiresort3d.BuildConfig
 import app.skiresort3d.data.db.RouteEntity
+import app.skiresort3d.service.TeamLink
 import app.skiresort3d.service.MeetupAlarms
 import app.skiresort3d.service.MeetupNotifier
-import app.skiresort3d.service.TeamLocationService
 import app.skiresort3d.service.TeamPush
 import app.skiresort3d.data.model.RouteWaypoint
 import com.google.firebase.FirebaseApp
@@ -79,7 +79,15 @@ interface TeamBackend {
 
     /** null when sharing is simply whether the location service runs. */
     val sharingWithTeam: StateFlow<Boolean?> get() = SAME_AS_SERVICE
-    fun setSharingWithTeam(on: Boolean) = Unit
+
+    /** The person's own switch for what recording shares. */
+    val sharesWhileRecording: StateFlow<Boolean> get() = ALWAYS
+    fun setSharesWhileRecording(on: Boolean) = Unit
+
+    /** I call my team for help: my position goes out also without a recording. */
+    val sos: StateFlow<Boolean> get() = NOT_REMOVING
+    fun setSos(on: Boolean) = Unit
+    val sosDelivery: StateFlow<SosDelivery> get() = SOS_SENDING
     fun clearProblem() = Unit
 
     /** null where the team has no service that can pass them on. */
@@ -92,6 +100,8 @@ enum class TeamConnection { CONNECTING, ONLINE, OFFLINE }
 private val NO_PROFILE = MutableStateFlow(TeamProfile())
 private val NO_AVATARS = MutableStateFlow(emptyMap<String, TeamAvatar>())
 private val ONLINE = MutableStateFlow(TeamConnection.ONLINE)
+private val ALWAYS = MutableStateFlow(true)
+private val SOS_SENDING = MutableStateFlow(SosDelivery.SENDING)
 private val NOT_REMOVING = MutableStateFlow(false)
 private val NO_PROBLEM = MutableStateFlow<TeamProblem?>(null)
 private val SAME_AS_SERVICE = MutableStateFlow<Boolean?>(null)
@@ -106,18 +116,16 @@ object TeamBackendFactory {
                 azure ?: AzureTeamBackend(
                     api = TeamApiClient(BuildConfig.TEAM_API_URL),
                     storage = DeviceTeamStorage(appContext),
-                    // Also when this phone was removed from the team while the app was in the background.
-                    onSharingStopped = { deleted ->
-                        TeamLocationService.teamSharingStopped(appContext)
-                        if (!deleted) TeamPositionRemovalWorker.schedule(appContext)
-                    },
                     meetups = MeetupCenter(
                         storage = DeviceMeetupStorage(appContext),
                         onReminders = { MeetupAlarms.set(appContext, it) },
                         onNews = { news, state -> MeetupNotifier.tell(appContext, news, state) },
                         pushAddress = { TeamPush.address(appContext) },
                     ),
-                ).also { azure = it }
+                ).also {
+                    azure = it
+                    TeamLink.connect(appContext, it)
+                }
             }
         }
         val firebaseReady = runCatching {

@@ -77,4 +77,7 @@ private final class SetupStorage: TeamStorage {
     var profile = TeamProfile()
     var sharingUntil: Date?
     var mustDeletePosition = false
+    var sharesWhileRecording = true
+    var sosUntil: Date?
+    var rope: TeamRope?
 }

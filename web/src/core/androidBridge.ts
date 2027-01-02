@@ -18,6 +18,8 @@ export interface BridgeTeammate extends BridgeLocation {
   /** A `data:image/jpeg;base64,…` photo or one emoji. Without it the pin shows a dot in `color`. */
   avatar?: string;
   updatedAt?: number;
+  /** Calls the team for help. */
+  sos?: boolean;
 }
 
 export interface BridgeReplaySegment {

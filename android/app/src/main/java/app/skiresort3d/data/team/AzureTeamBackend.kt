@@ -2,6 +2,7 @@ package app.skiresort3d.data.team
 
 import app.skiresort3d.data.db.RouteEntity
 import app.skiresort3d.data.model.RouteWaypoint
+import app.skiresort3d.service.RecordingStatus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -17,8 +18,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Keeps one team in step with the service in `/server`: sends this phone's position while sharing is on
- * and reads everyone's. All calls about the current team hold [calls]. The service turns away a position
+ * Keeps one team in step with the service in `/server`: sends this phone's position while it records a
+ * day, or while the person calls for help, and reads everyone's. All calls about the current team hold [calls]. The service turns away a position
  * that is still on its way in when sharing stops.
  *
  * One instance lives as long as the process (see [TeamBackendFactory]): sharing goes on in the
@@ -28,8 +29,6 @@ class AzureTeamBackend(
     private val api: TeamApi,
     private val storage: TeamStorage,
     private val clock: () -> Long = System::currentTimeMillis,
-    /** The location service can end: my position is deleted, or `false` if that has to wait for a connection. */
-    private val onSharingStopped: (deleted: Boolean) -> Unit = {},
     override val meetups: MeetupCenter? = null,
     /** false in tests, which step through [syncOnce] themselves. */
     runsLoop: Boolean = true,
@@ -44,7 +43,19 @@ class AzureTeamBackend(
     @Volatile private var lastFix: LiveMemberLocation? = null
     @Volatile private var lastSentAtMs = 0L
     @Volatile private var profileChanged = false
-    @Volatile private var stopPending = false
+
+    /** A teammate started to call for help. */
+    @Volatile var onTeammateSos: ((TeamMember) -> Unit)? = null
+
+    /** Held for the short changes of what is shared and shown, never while waiting for the service. */
+    private val lock = Any()
+    private var reported: List<TeamMember> = emptyList()
+    private var reportedLocations: List<LiveMemberLocation> = emptyList()
+
+    /** When each member last shared, called or stopped, as far as the service knows. On this phone's clock. */
+    private var saidAtMs: Map<String, Long> = emptyMap()
+    private var nearby: Map<Int, NearbyReport> = emptyMap()
+    private var callingForHelp: Set<String> = emptySet()
 
     /** null until the service has answered once since the app started. */
     private var shareNumber: Int? = null
@@ -65,6 +76,17 @@ class AzureTeamBackend(
     override val connection: StateFlow<TeamConnection> = _connection.asStateFlow()
     private val _sharing = MutableStateFlow(false)
     override val sharingWithTeam: StateFlow<Boolean> = _sharing.asStateFlow()
+    private val _recording = MutableStateFlow(RecordingStatus.IDLE)
+    private val _sharesWhileRecording = MutableStateFlow(storage.sharesWhileRecording)
+    override val sharesWhileRecording: StateFlow<Boolean> = _sharesWhileRecording.asStateFlow()
+    private val _sos = MutableStateFlow(false)
+    override val sos: StateFlow<Boolean> = _sos.asStateFlow()
+    private val _sosDelivery = MutableStateFlow(SosDelivery.SENDING)
+    override val sosDelivery: StateFlow<SosDelivery> = _sosDelivery.asStateFlow()
+    private val _rope = MutableStateFlow<TeamRope?>(null)
+
+    /** null without a team, or while an older service does not send it. */
+    val rope: StateFlow<TeamRope?> = _rope.asStateFlow()
     private val _removing = MutableStateFlow(storage.positionSent)
     override val removingPosition: StateFlow<Boolean> = _removing.asStateFlow()
     private val _problem = MutableStateFlow<TeamProblem?>(null)
@@ -79,6 +101,18 @@ class AzureTeamBackend(
         refreshUser()
         membership?.let { m ->
             _currentTeam.value = TeamInfo(id = m.code, name = "", inviteCode = storage.inviteCode, captainUid = "")
+            storage.rope?.let { saved ->
+                _rope.value = saved
+                reported = saved.people.map { TeamMember(it.id, it.name, it.color, isCaptain = it.isLeader, slot = it.slot) }
+                _avatars.value = saved.people.associate { it.id to TeamAvatar(it.emoji, null) }
+                publishMembers()
+            }
+            if (storage.sosUntilMs > clock()) {
+                _sos.value = true
+                updateSharing()
+            } else {
+                storage.sosUntilMs = 0L
+            }
         }
         if (runsLoop) {
             scope.launch {
@@ -99,7 +133,7 @@ class AzureTeamBackend(
     }
 
     private fun shouldRun() = membership != null &&
-        (_sharing.value || stopPending || storage.positionSent || profileChanged || meetups?.hasWaiting == true || _liveLocations.subscriptionCount.value > 0)
+        (_sharing.value || _recording.value != RecordingStatus.IDLE || storage.positionSent || profileChanged || meetups?.hasWaiting == true || _liveLocations.subscriptionCount.value > 0)
 
     private fun poke() {
         wake.trySend(Unit)
@@ -144,15 +178,22 @@ class AzureTeamBackend(
             val new = TeamMembership(snapshot.team.id, snapshot.me, token)
             membership = new
             storage.membership = new
-            setPositionSent(false)
-            profileChanged = false
-            refreshUser()
+            entered()
             apply(snapshot)
+            updateSharing()
             poke()
             TeamOpResult.Success(_currentTeam.value!!)
         } catch (e: TeamApiException) {
             failed(e.problem)
         }
+    }
+
+    private fun entered() {
+        setPositionSent(false)
+        profileChanged = false
+        storage.sharesWhileRecording = true
+        _sharesWhileRecording.value = true
+        refreshUser()
     }
 
     override suspend fun enterTrip(membership: TeamMembership, inviteCode: String, name: String): TeamOpResult<Unit> = calls.withLock {
@@ -162,9 +203,9 @@ class AzureTeamBackend(
             this.membership = membership
             storage.membership = membership
             storage.inviteCode = inviteCode
-            setPositionSent(false)
+            entered()
             _currentTeam.value = TeamInfo(id = membership.code, name = name, inviteCode = inviteCode, captainUid = "")
-            refreshUser()
+            updateSharing()
             poke()
         }
         TeamOpResult.Success(Unit)
@@ -186,13 +227,16 @@ class AzureTeamBackend(
     override suspend fun disbandTeam() = end { api.disband(it) }
 
     private suspend fun end(request: suspend (TeamMembership) -> Unit): TeamOpResult<Unit> {
-        setSharingWithTeam(false)
+        setSos(false)
+        setSharing(false)
         return calls.withLock {
             val m = membership ?: return TeamOpResult.Success(Unit)
             try {
                 request(m)
             } catch (e: TeamApiException) {
                 if (e.problem != TeamProblem.NOT_MEMBER) {
+                    // Still in the team, but a recording that goes on must not share again.
+                    setSharesWhileRecording(false)
                     poke()
                     return failed(e.problem)
                 }
@@ -226,21 +270,46 @@ class AzureTeamBackend(
 
     // region Position
 
-    override fun setSharingWithTeam(on: Boolean) {
+    /** Positions go out while a day is recorded, and stop with a pause or the end. */
+    fun setRecording(status: RecordingStatus) {
+        if (_recording.value == status) return
+        _recording.value = status
+        updateSharing()
+        poke()
+    }
+
+    override fun setSharesWhileRecording(on: Boolean) {
+        storage.sharesWhileRecording = on
+        _sharesWhileRecording.value = on
+        updateSharing()
+    }
+
+    /** Calls the team for help with my position, also without a recording, or takes that back. */
+    override fun setSos(on: Boolean) {
+        if (on && membership == null || _sos.value == on) return
+        storage.sosUntilMs = if (on) clock() + SHARING_HOURS * 3_600_000L else 0L
+        _sosDelivery.value = SosDelivery.SENDING
+        _sos.value = on
+        updateSharing()
+        publishMembers()
+        poke()
+    }
+
+    private fun updateSharing() =
+        setSharing(_sos.value || (_recording.value == RecordingStatus.RECORDING && _sharesWhileRecording.value))
+
+    private fun setSharing(on: Boolean) = synchronized(lock) {
         val next = on && membership != null
-        if (_sharing.value == next) return
+        if (_sharing.value == next) return@synchronized
         lastFix = null
         lastSentAtMs = 0L
         _sharing.value = next
         _removing.value = !next && storage.positionSent
-        if (!next) {
-            dropMyPosition()
-            stopPending = true
-        }
+        if (!next) publishMembers()
         poke()
     }
 
-    /** Called for every fix of the foreground service, which may also run for a safety watch alone. */
+    /** Called for every fix of the recording, and of the location service, which may also run for family alone. */
     override suspend fun publishLiveLocation(location: LiveMemberLocation) {
         if (!_sharing.value) return
         val first = lastFix == null
@@ -248,9 +317,12 @@ class AzureTeamBackend(
         if (first) poke()
     }
 
-    /** The foreground service has stopped, by the switch, its notification or its time limit. */
+    /** Where I am, for Bluetooth. null while nothing is shared. */
+    fun myLastFix(): LiveMemberLocation? = lastFix.takeIf { _sharing.value }
+
+    /** The location service has stopped, by its notification or its time limit. It only runs for a call for help. */
     override suspend fun clearMyLiveLocation() {
-        setSharingWithTeam(false)
+        setSos(false)
         if (membership != null) syncOnce()
     }
 
@@ -259,27 +331,97 @@ class AzureTeamBackend(
         _removing.value = sent && !_sharing.value
     }
 
-    /** The location service keeps the app awake until the position is deleted, or that has failed once. */
-    private fun sharingEnded() {
-        if (!stopPending || _sharing.value) return
-        stopPending = false
-        onSharingStopped(!storage.positionSent)
+    /** Where I was a while ago is not where I am, but when I call for help it is better than nothing. Everyone sees its age. */
+    private fun canSend(fix: LiveMemberLocation) =
+        clock() - fix.updatedAtMs < if (_sos.value) SHARING_HOURS * 3_600_000L else MAX_FIX_AGE_MS
+
+    // endregion
+
+    // region Bluetooth
+
+    /** What teammates' phones said, by their number. Shown where it is newer than what the service has. */
+    fun setNearby(reports: Map<Int, NearbyReport>) {
+        synchronized(lock) { nearby = reports }
+        publishMembers()
     }
 
-    private fun dropMyPosition() {
-        val me = membership?.memberId ?: return
-        _liveLocations.value = _liveLocations.value.filterNot { it.uid == me }
+    private fun publishMembers() {
+        val new = synchronized(lock) {
+            val me = membership?.memberId ?: return
+            val oldest = clock() - NEARBY_AGE_MS
+            val byId = reportedLocations.associateBy { it.uid }
+            val locations = mutableListOf<LiveMemberLocation>()
+            val members = reported.map { member ->
+                var location = byId[member.uid]
+                // A reply that was under way when sharing stopped must not bring my position back.
+                if (member.uid == me && !_sharing.value) location = null
+                val report = nearby[member.slot].takeIf { member.uid != me && it != null && it.heardAtMs > oldest }
+                var sos = if (member.uid == me) _sos.value else member.isSos
+                // Whoever heard from them last is right, also about the end of a call.
+                if (report != null && report.heardAtMs > (saidAtMs[member.uid] ?: 0L)) {
+                    sos = report.isSos
+                    if (report.hasLeft) location = null
+                    val heard = report.position
+                    if (heard != null && heard.atMs > oldest && heard.atMs > (location?.updatedAtMs ?: 0L)) {
+                        location = LiveMemberLocation(
+                            uid = member.uid,
+                            displayName = member.displayName,
+                            colorHex = member.colorHex,
+                            lat = heard.lat,
+                            lon = heard.lon,
+                            ele = heard.ele,
+                            updatedAtMs = heard.atMs,
+                            isNearby = true,
+                        )
+                    }
+                }
+                location?.let { locations += it.copy(isSos = sos) }
+                member.copy(isSos = sos)
+            }
+            _liveLocations.value = locations
+            _currentTeam.value = _currentTeam.value?.copy(members = members)
+            // Someone who joined while this phone had no signal has only a number yet.
+            val unknown = nearby.filter { (slot, report) -> report.isSos && report.heardAtMs > oldest && reported.none { it.slot == slot } }
+                .map { (slot, _) -> TeamMember("slot-$slot", "#$slot", "", slot = slot, isSos = true) }
+            val calling = members.filter { it.isSos && it.uid != me } + unknown
+            val started = calling.filter { it.uid !in callingForHelp }
+            callingForHelp = calling.map { it.uid }.toSet()
+            started
+        }
+        new.forEach { onTeammateSos?.invoke(it) }
     }
+
+    private fun saveRope(snapshot: TeamSnapshot) {
+        val key = snapshot.team.rope?.ifEmpty { null } ?: return
+        val slot = snapshot.members.firstOrNull { it.id == snapshot.me }?.slot ?: return
+        val new = TeamRope(
+            key = key,
+            slot = slot,
+            people = snapshot.members.map {
+                TeamRope.Person(it.id, it.name, it.color, it.emoji, isLeader = it.id == snapshot.team.captainId, slot = it.slot)
+            },
+        )
+        val old = _rope.value
+        if (new == old) return
+        // Numbers can have moved on with a new key.
+        if (new.key != old?.key) synchronized(lock) { nearby = emptyMap() }
+        storage.rope = new
+        _rope.value = new
+    }
+
+    // endregion
+
+    // region Sync
 
     /** One round with the service. */
     suspend fun syncOnce() = calls.withLock {
         val m = membership ?: return@withLock
+        if (_sos.value && clock() >= storage.sosUntilMs) setSos(false)
         try {
             if (!_sharing.value && storage.positionSent) {
                 api.deleteMyPosition(m)
                 setPositionSent(false)
             }
-            sharingEnded()
             if (profileChanged) {
                 val sent = _profile.value
                 try {
@@ -295,13 +437,16 @@ class AzureTeamBackend(
             }
             meetups?.send(api, m)
             val share = shareNumber
-            val fix = lastFix?.takeIf {
-                share != null && _sharing.value && it.updatedAtMs != lastSentAtMs && clock() - it.updatedAtMs < MAX_FIX_AGE_MS
+            val upload = if (share == null || !_sharing.value) null else {
+                val fix = lastFix?.takeIf { it.updatedAtMs != lastSentAtMs && canSend(it) }
+                TeamUpload(share, _sos.value, fix, if (fix == null) 0L else (clock() - fix.updatedAtMs).coerceAtLeast(0L))
             }
-            if (fix != null) setPositionSent(true)
-            val snapshot = api.sync(m, fix, if (fix == null) 0L else (clock() - fix.updatedAtMs).coerceAtLeast(0L), share ?: 0)
-            if (fix != null) lastSentAtMs = fix.updatedAtMs
+            if (upload != null && (upload.sos || upload.position != null)) setPositionSent(true)
+            val snapshot = api.sync(m, upload)
+            if (upload?.position != null && snapshot.share == upload.share) lastSentAtMs = upload.position.updatedAtMs
             apply(snapshot)
+            // Turned away, because it was based on a number from before the last stop. Now there is a new one.
+            if (upload != null && snapshot.share != upload.share) poke()
             // Says at once that an invitation has arrived.
             meetups?.send(api, m)
             loadPhotos(m, snapshot)
@@ -311,7 +456,6 @@ class AzureTeamBackend(
                 _problem.value = TeamProblem.NOT_MEMBER
             } else {
                 _connection.value = TeamConnection.OFFLINE
-                sharingEnded()
             }
         }
     }
@@ -327,24 +471,38 @@ class AzureTeamBackend(
             name = snapshot.team.name,
             inviteCode = snapshot.team.code,
             captainUid = captain,
-            members = snapshot.members.map { TeamMember(it.id, it.name, it.color, isCaptain = it.id == captain) },
+            members = _currentTeam.value?.members.orEmpty(),
         )
-        _liveLocations.value = snapshot.members.mapNotNull { member ->
-            val l = member.location ?: return@mapNotNull null
-            // A reply that was under way when sharing stopped must not bring the position back.
-            if (member.id == snapshot.me && !_sharing.value) return@mapNotNull null
-            LiveMemberLocation(
-                uid = member.id,
-                displayName = member.name,
-                colorHex = member.color,
-                lat = l.lat,
-                lon = l.lon,
-                ele = l.ele,
-                headingDeg = l.heading?.toFloat(),
-                speedMps = l.speed?.toFloat(),
-                updatedAtMs = now - (snapshot.now - l.at).coerceAtLeast(0L),
-            )
+        snapshot.members.firstOrNull { it.id == snapshot.me }?.let { mine ->
+            if (_sos.value && mine.sos) {
+                _sosDelivery.value = if (mine.location == null) SosDelivery.WITHOUT_POSITION else SosDelivery.DELIVERED
+            }
         }
+        synchronized(lock) {
+            reported = snapshot.members.map {
+                TeamMember(it.id, it.name, it.color, isCaptain = it.id == captain, slot = it.slot, isSos = it.sos)
+            }
+            saidAtMs = snapshot.members.associate {
+                // An older service does not say it. Then the position is the last thing known.
+                it.id to (maxOf(it.saidAt, it.location?.at ?: 0L).takeIf { at -> at > 0L }?.let { at -> now - (snapshot.now - at).coerceAtLeast(0L) } ?: 0L)
+            }
+            reportedLocations = snapshot.members.mapNotNull { member ->
+                val l = member.location ?: return@mapNotNull null
+                LiveMemberLocation(
+                    uid = member.id,
+                    displayName = member.name,
+                    colorHex = member.color,
+                    lat = l.lat,
+                    lon = l.lon,
+                    ele = l.ele,
+                    headingDeg = l.heading?.toFloat(),
+                    speedMps = l.speed?.toFloat(),
+                    updatedAtMs = now - (snapshot.now - l.at).coerceAtLeast(0L),
+                )
+            }
+        }
+        publishMembers()
+        saveRope(snapshot)
         showAvatars(snapshot)
         meetups?.received(snapshot)
     }
@@ -374,13 +532,22 @@ class AzureTeamBackend(
     }
 
     private fun clear() {
-        setSharingWithTeam(false)
+        setSos(false)
+        setSharing(false)
         membership = null
         storage.membership = null
         storage.inviteCode = ""
         shareNumber = null
+        storage.rope = null
+        _rope.value = null
+        synchronized(lock) {
+            reported = emptyList()
+            reportedLocations = emptyList()
+            saidAtMs = emptyMap()
+            nearby = emptyMap()
+            callingForHelp = emptySet()
+        }
         setPositionSent(false)
-        sharingEnded()
         profileChanged = false
         _currentTeam.value = null
         _liveLocations.value = emptyList()
@@ -423,8 +590,11 @@ class AzureTeamBackend(
     companion object {
         const val SYNC_INTERVAL_MS = 10_000L
 
-        /** Sharing switches itself off after this long. */
-        const val SHARING_HOURS = 8
+        /** A call for help ends after this long, as does a recording. */
+        const val SHARING_HOURS = 12
+
+        /** What Bluetooth last said about a teammate is shown this long. */
+        private const val NEARBY_AGE_MS = 30 * 60_000L
         private const val MAX_FIX_AGE_MS = 120_000L
         private val CODE = Regex("[A-HJ-NP-Z2-9]{6}")
     }

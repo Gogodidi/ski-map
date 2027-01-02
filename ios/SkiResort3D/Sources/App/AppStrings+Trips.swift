@@ -68,7 +68,7 @@ extension AppStrings {
     var tripTotal: String { t("這趟假期合計", "この旅行の合計", "Trip total") }
     var tripOnlyOnPhone: String { t("滑行紀錄只存在這支手機，同團的人看不到。", "滑走記録はこのスマホにだけ保存され、メンバーには見えません。", "Your recordings stay on this phone. The others can't see them.") }
     var tripLocation: String { t("分享位置", "位置の共有", "Location sharing") }
-    var tripLocationBody: String { t("加入假期不會分享位置。滑雪當天可以在「團隊」打開。", "旅行に参加しても位置は共有されません。滑る日にチームでオンにできます。", "Joining a trip doesn't share your location. You can turn that on in Team when you ski.") }
+    var tripLocationBody: String { t("加入假期不會分享位置。選這團人後，滑雪當天按「開始紀錄」才會分享。", "旅行に参加しても位置は共有されません。このメンバーを選ぶと、滑る日に「記録開始」を押してから共有します。", "Joining a trip doesn't share your location. Once you pick this group, sharing begins when you start recording.") }
     var tripLocationUse: String { t("和這團人分享位置", "このメンバーと共有する", "Share with this group") }
     var tripLocationOpen: String { t("打開「團隊」", "チームを開く", "Open Team") }
     var tripEdit: String { t("編輯假期", "旅行を編集", "Edit trip") }

@@ -25,6 +25,16 @@ struct TeamMembership: Codable, Equatable {
     let token: String
 }
 
+/// What goes to the team while this phone shares.
+struct TeamUpload: Equatable {
+    /// `TeamSnapshot.share` of the last answer.
+    let share: Int
+    /// I call for help. Sent each time, so that it gets through without a new position.
+    let sos: Bool
+    /// nil when there is nothing new.
+    let position: TeamPositionUpload?
+}
+
 struct TeamPositionUpload: Encodable, Equatable {
     let lat: Double
     let lon: Double
@@ -33,8 +43,6 @@ struct TeamPositionUpload: Encodable, Equatable {
     let accuracy: Double?
     /// Age of the fix instead of a clock time, so a wrong phone clock does no harm.
     let ageMs: Int64
-    /// `TeamSnapshot.share` of the last answer.
-    let share: Int
 }
 
 struct TeamSnapshot: Decodable, Equatable {
@@ -43,6 +51,8 @@ struct TeamSnapshot: Decodable, Equatable {
         let code: String
         let name: String
         let captainId: String
+        /// What teammates recognise each other by over Bluetooth. It changes when someone is removed.
+        var rope: String?
     }
 
     struct Member: Decodable, Equatable {
@@ -59,7 +69,13 @@ struct TeamSnapshot: Decodable, Equatable {
         let color: String
         let emoji: String
         let photo: String
-        let location: Location?
+        var location: Location?
+        /// The member's number in Bluetooth packets, 0 to 31.
+        var slot: Int?
+        /// The member calls the team for help, maybe without a position.
+        var sos: Bool?
+        /// When the member last shared, called or stopped, on the service's clock.
+        var saidAt: Int64?
     }
 
     let now: Int64
@@ -93,7 +109,7 @@ extension TeamSnapshot {
 protocol TeamApi: AnyObject {
     func create(teamName: String, profile: TeamProfile) async throws -> TeamSnapshot
     func join(code: String, profile: TeamProfile) async throws -> TeamSnapshot
-    func sync(_ membership: TeamMembership, position: TeamPositionUpload?) async throws -> TeamSnapshot
+    func sync(_ membership: TeamMembership, sent: TeamUpload?) async throws -> TeamSnapshot
     func updateProfile(_ membership: TeamMembership, profile: TeamProfile) async throws -> TeamSnapshot
     func photo(_ membership: TeamMembership, memberId: String) async throws -> Data
     func deleteMyPosition(_ membership: TeamMembership) async throws
@@ -142,7 +158,7 @@ final class TeamApiClient: TeamApi {
 
     private struct CreateBody: Encodable { let name: String; let profile: ProfileBody }
     private struct JoinBody: Encodable { let profile: ProfileBody }
-    private struct SyncBody: Encodable { let location: TeamPositionUpload?; let share: Int? }
+    private struct SyncBody: Encodable { let location: TeamPositionUpload?; let share: Int?; let sos: Bool? }
     private struct MemberBody: Encodable { let memberId: String }
     private struct MeetupBody: Encodable { let at: Int64; let resort: String; let place: MeetPlace; let invite: [String] }
     private struct AnswerBody: Encodable { let rev: Int; let answer: String? }
@@ -156,8 +172,8 @@ final class TeamApiClient: TeamApi {
         try await snapshot("POST", "teams/\(code)/members", body: JoinBody(profile: ProfileBody(profile)))
     }
 
-    func sync(_ m: TeamMembership, position: TeamPositionUpload?) async throws -> TeamSnapshot {
-        try await snapshot("POST", "teams/\(m.code)/sync", token: m.token, body: SyncBody(location: position, share: position?.share))
+    func sync(_ m: TeamMembership, sent: TeamUpload?) async throws -> TeamSnapshot {
+        try await snapshot("POST", "teams/\(m.code)/sync", token: m.token, body: SyncBody(location: sent?.position, share: sent?.share, sos: sent?.sos))
     }
 
     func updateProfile(_ m: TeamMembership, profile: TeamProfile) async throws -> TeamSnapshot {

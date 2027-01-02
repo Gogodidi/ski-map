@@ -1,7 +1,8 @@
 package app.skiresort3d
 
 import app.skiresort3d.data.team.AzureTeamBackend
-import app.skiresort3d.data.team.LiveMemberLocation
+import app.skiresort3d.data.team.TeamRope
+import app.skiresort3d.data.team.TeamUpload
 import app.skiresort3d.data.team.MeetPlace
 import app.skiresort3d.data.team.Meetup
 import app.skiresort3d.data.team.MeetupCenter
@@ -43,6 +44,9 @@ class MeetupCenterTest {
         override var inviteCode = "ABC234"
         override var profile = TeamProfile(name = "Ann")
         override var positionSent = false
+        override var sharesWhileRecording = true
+        override var sosUntilMs = 0L
+        override var rope: TeamRope? = null
     }
 
     private var now = System.currentTimeMillis()
@@ -91,7 +95,7 @@ class MeetupCenterTest {
             return true
         }
         override suspend fun removePush(m: TeamMembership) = call("no push")
-        override suspend fun sync(m: TeamMembership, position: LiveMemberLocation?, ageMs: Long, share: Int) = call("sync").let { snapshot() }
+        override suspend fun sync(m: TeamMembership, sent: TeamUpload?) = call("sync").let { snapshot() }
         override suspend fun create(teamName: String, profile: TeamProfile) = snapshot()
         override suspend fun join(code: String, profile: TeamProfile) = snapshot()
         override suspend fun updateProfile(m: TeamMembership, profile: TeamProfile) = snapshot()

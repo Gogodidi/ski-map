@@ -1,7 +1,6 @@
 package app.skiresort3d.data.ble
 
-import app.skiresort3d.data.team.LiveMemberLocation
-import app.skiresort3d.data.team.TeamRules
+import app.skiresort3d.data.team.NearbyReport
 import java.util.ArrayDeque
 
 enum class RopeDistanceBand {
@@ -11,259 +10,106 @@ enum class RopeDistanceBand {
     LOST, // No packet within timeoutSec
 }
 
-enum class RopeDirection {
-    FRONT,
-    BACK,
-}
-
-data class RopeMember(
+data class RopePeer(
     val slot: Int,
-    val name: String,
-    val isCaptain: Boolean = false,
-)
-
-data class RopePeerStatus(
-    val slot: Int,
-    val name: String,
-    val isCaptain: Boolean,
     val lastSeenMs: Long,
-    val lastRssi: Int,
-    val distanceBand: RopeDistanceBand,
-    val lat: Double? = null,
-    val lon: Double? = null,
-    val eleM: Int? = null,
-    val gpsAgeSec: Int = 0,
-    val batteryPct: Int? = null,
+    val rssi: Int,
+    val band: RopeDistanceBand,
     val isWaitForMe: Boolean = false,
     val isSos: Boolean = false,
-    val hops: Int = 0,
-    val lostSec: Int = 0,
-)
+    val position: NearbyReport.Position? = null,
+    /** When the teammate's phone said this. Earlier than [lastSeenMs] when others passed it on. */
+    val saidMs: Long = lastSeenMs,
+) {
+    val report get() = NearbyReport(heardAtMs = saidMs, isSos = isSos, position = position)
+}
 
 sealed interface RopeAlertEvent {
-    data class NeighborLost(
-        val slot: Int,
-        val name: String,
-        val direction: RopeDirection,
-        val lostSec: Int,
-    ) : RopeAlertEvent
+    val slot: Int
 
-    data class NeighborRecovered(
-        val slot: Int,
-        val name: String,
-        val direction: RopeDirection,
-    ) : RopeAlertEvent
+    data class Lost(override val slot: Int) : RopeAlertEvent
 
-    data class WaitForMe(
-        val slot: Int,
-        val name: String,
-    ) : RopeAlertEvent
-
-    data class PeerSos(
-        val slot: Int,
-        val name: String,
-        val lat: Double?,
-        val lon: Double?,
-    ) : RopeAlertEvent
+    /** Heard again after [Lost], or the teammate stopped on purpose. */
+    data class NoLongerLost(override val slot: Int) : RopeAlertEvent
+    data class WaitForMe(override val slot: Int) : RopeAlertEvent
 }
 
 /**
- * Pure-Kotlin state machine for the offline BLE Safety Rope.
- * Tracks front/back neighbors, deduplicates multi-hop relays, throttles alerts,
- * and converts valid peer GPS coordinates into [LiveMemberLocation] for offline 3D overlay.
+ * Who of the team is near, from their packets. Passes packets on for teammates farther away. A call for
+ * help is only part of [RopePeer]: the team backend tells it, whichever way it came.
  */
 class SafetyRopeStateMachine(
-    val teamCode: String,
+    ropeKey: String,
     val mySlot: Int,
-    val myName: String,
-    var timeoutSec: Int = 30,
-    val alertCooldownSec: Int = 20,
-    val maxRelayQueueSize: Int = 8,
+    private val timeoutSec: Int = 45,
+    private val maxRelayQueueSize: Int = 8,
 ) {
-    val teamHash: Int = SafetyRopePacket.computeTeamHash(teamCode)
+    val teamHash: Int = SafetyRopePacket.computeTeamHash(ropeKey)
 
-    private val roster = linkedMapOf<Int, RopeMember>()
-    private val peers = linkedMapOf<Int, RopePeerStatus>()
+    private val peers = sortedMapOf<Int, RopePeer>()
     private val lastSeqBySlot = mutableMapOf<Int, Int>()
-    private val lastAlertMsBySlot = mutableMapOf<Int, Long>()
-    private val lostSlots = mutableSetOf<Int>()
+    private val leftAtMs = mutableMapOf<Int, Long>()
     private val relayQueue = ArrayDeque<SafetyRopePacket>()
 
-    init {
-        roster[mySlot] = RopeMember(slot = mySlot, name = myName, isCaptain = mySlot == 0)
-    }
+    fun peers(): List<RopePeer> = peers.values.toList()
 
-    fun registerMember(member: RopeMember) {
-        roster[member.slot] = member
-    }
-
-    fun memberList(): List<RopeMember> = roster.values.sortedBy { it.slot }
-
-    fun peerStatuses(): List<RopePeerStatus> = peers.values.sortedBy { it.slot }
-
-    fun prevNeighborSlot(): Int? {
-        val allSlots = (roster.keys + peers.keys).filter { it < mySlot }
-        return allSlots.maxOrNull()
-    }
-
-    fun nextNeighborSlot(): Int? {
-        val allSlots = (roster.keys + peers.keys).filter { it > mySlot }
-        return allSlots.minOrNull()
-    }
-
-    fun peerForSlot(slot: Int?): RopePeerStatus? = if (slot == null) null else peers[slot]
+    /** What each teammate last said, by number, also that they stopped. */
+    fun reports(): Map<Int, NearbyReport> =
+        leftAtMs.mapValues { NearbyReport(it.value, isSos = false, position = null, hasLeft = true) } + peers.mapValues { it.value.report }
 
     fun drainNextRelayPacket(): SafetyRopePacket? = relayQueue.pollFirst()
 
-    fun pendingRelayCount(): Int = relayQueue.size
+    fun onPacketReceived(packet: SafetyRopePacket, rssi: Int, nowMs: Long): List<RopeAlertEvent> {
+        val slot = packet.memberSlot
+        if (packet.teamHash != teamHash || slot == mySlot) return emptyList()
+        if (lastSeqBySlot.put(slot, packet.seq) == packet.seq) return emptyList()
+        // Each phone that passed it on may have kept it for a while. So it never counts over what was heard since.
+        val saidMs = nowMs - (SafetyRopePacket.MAX_TTL - packet.ttl).coerceAtLeast(0) * RELAY_MS
+        val before = peers[slot]
+        if (saidMs < maxOf(before?.saidMs ?: Long.MIN_VALUE, leftAtMs[slot] ?: Long.MIN_VALUE)) return emptyList()
 
-    fun onPacketReceived(
-        packet: SafetyRopePacket,
-        rssi: Int,
-        nowMs: Long,
-    ): List<RopeAlertEvent> {
-        if (packet.teamHash != teamHash) return emptyList()
-        if (packet.memberSlot == mySlot) return emptyList()
-
-        val prevSeq = lastSeqBySlot[packet.memberSlot]
-        if (prevSeq != null && prevSeq == packet.seq) {
-            return emptyList()
+        if (packet.ttl > 0) {
+            relayQueue.removeAll { it.memberSlot == slot }
+            if (relayQueue.size >= maxRelayQueueSize) relayQueue.pollFirst()
+            relayQueue.addLast(packet.copy(ttl = packet.ttl - 1))
         }
-        lastSeqBySlot[packet.memberSlot] = packet.seq
 
         val events = mutableListOf<RopeAlertEvent>()
-        val existing = peers[packet.memberSlot]
-        val memberName = roster[packet.memberSlot]?.name ?: existing?.name ?: "Member #${packet.memberSlot}"
-        val hops = (SafetyRopePacket.MAX_TTL - packet.ttl).coerceAtLeast(0)
-        val band = bandForRssi(rssi)
-
-        val updated = RopePeerStatus(
-            slot = packet.memberSlot,
-            name = memberName,
-            isCaptain = packet.isCaptain,
+        if (before?.band == RopeDistanceBand.LOST) events += RopeAlertEvent.NoLongerLost(slot)
+        if (packet.isLeaving) {
+            leftAtMs[slot] = saidMs
+            peers.remove(slot)
+            return events
+        }
+        leftAtMs.remove(slot)
+        if (packet.waitForMe && before?.isWaitForMe != true) events += RopeAlertEvent.WaitForMe(slot)
+        peers[slot] = RopePeer(
+            slot = slot,
             lastSeenMs = nowMs,
-            lastRssi = rssi,
-            distanceBand = band,
-            lat = if (packet.hasGps) packet.lat else existing?.lat,
-            lon = if (packet.hasGps) packet.lon else existing?.lon,
-            eleM = if (packet.hasGps) packet.eleM else existing?.eleM,
-            gpsAgeSec = if (packet.hasGps) packet.ageSec else (existing?.gpsAgeSec ?: 0),
-            batteryPct = packet.batteryPct ?: existing?.batteryPct,
+            rssi = rssi,
+            band = bandForRssi(rssi),
             isWaitForMe = packet.waitForMe,
             isSos = packet.sosAlert,
-            hops = hops,
-            lostSec = 0,
+            position = if (packet.hasGps) {
+                NearbyReport.Position(packet.lat, packet.lon, packet.eleM.toDouble(), saidMs - packet.ageSec * 1000L)
+            } else {
+                before?.position
+            },
+            saidMs = saidMs,
         )
-        peers[packet.memberSlot] = updated
-        roster.putIfAbsent(packet.memberSlot, RopeMember(packet.memberSlot, memberName, packet.isCaptain))
-
-        // Recovery event for previously lost neighbor
-        if (lostSlots.remove(packet.memberSlot)) {
-            val dir = directionOf(packet.memberSlot)
-            if (dir != null) {
-                events.add(RopeAlertEvent.NeighborRecovered(packet.memberSlot, memberName, dir))
-            }
-        }
-
-        // Immediate transition alerts for WaitForMe & SOS
-        if (packet.waitForMe && existing?.isWaitForMe != true) {
-            events.add(RopeAlertEvent.WaitForMe(packet.memberSlot, memberName))
-        }
-        if (packet.sosAlert && existing?.isSos != true) {
-            events.add(
-                RopeAlertEvent.PeerSos(
-                    slot = packet.memberSlot,
-                    name = memberName,
-                    lat = updated.lat,
-                    lon = updated.lon,
-                ),
-            )
-        }
-
-        // Enqueue multi-hop relay copy with decremented TTL
-        if (packet.ttl > 0) {
-            val relayed = packet.copy(ttl = packet.ttl - 1)
-            if (relayQueue.size >= maxRelayQueueSize) {
-                relayQueue.pollFirst()
-            }
-            relayQueue.addLast(relayed)
-        }
-
         return events
     }
 
     fun evaluateTick(nowMs: Long): List<RopeAlertEvent> {
-        val events = mutableListOf<RopeAlertEvent>()
-        val timeoutMs = timeoutSec.coerceIn(10, 300) * 1000L
-        val cooldownMs = alertCooldownSec.coerceAtLeast(5) * 1000L
-
-        val prev = prevNeighborSlot()
-        val next = nextNeighborSlot()
-
-        // Update lostSec & distance band for all known peers
-        for ((slot, peer) in peers.entries.toList()) {
-            val ageMs = (nowMs - peer.lastSeenMs).coerceAtLeast(0L)
-            val isLost = ageMs >= timeoutMs
-            val updated = peer.copy(
-                lostSec = if (isLost) (ageMs / 1000L).toInt() else 0,
-                distanceBand = if (isLost) RopeDistanceBand.LOST else bandForRssi(peer.lastRssi),
-            )
-            peers[slot] = updated
-        }
-
-        val neighbors = listOfNotNull(
-            prev?.let { it to RopeDirection.FRONT },
-            next?.let { it to RopeDirection.BACK },
-        )
-
-        for ((slot, dir) in neighbors) {
-            val peer = peers[slot] ?: continue
-            val ageMs = (nowMs - peer.lastSeenMs).coerceAtLeast(0L)
-            if (ageMs >= timeoutMs) {
-                lostSlots.add(slot)
-                val lastAlert = lastAlertMsBySlot[slot] ?: 0L
-                if (nowMs - lastAlert >= cooldownMs) {
-                    lastAlertMsBySlot[slot] = nowMs
-                    events.add(
-                        RopeAlertEvent.NeighborLost(
-                            slot = slot,
-                            name = peer.name,
-                            direction = dir,
-                            lostSec = (ageMs / 1000L).toInt(),
-                        ),
-                    )
-                }
-            }
-        }
-        return events
-    }
-
-    fun toLiveMemberLocations(): List<LiveMemberLocation> {
-        return peers.values
-            .filter { it.lat != null && it.lon != null }
-            .map { p ->
-                val adjustedMs = (p.lastSeenMs - p.gpsAgeSec * 1000L).coerceAtLeast(0L)
-                LiveMemberLocation(
-                    uid = "ble_${teamCode}_${p.slot}",
-                    displayName = if (p.isSos) "${p.name} (SOS)" else if (p.isWaitForMe) "${p.name} (Wait)" else "${p.name} (BLE)",
-                    colorHex = if (p.isSos) "#DC2626" else TeamRules.pickMemberColor(p.slot),
-                    lat = p.lat!!,
-                    lon = p.lon!!,
-                    ele = p.eleM?.toDouble(),
-                    headingDeg = null,
-                    speedMps = null,
-                    updatedAtMs = adjustedMs,
-                )
-            }
-    }
-
-    private fun directionOf(slot: Int): RopeDirection? = when (slot) {
-        prevNeighborSlot() -> RopeDirection.FRONT
-        nextNeighborSlot() -> RopeDirection.BACK
-        else -> null
+        val lost = peers.values.filter { it.band != RopeDistanceBand.LOST && nowMs - it.lastSeenMs >= timeoutSec * 1000L }
+        for (peer in lost) peers[peer.slot] = peer.copy(band = RopeDistanceBand.LOST)
+        return lost.map { RopeAlertEvent.Lost(it.slot) }
     }
 
     companion object {
+        /** The queue holds up to 8 packets and sends one every 4 s. */
+        private const val RELAY_MS = 32_000L
+
         fun bandForRssi(rssi: Int): RopeDistanceBand = when {
             rssi >= -65 -> RopeDistanceBand.NEAR
             rssi >= -80 -> RopeDistanceBand.MID

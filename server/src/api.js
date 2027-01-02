@@ -19,9 +19,17 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_BODY_BYTES = 80 * 1024;
 const MAX_PHOTO_BYTES = 48 * 1024;
 const MAX_PHOTO_SIDE = 512;
-const LOCATION_FIELDS = ['lat', 'lon', 'ele', 'heading', 'speed', 'accuracy', 'at'];
+const LOCATION_FIELDS = ['lat', 'lon', 'ele', 'heading', 'speed', 'accuracy', 'at', 'sos'];
+const SAME_FIX_MS = 5000;
+/** The Bluetooth packet has room for this many different members. */
+const SLOTS = 32;
 
 const newId = () => randomBytes(8).toString('hex');
+/**
+ * What teammates' phones recognise each other by over Bluetooth. Not the invite code: a phone sends a
+ * short hash of this to everyone around it, and six characters could be worked out from that.
+ */
+const newRope = () => randomBytes(16).toString('hex');
 const newCode = () => Array.from({ length: 6 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
 
 function parseProfile(body) {
@@ -110,7 +118,19 @@ function withoutPosition(row) {
   return out;
 }
 
+const positionOf = (row) => Object.fromEntries(LOCATION_FIELDS.filter((f) => f !== 'sos' && row[f] !== undefined).map((f) => [f, row[f]]));
+
 const memberId = (row) => row.rowKey.slice(2);
+
+/** A free number. They go round, so that the number of someone who just left is not soon someone else's. */
+function freeSlot({ team, members }) {
+  const used = new Set(members.map((m) => m.slot));
+  for (let i = 0; i < SLOTS; i += 1) {
+    const slot = ((team.nextSlot ?? 0) + i) % SLOTS;
+    if (!used.has(slot)) return slot;
+  }
+  return 0; // Never: a team is smaller than that.
+}
 
 /** The captain, or the longest-standing member if the captain's row is gone. */
 function captainId(state) {
@@ -126,7 +146,7 @@ function view(state, meId, now) {
     // Sent back with each position. It changes when sharing stops, which makes later arrivals invalid.
     share: state.members.find((m) => memberId(m) === meId)?.stops ?? 0,
     // id is the team's address and never changes; code is the current invite code.
-    team: { id: state.team.partitionKey, code: state.team.code, name: state.team.name, captainId: captain },
+    team: { id: state.team.partitionKey, code: state.team.code, name: state.team.name, captainId: captain, rope: state.team.rope ?? '' },
     trip: tripOf(state.team),
     members: state.members.map((m) => {
       const id = memberId(m);
@@ -137,6 +157,11 @@ function view(state, meId, now) {
         color: m.color,
         emoji: m.emoji || '',
         photo: m.photo || '',
+        slot: m.slot ?? null,
+        // The member calls the team for help, maybe without knowing where they are.
+        sos: m.sos === true && now - (m.saidAt ?? 0) < LOCATION_TTL_MS,
+        // When the member last shared, stopped or called. What Bluetooth heard before that is out of date.
+        saidAt: m.saidAt ?? 0,
         location: fresh
           ? {
               lat: m.lat,
@@ -187,6 +212,11 @@ export function createApi(store, { clock = Date.now, fetcher, log, senders } = {
     return { state, me, id: memberId(me) };
   }
 
+  async function tookSlot(team, slot) {
+    team.nextSlot = (slot + 1) % SLOTS;
+    await store.merge({ partitionKey: team.partitionKey, rowKey: 'a_team', nextSlot: team.nextSlot });
+  }
+
   async function addMember(code, state, profile, photo, now) {
     const id = newId();
     const token = randomBytes(32).toString('base64url');
@@ -202,9 +232,11 @@ export function createApi(store, { clock = Date.now, fetcher, log, senders } = {
       joinedAt: Math.max(now, ...state.members.map((m) => m.joinedAt + 1)),
       seenAt: 0, // Set by the first sync. Without one, the phone never got our answer.
       stops: 0,
+      slot: freeSlot(state),
     };
     if (photo) await putPhoto(code, id, photo, now);
     await store.insert(row);
+    await tookSlot(state.team, row.slot);
     state.members.push(row);
     return { id, token };
   }
@@ -234,8 +266,10 @@ export function createApi(store, { clock = Date.now, fetcher, log, senders } = {
       const code = newCode();
       if (!(await store.insert({ partitionKey: code, rowKey: 'a_team', alias: team.partitionKey, activeAt: now }))) continue;
       const old = team.code;
-      await store.merge({ partitionKey: team.partitionKey, rowKey: 'a_team', code });
-      team.code = code;
+      // Whoever was removed must not recognise the others over Bluetooth either. The caller has locked them out.
+      const rope = newRope();
+      await store.merge({ partitionKey: team.partitionKey, rowKey: 'a_team', code, rope });
+      Object.assign(team, { code, rope });
       if (old !== team.partitionKey) await store.removeTeam(old);
       return;
     }
@@ -250,7 +284,7 @@ export function createApi(store, { clock = Date.now, fetcher, log, senders } = {
     if (!creates.take(req.ip, now)) fail(429, 'slow_down');
     for (let attempt = 0; attempt < 5; attempt += 1) {
       const code = newCode();
-      const team = { partitionKey: code, rowKey: 'a_team', code, name, captainId: '', activeAt: now, ...trip };
+      const team = { partitionKey: code, rowKey: 'a_team', code, name, captainId: '', activeAt: now, rope: newRope(), ...trip };
       if (!(await store.insert(team))) continue;
       const state = { team, members: [], meetups: [] };
       const { id, token } = await addMember(code, state, profile, photo, now);
@@ -294,14 +328,18 @@ export function createApi(store, { clock = Date.now, fetcher, log, senders } = {
   }
 
   /**
-   * Writes a position into the member's own row, but only if that row is still as it was when the
-   * request was let in. So a position never outlives a stop, a leave or a removal that came meanwhile.
+   * Writes a position and the call for help into the member's own row, but only if that row is still as it
+   * was when the request was let in. So neither outlives a stop, a leave or a removal that came meanwhile.
    */
-  async function savePosition(code, ctx, position, now) {
+  async function saveShared(code, ctx, position, sos, now) {
     let { me } = ctx;
     for (let attempt = 0; attempt < 4; attempt += 1) {
-      if (me.at && position.at < me.at) return;
-      const next = { ...withoutPosition(me), ...position, seenAt: now };
+      const isNewer = position && !(me.at && position.at < me.at - SAME_FIX_MS);
+      const calls = sos ?? me.sos === true;
+      // Phones repeat the call with every sync, so that it gets through without a new position.
+      if (!isNewer && calls === (me.sos === true)) return;
+      const next = { ...withoutPosition(me), ...(isNewer ? position : positionOf(me)), seenAt: now, saidAt: now };
+      if (calls) next.sos = true;
       if (await store.replace(next, me.etag)) {
         ctx.state.members[ctx.state.members.indexOf(ctx.me)] = next;
         return;
@@ -318,21 +356,47 @@ export function createApi(store, { clock = Date.now, fetcher, log, senders } = {
   }
 
   /** Turning sharing off: clears the position and turns away any that is still on its way in. */
-  async function stopSharing(code, ctx) {
+  async function stopSharing(code, ctx, now) {
     let { me } = ctx;
     for (let attempt = 0; attempt < 8 && me; attempt += 1) {
-      if (await store.replace({ ...withoutPosition(me), stops: (me.stops ?? 0) + 1 }, me.etag)) return;
+      if (await store.replace({ ...withoutPosition(me), stops: (me.stops ?? 0) + 1, saidAt: now }, me.etag)) return;
       me = await store.get(code, me.rowKey);
     }
     if (me) fail(503, 'try_again');
   }
 
+  /** Teams from before Bluetooth pairing get their key, and two people who joined at once different numbers. */
+  async function prepareRope(code, ctx) {
+    const { team, members } = ctx.state;
+    if (!team.rope) {
+      const rope = newRope();
+      if (await store.replace({ ...withoutPosition(team), rope }, team.etag)) team.rope = rope;
+      // Another phone was first. This one gets it with its next sync.
+    }
+    const mine = ctx.me.slot;
+    const taken = members.slice(0, members.indexOf(ctx.me)).some((m) => m.slot === mine);
+    if (mine !== undefined && !taken) return;
+    const slot = freeSlot(ctx.state);
+    if (await store.merge({ partitionKey: code, rowKey: ctx.me.rowKey, slot })) {
+      await tookSlot(team, slot);
+      // Read again, because a position is only written over the version it was based on.
+      const fresh = await store.get(code, ctx.me.rowKey);
+      if (!fresh) fail(401, 'not_member');
+      members[members.indexOf(ctx.me)] = fresh;
+      ctx.me = fresh;
+    }
+  }
+
   async function sync(req, body, code, now) {
     const ctx = await auth(req, code);
+    await prepareRope(code, ctx);
     // Without the number the position counts as current; the apps always send it.
     const current = body?.share === undefined || body.share === (ctx.me.stops ?? 0);
-    if (body?.location && current) await savePosition(code, ctx, parseLocation(body.location, now), now);
-    else if (now - (ctx.me.seenAt ?? 0) > DAY_MS) {
+    const position = body?.location ? parseLocation(body.location, now) : null;
+    // Apps before 1.5 send no `sos`, and cannot call.
+    const sos = typeof body?.sos === 'boolean' ? body.sos : null;
+    if (current && (position || sos !== null)) await saveShared(code, ctx, position, sos, now);
+    if (!position && now - (ctx.me.seenAt ?? 0) > DAY_MS) {
       await store.merge({ partitionKey: code, rowKey: ctx.me.rowKey, seenAt: now });
     }
     return { status: 200, json: view(ctx.state, ctx.id, now) };
@@ -389,8 +453,9 @@ export function createApi(store, { clock = Date.now, fetcher, log, senders } = {
     requireCaptain(ctx);
     if (id === ctx.id) fail(400, 'cannot_remove_self');
     if (!ctx.state.members.some((m) => memberId(m) === id)) fail(404, 'no_member');
-    // First, so that they can't come straight back with the code they know. If the next step fails,
-    // the captain can simply try again.
+    // First their phone is locked out, so that it can't read the new code and key. Then the code they
+    // know stops working. If a step fails, the captain can simply try again.
+    await store.merge({ partitionKey: code, rowKey: `b_${id}`, tokenHash: sha256(randomBytes(32)) });
     await changeCode(ctx.state.team, now);
     await removeMember(code, id);
     ctx.state.members = ctx.state.members.filter((m) => memberId(m) !== id);
@@ -449,7 +514,7 @@ export function createApi(store, { clock = Date.now, fetcher, log, senders } = {
       case 'DELETE me':
         return leave(req, code);
       case 'DELETE me/location': {
-        await stopSharing(code, await auth(req, code));
+        await stopSharing(code, await auth(req, code), now);
         return { status: 204 };
       }
       case 'POST captain':

@@ -11,11 +11,11 @@ import kotlin.math.roundToInt
  *
  * Layout (big-endian):
  * - 0..1:   Magic bytes 0x53, 0x52 ("SR")
- * - 2..5:   teamHash (32-bit hash derived from rope code)
- * - 6:      memberSlot (0 = captain, 1..15 = members)
+ * - 2..5:   teamHash (32-bit hash derived from the rope key of the team)
+ * - 6:      memberSlot (0..31, given out by the team service)
  * - 7:      seq (wrapping 0..255 for deduplication)
  * - 8:      ttl (0..3 remaining relay hops)
- * - 9:      flags (bit 0 = isCaptain, bit 1 = sosAlert, bit 2 = waitForMe, bit 3 = hasGps)
+ * - 9:      flags (bit 0 = isCaptain, bit 1 = sosAlert, bit 2 = waitForMe, bit 3 = hasGps, bit 4 = isLeaving)
  * - 10..13: latE6 (Int, latitude * 1e6)
  * - 14..17: lonE6 (Int, longitude * 1e6)
  * - 18..19: eleM (Short, meters clamped -500..9000)
@@ -37,13 +37,15 @@ data class SafetyRopePacket(
     val eleM: Int = 0,
     val ageSec: Int = 0,
     val batteryPct: Int? = null,
+    /** The sender stops on purpose, so nobody has to worry. Older versions ignore it. */
+    val isLeaving: Boolean = false,
 ) {
     fun encode(): ByteArray {
         val buf = ByteBuffer.allocate(PACKET_SIZE).order(ByteOrder.BIG_ENDIAN)
         buf.put(MAGIC_0)
         buf.put(MAGIC_1)
         buf.putInt(teamHash)
-        buf.put((memberSlot and 0x0F).toByte())
+        buf.put((memberSlot and MAX_SLOT).toByte())
         buf.put((seq and 0xFF).toByte())
         buf.put((ttl.coerceIn(0, MAX_TTL)).toByte())
         val validGps = hasGps && lat.isFinite() && lon.isFinite()
@@ -52,6 +54,7 @@ data class SafetyRopePacket(
         if (sosAlert) flags = flags or FLAG_SOS
         if (waitForMe) flags = flags or FLAG_WAIT
         if (validGps) flags = flags or FLAG_HAS_GPS
+        if (isLeaving) flags = flags or FLAG_LEAVING
         buf.put(flags.toByte())
 
         val latE6 = if (validGps) (lat.coerceIn(-90.0, 90.0) * 1_000_000.0).roundToInt() else 0
@@ -72,6 +75,9 @@ data class SafetyRopePacket(
         const val MANUFACTURER_ID = 0x5352 // "SR"
         const val PACKET_SIZE = 24
         const val MAX_TTL = 3
+
+        /** Older versions only know 0 to 15, but they never use the key of a team. */
+        const val MAX_SLOT = 31
         const val MAGIC_0: Byte = 0x53 // 'S'
         const val MAGIC_1: Byte = 0x52 // 'R'
         const val BATTERY_UNKNOWN = 255
@@ -80,6 +86,7 @@ data class SafetyRopePacket(
         const val FLAG_SOS = 0x02
         const val FLAG_WAIT = 0x04
         const val FLAG_HAS_GPS = 0x08
+        const val FLAG_LEAVING = 0x10
 
         fun decode(bytes: ByteArray): SafetyRopePacket? {
             if (bytes.size != PACKET_SIZE) return null
@@ -91,7 +98,7 @@ data class SafetyRopePacket(
             buf.short // skip magic
             val teamHash = buf.int
             val slot = buf.get().toInt() and 0xFF
-            if (slot !in 0..15) return null
+            if (slot !in 0..MAX_SLOT) return null
             val seq = buf.get().toInt() and 0xFF
             val ttl = buf.get().toInt() and 0xFF
             val flags = buf.get().toInt() and 0xFF
@@ -116,6 +123,7 @@ data class SafetyRopePacket(
                 eleM = eleM,
                 ageSec = ageSec,
                 batteryPct = battery,
+                isLeaving = (flags and FLAG_LEAVING) != 0,
             )
         }
 

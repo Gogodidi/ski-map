@@ -25,6 +25,7 @@ import app.skiresort3d.R
 import app.skiresort3d.data.safety.WatchLastLocation
 import app.skiresort3d.data.safety.WatchSessionRepository
 import app.skiresort3d.data.team.LiveMemberLocation
+import app.skiresort3d.data.team.TeamBackendFactory
 import app.skiresort3d.ui.safety.familyStringsFor
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationCallback
@@ -80,8 +81,8 @@ object TeamLocationBridge {
 }
 
 /**
- * Dedicated foreground service (Spec §0 & §6) active ONLY while the user enables
- * live location sharing with their team. Immediately clears their RTDB node on stop.
+ * Measures where the phone is while the person calls their team for help, or lets family follow their day.
+ * What a recording shares comes from [TrackRecordingService] instead, see [TeamLink].
  */
 class TeamLocationService : Service() {
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -180,15 +181,29 @@ class TeamLocationService : Service() {
                 else -> stopSharingAndSelf()
             }
             // The system closed the app and now starts the service again.
-            null -> if (watch.isSharing) continueForWatch() else stopSelf()
+            null -> when {
+                TeamBackendFactory.create(applicationContext).sos.value -> continueForSos()
+                watch.isSharing -> continueForWatch()
+                else -> stopSelf()
+            }
         }
-        return if (watch.isSharing) START_STICKY else START_NOT_STICKY
+        return if (watch.isSharing || forTeam) START_STICKY else START_NOT_STICKY
     }
 
     private fun measuredAt(loc: Location): Long =
         System.currentTimeMillis() - (SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos) / 1_000_000L
 
     private val watch by lazy { WatchSessionRepository.getInstance(applicationContext) }
+
+    /** Not through TeamLink: a new foreground start from the background would be refused, this restart is allowed. */
+    private fun continueForSos() {
+        forTeam = true
+        intervalSec = TeamLink.SOS_INTERVAL_SEC
+        autoStopMinutes = TeamLink.SOS_MINUTES
+        notice = TeamLink.sosNotice()
+        createNotificationChannel()
+        startSharing()
+    }
 
     /** Only family follows, not the team, so a slower pace will do. */
     private fun continueForWatch() {
@@ -223,6 +238,7 @@ class TeamLocationService : Service() {
         if (!hasPermission(this)) {
             TeamLocationBridge.setState(TeamSharingState(isSharing = false))
             familyStalled(this)
+            clearedOnStop = true
             stopSelf()
             return
         }
@@ -245,7 +261,10 @@ class TeamLocationService : Service() {
         if (!startedForeground) {
             TeamLocationBridge.setState(TeamSharingState(isSharing = false))
             familyStalled(this)
-            stopSelf() // onDestroy tells the team
+            if (forTeam) TeamLink.sosStalled(this)
+            // A call for help stays, and starts again with the app.
+            clearedOnStop = true
+            stopSelf()
             return
         }
         acquireWakeLock()
@@ -483,6 +502,7 @@ class TeamLocationService : Service() {
 
         /** Ends the service, unless a safety watch still needs it. */
         fun teamSharingStopped(context: Context) {
+            if (!TeamLocationBridge.state.value.isSharing) return
             val intent = Intent(context, TeamLocationService::class.java).apply { action = ACTION_TEAM_STOPPED }
             runCatching { context.startService(intent) }
         }

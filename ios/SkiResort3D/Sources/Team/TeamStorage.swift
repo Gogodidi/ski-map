@@ -7,10 +7,15 @@ protocol TeamStorage: AnyObject {
     /// The code to invite others with, as last seen.
     var inviteCode: String { get set }
     var profile: TeamProfile { get set }
-    /// When sharing switches itself off; nil while it is off.
+    /// When sharing switches itself off; nil while it is off. Still set at the next start, it means the app was closed while sharing.
     var sharingUntil: Date? { get set }
     /// The last position may still be on the service and must be deleted once there is a connection.
     var mustDeletePosition: Bool { get set }
+    /// Off when the person records without sharing.
+    var sharesWhileRecording: Bool { get set }
+    /// When a call for help ends by itself; nil without one.
+    var sosUntil: Date? { get set }
+    var rope: TeamRope? { get set }
 }
 
 /// One secret in the Keychain, on this device only, so a restored backup never acts as this phone.
@@ -87,6 +92,21 @@ final class DeviceTeamStorage: TeamStorage {
     var mustDeletePosition: Bool {
         get { defaults.bool(forKey: "team.v1.mustDeletePosition") }
         set { defaults.set(newValue, forKey: "team.v1.mustDeletePosition") }
+    }
+
+    var sharesWhileRecording: Bool {
+        get { defaults.object(forKey: "team.v1.sharesWhileRecording") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "team.v1.sharesWhileRecording") }
+    }
+
+    var sosUntil: Date? {
+        get { defaults.object(forKey: "team.v1.sosUntil") as? Date }
+        set { defaults.set(newValue, forKey: "team.v1.sosUntil") }
+    }
+
+    var rope: TeamRope? {
+        get { defaults.data(forKey: "team.v1.rope").flatMap { try? JSONDecoder().decode(TeamRope.self, from: $0) } }
+        set { defaults.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "team.v1.rope") }
     }
 }
 

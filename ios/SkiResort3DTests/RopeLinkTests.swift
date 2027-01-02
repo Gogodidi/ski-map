@@ -118,17 +118,28 @@ final class RopeLinkTests: XCTestCase {
         XCTAssertEqual(rope.peers[3]?.proximity, .near)
         rope.pruneStale(nowMs: 645_001)
         XCTAssertEqual(rope.peers[3]?.proximity, .lost)
+        XCTAssertEqual(rope.peers[3]?.report.heardAtMs, 0, "the end of a connection says nothing new")
     }
 
-    func testOwnEchoIsIgnoredAndATakenSlotIsNoticed() {
+    func testWhatAnotherPhonePassesOnDoesNotBringBackSomeoneWhoLeft() {
+        let rope = SafetyRopeStateMachine(expectedTeamHash: 7, mySlot: 1)
+        rope.ingest(packet: packet(slot: 3, seq: 1, ttl: 3), rssi: -60, nowMs: 0, myLocation: nil)
+        XCTAssertTrue(rope.left(packet(slot: 3, seq: 2, ttl: 3), nowMs: 10_000))
+        XCTAssertEqual(rope.reports[3]?.hasLeft, true)
+        XCTAssertFalse(rope.ingest(packet: packet(slot: 3, seq: 1, ttl: 2), rssi: -60, nowMs: 30_000, myLocation: nil))
+        XCTAssertTrue(rope.peers.isEmpty)
+        XCTAssertTrue(rope.ingest(packet: packet(slot: 3, seq: 3, ttl: 3), rssi: -60, nowMs: 31_000, myLocation: nil))
+        XCTAssertEqual(rope.reports[3]?.hasLeft, false)
+    }
+
+    func testOwnEchoIsIgnoredAndNumbersGoUpTo31() {
         let rope = SafetyRopeStateMachine(expectedTeamHash: 7, mySlot: 1)
         XCTAssertFalse(rope.ingest(packet: packet(slot: 1, ttl: 2), rssi: -60, nowMs: 0, myLocation: nil))
-        XCTAssertFalse(rope.slotIsTaken(by: packet(slot: 1, ttl: 2)), "Android passed our own packet on")
-        XCTAssertTrue(rope.slotIsTaken(by: packet(slot: 1)))
-        XCTAssertFalse(rope.slotIsTaken(by: packet(slot: 1, hash: 8)), "another team")
-
-        for slot in 2...14 { rope.ingest(packet: packet(slot: slot), rssi: -60, nowMs: 0, myLocation: nil) }
-        XCTAssertEqual(rope.pickFreeSlot(), 15)
+        XCTAssertEqual(SafetyRopePacket.decode(packet(slot: 31).encode())?.memberSlot, 31)
+        var bytes = [UInt8](packet(slot: 31).encode())
+        bytes[6] = 32
+        bytes[23] = SafetyRopePacket.crc8(bytes, count: 23)
+        XCTAssertNil(SafetyRopePacket.decode(Data(bytes)))
     }
 
     func testOldPositionGivesNoDistance() {

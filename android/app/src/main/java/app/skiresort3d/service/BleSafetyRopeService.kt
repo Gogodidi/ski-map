@@ -7,7 +7,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
-import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCallback
@@ -27,14 +26,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
-import android.media.AudioManager
-import android.media.ToneGenerator
 import android.os.Build
 import android.os.IBinder
 import android.os.ParcelUuid
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -44,12 +38,12 @@ import java.util.concurrent.ConcurrentHashMap
 import app.skiresort3d.MainActivity
 import app.skiresort3d.R
 import app.skiresort3d.data.ble.RopeAlertEvent
-import app.skiresort3d.data.ble.RopeDirection
-import app.skiresort3d.data.ble.RopePeerStatus
+import app.skiresort3d.data.ble.RopeDistanceBand
+import app.skiresort3d.data.ble.RopePeer
 import app.skiresort3d.data.ble.SafetyRopePacket
 import app.skiresort3d.data.ble.SafetyRopeStateMachine
-import app.skiresort3d.data.geo.UserLocation
 import app.skiresort3d.data.team.LiveMemberLocation
+import app.skiresort3d.data.team.NearbyReport
 import app.skiresort3d.ui.safety.readDeviceBatteryPct
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -62,32 +56,43 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** What to look for. [key] is made by the team service for each team. */
+data class RopeConfig(
+    val key: String,
+    val slot: Int,
+    val isCaptain: Boolean,
+    val isSos: Boolean,
+    val teamName: String,
+)
 
 data class SafetyRopeUiState(
     val isActive: Boolean = false,
-    val teamCode: String = "",
-    val teamName: String = "",
-    val mySlot: Int = 0,
-    val myName: String = "",
-    val nextInviteSlot: Int = 1,
-    val timeoutSec: Int = 30,
+    val peers: List<RopePeer> = emptyList(),
+    val reports: Map<Int, NearbyReport> = emptyMap(),
     val waitForMe: Boolean = false,
-    val sosAlert: Boolean = false,
     val listenOnly: Boolean = false,
-    val statusError: String? = null,
-    val prevPeer: RopePeerStatus? = null,
-    val nextPeer: RopePeerStatus? = null,
-    val allPeers: List<RopePeerStatus> = emptyList(),
-    val lastAlertText: String? = null,
-    val bleLocations: List<LiveMemberLocation> = emptyList(),
+    val bluetoothOff: Boolean = false,
 )
 
 object BleSafetyRopeBridge {
     private val _state = MutableStateFlow(SafetyRopeUiState())
     val state: StateFlow<SafetyRopeUiState> = _state.asStateFlow()
 
+    /** null while nothing is shared. */
     @Volatile
-    var locationProvider: (() -> UserLocation?)? = null
+    var config: RopeConfig? = null
+        internal set
+
+    @Volatile
+    var waitForMe = false
+
+    @Volatile
+    var positionProvider: (() -> LiveMemberLocation?)? = null
+
+    @Volatile
+    var nameOf: ((Int) -> String?)? = null
 
     fun setState(next: SafetyRopeUiState) {
         _state.value = next
@@ -117,7 +122,7 @@ object BleSafetyRopeBridge {
 }
 
 /**
- * Offline BLE Safety Rope foreground service.
+ * Finds teammates over Bluetooth while positions are shared. [TeamLink] starts and stops it.
  * Uses connectionless 24-byte manufacturer data advertising + filtered scanning
  * with multi-hop TTL relay so teammates stay linked in tree runs / whiteouts with zero cell signal.
  */
@@ -127,20 +132,14 @@ class BleSafetyRopeService : Service() {
     private var stateMachine: SafetyRopeStateMachine? = null
     private var advertiser: BluetoothLeAdvertiser? = null
     private var scanner: BluetoothLeScanner? = null
-    private var toneGenerator: ToneGenerator? = null
     private var tickJob: Job? = null
     private var mySeq: Int = 0
     private var isAdvertising: Boolean = false
     private var isScanning: Boolean = false
     private var listenOnly: Boolean = false
-    private var waitForMe: Boolean = false
-    private var sosAlert: Boolean = false
-    private var nextInviteSlot: Int = 1
-    private var teamName: String = "Rope Squad"
-    private var lastAlertText: String? = null
+    private var running: RopeConfig? = null
+    private var goodbyeJob: Job? = null
     private var boostedScan: Boolean = false
-    @Volatile
-    private var lastStartupError: String? = null
 
     private val advertiseCallback = object : AdvertiseCallback() {
         override fun onStartFailure(errorCode: Int) {
@@ -254,145 +253,73 @@ class BleSafetyRopeService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        when (intent?.action) {
-            ACTION_START -> {
-                val code = intent.getStringExtra(EXTRA_CODE).orEmpty().trim().uppercase()
-                val slot = intent.getIntExtra(EXTRA_SLOT, 0).coerceIn(0, 15)
-                val name = intent.getStringExtra(EXTRA_NAME).orEmpty().ifBlank { "Skier" }
-                val timeoutSec = intent.getIntExtra(EXTRA_TIMEOUT_SEC, 30).coerceIn(30, 90)
-                synchronized(ropeLock) {
-                    teamName = intent.getStringExtra(EXTRA_TEAM_NAME).orEmpty().ifBlank { "Rope Squad" }
-                    nextInviteSlot = (slot + 1).coerceIn(1, 15)
-                    waitForMe = false
-                    sosAlert = false
-                    lastAlertText = null
-                }
-                startRope(code, slot, name, timeoutSec)
-            }
-            ACTION_SET_TIMEOUT -> {
-                val timeoutSec = intent.getIntExtra(EXTRA_TIMEOUT_SEC, 30).coerceIn(30, 90)
-                synchronized(ropeLock) {
-                    stateMachine?.timeoutSec = timeoutSec
-                }
-                publishState()
-            }
-            ACTION_SET_WAIT -> {
-                val flag = intent.getBooleanExtra(EXTRA_FLAG, false)
-                synchronized(ropeLock) {
-                    waitForMe = flag
-                }
-                broadcastOwnPacketNow()
-                publishState()
-            }
-            ACTION_SET_SOS -> {
-                val flag = intent.getBooleanExtra(EXTRA_FLAG, false)
-                synchronized(ropeLock) {
-                    sosAlert = flag
-                }
-                broadcastOwnPacketNow()
-                publishState()
-            }
-            ACTION_BUMP_INVITE_SLOT -> {
-                synchronized(ropeLock) {
-                    nextInviteSlot = (nextInviteSlot + 1).coerceIn(1, 15)
-                }
-                publishState()
-            }
-            ACTION_STOP -> stopRopeAndSelf()
+        val config = BleSafetyRopeBridge.config
+        if (config == null) {
+            // startForegroundService() may have brought us here, and then the system insists on this call.
+            if (!showOngoing(running ?: NO_TEAM)) stopSelf() else leave()
+        } else {
+            startRope(config)
         }
         return START_NOT_STICKY
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    private fun failStart(message: String, removeForeground: Boolean = false) {
-        lastStartupError = message
-        BleSafetyRopeBridge.setState(SafetyRopeUiState(isActive = false, statusError = message))
-        if (removeForeground) {
-            runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
+    private fun startRope(config: RopeConfig) {
+        if (!BleSafetyRopeBridge.hasBlePermissions(this) || !showOngoing(config)) {
+            stopSelf()
+            return
         }
-        stopSelf()
+        val old = running.takeIf { goodbyeJob == null }
+        goodbyeJob?.cancel()
+        goodbyeJob = null
+        running = config
+        if (old?.key != config.key || old.slot != config.slot) {
+            synchronized(ropeLock) {
+                stateMachine = SafetyRopeStateMachine(config.key, config.slot)
+            }
+        }
+        if (tickJob?.isActive != true) startLoop() else broadcastOwnPacketNow()
+        publishState()
     }
 
-    @SuppressLint("MissingPermission")
-    private fun startRope(code: String, slot: Int, myName: String, timeoutSec: Int) {
-        lastStartupError = null
-        if (code.length < 4) {
-            failStart("Invalid rope code")
-            return
-        }
-        if (!BleSafetyRopeBridge.hasBlePermissions(this)) {
-            failStart("Bluetooth permission required")
-            return
-        }
-
-        val notif = buildOngoingNotification(code, timeoutSec)
-        val hasLocationPerm = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-            ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        val fgType = when {
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-                if (hasLocationPerm) {
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
-                } else {
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
-                }
-            }
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> {
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
-            }
+    private fun showOngoing(config: RopeConfig): Boolean {
+        val notif = buildOngoingNotification(config)
+        val type = when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
             else -> 0
         }
-        val fgResult = runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                ServiceCompat.startForeground(this, NOTIF_ONGOING_ID, notif, fgType)
-            } else {
-                startForeground(NOTIF_ONGOING_ID, notif)
+        return runCatching { ServiceCompat.startForeground(this, NOTIF_ONGOING_ID, notif, type) }
+            .onFailure { Log.e(TAG, "startForeground failed", it) }
+            .isSuccess
+    }
+
+    /** Bluetooth can be switched off and on again at any time. */
+    @SuppressLint("MissingPermission")
+    private fun followAdapter(): Boolean {
+        val adapter = (getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager)?.adapter
+        val isOn = runCatching { adapter?.isEnabled == true }.getOrDefault(false)
+        if (!isOn) {
+            synchronized(ropeLock) {
+                scanner = null
+                advertiser = null
+                isScanning = false
+                isAdvertising = false
             }
-        }.recoverCatching { err ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && fgType != ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE) {
-                Log.w(TAG, "startForeground with type $fgType failed, retrying CONNECTED_DEVICE only", err)
-                ServiceCompat.startForeground(
-                    this,
-                    NOTIF_ONGOING_ID,
-                    notif,
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
-                )
-            } else {
-                throw err
+            return false
+        }
+        if (synchronized(ropeLock) { scanner } == null) {
+            val adv = runCatching { if (adapter!!.isMultipleAdvertisementSupported) adapter.bluetoothLeAdvertiser else null }.getOrNull()
+            val scan = runCatching { adapter!!.bluetoothLeScanner }.getOrNull()
+            synchronized(ropeLock) {
+                advertiser = adv
+                listenOnly = adv == null
+                scanner = scan
             }
+            startScanning(lowLatency = false)
         }
-        fgResult.onFailure { err ->
-            Log.e(TAG, "startForeground failed", err)
-            failStart(err.message ?: "Cannot start foreground service")
-            return
-        }
-
-        val bm = getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
-        val adapter: BluetoothAdapter? = bm?.adapter
-        if (adapter == null || !adapter.isEnabled) {
-            failStart("Bluetooth is turned off", removeForeground = true)
-            return
-        }
-
-        val bleAdv = runCatching {
-            if (adapter.isMultipleAdvertisementSupported) adapter.bluetoothLeAdvertiser else null
-        }.getOrNull()
-        val bleScanner = runCatching { adapter.bluetoothLeScanner }.getOrNull()
-        synchronized(ropeLock) {
-            stateMachine = SafetyRopeStateMachine(
-                teamCode = code,
-                mySlot = slot,
-                myName = myName,
-                timeoutSec = timeoutSec,
-            )
-            advertiser = bleAdv
-            listenOnly = (bleAdv == null)
-            scanner = bleScanner
-        }
-
-        startScanning(lowLatency = false)
-        startLoop()
-        publishState()
+        return true
     }
 
     private fun hasAdvertisePermission(): Boolean {
@@ -492,38 +419,32 @@ class BleSafetyRopeService : Service() {
         }
     }
 
-    private fun buildOwnPacket(): SafetyRopePacket? {
-        val (teamHash, slot, seq, waitFlag, sosFlag) = synchronized(ropeLock) {
+    /** After the stop the packet says only that I left, not where I am. */
+    private fun buildOwnPacket(isLeaving: Boolean = false): SafetyRopePacket? {
+        val config = running ?: return null
+        val (teamHash, seq) = synchronized(ropeLock) {
             val sm = stateMachine ?: return null
             mySeq = (mySeq + 1) and 0xFF
-            RopePacketHeader(sm.teamHash, sm.mySlot, mySeq, waitForMe, sosAlert)
+            sm.teamHash to mySeq
         }
-        val loc = BleSafetyRopeBridge.locationProvider?.invoke()
-        val ageSec = loc?.let { ((System.currentTimeMillis() - it.timestampMs) / 1000L).toInt().coerceIn(0, 65535) } ?: 0
+        val fix = if (isLeaving) null else BleSafetyRopeBridge.positionProvider?.invoke()
         return SafetyRopePacket(
             teamHash = teamHash,
-            memberSlot = slot,
+            memberSlot = config.slot,
             seq = seq,
             ttl = SafetyRopePacket.MAX_TTL,
-            isCaptain = slot == 0,
-            sosAlert = sosFlag,
-            waitForMe = waitFlag,
-            hasGps = loc != null,
-            lat = loc?.lat ?: 0.0,
-            lon = loc?.lon ?: 0.0,
-            eleM = loc?.ele?.toInt() ?: 0,
-            ageSec = ageSec,
+            isCaptain = config.isCaptain,
+            sosAlert = config.isSos && !isLeaving,
+            waitForMe = BleSafetyRopeBridge.waitForMe && !isLeaving,
+            hasGps = fix != null,
+            lat = fix?.lat ?: 0.0,
+            lon = fix?.lon ?: 0.0,
+            eleM = fix?.ele?.toInt() ?: 0,
+            ageSec = fix?.let { ((System.currentTimeMillis() - it.updatedAtMs) / 1000L).toInt().coerceIn(0, 65535) } ?: 0,
             batteryPct = readDeviceBatteryPct(applicationContext),
+            isLeaving = isLeaving,
         )
     }
-
-    private data class RopePacketHeader(
-        val teamHash: Int,
-        val slot: Int,
-        val seq: Int,
-        val waitFlag: Boolean,
-        val sosFlag: Boolean,
-    )
 
     private fun broadcastOwnPacketNow() {
         buildOwnPacket()?.let { advertisePayload(it.encode()) }
@@ -534,34 +455,18 @@ class BleSafetyRopeService : Service() {
         tickJob = scope.launch {
             var tick = 0
             while (isActive) {
-                val (hasSm, relay) = synchronized(ropeLock) {
-                    val sm = stateMachine ?: return@synchronized false to null
-                    val nextRelay = if (tick % 2 == 1) sm.drainNextRelayPacket() else null
-                    true to nextRelay
+                if (followAdapter()) {
+                    val relay = synchronized(ropeLock) { if (tick % 2 == 1) stateMachine?.drainNextRelayPacket() else null }
+                    (relay ?: buildOwnPacket())?.let { advertisePayload(it.encode()) }
                 }
-                if (!hasSm) break
-                val pkt = relay ?: buildOwnPacket()
-                if (pkt != null) {
-                    advertisePayload(pkt.encode())
+                val (events, anyLost) = synchronized(ropeLock) {
+                    val sm = stateMachine ?: return@launch
+                    sm.evaluateTick(System.currentTimeMillis()) to sm.peers().any { it.band == RopeDistanceBand.LOST }
                 }
-
-                val nowMs = System.currentTimeMillis()
-                val (events, anyLost, currentBoosted) = synchronized(ropeLock) {
-                    val sm = stateMachine ?: return@synchronized Triple(emptyList<RopeAlertEvent>(), false, boostedScan)
-                    val evts = sm.evaluateTick(nowMs)
-                    val lost = sm.peerForSlot(sm.prevNeighborSlot())?.lostSec?.let { it > 0 } == true ||
-                        sm.peerForSlot(sm.nextNeighborSlot())?.lostSec?.let { it > 0 } == true
-                    Triple(evts, lost, boostedScan)
-                }
-                if (events.isNotEmpty()) {
-                    handleEvents(events)
-                }
-
-                if (anyLost && !currentBoosted) {
-                    startScanning(lowLatency = true)
-                } else if (!anyLost && currentBoosted) {
-                    startScanning(lowLatency = false)
-                }
+                handleEvents(events)
+                // Looking harder costs battery, so only for those who want to know at once.
+                val boost = anyLost && TeamLink.alertsWhenLost.value
+                if (boost != synchronized(ropeLock) { boostedScan }) startScanning(lowLatency = boost)
 
                 publishState()
                 tick++
@@ -571,115 +476,63 @@ class BleSafetyRopeService : Service() {
     }
 
     private fun handleEvents(events: List<RopeAlertEvent>) {
-        if (events.isEmpty()) return
-        for (evt in events) {
-            when (evt) {
-                is RopeAlertEvent.NeighborLost -> {
-                    val dirLabel = if (evt.direction == RopeDirection.FRONT) "前方" else "後方"
-                    val msg = "$dirLabel ${evt.name} 已斷線 ${evt.lostSec}s，請停下來確認！"
-                    synchronized(ropeLock) { lastAlertText = msg }
-                    triggerAlertFeedback(msg, urgent = true)
+        val s = TeamLink.strings
+        for (event in events) {
+            val name = BleSafetyRopeBridge.nameOf?.invoke(event.slot) ?: "#${event.slot}"
+            when (event) {
+                is RopeAlertEvent.Lost -> if (TeamLink.alertsWhenLost.value) {
+                    TeamLink.notify(this, "lost-${event.slot}", s.lostTitle(name), s.lostBody)
                 }
-                is RopeAlertEvent.NeighborRecovered -> {
-                    synchronized(ropeLock) { lastAlertText = "${evt.name} 已恢復連線" }
-                }
-                is RopeAlertEvent.WaitForMe -> {
-                    val msg = "${evt.name} 請求：等我一下！"
-                    synchronized(ropeLock) { lastAlertText = msg }
-                    triggerAlertFeedback(msg, urgent = false)
-                }
-                is RopeAlertEvent.PeerSos -> {
-                    val msg = "SOS！隊友 ${evt.name} 發出緊急求助！"
-                    synchronized(ropeLock) { lastAlertText = msg }
-                    triggerAlertFeedback(msg, urgent = true)
-                }
+                is RopeAlertEvent.NoLongerLost -> TeamLink.cancelNotification(this, "lost-${event.slot}")
+                is RopeAlertEvent.WaitForMe -> TeamLink.notify(this, "wait-${event.slot}", s.waitTitle(name), s.waitBody)
             }
-        }
-    }
-
-    private fun triggerAlertFeedback(message: String, urgent: Boolean) {
-        // Vibration (distinct pattern for urgent disconnect / SOS)
-        runCatching {
-            val vib = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val vm = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
-                vm?.defaultVibrator
-            } else {
-                @Suppress("DEPRECATION")
-                getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-            }
-            val pattern = if (urgent) longArrayOf(0, 350, 150, 350, 150, 500) else longArrayOf(0, 220, 120, 220)
-            vib?.vibrate(VibrationEffect.createWaveform(pattern, -1))
-        }
-        // Short audio tone (audible through helmet earbuds)
-        runCatching {
-            val tone = if (urgent) ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD else ToneGenerator.TONE_PROP_BEEP2
-            val tg = synchronized(ropeLock) {
-                toneGenerator ?: ToneGenerator(AudioManager.STREAM_NOTIFICATION, 85).also { toneGenerator = it }
-            }
-            tg.startTone(tone, if (urgent) 450 else 250)
-        }
-        // High-priority alert notification
-        runCatching {
-            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val n = NotificationCompat.Builder(this, CHANNEL_ALERT_ID)
-                .setSmallIcon(R.mipmap.ic_launcher)
-                .setContentTitle(if (urgent) "安全繩警報" else "安全繩通知")
-                .setContentText(message)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setAutoCancel(true)
-                .build()
-            nm.notify(NOTIF_ALERT_ID, n)
         }
     }
 
     private fun publishState() {
+        if (goodbyeJob != null) return
         val snapshot = synchronized(ropeLock) {
             val sm = stateMachine ?: return
             SafetyRopeUiState(
                 isActive = true,
-                teamCode = sm.teamCode,
-                teamName = teamName,
-                mySlot = sm.mySlot,
-                myName = sm.myName,
-                nextInviteSlot = nextInviteSlot,
-                timeoutSec = sm.timeoutSec,
-                waitForMe = waitForMe,
-                sosAlert = sosAlert,
-                listenOnly = listenOnly,
-                statusError = null,
-                prevPeer = sm.peerForSlot(sm.prevNeighborSlot()),
-                nextPeer = sm.peerForSlot(sm.nextNeighborSlot()),
-                allPeers = sm.peerStatuses(),
-                lastAlertText = lastAlertText,
-                bleLocations = sm.toLiveMemberLocations(),
+                peers = sm.peers(),
+                reports = sm.reports(),
+                waitForMe = BleSafetyRopeBridge.waitForMe,
+                listenOnly = listenOnly && scanner != null,
+                bluetoothOff = scanner == null,
             )
         }
         BleSafetyRopeBridge.setState(snapshot)
     }
 
-    private fun stopRopeAndSelf() {
+    /** Tells the teammates for a few seconds, so that they get no alert about a lost contact. */
+    private fun leave() {
+        if (goodbyeJob != null) return
         tickJob?.cancel()
         stopScanning()
-        safeStopAdvertising()
-        synchronized(ropeLock) {
-            stateMachine = null
+        synchronized(ropeLock) { scanner = null }
+        BleSafetyRopeBridge.waitForMe = false
+        goodbyeJob = scope.launch {
+            repeat(3) {
+                buildOwnPacket(isLeaving = true)?.let { advertisePayload(it.encode()) }
+                delay(1_000L)
+            }
+            withContext(Dispatchers.Main) {
+                // Sharing can have begun again meanwhile.
+                if (!this@launch.isActive) return@withContext
+                runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
+                stopSelf()
+            }
         }
-        lastStartupError = null
-        BleSafetyRopeBridge.setState(SafetyRopeUiState(isActive = false))
-        runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
-        stopSelf()
+        BleSafetyRopeBridge.setState(SafetyRopeUiState())
     }
 
     override fun onDestroy() {
         tickJob?.cancel()
         stopScanning()
         safeStopAdvertising()
-        synchronized(ropeLock) {
-            stateMachine = null
-            runCatching { toneGenerator?.release() }
-            toneGenerator = null
-        }
-        BleSafetyRopeBridge.setState(SafetyRopeUiState(isActive = false, statusError = lastStartupError))
+        synchronized(ropeLock) { stateMachine = null }
+        BleSafetyRopeBridge.setState(SafetyRopeUiState())
         scope.cancel()
         super.onDestroy()
     }
@@ -687,149 +540,55 @@ class BleSafetyRopeService : Service() {
     private fun createChannels() {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_ONGOING_ID, "BLE Safety Rope", NotificationManager.IMPORTANCE_LOW),
-        )
-        nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_ALERT_ID, "Safety Rope Alerts", NotificationManager.IMPORTANCE_HIGH),
+            NotificationChannel(CHANNEL_ONGOING_ID, TeamLink.strings.channelRunning, NotificationManager.IMPORTANCE_LOW),
         )
     }
 
-    private fun buildOngoingNotification(code: String, timeoutSec: Int): Notification {
+    private fun buildOngoingNotification(config: RopeConfig): Notification {
         val openIntent = PendingIntent.getActivity(
             this,
             0,
             Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val stopIntent = PendingIntent.getService(
-            this,
-            2,
-            Intent(this, BleSafetyRopeService::class.java).apply { action = ACTION_STOP },
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
         return NotificationCompat.Builder(this, CHANNEL_ONGOING_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("BLE 安全繩運作中 ($code)")
-            .setContentText("斷線提醒 ${timeoutSec}s · 免行動網路")
+            .setContentTitle(TeamLink.strings.running(config.teamName))
             .setOngoing(true)
+            .setOnlyAlertOnce(true)
             .setContentIntent(openIntent)
-            .addAction(0, "Stop", stopIntent)
             .build()
     }
 
     companion object {
         private const val TAG = "BleSafetyRopeService"
         private const val CHANNEL_ONGOING_ID = "ble_safety_rope_ongoing"
-        private const val CHANNEL_ALERT_ID = "ble_safety_rope_alert"
-        private const val NOTIF_ONGOING_ID = 5002
-        private const val NOTIF_ALERT_ID = 5003
-
-        private const val ACTION_START = "app.skiresort3d.ROPE_START"
-        private const val ACTION_STOP = "app.skiresort3d.ROPE_STOP"
-        private const val ACTION_SET_TIMEOUT = "app.skiresort3d.ROPE_TIMEOUT"
-        private const val ACTION_SET_WAIT = "app.skiresort3d.ROPE_WAIT"
-        private const val ACTION_SET_SOS = "app.skiresort3d.ROPE_SOS"
-        private const val ACTION_BUMP_INVITE_SLOT = "app.skiresort3d.ROPE_BUMP_SLOT"
-
-        private const val EXTRA_CODE = "code"
-        private const val EXTRA_SLOT = "slot"
-        private const val EXTRA_NAME = "name"
-        private const val EXTRA_TEAM_NAME = "team_name"
-        private const val EXTRA_TIMEOUT_SEC = "timeout_sec"
-        private const val EXTRA_FLAG = "flag"
+        private const val NOTIF_ONGOING_ID = 5004
+        private val NO_TEAM = RopeConfig(key = "", slot = 0, isCaptain = false, isSos = false, teamName = "Ski Map")
 
         val IOS_SERVICE_UUID: UUID = UUID.fromString("53523344-0000-1000-8000-00805F9B34FB")
         val IOS_PACKET_CHAR_UUID: UUID = UUID.fromString("53523344-0001-1000-8000-00805F9B34FB")
         private const val IOS_GATT_POLL_COOLDOWN_MS = 4_000L
 
-        fun start(
-            context: Context,
-            teamCode: String,
-            teamName: String,
-            mySlot: Int,
-            myName: String,
-            timeoutSec: Int = 30,
-        ) {
-            val trimmedCode = teamCode.trim().uppercase()
-            if (trimmedCode.length < 4) {
-                BleSafetyRopeBridge.setState(SafetyRopeUiState(isActive = false, statusError = "Invalid rope code"))
-                return
-            }
-            if (!BleSafetyRopeBridge.hasBlePermissions(context)) {
-                BleSafetyRopeBridge.setState(SafetyRopeUiState(isActive = false, statusError = "Bluetooth permission required"))
-                return
-            }
-            val bm = context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
-            val adapter = bm?.adapter
-            if (adapter == null || !adapter.isEnabled) {
-                BleSafetyRopeBridge.setState(SafetyRopeUiState(isActive = false, statusError = "Bluetooth is turned off"))
-                return
-            }
-            val intent = Intent(context, BleSafetyRopeService::class.java).apply {
-                action = ACTION_START
-                putExtra(EXTRA_CODE, trimmedCode)
-                putExtra(EXTRA_TEAM_NAME, teamName)
-                putExtra(EXTRA_SLOT, mySlot)
-                putExtra(EXTRA_NAME, myName)
-                putExtra(EXTRA_TIMEOUT_SEC, timeoutSec)
-            }
+        /** Runs with [config], or stops with null. Without the Bluetooth permission it waits for the next call. */
+        fun follow(context: Context, config: RopeConfig?) {
+            BleSafetyRopeBridge.config = config
+            val intent = Intent(context, BleSafetyRopeService::class.java)
             runCatching {
-                context.startForegroundService(intent)
-            }.onFailure { err ->
-                BleSafetyRopeBridge.setState(
-                    SafetyRopeUiState(isActive = false, statusError = err.message ?: "Cannot start foreground service"),
-                )
-            }
+                if (BleSafetyRopeBridge.state.value.isActive) {
+                    // Runs already. A new foreground start would be refused with the phone locked, and it would keep an old key.
+                    context.startService(intent)
+                } else if (config == null) {
+                    return
+                } else if (BleSafetyRopeBridge.hasBlePermissions(context)) {
+                    context.startForegroundService(intent)
+                }
+            }.onFailure { Log.w(TAG, "could not follow", it) }
         }
 
-        fun setTimeout(context: Context, timeoutSec: Int) {
-            if (!BleSafetyRopeBridge.state.value.isActive) return
-            runCatching {
-                context.startService(Intent(context, BleSafetyRopeService::class.java).apply {
-                    action = ACTION_SET_TIMEOUT
-                    putExtra(EXTRA_TIMEOUT_SEC, timeoutSec)
-                })
-            }
-        }
-
-        fun setWaitForMe(context: Context, enabled: Boolean) {
-            if (!BleSafetyRopeBridge.state.value.isActive) return
-            runCatching {
-                context.startService(Intent(context, BleSafetyRopeService::class.java).apply {
-                    action = ACTION_SET_WAIT
-                    putExtra(EXTRA_FLAG, enabled)
-                })
-            }
-        }
-
-        fun setSos(context: Context, enabled: Boolean) {
-            if (!BleSafetyRopeBridge.state.value.isActive) return
-            runCatching {
-                context.startService(Intent(context, BleSafetyRopeService::class.java).apply {
-                    action = ACTION_SET_SOS
-                    putExtra(EXTRA_FLAG, enabled)
-                })
-            }
-        }
-
-        fun bumpInviteSlot(context: Context) {
-            if (!BleSafetyRopeBridge.state.value.isActive) return
-            runCatching {
-                context.startService(Intent(context, BleSafetyRopeService::class.java).apply {
-                    action = ACTION_BUMP_INVITE_SLOT
-                })
-            }
-        }
-
-        fun stop(context: Context) {
-            if (!BleSafetyRopeBridge.state.value.isActive) return
-            runCatching {
-                context.startService(Intent(context, BleSafetyRopeService::class.java).apply {
-                    action = ACTION_STOP
-                })
-            }.onFailure {
-                runCatching { context.stopService(Intent(context, BleSafetyRopeService::class.java)) }
-            }
+        fun setWaitForMe(context: Context, on: Boolean) {
+            BleSafetyRopeBridge.waitForMe = on
+            follow(context, BleSafetyRopeBridge.config)
         }
     }
 }

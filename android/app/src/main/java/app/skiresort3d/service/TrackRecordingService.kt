@@ -72,6 +72,7 @@ class TrackRecordingService : Service(), SensorEventListener {
 
     private var motion: MotionRecorder? = null
     private var timerJob: Job? = null
+    @Volatile private var forgotten: ForgottenRecording? = null
     @Volatile private var activeTrackId: String? = null
     @Volatile private var isStarting: Boolean = false
     @Volatile private var isStopping: Boolean = false
@@ -209,6 +210,7 @@ class TrackRecordingService : Service(), SensorEventListener {
                 }
             }
             activeTrackId = trackId
+            forgotten = ForgottenRecording(SystemClock.elapsedRealtime())
             baseElapsedSec = activeElapsedSec
             segmentStartRealtimeMs = SystemClock.elapsedRealtime()
             isStarting = false
@@ -286,6 +288,7 @@ class TrackRecordingService : Service(), SensorEventListener {
         if (isPaused || activeTrackId == null) return
         val elapsed = currentElapsedSec()
         isPaused = true
+        forgotten?.paused(true, SystemClock.elapsedRealtime())
         baseElapsedSec = elapsed
         activeElapsedSec = elapsed
         segmentStartRealtimeMs = 0L
@@ -309,6 +312,7 @@ class TrackRecordingService : Service(), SensorEventListener {
     private fun resumeRecording() {
         if (!isPaused || activeTrackId == null) return
         isPaused = false
+        forgotten?.paused(false, SystemClock.elapsedRealtime())
         segmentStartRealtimeMs = SystemClock.elapsedRealtime()
         acquireWakeLock()
         if (hasLocationPermission()) {
@@ -350,6 +354,7 @@ class TrackRecordingService : Service(), SensorEventListener {
 
     private fun handleNewLocation(loc: Location) {
         val trackId = activeTrackId ?: return
+        forgotten?.moved(loc.latitude, loc.longitude, SystemClock.elapsedRealtime())
         val prev = lastSavedLocation
         val stepM = if (prev != null && !nextPointIsBreak) {
             GeoUtils.haversineDistanceKm(prev.latitude, prev.longitude, loc.latitude, loc.longitude) * 1000.0
@@ -391,7 +396,8 @@ class TrackRecordingService : Service(), SensorEventListener {
             ele = ele,
             heading = if (loc.hasBearing()) loc.bearing else null,
             accuracy = if (loc.hasAccuracy()) loc.accuracy else null,
-            timestampMs = pt.timestampMs,
+            // By this phone's clock, like every age computed from it. The track keeps the satellites' time.
+            timestampMs = System.currentTimeMillis() - (SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos) / 1_000_000L,
         )
 
         RecordingController.update {
@@ -477,6 +483,12 @@ class TrackRecordingService : Service(), SensorEventListener {
             var lastNotifSec = -1L
             while (true) {
                 delay(1000L)
+                if (!isStopping && forgotten?.isOver(SystemClock.elapsedRealtime()) == true) {
+                    val s = TeamLink.strings
+                    TeamLink.notify(this@TrackRecordingService, "forgotten", s.forgottenTitle, s.forgottenBody)
+                    withContext(Dispatchers.Main) { stopAndFinalize() }
+                    return@launch
+                }
                 if (!isPaused && !isStopping && activeTrackId != null) {
                     val elapsed = currentElapsedSec()
                     activeElapsedSec = elapsed
