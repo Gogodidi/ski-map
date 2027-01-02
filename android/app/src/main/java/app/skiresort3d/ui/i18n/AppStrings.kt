@@ -34,6 +34,7 @@ data class SafetyStrings(
     // Phase C: Offline BLE Safety Rope
     val ropeTitle: String,
     val ropeSubtitle: String,
+    val ropeIphoneHint: String,
     val ropeStartCaptainBtn: String,
     val ropeScanJoinBtn: String,
     val ropeShowQrBtn: String,
@@ -303,6 +304,7 @@ data class AppStrings(
     val watchStatusSos: String get() = safety.watchStatusSos
     val ropeTitle: String get() = safety.ropeTitle
     val ropeSubtitle: String get() = safety.ropeSubtitle
+    val ropeIphoneHint: String get() = safety.ropeIphoneHint
     val ropeStartCaptainBtn: String get() = safety.ropeStartCaptainBtn
     val ropeScanJoinBtn: String get() = safety.ropeScanJoinBtn
     val ropeShowQrBtn: String get() = safety.ropeShowQrBtn
@@ -570,6 +572,7 @@ private val ZhTwStrings = AppStrings(
     watchStatusSos = "SOS 警示中",
     ropeTitle = "離線數位安全繩 (BLE)",
     ropeSubtitle = "免行動網路！透過藍牙廣播接力串連前後隊友，落後斷線自動震動與音效提醒。",
+    ropeIphoneHint = "iPhone 隊友鎖屏或切到別的 App 時，這裡收不到訊號，會顯示斷線。",
     ropeStartCaptainBtn = "開啟安全繩",
     ropeScanJoinBtn = "掃碼加入安全繩",
     ropeShowQrBtn = "出示隊員 QR",
@@ -838,6 +841,7 @@ private val JaStrings = AppStrings(
     watchStatusSos = "SOS 警告中",
     ropeTitle = "オフライン安全ロープ (BLE)",
     ropeSubtitle = "圏外でも利用可能！BLE リレーで前後の仲間を繋ぎ、切断時に振動と音で通知します。",
+    ropeIphoneHint = "iPhone のメンバーがロック中や他のアプリを使用中は、電波を受信できず「切断」と表示されます。",
     ropeStartCaptainBtn = "リーダーとして開始",
     ropeScanJoinBtn = "QR で参加",
     ropeShowQrBtn = "招待 QR 表示",
@@ -1106,6 +1110,7 @@ private val EnStrings = AppStrings(
     watchStatusSos = "SOS Alert Active",
     ropeTitle = "Offline BLE Safety Rope",
     ropeSubtitle = "Zero cell signal required. Links front/back teammates via BLE relay and vibrates if someone drops behind.",
+    ropeIphoneHint = "When a teammate's iPhone is locked or shows another app, this phone cannot hear it and reports it as lost.",
     ropeStartCaptainBtn = "Start as Captain",
     ropeScanJoinBtn = "Scan QR to Join",
     ropeShowQrBtn = "Member QR",

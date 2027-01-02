@@ -99,7 +99,53 @@ extension AppStrings {
     var bleProximityFar: String { t("遠", "遠い", "Far") }
     var bleProximityLost: String { t("失聯", "圏外", "Lost") }
     var bleNoPeersR2: String { t("掃描附近隊友中…", "近くのメンバーを検索中…", "Scanning for nearby teammates…") }
-    var bleNoPeersHint: String { t("隊友要開啟同一個安全繩代碼。", "メンバーも同じロープコードで開始してください。", "Teammates need to start the same rope code.") }
+    var bleNoPeersHint: String {
+        t("隊友要輸入同一個代碼，並且都把 Ski Map 開在畫面上。",
+          "メンバー全員が同じコードで開始し、Ski Map を画面に開いておいてください。",
+          "Teammates need to start the same code and keep Ski Map open on the screen.")
+    }
+    /// What the rope can and cannot do, in the order people need it.
+    var bleLimits: [String] {
+        [
+            t("出發前大家都打開這一頁，看到彼此後再鎖屏。不要把 Ski Map 滑掉，滑掉就會停止。",
+              "出発前に全員がこの画面を開き、お互いが表示されてからロックしてください。Ski Map を終了すると止まります。",
+              "Before you set off, everyone opens this page. Lock your phones once you see each other. Closing Ski Map stops the rope."),
+            t("鎖屏後，已連上的 iPhone（最多 6 支）會繼續保持連線。斷線約 45 秒後通知你。",
+              "ロック後も、つながった iPhone（最大6台）は接続を保ちます。切れると約45秒後に通知します。",
+              "Connected iPhones (up to 6) stay connected when locked. You are notified about 45 seconds after the connection breaks."),
+            t("走散再靠近時，鎖屏的手機可能找不到對方，請打開 Ski Map。",
+              "離れた後に近づいても、ロック中は見つからないことがあります。Ski Map を開いてください。",
+              "After you were apart, locked phones may not find each other again. Open Ski Map."),
+            t("和 Android 隊友，只有 iPhone 開著 Ski Map 時才偵測得到。",
+              "Android のメンバーとは、iPhone で Ski Map を開いている間だけ検出できます。",
+              "With teammates on Android, it works only while the iPhone has Ski Map open."),
+            t("藍牙距離短，會被身體和地形擋住。這不是雪崩發報器，也不能代替求救。",
+              "Bluetooth は届く距離が短く、体や地形で遮られます。雪崩ビーコンや救助要請の代わりにはなりません。",
+              "Bluetooth is short range and blocked by bodies and terrain. It does not replace an avalanche beacon or a call for help."),
+        ]
+    }
+    var bleNotificationsOff: String {
+        t("通知已關閉，鎖屏時收不到斷線提醒。請到「設定」開啟。",
+          "通知がオフのため、ロック中は切断を知らせられません。「設定」でオンにしてください。",
+          "Notifications are off, so you will not be alerted while locked. Turn them on in Settings.")
+    }
+    func bleLostAlertTitle(_ slot: Int) -> String {
+        t("和隊友 #\(slot) 斷線了", "メンバー #\(slot) との接続が切れました", "Lost contact with teammate #\(slot)")
+    }
+    var bleLostAlertBody: String {
+        t("已經約 45 秒收不到訊號。停下來確認，並打開 Ski Map 尋找對方。",
+          "約45秒間、電波が届いていません。止まって確認し、Ski Map を開いて探してください。",
+          "No signal for about 45 seconds. Stop and check, and open Ski Map to look for them.")
+    }
+    func bleSosReceivedTitle(_ slot: Int) -> String {
+        t("隊友 #\(slot) 發出 SOS", "メンバー #\(slot) が SOS を発信", "SOS from teammate #\(slot)")
+    }
+    func bleWaitReceivedTitle(_ slot: Int) -> String {
+        t("隊友 #\(slot) 請你等一下", "メンバー #\(slot) が「待って」と言っています", "Teammate #\(slot) asks you to wait")
+    }
+    var bleCallReceivedBody: String {
+        t("打開 Ski Map 的「團隊」查看距離。", "Ski Map の「チーム」で距離を確認してください。", "Open Team in Ski Map to see the distance.")
+    }
 
     // MARK: recording.*
 

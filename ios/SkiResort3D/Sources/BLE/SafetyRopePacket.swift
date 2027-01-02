@@ -107,6 +107,14 @@ struct SafetyRopePacket: Equatable {
         )
     }
 
+    /// Android puts the packet after the two bytes of the manufacturer number.
+    static func decode(manufacturerData data: Data) -> SafetyRopePacket? {
+        let bytes = [UInt8](data)
+        guard bytes.count >= packetSize + 2,
+              UInt16(bytes[0]) | (UInt16(bytes[1]) << 8) == manufacturerId else { return nil }
+        return decode(Data(bytes[2..<(2 + packetSize)]))
+    }
+
     static func computeTeamHash(ropeCode: String) -> UInt32 {
         let normalized = ropeCode.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
         let digest = Array(SHA256.hash(data: Data(normalized.utf8)))
