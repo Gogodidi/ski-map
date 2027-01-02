@@ -1644,88 +1644,20 @@
   }
 }
 
-/* Attribution floating button & popover */
-.ski3d-attr-wrap {
+/* Map data credit, shown for a moment when the map opens */
+.ski3d-credits {
   position: absolute;
   right: calc(12px + var(--gs-safe-right));
   bottom: 12px;
   z-index: 6;
-  pointer-events: auto;
-}
-
-.ski3d-attr-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 9999px;
+  max-width: min(420px, calc(100% - 32px));
+  padding: 2px 7px;
+  border-radius: 6px;
   background: var(--gs-color-overlay);
-  color: var(--gs-color-text);
-  border: 1px solid var(--gs-color-border);
-  box-shadow: 0 2px 8px rgba(12, 36, 59, 0.22);
-  font-family: Georgia, serif;
-  font-size: 14px;
-  font-weight: 800;
-  font-style: italic;
-  line-height: 1;
-  cursor: pointer;
-  padding: 0;
-  transition: background-color 140ms ease, transform 120ms ease;
-}
-
-.ski3d-attr-btn:hover {
-  background: var(--gs-color-surface);
-}
-
-.ski3d-attr-pop {
-  position: absolute;
-  right: 0;
-  bottom: 36px;
-  min-width: 240px;
-  max-width: 310px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: var(--gs-color-overlay);
-  color: var(--gs-color-text);
-  border: 1px solid var(--gs-color-border);
-  box-shadow: 0 6px 24px rgba(12, 36, 59, 0.22);
-  font-size: 11px;
-  line-height: 1.45;
-}
-
-.ski3d-attr-pop[hidden] {
-  display: none;
-}
-
-.ski3d-attr-title {
-  font-weight: 700;
-  margin-bottom: 6px;
-  font-size: 11.5px;
-  color: var(--gs-color-text);
-}
-
-.ski3d-attr-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.ski3d-attr-list a {
-  color: var(--gs-color-accent);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.ski3d-attr-list a:hover {
-  text-decoration: underline;
-}
-
-.ski3d-attr-lic {
   color: var(--gs-color-text2);
-  margin-left: 4px;
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: right;
+  pointer-events: none;
 }
 
