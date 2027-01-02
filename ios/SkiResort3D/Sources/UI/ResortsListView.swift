@@ -1,3 +1,4 @@
+import CoreLocation
 import SwiftUI
 
 /// Resorts tab (NATIVE-SCREENS section 2): always-visible search, the "This Trip" card, the nearest
@@ -34,104 +35,44 @@ struct ResortsListView: View {
         )
 
         NavigationStack {
-            List {
-                if let trip = layout.tripResort {
-                    Section {
-                        tripCard(trip, layout: layout, availability: availability, strings: s, lang: lang)
-                            .listRowInsets(EdgeInsets())
-                            .listRowBackground(Color.clear)
-                    } header: {
-                        sectionHeader(s.listSectionTrip)
-                    }
-                }
-
-                if layout.showsNearestRow, let nearest {
-                    Section {
-                        row(
-                            nearest.resort,
-                            availability: availability,
-                            strings: s,
-                            lang: lang,
-                            from: "nearest",
-                            distanceText: formatDistance(km: nearest.distanceKm)
-                        )
-                    } header: {
-                        sectionHeader(s.nearestResort)
-                    }
-                }
-
-                if let hint = sortHint(sort: sort) {
-                    Section {
-                        sortHintRow(hint, strings: s)
-                    }
-                }
-
-                if layout.sections.isEmpty && layout.tripResort == nil {
-                    emptyState(strings: s)
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                } else {
-                    ForEach(layout.sections) { section in
-                        Section {
-                            ForEach(section.resorts) { resort in
-                                row(resort, availability: availability, strings: s, lang: lang, from: "list", distanceText: sortValueText(resort, sort: sort, strings: s))
-                            }
-                        } header: {
-                            sectionHeader(sectionTitle(section.kind, strings: s, lang: lang), count: section.resorts.count)
-                        }
-                    }
-                }
-
-                Section {
-                    Text(String(format: s.listFooterCount, catalog.totalResorts, catalog.bundledPacks))
-                        .font(GS.Font.footnote)
-                        .foregroundColor(GS.Color.text3)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                }
-            }
-            // A new order is a new list, so it starts at the top.
-            .id(sort.mode)
-            .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
-            .scrollDismissesKeyboard(.immediately)
-            .frame(maxWidth: GS.Size.contentMaxWidth)
-            .frame(maxWidth: .infinity)
-            .background(GS.Color.bg.ignoresSafeArea())
-            .searchable(
-                text: $searchText,
-                placement: .navigationBarDrawer(displayMode: .always),
-                prompt: s.listSearchPrompt
+            listWithActions(
+                resortList(layout: layout, sort: sort, availability: availability, nearest: nearest, strings: s, lang: lang),
+                strings: s,
+                lang: lang
             )
+            .onAppear {
+                ResortTripLog.reportMissing(layout.missingTripId)
+            }
+            .onReceive(viewModel.$catalog) { _ in
+                availabilityCache.invalidate()
+            }
+            .onReceive(viewModel.locationManager.$userLocation) { (location: BridgeLocationPayload?) in
+                updateSortOrigin(location)
+            }
+            .onReceive(viewModel.locationManager.$authorizationStatus) { (status: CLAuthorizationStatus) in
+                locationDenied = status == .denied || status == .restricted
+            }
+        }
+    }
+
+    // `body` is split into the parts below: as one expression, the compiler gives up on slower machines.
+
+    private func listWithActions<Content: View>(_ content: Content, strings s: AppStrings, lang: String) -> some View {
+        let deleteTitle: String = resortToDelete.map { String(format: s.listDeleteConfirm, $0.localizedName(for: lang)) } ?? ""
+        let confirmsDelete = Binding<Bool>(
+            get: { resortToDelete != nil },
+            set: { if !$0 { resortToDelete = nil } }
+        )
+        return content
             .navigationTitle(s.listTitle)
             .refreshable {
                 await viewModel.refreshRemoteManifest(force: true)
                 viewModel.refreshCatalog()
             }
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    sortMenu(strings: s)
-                }
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button {
-                        viewModel.showSettings = true
-                    } label: {
-                        Image(systemName: "gearshape")
-                            .font(.system(size: GS.Size.iconSm, weight: .semibold))
-                            .frame(minWidth: GS.Size.tapMin, minHeight: GS.Size.tapMin)
-                            .contentShape(Rectangle())
-                    }
-                    .accessibilityLabel(Text(s.a11ySettings))
-                }
-            }
+            .toolbar { toolbarItems(strings: s) }
             .confirmationDialog(
-                resortToDelete.map { String(format: s.listDeleteConfirm, $0.localizedName(for: lang)) } ?? "",
-                isPresented: Binding(
-                    get: { resortToDelete != nil },
-                    set: { if !$0 { resortToDelete = nil } }
-                ),
+                deleteTitle,
+                isPresented: confirmsDelete,
                 titleVisibility: .visible,
                 presenting: resortToDelete
             ) { resort in
@@ -140,27 +81,117 @@ struct ResortsListView: View {
                 }
                 Button(s.cancel, role: .cancel) {}
             }
-            .onAppear {
-                ResortTripLog.reportMissing(layout.missingTripId)
+    }
+
+    @ToolbarContentBuilder
+    private func toolbarItems(strings s: AppStrings) -> some ToolbarContent {
+        ToolbarItem(placement: .navigationBarTrailing) {
+            sortMenu(strings: s)
+        }
+        ToolbarItem(placement: .navigationBarTrailing) {
+            Button {
+                viewModel.showSettings = true
+            } label: {
+                Image(systemName: "gearshape")
+                    .font(.system(size: GS.Size.iconSm, weight: .semibold))
+                    .frame(minWidth: GS.Size.tapMin, minHeight: GS.Size.tapMin)
+                    .contentShape(Rectangle())
             }
-            .onReceive(viewModel.$catalog) { _ in
-                availabilityCache.invalidate()
-            }
-            .onReceive(viewModel.locationManager.$userLocation) { location in
-                guard let location else { return }
-                if let origin = sortOrigin,
-                   GeoUtils.haversineDistanceKm(lat1: origin.lat, lon1: origin.lon, lat2: location.lat, lon2: location.lon) < 0.5 {
-                    return
-                }
-                sortOrigin = location
-            }
-            .onReceive(viewModel.locationManager.$authorizationStatus) { status in
-                locationDenied = status == .denied || status == .restricted
-            }
+            .accessibilityLabel(Text(s.a11ySettings))
         }
     }
 
+    private func resortList(
+        layout: ResortListLayout,
+        sort: ResortSortContext,
+        availability: ResortPackAvailability,
+        nearest: (resort: ResortItem, distanceKm: Double)?,
+        strings s: AppStrings,
+        lang: String
+    ) -> some View {
+        List {
+            if let trip = layout.tripResort {
+                Section {
+                    tripCard(trip, layout: layout, availability: availability, strings: s, lang: lang)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                } header: {
+                    sectionHeader(s.listSectionTrip)
+                }
+            }
+
+            if layout.showsNearestRow, let nearest {
+                Section {
+                    row(
+                        nearest.resort,
+                        availability: availability,
+                        strings: s,
+                        lang: lang,
+                        from: "nearest",
+                        distanceText: formatDistance(km: nearest.distanceKm)
+                    )
+                } header: {
+                    sectionHeader(s.nearestResort)
+                }
+            }
+
+            if let hint = sortHint(sort: sort) {
+                Section {
+                    sortHintRow(hint, strings: s)
+                }
+            }
+
+            if layout.sections.isEmpty && layout.tripResort == nil {
+                emptyState(strings: s)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            } else {
+                ForEach(layout.sections) { section in
+                    Section {
+                        ForEach(section.resorts) { resort in
+                            row(resort, availability: availability, strings: s, lang: lang, from: "list", distanceText: sortValueText(resort, sort: sort, strings: s))
+                        }
+                    } header: {
+                        sectionHeader(sectionTitle(section.kind, strings: s, lang: lang), count: section.resorts.count)
+                    }
+                }
+            }
+
+            Section {
+                Text(String(format: s.listFooterCount, viewModel.catalog.totalResorts, viewModel.catalog.bundledPacks))
+                    .font(GS.Font.footnote)
+                    .foregroundColor(GS.Color.text3)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            }
+        }
+        // A new order is a new list, so it starts at the top.
+        .id(sort.mode)
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .scrollDismissesKeyboard(.immediately)
+        .frame(maxWidth: GS.Size.contentMaxWidth)
+        .frame(maxWidth: .infinity)
+        .background(GS.Color.bg.ignoresSafeArea())
+        .searchable(
+            text: $searchText,
+            placement: .navigationBarDrawer(displayMode: .always),
+            prompt: s.listSearchPrompt
+        )
+    }
+
     // MARK: - Order
+
+    private func updateSortOrigin(_ location: BridgeLocationPayload?) {
+        guard let location else { return }
+        if let origin = sortOrigin {
+            let movedKm = GeoUtils.haversineDistanceKm(lat1: origin.lat, lon1: origin.lon, lat2: location.lat, lon2: location.lon)
+            if movedKm < 0.5 { return }
+        }
+        sortOrigin = location
+    }
 
     private enum SortHint {
         case recentEmpty

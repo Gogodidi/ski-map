@@ -214,7 +214,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
       return pisteGraph.pick(raycaster) ? 'pointer' : 'grab';
     },
     onClick: (clientX, clientY) => {
-      if (!pisteGraph) return;
+      if (!pisteGraph || skiPlanOverlay?.isPlacingPoints()) return;
       const rect = renderer.domElement.getBoundingClientRect();
       pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
       pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;

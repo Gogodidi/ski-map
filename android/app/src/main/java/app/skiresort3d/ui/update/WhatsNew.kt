@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -119,7 +120,9 @@ fun WhatsNewSheet(localeCode: String, onDismiss: () -> Unit) {
                 modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                val frame = Modifier.widthIn(max = 480.dp).fillMaxWidth().aspectRatio(1.5f)
+                // On its side, a phone is too low for the whole picture and the text
+                val low = LocalConfiguration.current.screenHeightDp < 480
+                val frame = Modifier.widthIn(max = if (low) 150.dp else 480.dp).fillMaxWidth().aspectRatio(1.5f)
                     .clip(RoundedCornerShape(20.dp)).background(AlpineIce)
                 art?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = frame) }
                     ?: Column(frame) {}
