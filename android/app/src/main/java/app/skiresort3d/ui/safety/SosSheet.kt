@@ -38,6 +38,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -56,6 +57,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.skiresort3d.data.geo.UserLocation
@@ -195,30 +198,42 @@ fun SosSheet(
                 }
             }
 
-            // Above the part that scrolls, so that it is always seen.
             val teamSosNotice = when {
                 teamSos == true -> ropeStrings.sosOn to ropeStrings.sosProgress(teamSosDelivery)
                 teamSos == false && endedTeamSos -> ropeStrings.sosEndedByMe to ropeStrings.sosEndedByMeBody
                 else -> null
             }
-            teamSosNotice?.let { (title, body) ->
-                Surface(
-                    color = SosRedBg,
-                    border = BorderStroke(1.5.dp, SosRed),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-                ) {
-                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(title, color = SosRed, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
-                        Text(body, color = AlpineInk, fontSize = 13.sp)
-                    }
-                }
+            // Only the short line stays above the part that scrolls: with the largest text the rest would push
+            // the emergency numbers off the screen.
+            teamSosNotice?.let { (title, _) ->
+                Text(
+                    title,
+                    color = SosRed,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
 
+            // The button is at the bottom, and what became of the SOS is said at the top.
+            val scroll = rememberScrollState()
+            LaunchedEffect(teamSos) { scroll.animateScrollTo(0) }
             Column(
-                modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                modifier = Modifier.weight(1f, fill = false).verticalScroll(scroll),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                teamSosNotice?.let { (_, body) ->
+                    Surface(
+                        color = SosRedBg,
+                        border = BorderStroke(1.5.dp, SosRed),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                    ) {
+                        Text(body, color = AlpineInk, fontSize = 13.sp, modifier = Modifier.padding(12.dp))
+                    }
+                }
+
                 // High-contrast coordinate card (works 100% offline)
                 Surface(
                     color = SosRedBg,
@@ -376,7 +391,7 @@ fun SosSheet(
                             containerColor = if (emergencyInfo.patrolPhone == null) SosRed else Color(0xFF991B1B),
                         ),
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f).height(48.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     ) {
                         Icon(Icons.Rounded.Call, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.size(6.dp))
@@ -396,7 +411,7 @@ fun SosSheet(
                                 }
                             },
                             shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.height(48.dp),
+                            modifier = Modifier.heightIn(min = 48.dp),
                         ) {
                             Text(
                                 text = policePhone,
@@ -416,7 +431,7 @@ fun SosSheet(
                         },
                         border = BorderStroke(1.dp, SosRedBorder),
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     ) {
                         Icon(Icons.Rounded.Call, contentDescription = null, tint = SosRed, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.size(6.dp))
@@ -439,11 +454,11 @@ fun SosSheet(
                             }
                         },
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f).height(46.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = 46.dp),
                     ) {
                         Icon(Icons.Rounded.Sms, contentDescription = null, tint = AlpineBlue, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.size(6.dp))
-                        Text(strings.sosSmsBtn, fontWeight = FontWeight.Bold, color = AlpineBlue, fontSize = 13.sp)
+                        Text(strings.sosSmsBtn, fontWeight = FontWeight.Bold, color = AlpineBlue, fontSize = 13.sp, textAlign = TextAlign.Center)
                     }
                     OutlinedButton(
                         onClick = {
@@ -456,11 +471,11 @@ fun SosSheet(
                             }
                         },
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f).height(46.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = 46.dp),
                     ) {
                         Icon(Icons.Rounded.Share, contentDescription = null, tint = AlpineBlue, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.size(6.dp))
-                        Text(strings.sosShareBtn, fontWeight = FontWeight.Bold, color = AlpineBlue, fontSize = 13.sp)
+                        Text(strings.sosShareBtn, fontWeight = FontWeight.Bold, color = AlpineBlue, fontSize = 13.sp, textAlign = TextAlign.Center)
                     }
                 }
 
