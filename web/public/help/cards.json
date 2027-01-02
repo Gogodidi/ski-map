@@ -729,7 +729,7 @@
     "how": [
      "坡度：越陡顏色越深。",
      "雪崩：標出容易發生雪崩的陡坡。",
-     "坡向：看斜坡朝哪一邊，朝南的雪比較快變軟。",
+     "坡面朝向：朝南的雪比較快變軟。",
      "平路：標出單板容易停下來的平路。",
      "拉動時間，可以看太陽照到哪裡。"
     ],
@@ -744,7 +744,7 @@
     "how": [
      "斜度：急なほど濃い色になります。",
      "雪崩：雪崩が起きやすい急斜面を示します。",
-     "向き：斜面がどちらを向いているか。南向きは雪が早く緩みます。",
+     "斜面の向き：南向きは雪が早く緩みます。",
      "平坦：スノーボードが止まりやすい所を示します。",
      "時刻を動かすと、日の当たり方が分かります。"
     ],
@@ -759,7 +759,7 @@
     "how": [
      "Slope: the steeper, the stronger the colour.",
      "Avalanche: marks slopes steep enough for avalanches.",
-     "Aspect: which way a slope faces. South-facing snow softens sooner.",
+     "Direction: which way the slope faces. South-facing snow softens sooner.",
      "Flat: marks places where a snowboard tends to stop.",
      "Move the time to see where the sun falls."
     ],
@@ -777,7 +777,7 @@
     "how": [
      "匯入紀錄檔（GPX 或 TCX），可以一次放很多天。",
      "用顏色看次數、速度或哪一天。",
-     "「雪道收集」列出滑過和還沒滑過的雪道。",
+     "「滑過的雪道」列出滑過和還沒滑過的雪道。",
      "「雪季回顧」可以存成一張圖。"
     ],
     "know": [
@@ -790,7 +790,7 @@
     "how": [
      "記録ファイル（GPXかTCX）を取り込みます。何日分でもまとめて入れられます。",
      "回数、速度、日付で色分けできます。",
-     "コース収集では、滑ったコースとまだのコースが分かります。",
+     "「滑ったコース」では、滑ったコースとまだのコースが分かります。",
      "シーズンのまとめは画像として保存できます。"
     ],
     "know": [
@@ -803,7 +803,7 @@
     "how": [
      "Import recorded files (GPX or TCX), as many days as you like.",
      "Colour them by how often, how fast or which day.",
-     "Run collection lists what you have and have not skied.",
+     "\"Runs skied\" lists what you have and have not skied.",
      "The season review can be saved as a picture."
     ],
     "know": [
@@ -861,7 +861,7 @@
     "how": [
      "先設定纜車關門的時間。",
      "選你要回到哪裡，例如住宿旁的纜車站。",
-     "看「剩餘緩衝」：扣掉回程時間後，還剩多少時間。"
+     "看「還剩多少時間」：已經扣掉回程要花的時間。"
     ],
     "know": [
      "關門時間要自己設定，App 不會從官網抓。預設是 16:00，請看現場告示。",
@@ -875,7 +875,7 @@
     "how": [
      "まずリフトの終了時刻を設定します。",
      "戻る場所を選びます。宿に近いリフト乗り場などです。",
-     "「余裕」は、戻る時間を引いて残る時間です。"
+     "「残り時間」は、戻る時間を引いた後の時間です。"
     ],
     "know": [
      "終了時刻は自分で設定します。公式サイトからは取得しません。初期値は16:00なので、現地の表示を確認してください。",
@@ -889,7 +889,7 @@
     "how": [
      "Set the time the lifts close.",
      "Choose where you need to get back to, such as the lift by your lodging.",
-     "The buffer is the time left after the way back."
+     "\"Time left\" already allows for the way back."
     ],
     "know": [
      "You set the closing time. It does not come from the resort. It starts at 16:00, so check the signs.",
