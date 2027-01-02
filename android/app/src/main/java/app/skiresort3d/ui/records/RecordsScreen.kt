@@ -523,7 +523,7 @@ private fun RecordingControlCard(
 
                 Button(
                     onClick = onStart,
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = AlpineBlue),
                 ) {
