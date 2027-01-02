@@ -4,8 +4,9 @@ import type { RunLabel } from '../../../scene/runLabels.ts';
 import type { DiningInfo, DiningScope, MealType } from '../../../data/dining.ts';
 import type { RunStatus } from '../../../data/resortConditions.ts';
 import type { Resort3dMessages } from '../../locales.ts';
+import type { ChainStop, RouteChain } from '../../../scene/routeChain.ts';
 
-export type PanelTab = 'forecast' | 'lastLift' | 'route' | 'pistes' | 'lifts' | 'plan' | 'about';
+export type PanelTab = 'forecast' | 'lastLift' | 'route' | 'pistes' | 'lifts' | 'plan' | 'day' | 'about';
 /** A panel that takes over the drawer until the person taps Done. */
 export type DrawerPage = 'layers' | 'analysis' | 'heatmap' | 'stay' | 'dining';
 export type SheetSnap = 'fold' | 'summary' | 'expand';
@@ -14,6 +15,21 @@ export type EndpointSide = 'from' | 'to';
 export type EndpointAt = 'start' | 'end';
 export type CameraTargetMode = 'whole' | 'start' | 'end' | 'vehicle';
 export type LiftGroup = 'chair' | 'gondola' | 'surface' | 'carpet';
+
+/** What can be switched off in the legend: a piste level as text, or all lifts. */
+export type LegendKey = '1' | '1.5' | '2' | '3' | 'lift';
+
+export function legendKeyOf(entry: { kind: 'piste' | 'lift'; level: number }): string {
+  return entry.kind === 'lift' ? 'lift' : String(entry.level);
+}
+
+/** A numbered stop of the route on the map. */
+export interface RouteMark {
+  lat: number;
+  lon: number;
+  label: string;
+  state: 'ahead' | 'now' | 'done';
+}
 
 export interface LatLon {
   lat: number;
@@ -221,7 +237,16 @@ export interface Ski3dViewerHandle {
   setInsets: (insets: { left: number; bottom: number; top: number; still: boolean }) => void;
   setCamera: (opts: { mode: string; presetId?: string }) => void;
   setActive: (active: boolean) => void;
-  setPlan: (plan: { steps: unknown[] } | null) => void;
+  /** `still` leaves the camera where it is; `whole` brings all of it into view; `picking` keeps the other runs clear enough to tap. */
+  setPlan: (plan: { steps: unknown[] } | null, opts?: { still?: boolean; picking?: boolean; whole?: boolean }) => void;
+  setRouteMarks?: (marks: RouteMark[]) => void;
+  setLegendOff?: (keys: string[]) => void;
+  runGroups?: () => string[][];
+  planChain?: (
+    stops: readonly ChainStop[],
+    opts?: { from?: LatLon | null; onFoot?: boolean; to?: LatLon | null },
+  ) => RouteChain;
+  stepPaths?: (steps: RouteStep[]) => Array<Array<[number, number]>>;
   flyPlan: (opts: { speed: number }) => void;
   controlFlight: (opts: { action: 'toggle' | 'stop' }) => void;
   seekFlight: (opts: { t: number }) => void;

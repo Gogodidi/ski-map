@@ -27,7 +27,7 @@ import type {
   PisteMapResponse,
   Poi,
 } from '../types/pack.ts';
-import { getLevelKey } from '../ui/resort/view/resortViewTypes.ts';
+import { getLevelKey, legendKeyOf } from '../ui/resort/view/resortViewTypes.ts';
 import type {
   CatalogEntry,
   EndpointAt,
@@ -348,6 +348,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
   let pois: Poi[] = [];
   let peakPins: PeakPinItem[] = [];
   let spotPins: SpotPinItem[] = [];
+  let routeMarks: Array<{ el: HTMLElement; worldPos: THREE.Vector3; now: boolean }> = [];
   let placePins: PlacePinItem[] = [];
   let runPins: RunPinItem[] = [];
   let namedLifts = new Set<string>();
@@ -670,6 +671,25 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
       addName(item, i, false, true);
     });
 
+    // Numbers along the rider's own route
+    for (const [i, item] of routeMarks.entries()) {
+      const screen = flight ? null : projectToScreen(item.worldPos, w, h);
+      if (!screen) {
+        hidden.push(item.el);
+      } else {
+        candidates.push({
+          el: item.el,
+          sx: screen.sx,
+          sy: screen.sy,
+          width: 26,
+          height: 26,
+          isName: false,
+          priority: item.now ? 195 : 190 - i * 0.01,
+          transform: `translate(${screen.sx.toFixed(1)}px, ${screen.sy.toFixed(1)}px) translate(-50%, -50%)`,
+        });
+      }
+    }
+
     // Spot pins (selected = 200, normal = 60)
     for (const item of spotPins) {
       const selected = item.id === selectedSpotId;
@@ -943,6 +963,10 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
     return { el, width: estimateLabelWidth(label, rank === 1 ? 13 : 11.5, kind === 'resort' ? 36 : 24) };
   };
 
+  let legendOff: ReadonlySet<string> = new Set();
+  const showLegendOff = (item: RunPinItem) =>
+    item.el.classList.toggle('is-off', legendOff.has(legendKeyOf(item.run)));
+
   const showRunStatus = (item: RunPinItem) => {
     const states = runStatuses ? item.run.ids.map((id) => runStatuses![id] ?? 'unknown') : [];
     const state = RUN_STATUSES.find((s) => states.includes(s)) ?? null;
@@ -981,6 +1005,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
         hiddenByTerrain: null,
       };
       showRunStatus(item);
+      showLegendOff(item);
       return item;
     });
   };
@@ -1488,14 +1513,58 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
       active = nextActive;
     },
 
-    setPlan(plan) {
+    setPlan(plan, opts) {
       cleanupFlight(false);
       followVehicleLiftId = null;
       if (!pisteGraph) return;
       const box = pisteGraph.showPlan(
         (plan?.steps as Array<{ kind: string; id?: string; range?: unknown }>) ?? null,
+        opts?.picking ? { dimFactor: 0.62 } : undefined,
       );
-      if (box) mapCamera.frameBox(box);
+      if (box && !opts?.still) {
+        const wide = renderer.domElement.clientWidth || 1;
+        const high = (renderer.domElement.clientHeight || 1) - currentInsets.top - currentInsets.bottom;
+        const back = opts?.whole ? Math.max(1, Math.min(1.6, (0.95 * high) / (wide - currentInsets.left))) : 1;
+        mapCamera.frameBox(box, undefined, back);
+      }
+    },
+
+    setRouteMarks(marks) {
+      for (const item of routeMarks) item.el.remove();
+      routeMarks = [];
+      if (!projection || !sampler) return;
+      for (const mark of marks) {
+        const [x, z] = projection.latLonToWorld(mark.lat, mark.lon);
+        const el = document.createElement('div');
+        el.className = `ski3d-pill route-mark is-${mark.state}`;
+        el.textContent = mark.label;
+        labelLayer.appendChild(el);
+        routeMarks.push({
+          el,
+          worldPos: new THREE.Vector3(x, sampler.sampleHeight(x, z) + 14, z),
+          now: mark.state === 'now',
+        });
+      }
+    },
+
+    setLegendOff(keys) {
+      legendOff = new Set(keys);
+      pisteGraph?.setOff(keys);
+      for (const item of runPins) showLegendOff(item);
+    },
+
+    runGroups() {
+      return pisteGraph?.runGroups() ?? [];
+    },
+
+    planChain(stops, opts) {
+      return pisteGraph
+        ? pisteGraph.planChain(stops, opts)
+        : { legs: [], distanceM: 0, dropM: 0, liftCount: 0, durationS: 0, tail: null, next: [] };
+    },
+
+    stepPaths(steps) {
+      return pisteGraph?.stepPaths(steps) ?? [];
     },
 
     flyPlan({ speed }) {
@@ -1777,9 +1846,9 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
 
   // Remember latest plan steps so flyPlan() can animate them cleanly
   const origSetPlan = handle.setPlan;
-  handle.setPlan = (plan) => {
+  handle.setPlan = (plan, opts) => {
     activeFlightSteps = (plan?.steps as Array<{ kind?: string; id?: string; range?: unknown }>) ?? null;
-    origSetPlan(plan);
+    origSetPlan(plan, opts);
   };
 
   return handle;
