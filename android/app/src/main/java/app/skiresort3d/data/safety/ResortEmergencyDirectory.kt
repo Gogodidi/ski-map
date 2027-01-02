@@ -1,5 +1,8 @@
 package app.skiresort3d.data.safety
 
+import app.skiresort3d.data.geo.GeoUtils
+import app.skiresort3d.data.model.ResortItem
+
 data class ResortEmergencyInfo(
     val resortId: String?,
     val patrolLabel: String?,
@@ -59,6 +62,17 @@ object ResortEmergencyDirectory {
         policePhone = null,
         otherContacts = listOf("La Plagne" to "+33479096760"),
     )
+
+    /**
+     * Whose numbers to show. Where the phone is wins over the map that happens to be open: someone in
+     * Hokkaido who is looking at Les Arcs needs 119, not 112.
+     */
+    fun resortIdFor(location: Pair<Double, Double>?, openResortId: String?, resorts: List<ResortItem>): String? =
+        location?.let { (lat, lon) ->
+            GeoUtils.findNearestResorts(lat, lon, resorts, limit = 1).firstOrNull()?.takeIf { it.distanceKm <= NEAR_RESORT_KM }
+        }?.resort?.id ?: openResortId
+
+    private const val NEAR_RESORT_KM = 100.0
 
     fun lookup(resortId: String?): ResortEmergencyInfo {
         if (resortId?.trim()?.lowercase() == paradiski.resortId) return paradiski

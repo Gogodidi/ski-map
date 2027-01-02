@@ -74,6 +74,7 @@ import app.skiresort3d.ui.records.RunDetailScreen
 import app.skiresort3d.ui.records.TrackDetailScreen
 import app.skiresort3d.ui.records.runPlace
 import app.skiresort3d.ui.resorts.ResortsListScreen
+import app.skiresort3d.data.safety.ResortEmergencyDirectory
 import app.skiresort3d.data.safety.WatchLastLocation
 import app.skiresort3d.data.safety.WatchSessionRepository
 import app.skiresort3d.service.TeamLocationBridge
@@ -1182,8 +1183,13 @@ fun SkiResortApp(
     }
 
     if (showSosSheet) {
-        val sosResortId = activeResort?.resortId ?: matchedResortForDefaultMode?.id
-        val sosResortName = activeResort?.resortName ?: matchedResortForDefaultMode?.displayName(localeCode)
+        val sosResortId = ResortEmergencyDirectory.resortIdFor(
+            location = liveLoc?.let { it.lat to it.lon },
+            openResortId = activeResort?.resortId,
+            resorts = state.catalog?.resorts.orEmpty(),
+        )
+        // The message names a resort only when the rider is in it, or when there is no position to go by
+        val sosResortName = if (liveLoc != null) matchedResortForDefaultMode?.displayName(localeCode) else activeResort?.resortName
         SosSheet(
             resortId = sosResortId,
             resortName = sosResortName,
