@@ -32,6 +32,7 @@ struct TripsView: View {
     var body: some View {
         NavigationStack(path: $model.path) {
             TripListView(model: model, show: { sheet = $0 })
+                .modifier(TabBottomBars())
                 .navigationDestination(for: TripPage.self) { page in destination(page) }
         }
         .sheet(item: $sheet, onDismiss: sheetClosed) { sheet in
@@ -57,18 +58,22 @@ struct TripsView: View {
         case .trip(let id):
             if let trip = model.trip(id) {
                 TripDetailView(model: model, trip: trip, show: { sheet = $0 })
+                    .modifier(TabBottomBars())
             } else {
                 GS.Color.bg.ignoresSafeArea()
             }
         case .planner:
             ExploreView()
+                .modifier(TabBottomBars())
                 .navigationTitle(viewModel.strings.tripPlanner)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbarBackground(.visible, for: .navigationBar)
         case .track(let id):
             TrackDetailView(trackId: id) { model.path.append(.run(id, $0)) }
+                .modifier(TabBottomBars())
         case .run(let id, let number):
             RunDetailView(trackId: id, runNumber: number)
+                .modifier(TabBottomBars())
         }
     }
 

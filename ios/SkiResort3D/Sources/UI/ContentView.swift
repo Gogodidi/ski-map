@@ -14,8 +14,6 @@ struct ContentView: View {
 
         TabView(selection: $viewModel.selectedTab) {
             ResortsListView()
-                .modifier(recordingBanner)
-                .modifier(todayRoute)
                 .modifier(OpaqueTabBar())
                 .tabItem {
                     Label(s.tabResortsTitle, systemImage: "mountain.2.fill")
@@ -23,8 +21,6 @@ struct ContentView: View {
                 .tag(MainTab.resorts)
 
             TripsView(model: viewModel.trips)
-                .modifier(recordingBanner)
-                .modifier(todayRoute)
                 .modifier(OpaqueTabBar())
                 .tabItem {
                     Label(s.tripTab, systemImage: "calendar")
@@ -32,7 +28,6 @@ struct ContentView: View {
                 .tag(MainTab.trips)
 
             RecordsView()
-                .modifier(todayRoute)
                 .modifier(OpaqueTabBar())
                 .tabItem {
                     Label(s.tabRecords, systemImage: "waveform.path.ecg")
@@ -40,14 +35,13 @@ struct ContentView: View {
                 .tag(MainTab.records)
 
             TeamView()
-                .modifier(recordingBanner)
-                .modifier(todayRoute)
                 .modifier(OpaqueTabBar())
                 .tabItem {
                     Label(s.tabTeam, systemImage: "person.3.fill")
                 }
                 .tag(MainTab.team)
         }
+        .modifier(GlassTabTint())
         .fullScreenCover(item: $viewModel.activeResortSession) { session in
             Resort3DView(session: session)
                 .modifier(ActionPresentations(isFront: true))
@@ -84,21 +78,6 @@ struct ContentView: View {
         }
     }
 
-    private var todayRoute: TodayRouteInset {
-        TodayRouteInset(store: viewModel.dayRouteStore, strings: viewModel.strings) { live in
-            viewModel.openDayRoute(live)
-        }
-    }
-
-    private var recordingBanner: RecordingBannerInset {
-        RecordingBannerInset(
-            locationManager: viewModel.locationManager,
-            strings: viewModel.strings,
-            units: viewModel.settingsStore.settings.unitSystem,
-            onOpenRecords: { viewModel.selectedTab = .records }
-        )
-    }
-
     /// VoiceOver announcements for finished and failed downloads, wherever the download was started.
     private func announceDownloadEvents(old: [String: PackDownloadStatus], new: [String: PackDownloadStatus]) {
         guard UIAccessibility.isVoiceOverRunning else { return }
@@ -124,10 +103,7 @@ struct ContentView: View {
     /// Before that, an opaque tab bar (DESIGN 5.10): surface background, 1 pt border line on top, accent when selected,
     /// text2 otherwise, 11 pt semibold labels. Set once for standard and scroll-edge, in all three layouts.
     private static let tabBarAppearanceConfigured: Void = {
-        if #available(iOS 26.0, *) {
-            UITabBar.appearance().tintColor = GS.UIPalette.accent
-            return
-        }
+        if #available(iOS 26.0, *) { return }
         let appearance = UITabBarAppearance()
         appearance.configureWithOpaqueBackground()
         appearance.backgroundColor = GS.UIPalette.surface
@@ -160,12 +136,26 @@ private struct AskToNotifyInTeam: ViewModifier {
     }
 }
 
-/// Does nothing on iOS 26 and later, where the tab bar is glass.
+/// The accent for the selected tab on iOS 26 and later, where the glass tab bar ignores
+/// `UITabBar.appearance()`. Earlier versions take it from the appearance above.
+private struct GlassTabTint: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.tint(GS.Color.accent)
+        } else {
+            content
+        }
+    }
+}
+
+/// On iOS 26 and later the tab bar stays glass, and the screen keeps its own control colors
+/// instead of inheriting `GlassTabTint`.
 private struct OpaqueTabBar: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
-            content
+            content.tint(nil as SwiftUI.Color?)
         } else {
             content
                 .toolbarBackground(GS.Color.surface, for: .tabBar)
@@ -174,17 +164,38 @@ private struct OpaqueTabBar: ViewModifier {
     }
 }
 
-/// Adds the recording banner under a tab's content with `safeAreaInset`, so lists scroll their last row
-/// above it instead of being covered (NATIVE-SCREENS 13).
+/// The recording banner and the "today's route" shortcut above the tab bar. Put it on the List or ScrollView
+/// itself: an inset outside a `NavigationStack` does not reach the list inside, and covers its last rows.
+struct TabBottomBars: ViewModifier {
+    @EnvironmentObject private var viewModel: MainViewModel
+    var showsRecording = true
+
+    func body(content: Content) -> some View {
+        content
+            .modifier(RecordingBannerInset(
+                locationManager: viewModel.locationManager,
+                isEnabled: showsRecording,
+                strings: viewModel.strings,
+                units: viewModel.settingsStore.settings.unitSystem,
+                onOpenRecords: { viewModel.selectedTab = .records }
+            ))
+            .modifier(TodayRouteInset(store: viewModel.dayRouteStore, strings: viewModel.strings) { live in
+                viewModel.openDayRoute(live)
+            })
+    }
+}
+
+/// The recording banner under a screen's content (NATIVE-SCREENS 13).
 private struct RecordingBannerInset: ViewModifier {
     @ObservedObject var locationManager: LocationRecordingManager
+    let isEnabled: Bool
     let strings: AppStrings
     let units: UnitSystem
     let onOpenRecords: () -> Void
 
     func body(content: Content) -> some View {
         content.safeAreaInset(edge: .bottom, spacing: 0) {
-            if locationManager.recordingState != .idle {
+            if isEnabled, locationManager.recordingState != .idle {
                 RecordingBannerView(
                     isRecording: locationManager.recordingState == .recording,
                     elapsedSec: locationManager.liveElapsedSec,
