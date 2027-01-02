@@ -361,33 +361,16 @@
   height: 14px;
 }
 
-.r3d-root .ski3d-attr-wrap {
+/* Above the legend key, which is 48px high */
+.r3d-root .ski3d-credits {
   right: calc(var(--map-edge) + var(--gs-safe-right));
-  bottom: calc(var(--map-bottom) + 10px);
+  bottom: calc(var(--map-bottom) + 66px);
   z-index: 19;
   transition: bottom var(--gs-sheet-ms) var(--gs-ease);
 }
 
-.r3d-root.hides-info .ski3d-attr-wrap {
+.r3d-root.hides-info .ski3d-credits {
   display: none;
-}
-
-.r3d-root .ski3d-attr-btn {
-  width: 48px;
-  height: 48px;
-  border: 0;
-  background: var(--gs-color-overlay);
-  box-shadow: var(--gs-shadow-overlay), 0 0 0 1px var(--gs-color-overlay-border);
-  color: var(--gs-color-text);
-  font-size: 18px;
-}
-
-.r3d-root .ski3d-attr-pop {
-  bottom: 56px;
-  width: max-content;
-  min-width: 240px;
-  max-width: min(310px, calc(100vw - 32px));
-  font-size: 13px;
 }
 
 /* ---------- Drawer ---------- */
@@ -1104,11 +1087,6 @@
 
 .is-short .mc-legend {
   max-width: none;
-}
-
-/* The zoom keys take the corner, so the data sources button moves left of them */
-.is-short .ski3d-attr-wrap {
-  right: calc(var(--map-edge) + 96px + 8px + var(--gs-safe-right));
 }
 
 @media (prefers-reduced-motion: reduce) {

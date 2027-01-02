@@ -505,6 +505,8 @@ export interface Resort3dMessages {
     touch: string;
     mouse: string;
     sources: string;
+    /** Goes before links to the resorts' websites. */
+    status: string;
   };
   loading: string;
   loadingProgress: string;
@@ -546,6 +548,8 @@ export interface Resort3dMessages {
     moe: string;
     wikidata: string;
     osm: string;
+    canopy: string;
+    sentinel: string;
   };
   dataNote: string;
   entryTitle: string;
@@ -945,7 +949,8 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         controls: '操作方式',
         touch: '單指拖曳移動，雙指縮放、旋轉或上下拖曳調整俯仰角。點一條雪道或纜車看名稱與等級。',
         mouse: '拖曳移動，右鍵拖曳旋轉，滾輪縮放。點一條雪道或纜車看名稱與等級。',
-        sources: '資料來源',
+        sources: '資料來源與授權',
+        status: '今日開放狀態來自雪場官網：',
       },
       loading: '載入 3D 地形',
       loadingProgress: '已載入 {{loaded}}／{{total}} MB',
@@ -987,6 +992,8 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         moe: '植生 環境省',
         wikidata: 'Wikidata',
         osm: '© OpenStreetMap 貢獻者',
+        canopy: '樹高 Meta、World Resources Institute，影像 Maxar',
+        sentinel: 'Contains modified Copernicus Sentinel data 2023–2025',
       },
       dataNote: '地形、植生與地名來自公開資料，雪道與纜車來自 OpenStreetMap；畫面是依資料重建的示意，實際開放狀況以雪場公告為準。',
       entryTitle: '3D 雪場',
@@ -1513,8 +1520,8 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         maptilerFallbackToast: 'MapTiler 暫時無法使用或未設定金鑰，已自動切換為 Esri 全球衛星圖資',
         maptilerUsingEsriHint: '目前使用 Esri 備援衛星',
         maptilerActiveHint: '已啟用 MapTiler 全球衛星',
-        watch: '留守',
-        watchActive: '留守中',
+        watch: '平安回報',
+        watchActive: '平安回報進行中',
         sos: 'SOS',
       },
       relive: {
@@ -1747,7 +1754,8 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         controls: '操作方法',
         touch: '1本指ドラッグで移動、2本指で拡大縮小・回転・上下ドラッグで角度調整。コースやリフトをタップすると名前と難易度を表示します。',
         mouse: 'ドラッグで移動、右ドラッグで回転、ホイールで拡大縮小。コースやリフトをクリックすると詳細を表示します。',
-        sources: 'データ出典',
+        sources: 'データ出典とライセンス',
+        status: '本日の営業状況（スキー場公式サイト）：',
       },
       loading: '3D 地形を読み込み中',
       loadingProgress: '{{loaded}}／{{total}} MB 読み込み済み',
@@ -1789,6 +1797,8 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         moe: '植生 環境省',
         wikidata: 'Wikidata',
         osm: '© OpenStreetMap 貢献者',
+        canopy: '樹高 Meta・World Resources Institute、画像 Maxar',
+        sentinel: 'Contains modified Copernicus Sentinel data 2023–2025',
       },
       dataNote: '地形・植生・地名は公開データ、コースとリフトは OpenStreetMap に基づいています。実際の営業・滑走可否はスキー場公式情報をご確認ください。',
       entryTitle: '3D マップ',
@@ -2315,8 +2325,8 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         maptilerFallbackToast: 'MapTiler が利用できないため、Esri 衛星写真に自動切替しました',
         maptilerUsingEsriHint: '現在 Esri 衛星写真を使用中',
         maptilerActiveHint: 'MapTiler 衛星写真を使用中',
-        watch: '見守り',
-        watchActive: '見守中',
+        watch: '下山報告',
+        watchActive: '下山報告待ち',
         sos: 'SOS',
       },
       relive: {
@@ -2549,7 +2559,8 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         controls: 'Controls',
         touch: 'One-finger drag to pan, two fingers to zoom, rotate, or drag up/down to tilt. Tap any piste or lift to inspect its name and difficulty.',
         mouse: 'Drag to pan, right-drag to rotate, scroll to zoom. Click any piste or lift to inspect its name and difficulty.',
-        sources: 'Data Sources',
+        sources: 'Data Sources and Licenses',
+        status: 'What is open today comes from the resort websites: ',
       },
       loading: 'Loading 3D Terrain',
       loadingProgress: 'Loaded {{loaded}} / {{total}} MB',
@@ -2591,6 +2602,8 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         moe: 'Vegetation: MOE Japan',
         wikidata: 'Wikidata',
         osm: '© OpenStreetMap contributors',
+        canopy: 'Tree heights: Meta and World Resources Institute, imagery by Maxar',
+        sentinel: 'Contains modified Copernicus Sentinel data 2023–2025',
       },
       dataNote: 'Terrain, vegetation, and place names come from public datasets; pistes and lifts come from OpenStreetMap. Visuals are reconstructed from data; always follow official resort status.',
       entryTitle: '3D Ski Map',
@@ -3117,8 +3130,8 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         maptilerFallbackToast: 'MapTiler unavailable or no key set; switched to Esri World Imagery',
         maptilerUsingEsriHint: 'Using Esri fallback imagery',
         maptilerActiveHint: 'MapTiler Satellite active',
-        watch: 'Watch',
-        watchActive: 'Live',
+        watch: 'Safe return',
+        watchActive: 'Safe return is on',
         sos: 'SOS',
       },
       relive: {
