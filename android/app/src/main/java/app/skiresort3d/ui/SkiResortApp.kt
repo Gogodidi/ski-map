@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -571,7 +572,7 @@ fun SkiResortApp(
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
-            snackbarHost = { if (activeResort == null) SnackbarHost(hostState = snackbarHostState) },
+            snackbarHost = { if (activeResort == null && selectedDetail == null) SnackbarHost(hostState = snackbarHostState) },
             bottomBar = {
                 NavigationBar(containerColor = Color.White) {
                     AppTab.entries.forEach { tab ->
@@ -892,6 +893,13 @@ fun SkiResortApp(
                     onOpenRun = { recordsViewModel.openRun(it) },
                     onReplay = { replay(run) },
                     modifier = Modifier.fillMaxSize(),
+                )
+            }
+            // This page covers the message below it, such as "imported" when the import opens the record
+            if (activeResort == null) {
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
                 )
             }
         }
