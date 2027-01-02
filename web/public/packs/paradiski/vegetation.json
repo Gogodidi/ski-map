@@ -23,8 +23,9 @@
   ],
   "grid": "grove.bin",
   "atlas": "birch.webp",
-  "size": 1024,
-  "spacing": 18,
+  "size": 2048,
+  "spacing": 9.2545,
   "treelineMetres": 2200.0,
-  "patches": "winter-patches.bin"
+  "patches": "winter-patches.bin",
+  "patchSize": 1024
 }
