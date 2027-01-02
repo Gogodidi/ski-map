@@ -194,7 +194,7 @@ fun teamStringsFor(localeCode: String): TeamStrings = when {
         namePlaceholder = "隊友看到的名字",
         choosePhoto = "選照片",
         setupTitle = "先設定名字和頭像",
-        setupBody = "滑雪時，隊友靠這個認出你。之後可以在「小隊」頁更改。",
+        setupBody = "滑雪時，隊友靠這個認出你。之後可以在「團隊」頁更改。",
         setupDone = "開始使用",
         searchPictures = "搜尋圖案，例如：狐狸",
         clearSearch = "清除搜尋",
@@ -202,7 +202,7 @@ fun teamStringsFor(localeCode: String): TeamStrings = when {
         background = "背景顏色",
         credits = "頭像圖案：Microsoft Fluent Emoji（MIT）、Open Peeps、Lorelei、Notionists（CC0）。",
         photoFailed = "這張照片打不開，請換一張。",
-        profileFooter = "只有同隊的人看得到。離開小隊後，伺服器上的名字、頭像和位置會刪除。",
+        profileFooter = "只有同隊的人看得到。離開團隊後，伺服器上的名字、頭像和位置會刪除。",
         save = "儲存",
         edit = "編輯",
         shareMine = "紀錄時分享我的位置",
@@ -229,24 +229,24 @@ fun teamStringsFor(localeCode: String): TeamStrings = when {
         you = { "$it（你）" },
         members = "隊員",
         inviteCode = "邀請碼",
-        defaultTeamName = { "$it 的小隊" },
-        inviteTitle = { "加入小隊 $it？" },
+        defaultTeamName = { "$it 的團隊" },
+        inviteTitle = { "加入團隊 $it？" },
         inviteBody = "加入後，隊友會看到你的名字和頭像。只有在你按「開始紀錄」之後，他們才看得到你的位置；暫停或結束就停止。沒有訊號時，會用藍牙告訴附近的隊友。",
         makeLeader = "設為隊長",
-        removeMember = "移出小隊",
-        removeConfirm = { "把「$it」移出小隊？邀請碼會換新，舊的不能再用。" },
+        removeMember = "移出團隊",
+        removeConfirm = { "把「$it」移出團隊？邀請碼會換新，舊的不能再用。" },
         memberActions = { "$it 的選項" },
-        leaveConfirm = "離開這個小隊？",
-        disbandConfirm = "解散這個小隊？所有人都會離開，資料會刪除。",
-        scanFailed = "沒有讀到小隊的 QR Code。也可以直接輸入邀請碼。",
+        leaveConfirm = "離開這個團隊？",
+        disbandConfirm = "解散這個團隊？所有人都會離開，資料會刪除。",
+        scanFailed = "沒有讀到團隊的 QR Code。也可以直接輸入邀請碼。",
         problem = {
             when (it) {
-                TeamProblem.OFFLINE -> "連不上小隊服務。請在有訊號時再試一次。"
-                TeamProblem.NOT_MEMBER -> "你已經不在這個小隊裡了。"
-                TeamProblem.TEAM_NOT_FOUND -> "找不到這個小隊。請確認 6 碼邀請碼。"
-                TeamProblem.TEAM_FULL -> "這個小隊已滿 20 人。"
+                TeamProblem.OFFLINE -> "連不上團隊服務。請在有訊號時再試一次。"
+                TeamProblem.NOT_MEMBER -> "你已經不在這個團隊裡了。"
+                TeamProblem.TEAM_NOT_FOUND -> "找不到這個團隊。請確認 6 碼邀請碼。"
+                TeamProblem.TEAM_FULL -> "這個團隊已滿 20 人。"
                 TeamProblem.SLOW_DOWN -> "試太多次了，請過 10 分鐘再試。"
-                TeamProblem.ALREADY_IN_TEAM -> "請先離開目前的小隊，再加入或建立另一個。"
+                TeamProblem.ALREADY_IN_TEAM -> "請先離開目前的團隊，再加入或建立另一個。"
                 TeamProblem.FAILED -> "沒有成功，請再試一次。"
             }
         },

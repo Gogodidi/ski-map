@@ -222,8 +222,8 @@ struct AppStrings {
     var bleNoPeers: String { t("掃描附近隊友中...", "近くのメンバーを検索中...", "Scanning for nearby peers...") }
 
     // Phase 2: Team
-    var teamRoomNamePlaceholder: String { t("輸入隊伍名稱", "チーム名", "Team name") }
-    var teamCreate: String { t("建立隊伍", "チーム作成", "Create Team") }
+    var teamRoomNamePlaceholder: String { t("輸入團隊名稱", "チーム名", "Team name") }
+    var teamCreate: String { t("建立團隊", "チーム作成", "Create Team") }
     var teamJoinCodePlaceholder: String { t("6碼邀請碼", "招待コード", "Invite code") }
     var teamJoin: String { t("加入", "参加", "Join") }
     var teamLeave: String { t("離開", "退出", "Leave") }

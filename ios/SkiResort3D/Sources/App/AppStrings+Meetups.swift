@@ -12,10 +12,10 @@ extension AppStrings {
     }
     var meetNew: String { t("約集合", "集合を決める", "Plan a meeting point") }
     var meetNeedTeam: String {
-        t("先到「團隊」分頁加入隊伍，才能約隊友集合。", "先に「チーム」タブでチームに参加すると、仲間を集合に誘えます。", "Join a team in the Team tab first. Then you can ask teammates to meet.")
+        t("先到「團隊」分頁加入團隊，才能約隊友集合。", "先に「チーム」タブでチームに参加すると、仲間を集合に誘えます。", "Join a team in the Team tab first. Then you can ask teammates to meet.")
     }
     var meetNeedPeople: String {
-        t("隊伍裡還沒有其他人，先邀請隊友加入。", "チームにまだほかの人がいません。先に仲間を招待してください。", "Nobody else is in the team yet. Invite your teammates first.")
+        t("團隊裡還沒有其他人，先邀請隊友加入。", "チームにまだほかの人がいません。先に仲間を招待してください。", "Nobody else is in the team yet. Invite your teammates first.")
     }
     var meetPlace: String { t("地點", "場所", "Place") }
     var meetChangePlace: String { t("改地點", "場所を変える", "Change place") }

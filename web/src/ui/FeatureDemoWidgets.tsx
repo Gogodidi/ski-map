@@ -1666,7 +1666,7 @@ function DemoFirebaseSetup({ locale }: { locale: SupportedLocale }) {
             '建立免費 Firebase Spark 專案並發布規則',
             '部署 Vercel 並設定 VITE_FIREBASE_RTDB_URL',
             '打包 Android APK / iOS IPA（或填入 iOS 設定）',
-            '安裝到手機並測試即時小隊／守護連線',
+            '安裝到手機並測試即時團隊／守護連線',
           ];
 
   const doneCount = checked.filter(Boolean).length;

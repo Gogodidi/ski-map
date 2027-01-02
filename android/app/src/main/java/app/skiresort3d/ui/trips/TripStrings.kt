@@ -581,7 +581,7 @@ fun tripStringsFor(localeCode: String): TripStrings = when {
                 TeamProblem.TEAM_NOT_FOUND -> "找不到這個邀請。請確認邀請碼，或請朋友給新的連結。"
                 TeamProblem.TEAM_FULL -> "這個假期已滿 20 人。"
                 TeamProblem.SLOW_DOWN -> "試太多次了，請過 10 分鐘再試。"
-                TeamProblem.ALREADY_IN_TEAM -> "你正在和另一個小隊分享位置，請先離開那個小隊。"
+                TeamProblem.ALREADY_IN_TEAM -> "你正在和另一個團隊分享位置，請先離開那個團隊。"
                 TeamProblem.FAILED -> "沒有成功，請再試一次。"
             }
         },

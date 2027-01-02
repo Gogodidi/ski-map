@@ -51,11 +51,11 @@ extension AppStrings {
     func teamWatchRemaining(_ time: String) -> String {
         String(format: t("進行中・剩 %@", "報告待ち・残り%@", "On · %@ left"), time)
     }
-    var teamSharingTitle: String { t("隊伍位置共享", "チーム位置共有", "Team Location Sharing") }
+    var teamSharingTitle: String { t("團隊位置共享", "チーム位置共有", "Team Location Sharing") }
     var teamInviteCode: String { t("邀請碼", "招待コード", "Invite Code") }
     var teamJoinDivider: String { t("或用邀請碼加入", "または招待コードで参加", "Or join with an invite code") }
     var teamLeaderTag: String { t("隊長", "リーダー", "Leader") }
-    var teamLeaveTeam: String { t("離開隊伍", "チームを退出", "Leave Team") }
+    var teamLeaveTeam: String { t("離開團隊", "チームを退出", "Leave Team") }
     func teamLeaveConfirm(_ teamName: String) -> String {
         String(
             format: t(
