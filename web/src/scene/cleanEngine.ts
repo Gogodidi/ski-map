@@ -1801,6 +1801,10 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
       teamOverlay?.setTeammates(list as never);
     },
 
+    isOnMap(place) {
+      return teamOverlay?.isOnMap(place) ?? false;
+    },
+
     setMultiReplay(data) {
       teamOverlay?.setMultiReplay(data as never);
     },

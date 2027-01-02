@@ -65,6 +65,21 @@ struct BridgeTeammatePayload: Codable, Equatable {
     let sos: Bool
 }
 
+/// The team for the list on the 3D map. Positions are not in it: they come as `BridgeTeammatePayload`.
+struct BridgeTeamPayload: Codable, Equatable {
+    struct Member: Codable, Equatable {
+        let id: String
+        let name: String
+        let color: String
+        let avatar: String?
+        let sos: Bool
+    }
+
+    let name: String
+    /// Everyone but the person with this phone.
+    let members: [Member]
+}
+
 /// What this phone needs to find its team over Bluetooth. Kept on the phone, because there may be no
 /// signal when the app starts on the mountain.
 struct TeamRope: Codable, Equatable {

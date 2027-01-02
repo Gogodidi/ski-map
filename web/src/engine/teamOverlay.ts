@@ -22,6 +22,7 @@ export interface TeamOverlayContext {
 
 export interface TeamOverlayController {
   setTeammates: (list: BridgeTeammate[]) => void;
+  isOnMap: (place: { lat: number; lon: number }) => boolean;
   setMultiReplay: (data: BridgeMultiReplay | null) => void;
   controlMultiReplay: (cmd: BridgeReplayCommand) => void;
   syncDom: () => void;
@@ -438,6 +439,11 @@ export function createTeamOverlay(ctx: TeamOverlayContext): TeamOverlayControlle
   }, TEAMMATE_AGE_REFRESH_MS);
 
   const controller: TeamOverlayController = {
+    isOnMap({ lat, lon }) {
+      const [wx, wz] = toWorld(lat, lon);
+      return Math.abs(wx) <= maxDist && Math.abs(wz) <= maxDist;
+    },
+
     setTeammates(list) {
       lastTeammates = Array.isArray(list) ? list : [];
       clearGroup(teammateGroup);

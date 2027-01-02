@@ -140,6 +140,10 @@ struct Resort3DView: View {
             onOpenAr: {
                 viewModel.showArPeakFinder = true
             },
+            onOpenTeam: {
+                viewModel.activeResortSession = nil
+                viewModel.selectedTab = .team
+            },
             onStayPicked: { json in
                 viewModel.lodgingPicked(json: json)
             },

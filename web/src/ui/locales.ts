@@ -657,6 +657,10 @@ export interface Resort3dMessages {
     skiPlan: string;
     analysis: string;
     ar: string;
+    more: string;
+    /** Groups of the page behind "More". */
+    prepareGroup: string;
+    otherGroup: string;
     about: string;
     done: string;
     reset: string;
@@ -708,6 +712,20 @@ export interface Resort3dMessages {
     lodgingNote: string;
     lodgingNoteOverture: string;
   };
+  team: {
+    title: string;
+    sharing: string;
+    notSharing: string;
+    metres: string;
+    km: string;
+    note: string;
+    meet: string;
+    none: string;
+    join: string;
+    alone: string;
+    invite: string;
+    offMap: string;
+  };
   meet: {
     tool: string;
     title: string;
@@ -728,6 +746,8 @@ export interface Resort3dMessages {
   };
   dining: {
     title: string;
+    /** Short enough for one of five buttons side by side. */
+    tool: string;
     all: string;
     scope: string;
     scopes: { ski: string; all: string };
@@ -1171,6 +1191,9 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         skiPlan: '滑雪計畫',
         analysis: '地形分析',
         ar: 'AR 找山',
+        more: '更多',
+        prepareGroup: '行前準備',
+        otherGroup: '其他工具',
         about: '關於',
         done: '完成',
         reset: '重設',
@@ -1343,6 +1366,20 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         lodgingNote: '位置與資料來自 OpenStreetMap。',
         lodgingNoteOverture: '位置與資料來自 Overture Maps，可能有誤差。',
       },
+      team: {
+        title: '團隊',
+        sharing: '{{count}} 人正在分享位置',
+        notSharing: '沒有分享位置',
+        metres: '直線 {{value}} 公尺',
+        km: '直線 {{value}} 公里',
+        note: '隊友開始紀錄後才看得到位置，暫停或結束就看不到。',
+        meet: '約隊友集合',
+        none: '還沒有加入團隊。加入後，這裡會列出隊友和他們的位置。',
+        join: '建立或加入團隊',
+        alone: '團隊裡目前只有你。',
+        invite: '邀請朋友',
+        offMap: '{{name}}不在這張地圖的範圍內',
+      },
       meet: {
         tool: '集合',
         title: '選集合地點',
@@ -1363,6 +1400,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
       },
       dining: {
         title: '餐廳',
+        tool: '餐廳',
         scope: '顯示範圍',
         scopes: { ski: '滑雪可到的午餐', all: '所有餐廳' },
         skiHint: '在雪道或纜車旁，滑雪就能到。沒列營業時間的，中午有沒有開請先確認。',
@@ -2105,6 +2143,9 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         skiPlan: '滑走プラン',
         analysis: '地形分析',
         ar: 'AR 山名',
+        more: 'その他',
+        prepareGroup: '出発前の準備',
+        otherGroup: 'その他のツール',
         about: '概要',
         done: '完了',
         reset: 'リセット',
@@ -2277,6 +2318,20 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         lodgingNote: '位置と情報は OpenStreetMap より。',
         lodgingNoteOverture: '位置と情報は Overture Maps より。ずれている場合があります。',
       },
+      team: {
+        title: 'チーム',
+        sharing: '{{count}}人が位置を共有中',
+        notSharing: '位置を共有していません',
+        metres: '直線 {{value}} m',
+        km: '直線 {{value}} km',
+        note: '仲間の位置は記録中だけ表示されます。一時停止や終了で見えなくなります。',
+        meet: '集合を決める',
+        none: 'まだチームに入っていません。入ると、仲間とその位置がここに並びます。',
+        join: 'チームを作る・入る',
+        alone: 'チームにいるのはあなただけです。',
+        invite: '友だちを招待',
+        offMap: '{{name}}さんはこの地図の範囲外です',
+      },
       meet: {
         tool: '集合',
         title: '集合場所を選ぶ',
@@ -2297,6 +2352,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
       },
       dining: {
         title: 'レストラン',
+        tool: '食事',
         scope: '表示範囲',
         scopes: { ski: '滑って行けるランチ', all: 'すべての店' },
         skiHint: 'コースやリフトのそばで、滑って行ける店です。営業時間がない店は、昼の営業を事前にご確認ください。',
@@ -3039,6 +3095,9 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         skiPlan: 'Ski plan',
         analysis: 'Terrain',
         ar: 'AR peaks',
+        more: 'More',
+        prepareGroup: 'Before you go',
+        otherGroup: 'Other tools',
         about: 'About',
         done: 'Done',
         reset: 'Reset',
@@ -3211,6 +3270,20 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         lodgingNote: 'Location and info from OpenStreetMap.',
         lodgingNoteOverture: 'Location and info from Overture Maps. It can be slightly off.',
       },
+      team: {
+        title: 'Team',
+        sharing: '{{count}} sharing location',
+        notSharing: 'Not sharing location',
+        metres: '{{value}} m away',
+        km: '{{value}} km away',
+        note: 'You see teammates only while they record. Pausing or stopping hides them.',
+        meet: 'Plan a meeting point',
+        none: 'You are not in a team yet. Once you are, your teammates and where they are show here.',
+        join: 'Create or join a team',
+        alone: 'You are the only one in the team.',
+        invite: 'Invite friends',
+        offMap: '{{name}} is outside this map',
+      },
       meet: {
         tool: 'Meet up',
         title: 'Where to meet',
@@ -3231,6 +3304,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
       },
       dining: {
         title: 'Restaurants',
+        tool: 'Food',
         scope: 'Which places',
         scopes: { ski: 'Lunch on skis', all: 'All places' },
         skiHint: 'Beside a piste or a lift, so you can ski there. Where no hours are listed, check that it opens for lunch.',

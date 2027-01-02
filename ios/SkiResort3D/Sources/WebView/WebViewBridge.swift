@@ -21,6 +21,8 @@ struct WebHostCallbacks {
     var onBack: () -> Void = {}
     /// Bridge v2: the web page's "AR 找山" button.
     var onOpenAr: () -> Void = {}
+    /// The team list on the map: leave for the app's own team page.
+    var onOpenTeam: () -> Void = {}
     /// The place to stay chosen after `WebViewBridgeHandler.pickStay`, as JSON; empty when nothing was chosen.
     var onStayPicked: (String) -> Void = { _ in }
     /// Resort id and the stay saved on this phone as JSON, empty without one. Sent when the map opens and after each change.
@@ -128,6 +130,7 @@ final class WebViewBridgeHandler: NSObject, WKScriptMessageHandler {
             onOpenSos: function() { post('onOpenSos'); },
             onBack: function() { post('onBack'); },
             onOpenAr: function() { post('onOpenAr'); },
+            onOpenTeam: function() { post('onOpenTeam'); },
             onStayPicked: function(json) { post('onStayPicked', { json: String(json || '') }); },
             onStayChanged: function(resortId, json) { post('onStayChanged', { resortId: String(resortId || ''), json: String(json || '') }); },
             onChromeReady: function(ready) { post('onChromeReady', { ready: ready === true }); },
@@ -193,6 +196,8 @@ final class WebViewBridgeHandler: NSObject, WKScriptMessageHandler {
             self.callbacks.onBack()
         case "onOpenAr":
             self.callbacks.onOpenAr()
+        case "onOpenTeam":
+            self.callbacks.onOpenTeam()
         case "onStayPicked":
             self.callbacks.onStayPicked(body["json"] as? String ?? "")
         case "onStayChanged":
@@ -264,6 +269,13 @@ final class WebViewBridgeHandler: NSObject, WKScriptMessageHandler {
         guard let data = try? JSONEncoder().encode(list),
               let json = String(data: data, encoding: .utf8) else { return }
         webView.evaluateJavaScript("window.SkiResortBridge && window.SkiResortBridge.setTeammates(\(json));", completionHandler: nil)
+    }
+
+    /// Everyone in the team for the list on the map; nil without a team.
+    static func pushTeam(_ team: BridgeTeamPayload?, to webView: WKWebView) {
+        guard let data = try? JSONEncoder().encode(team),
+              let json = String(data: data, encoding: .utf8) else { return }
+        webView.evaluateJavaScript("window.SkiResortBridge && window.SkiResortBridge.setTeam && window.SkiResortBridge.setTeam(\(json));", completionHandler: nil)
     }
 
     static func pushMultiReplay(_ payload: BridgeMultiReplayPayload?, to webView: WKWebView) {

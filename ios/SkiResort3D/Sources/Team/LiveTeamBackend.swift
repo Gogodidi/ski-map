@@ -374,14 +374,25 @@ final class LiveTeamBackend: ObservableObject {
     func buildBridgePayloads() -> [BridgeTeammatePayload] {
         members.compactMap { m in
             guard m.id != myId, let p = m.position else { return nil }
-            let photo = m.photoVersion.isEmpty ? nil : photos[m.photoVersion]
-            let avatar = photo.map { "data:image/jpeg;base64,\($0.base64EncodedString())" }
-                ?? (m.emoji.isEmpty ? nil : m.emoji)
             return BridgeTeammatePayload(
-                id: m.id, name: m.name, color: m.color, avatar: avatar,
+                id: m.id, name: m.name, color: m.color, avatar: mapAvatar(m),
                 lat: p.lat, lon: p.lon, ele: p.ele, heading: p.heading, updatedAt: p.updatedAtMs, sos: m.isSos
             )
         }
+    }
+
+    /// Nil without a team.
+    func buildBridgeTeam() -> BridgeTeamPayload? {
+        guard let activeRoom else { return nil }
+        return BridgeTeamPayload(name: activeRoom.name, members: members.filter { $0.id != myId }.map {
+            .init(id: $0.id, name: $0.name, color: $0.color, avatar: mapAvatar($0), sos: $0.isSos)
+        })
+    }
+
+    private func mapAvatar(_ member: TeamMember) -> String? {
+        let photo = member.photoVersion.isEmpty ? nil : photos[member.photoVersion]
+        return photo.map { "data:image/jpeg;base64,\($0.base64EncodedString())" }
+            ?? (member.emoji.isEmpty ? nil : member.emoji)
     }
 
     // MARK: Bluetooth

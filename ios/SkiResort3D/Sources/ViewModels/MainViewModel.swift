@@ -233,11 +233,12 @@ final class MainViewModel: ObservableObject {
                 self.teamBackend.setNearby(self.bleSafetyRope.reports)
             }
             .store(in: &cancellables)
-        Publishers.CombineLatest(self.teamBackend.$members, self.teamBackend.$photos)
+        Publishers.CombineLatest3(self.teamBackend.$members, self.teamBackend.$photos, self.teamBackend.$activeRoom)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
                 guard let self else { return }
                 self.webViewPool.pushTeammates(self.teamBackend.buildBridgePayloads())
+                self.webViewPool.pushTeam(self.teamBackend.buildBridgeTeam())
                 self.objectWillChange.send()
             }
             .store(in: &cancellables)

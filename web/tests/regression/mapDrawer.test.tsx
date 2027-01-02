@@ -168,11 +168,11 @@ describe('drawer home', () => {
       forecast: null,
     } as never,
     lastLift: { bases: [], config: { closingMinutes: 960 }, status: { remainingMinutes: 0 } } as never,
-    analysisActive: false,
+    moreActive: false,
     onForecast: () => {},
     onLastLift: () => {},
     onRoute: () => {},
-    onAnalysis: () => {},
+    onMore: () => {},
   };
 
   it('keeps all three tiles without data', () => {
@@ -181,19 +181,22 @@ describe('drawer home', () => {
     expect(container.textContent).toContain('—');
   });
 
-  it('offers only what the app can open', () => {
-    const { rerender } = wrap(<DrawerHome {...props} />);
-    expect(screen.queryByText(m.dock.ar)).toBeNull();
-    expect(screen.queryByText(m.dock.skiPlan)).toBeNull();
-    const onAr = vi.fn();
-    rerender(
-      <I18nProvider locale="en" messages={MESSAGES.en}>
-        <DrawerHome {...props} onAr={onAr} onSkiPlan={() => {}} />
-      </I18nProvider>,
+  it('keeps to five tools, with what is set up once behind More', () => {
+    const onMore = vi.fn();
+    const { container } = wrap(
+      <DrawerHome {...props} ownRoutes={{ label: 'My routes', onClick: () => {} }} onMeet={() => {}} onDining={() => {}} onMore={onMore} />,
     );
-    fireEvent.click(screen.getByText(m.dock.ar));
-    expect(onAr).toHaveBeenCalledOnce();
-    expect(screen.getByText(m.dock.skiPlan)).toBeInTheDocument();
+    expect(container.querySelectorAll('.md-tool')).toHaveLength(5);
+    expect(screen.queryByText(m.dock.skiPlan)).toBeNull();
+    expect(screen.queryByText(m.stay.tool)).toBeNull();
+    fireEvent.click(screen.getByText(m.dock.more));
+    expect(onMore).toHaveBeenCalledOnce();
+  });
+
+  it('offers only what the app can open', () => {
+    wrap(<DrawerHome {...props} />);
+    expect(screen.queryByText(m.meet.tool)).toBeNull();
+    expect(screen.queryByText(m.dining.tool)).toBeNull();
   });
 });
 

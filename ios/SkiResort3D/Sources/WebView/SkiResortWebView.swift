@@ -115,6 +115,7 @@ final class WebViewPool: NSObject, ObservableObject, WKNavigationDelegate {
     var mapRequest: MapRequest?
     private var stays: [BridgeStayPayload] = []
     private var meetups: [BridgeMeetupPayload] = []
+    private var team: BridgeTeamPayload?
     private var resortLayout = ResortChromeLayout.none
     /// One per web view: only the newest page load may receive the pending state.
     private var bridgeWaitTokens: [ObjectIdentifier: UUID] = [:]
@@ -223,6 +224,13 @@ final class WebViewPool: NSObject, ObservableObject, WKNavigationDelegate {
         pendingTeammates = list
         if let wv = exploreWebView { WebViewBridgeHandler.pushTeammates(list, to: wv) }
         if let wv = resortWebView { WebViewBridgeHandler.pushTeammates(list, to: wv) }
+    }
+
+    /// Photos make this large and positions change often, so it is sent only when it differs.
+    func pushTeam(_ payload: BridgeTeamPayload?) {
+        guard payload != team else { return }
+        team = payload
+        if let wv = resortWebView { WebViewBridgeHandler.pushTeam(payload, to: wv) }
     }
 
     func pushStays(_ list: [BridgeStayPayload]) {
@@ -423,6 +431,7 @@ final class WebViewPool: NSObject, ObservableObject, WKNavigationDelegate {
         guard webView === resortWebView else { return }
         WebViewBridgeHandler.pushStays(stays, to: webView)
         WebViewBridgeHandler.pushMeetups(meetups, to: webView)
+        WebViewBridgeHandler.pushTeam(team, to: webView)
         sendMapRequest(to: webView)
         if let replay = pendingReplayTrack {
             WebViewBridgeHandler.pushReplayTrack(replay, to: webView)

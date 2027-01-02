@@ -78,6 +78,8 @@ class PoolCallbacks(
     var onOpenSos: () -> Unit = {},
     var onBack: () -> Unit = {},
     var onOpenAr: () -> Unit = {},
+    /** The team list on the map: leave for the app's own team page. */
+    var onOpenTeam: () -> Unit = {},
     /** The place chosen after [WebViewPool.pickStay] as JSON, empty when nothing was chosen. */
     var onStayPicked: (String) -> Unit = {},
     /** Resort id and the stay saved on this phone as JSON, empty without one. */
@@ -186,6 +188,7 @@ class WebViewPool(
     private var latestTeammatesJson: String = "[]"
     private var latestStaysJson: String = "[]"
     private var latestMeetupsJson = "[]"
+    private var latestTeamJson = "null"
     private var latestDrawMode: Boolean = false
     private var latestInteractionMode: String = "browse"
     private var latestSkiPlanJson: String? = null
@@ -436,6 +439,7 @@ class WebViewPool(
         callbacks.onOpenSos = {}
         callbacks.onBack = {}
         callbacks.onOpenAr = {}
+        callbacks.onOpenTeam = {}
         callbacks.onStayPicked = {}
         callbacks.onStayChanged = { _, _ -> }
         callbacks.meetups = MapMeetups()
@@ -694,6 +698,7 @@ class WebViewPool(
         entry.callbacks.onOpenSos = callbacks.onOpenSos
         entry.callbacks.onBack = callbacks.onBack
         entry.callbacks.onOpenAr = callbacks.onOpenAr
+        entry.callbacks.onOpenTeam = callbacks.onOpenTeam
         entry.callbacks.onStayPicked = callbacks.onStayPicked
         entry.callbacks.onStayChanged = callbacks.onStayChanged
         entry.callbacks.meetups = callbacks.meetups
@@ -716,6 +721,7 @@ class WebViewPool(
             pushTeammatesTo(wv, latestTeammatesJson)
             pushStaysTo(wv, latestStaysJson)
             pushMeetupsTo(wv, latestMeetupsJson)
+            if (slot == WebSlot.RESORT) pushTeamTo(wv, latestTeamJson)
             if (slot == WebSlot.RESORT) showDayRouteIfAsked(wv)
             if (latestReplaySlot == slot && latestReplayTrackJson != null) {
                 pushReplayTrackTo(wv, latestReplayTrackJson)
@@ -841,6 +847,7 @@ class WebViewPool(
                     onOpenSos = { post { callbacks.onOpenSos() } },
                     onBack = { post { callbacks.onBack() } },
                     onOpenAr = { post { callbacks.onOpenAr() } },
+                    onOpenTeam = { post { callbacks.onOpenTeam() } },
                     onStayPicked = { json -> post { callbacks.onStayPicked(json) } },
                     onStayChanged = { id, json -> post { callbacks.onStayChanged(id, json) } },
                     onMeetupNew = { post { callbacks.meetups.onNew() } },
@@ -865,6 +872,7 @@ class WebViewPool(
                     pushTeammatesTo(this, latestTeammatesJson)
                     pushStaysTo(this, latestStaysJson)
                     pushMeetupsTo(this, latestMeetupsJson)
+                    if (slot == WebSlot.RESORT) pushTeamTo(this, latestTeamJson)
                     pushDayRoutesTo(this)
                     if (slot == WebSlot.RESORT) showDayRouteIfAsked(this)
                     if (latestReplaySlot == slot && latestReplayTrackJson != null) {
@@ -1137,6 +1145,18 @@ class WebViewPool(
         if (webView == null) return
         val expr = jsJsonExpr(json, "[]")
         evalBridgeRetry(webView, "meetups", "if(b.setMeetups){b.setMeetups($expr);return true;}return false;")
+    }
+
+    /** Everyone in the team for the list on the map; `null` without a team. */
+    fun setTeam(json: String) {
+        latestTeamJson = json.ifBlank { "null" }
+        pushTeamTo(resortSlot?.webView, latestTeamJson)
+    }
+
+    private fun pushTeamTo(webView: WebView?, json: String) {
+        if (webView == null) return
+        val expr = jsJsonExpr(json, "null")
+        evalBridgeRetry(webView, "teamList", "if(b.setTeam){b.setTeam($expr);return true;}return false;")
     }
 
     /** Lets the open map ask where to meet. */
