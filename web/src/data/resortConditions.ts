@@ -138,7 +138,7 @@ export function sourceIdAt(lat: number, lon: number): string {
 }
 
 /** "16:20" in France now. Both websites give their hours in local time. */
-const clockInFrance = (now: number): string =>
+export const clockInFrance = (now: number): string =>
   new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
 
 function combine(items: ConditionItem[], clock: string): Pick<RunCondition, 'status' | 'from' | 'to' | 'over'> {

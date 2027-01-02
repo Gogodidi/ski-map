@@ -663,6 +663,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
       if (
         !currentLayers.runNames ||
         !lineShown ||
+        item.run.ids.every((id) => hiddenLines.has(id)) ||
         camera.position.distanceTo(item.worldPos) > item.maxDist * reach + item.run.lengthM
       ) {
         hidden.push(item.el);
@@ -975,6 +976,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
   };
 
   let legendOff: ReadonlySet<string> = new Set();
+  let hiddenLines: ReadonlySet<string> = new Set();
   const showLegendOff = (item: RunPinItem) =>
     item.el.classList.toggle('is-off', legendOff.has(legendKeyOf(item.run)));
 
@@ -1588,6 +1590,11 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
       legendOff = new Set(keys);
       pisteGraph?.setOff(keys);
       for (const item of runPins) showLegendOff(item);
+    },
+
+    setHiddenLines(ids) {
+      hiddenLines = new Set(ids);
+      pisteGraph?.setHidden(ids);
     },
 
     runGroups() {

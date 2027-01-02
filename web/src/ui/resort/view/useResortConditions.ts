@@ -7,6 +7,7 @@ import {
   type ConditionSource,
   type RunCondition,
 } from '../../../data/resortConditions.ts';
+import { closedLines, type ClosedLines } from '../../../data/closedLines.ts';
 import type { CatalogEntry, Ski3dViewerHandle } from './resortViewTypes.ts';
 
 export interface ResortConditions {
@@ -16,6 +17,7 @@ export interface ResortConditions {
   byId: Readonly<Record<string, RunCondition>>;
   /** As the resorts' websites gave it, with snow; null until the first answer. */
   sources?: readonly ConditionSource[] | null;
+  closed?: ClosedLines;
 }
 
 const NONE: ResortConditions = { available: false, byId: {} };
@@ -75,13 +77,12 @@ export function useResortConditions(
 
   // Only the minute matters: matching again on every check would be wasted work
   const minute = Math.floor(now / 60_000);
-  const result = useMemo<ResortConditions>(
-    () =>
-      active
-        ? { available: true, sources, byId: sources ? matchConditions(labels, sources, minute * 60_000) : {} }
-        : NONE,
-    [active, labels, sources, minute],
-  );
+  const result = useMemo<ResortConditions>(() => {
+    if (!active) return NONE;
+    const at = minute * 60_000;
+    const byId = sources ? matchConditions(labels, sources, at) : {};
+    return { available: true, sources, byId, closed: closedLines(sources, byId, at) };
+  }, [active, labels, sources, minute]);
 
   useEffect(() => {
     if (!result.available) viewer?.setRunStatus?.(null);

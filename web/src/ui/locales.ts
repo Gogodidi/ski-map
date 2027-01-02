@@ -1,4 +1,5 @@
 import type { DiningExtra, DiningInfo, MealType } from '../data/dining.ts';
+import type { KeptReason } from '../data/closedLines.ts';
 
 export type SupportedLocale = 'zh-TW' | 'ja' | 'en';
 
@@ -605,6 +606,11 @@ export interface Resort3dMessages {
   };
   /** Whether runs and lifts are open, as the resorts' websites say. */
   conditions: {
+    /** Takes closed runs and lifts off the map. */
+    hideClosed: string;
+    hideClosedNote: string;
+    /** Why {resort} still shows everything. */
+    kept: Record<KeptReason, string>;
     open: string;
     part: string;
     soon: string;
@@ -1121,6 +1127,14 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         unsupported: '此瀏覽器不支援 GPS 定位',
       },
       conditions: {
+        hideClosed: '隱藏沒開的',
+        hideClosedNote: '路線上的和狀態未知的仍會顯示',
+        kept: {
+          hours: '{{resort}}現在不是營業時間，或纜車才剛要開，先全部顯示。',
+          few: '{{resort}}現在幾乎沒有纜車開，先全部顯示。',
+          unknown: '{{resort}}還沒有最新的開放狀態，先全部顯示。',
+          none: '還沒拿到開放狀態，先全部顯示。',
+        },
         open: '開放中',
         part: '部分開放',
         soon: '稍後開放',
@@ -2042,6 +2056,14 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         unsupported: 'このブラウザは GPS 測位に対応していません',
       },
       conditions: {
+        hideClosed: 'クローズを隠す',
+        hideClosedNote: 'ルートに入れたものと状況不明のものは表示します',
+        kept: {
+          hours: '{{resort}}は営業時間外か、営業開始直後のため、すべて表示しています。',
+          few: '{{resort}}は動いているリフトがほとんどないため、すべて表示しています。',
+          unknown: '{{resort}}の最新の営業状況がないため、すべて表示しています。',
+          none: '営業状況を取得できていないため、すべて表示しています。',
+        },
         open: '営業中',
         part: '一部営業',
         soon: 'このあと営業',
@@ -2963,6 +2985,14 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         unsupported: 'GPS geolocation is not supported in this browser',
       },
       conditions: {
+        hideClosed: 'Hide what’s closed',
+        hideClosedNote: 'Your route and anything unknown stay on the map',
+        kept: {
+          hours: '{{resort}} is outside opening hours or only just starting, so all of it shows.',
+          few: 'Hardly any lift is running at {{resort}}, so all of it shows.',
+          unknown: 'No recent status for {{resort}}, so all of it shows.',
+          none: 'Waiting for the status, so everything shows.',
+        },
         open: 'Open',
         part: 'Partly open',
         soon: 'Opens later',

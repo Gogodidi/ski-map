@@ -1,6 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowLeft, Eye, EyeOff, Layers, Maximize2, Minimize2, Minus, Plus, Scan } from 'lucide-react';
 import { cx } from '../../cx.ts';
+import { formatTemplate } from '../../i18n.tsx';
+import type { ClosedLines } from '../../../data/closedLines.ts';
 import type { Resort3dMessages } from '../../locales.ts';
 import { ResortGpsControl } from '../../ResortGpsControl.tsx';
 import { SeasonHeatmapLegend, type SeasonHeatmapController } from '../SeasonHeatmapPanel.tsx';
@@ -161,9 +163,31 @@ export interface MapLegendProps {
   off: readonly string[];
   onToggle: (key: string) => void;
   offNote: string;
+  /** Only where the resort says what is open. */
+  hideClosed?: { on: boolean; kept: ClosedLines['kept']; onToggle: () => void };
 }
 
-export function MapLegend({ m, levels, layers, analysis, heatmap, off, onToggle, offNote }: MapLegendProps) {
+function HideClosedRow({ m, offNote, on, kept, onToggle }: { m: Resort3dMessages; offNote: string | null } & NonNullable<MapLegendProps['hideClosed']>) {
+  const notes = [...new Set(kept.map(({ why }) => why))].map((why) => {
+    const names = kept.filter((k) => k.why === why).map((k) => k.name);
+    return formatTemplate(m.conditions.kept[why], { resort: names.join(' · ') }).trim();
+  });
+  return (
+    <div className="mc-legend-closed">
+      <button type="button" role="switch" aria-checked={on} className="mc-legend-item" onClick={onToggle}>
+        {m.conditions.hideClosed}
+        <span aria-hidden className={cx('mc-switch', on && 'is-on')} />
+      </button>
+      <p className="mc-legend-off-note">
+        {[...(on && notes.length > 0 ? notes : [m.conditions.hideClosedNote]), ...(offNote ? [offNote] : [])].map((note) => (
+          <span key={note}>{note}</span>
+        ))}
+      </p>
+    </div>
+  );
+}
+
+export function MapLegend({ m, levels, layers, analysis, heatmap, off, onToggle, offNote, hideClosed }: MapLegendProps) {
   const [open, setOpen] = useState(false);
   const bands = terrainLegendBands(analysis.state);
   const hasAnalysis = Boolean(bands) || analysis.state.freezeEnabled;
@@ -235,11 +259,12 @@ export function MapLegend({ m, levels, layers, analysis, heatmap, off, onToggle,
             ))}
           </ul>
           {/* Its room is always there: the card grows upwards, so a new line would move the row under your finger */}
-          {rows.some((row) => row.canSwitch) && (
+          {!hideClosed && rows.some((row) => row.canSwitch) && (
             <p className="mc-legend-off-note" style={{ visibility: off.length > 0 ? undefined : 'hidden' }}>
               {offNote}
             </p>
           )}
+          {hideClosed && <HideClosedRow m={m} offNote={off.length > 0 ? (offNote ?? null) : null} {...hideClosed} />}
         </div>
       )}
       <button
@@ -268,6 +293,7 @@ export function MapLegend({ m, levels, layers, analysis, heatmap, off, onToggle,
           </>
         )}
         <span className="mc-legend-text">{m.tools.legend}</span>
+        {hideClosed?.on && <EyeOff size={16} role="img" aria-label={m.conditions.hideClosed} />}
       </button>
     </div>
   );
