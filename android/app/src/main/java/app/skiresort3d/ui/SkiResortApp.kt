@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.skiresort3d.BuildConfig
 import app.skiresort3d.data.db.RouteEntity
@@ -191,6 +192,11 @@ fun SkiResortApp(
     val activeRecording by recordsViewModel.activeRecording.collectAsStateWithLifecycle()
     val unfinishedTrack by recordsViewModel.unfinishedTrack.collectAsStateWithLifecycle()
     val selectedDetail by recordsViewModel.selectedDetail.collectAsStateWithLifecycle()
+    val garminState by recordsViewModel.garminState.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(recordsViewModel) {
+        recordsViewModel.syncGarminIfDue()
+        onPauseOrDispose {}
+    }
     val recordsToast by recordsViewModel.toastEvent.collectAsStateWithLifecycle()
 
     val savedRoutes by navigationViewModel.routes.collectAsStateWithLifecycle()
@@ -1678,6 +1684,10 @@ fun SkiResortApp(
                 showSettings = false
                 showWhatsNew = true
             },
+            garmin = garminState,
+            onConnectGarmin = recordsViewModel::connectGarmin,
+            onSyncGarmin = recordsViewModel::syncGarmin,
+            onDisconnectGarmin = recordsViewModel::disconnectGarmin,
             onDismiss = { showSettings = false },
         )
     }

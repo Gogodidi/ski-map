@@ -95,6 +95,7 @@ final class MainViewModel: ObservableObject {
     let packDownloadManager: PackDownloadManager
     let updateManager: AppUpdateManager
     let database: SkiResortDatabase
+    let garmin: GarminConnect
     let locationManager: LocationRecordingManager
     let webViewPool: WebViewPool
     let watchSessionManager: WatchSessionManager
@@ -136,6 +137,7 @@ final class MainViewModel: ObservableObject {
         self.packDownloadManager = PackDownloadManager(repository: packRepository)
         self.updateManager = AppUpdateManager()
         self.database = database
+        self.garmin = GarminConnect(importer: GarminImporter(database: database, repository: packRepository))
         self.locationManager = LocationRecordingManager(database: database, packRepository: packRepository)
         self.webViewPool = WebViewPool()
         self.watchSessionManager = WatchSessionManager()
@@ -166,6 +168,8 @@ final class MainViewModel: ObservableObject {
                 self?.objectWillChange.send()
             }
             .store(in: &cancellables)
+
+        self.garmin.onAdded = { [weak self] in await self?.loadTracks() }
 
         // Also while a link still has to be turned off: otherwise iOS stops the app before there is a connection.
         self.familyWatch.$needsBackground
@@ -308,6 +312,7 @@ final class MainViewModel: ObservableObject {
         Task {
             await loadTracks()
             await loadRoutes()
+            garmin.syncIfDue()
             // Packs can be published again at any time; the stored copy only serves when offline.
             await refreshRemoteManifest(force: true)
             if AppUpdateManager.isEnabled { await checkForAppUpdate(auto: true) }
@@ -665,11 +670,7 @@ final class MainViewModel: ObservableObject {
                         return
                     }
                 }
-                await database.upsertTrack(imported.track)
-                for pt in imported.points {
-                    await database.insertPoint(pt)
-                }
-                await database.replaceSegments(trackId: imported.track.id, segments: imported.segments)
+                await database.insertTrack(imported.track, points: imported.points, segments: imported.segments)
                 await loadTracks()
             } catch {
                 importErrorMessage = error.localizedDescription

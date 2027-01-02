@@ -34,8 +34,26 @@ enum TrackFileImporter {
         defer { if accessed { url.stopAccessingSecurityScopedResource() } }
         let data = try Data(contentsOf: url)
         let title = url.deletingPathExtension().lastPathComponent
-        let ext = url.pathExtension.lowercased()
-        return try importData(data, fileExtension: ext, title: title, activityType: activityType, repository: repository)
+        var ext = url.pathExtension.lowercased()
+        var content = data
+        if ext == "zip" {
+            // What Garmin Connect gives as "the original file".
+            guard let inside = try unpack(data) else { throw TrackImportError.unsupportedFormat(ext) }
+            (content, ext) = inside
+        }
+        return try importData(content, fileExtension: ext, title: title, activityType: activityType, repository: repository)
+    }
+
+    /// The first track file in a ZIP archive, or nil without one.
+    static func unpack(_ zip: Data) throws -> (Data, String)? {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("track-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try ZipExtractor.extract(data: zip, to: folder)
+        let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
+        for ext in ["fit", "tcx", "gpx"] {
+            if let file = files.first(where: { $0.pathExtension.lowercased() == ext }) { return (try Data(contentsOf: file), ext) }
+        }
+        return nil
     }
 
     static func importData(
@@ -107,109 +125,108 @@ enum TrackFileImporter {
         return delegate.points
     }
 
-    /// Minimal FIT decoder extracting Record messages (global mesg 20) with lat/lon semicircles and altitude.
+    /// Reads the positions (message 20) of a FIT file. Newer Garmin watches write only the "enhanced"
+    /// altitude and speed, add fields of their own, and may shorten times to five bits.
     static func parseFit(data: Data, trackId: String) -> [TrackPoint] {
+        let data = Data(data)
         guard data.count >= 14 else { return [] }
         let headerSize = Int(data[0])
-        guard headerSize >= 12, headerSize <= data.count else { return [] }
-        let sig = String(data: data.subdata(in: 8..<12), encoding: .ascii)
-        guard sig == ".FIT" else { return [] }
+        guard headerSize >= 12, headerSize <= data.count,
+              data.subdata(in: 8..<12) == Data(".FIT".utf8) else { return [] }
 
-        let dataSize = Int(readU32LE(data, at: 4))
-        let end = min(headerSize + dataSize, data.count)
-        let fitEpochMs: Int64 = 631_065_600_000 // 1989-12-31T00:00:00Z
+        let end = min(headerSize + Int(readU32LE(data, at: 4)), data.count)
+        let fitEpochSec: Int64 = 631_065_600 // 1989-12-31T00:00:00Z
         let semicirclesToDeg = 180.0 / 2_147_483_648.0
 
-        struct FieldDef { let num: UInt8; let size: Int; let type: UInt8 }
-        struct MesgDef { let globalNum: UInt16; let bigEndian: Bool; let fields: [FieldDef] }
+        struct FieldDef { let num: UInt8; let size: Int }
+        struct MesgDef { let globalNum: UInt16; let bigEndian: Bool; let fields: [FieldDef]; let size: Int }
 
         var defs: [UInt8: MesgDef] = [:]
         var points: [TrackPoint] = []
         var cursor = headerSize
-        var lastTsMs = Int64(Date().timeIntervalSince1970 * 1000)
+        var lastTime: UInt32 = 0
 
         while cursor < end {
-            let recordHeader = data[cursor]
+            let header = data[cursor]
             cursor += 1
-            if (recordHeader & 0x80) != 0 {
-                // Compressed timestamp header (skip gracefully if undefined)
-                let localNum = (recordHeader >> 5) & 0x03
-                guard let def = defs[localNum] else { break }
-                let totalBytes = def.fields.reduce(0) { $0 + $1.size }
-                cursor += totalBytes
+            let isShortTime = header & 0x80 != 0
+
+            if !isShortTime && header & 0x40 != 0 {
+                guard cursor + 5 <= end else { break }
+                let bigEndian = data[cursor + 1] != 0
+                let globalNum = bigEndian ? readU16BE(data, at: cursor + 2) : readU16LE(data, at: cursor + 2)
+                let count = Int(data[cursor + 4])
+                cursor += 5
+                guard cursor + count * 3 <= end else { break }
+                let fields = (0..<count).map { FieldDef(num: data[cursor + $0 * 3], size: Int(data[cursor + $0 * 3 + 1])) }
+                cursor += count * 3
+                var size = fields.reduce(0) { $0 + $1.size }
+                if header & 0x20 != 0 {
+                    guard cursor < end else { break }
+                    let extra = Int(data[cursor])
+                    cursor += 1
+                    guard cursor + extra * 3 <= end else { break }
+                    size += (0..<extra).reduce(0) { $0 + Int(data[cursor + $1 * 3 + 1]) }
+                    cursor += extra * 3
+                }
+                defs[header & 0x0F] = MesgDef(globalNum: globalNum, bigEndian: bigEndian, fields: fields, size: size)
                 continue
             }
-            let isDefinition = (recordHeader & 0x40) != 0
-            let localNum = recordHeader & 0x0F
-            let hasDevData = (recordHeader & 0x20) != 0
 
-            if isDefinition {
-                guard cursor + 5 <= end else { break }
-                let arch = data[cursor + 1]
-                let bigEndian = arch != 0
-                let globalNum = bigEndian ? readU16BE(data, at: cursor + 2) : readU16LE(data, at: cursor + 2)
-                let numFields = Int(data[cursor + 4])
-                cursor += 5
-                var fields: [FieldDef] = []
-                for _ in 0..<numFields {
-                    guard cursor + 3 <= end else { break }
-                    fields.append(FieldDef(num: data[cursor], size: Int(data[cursor + 1]), type: data[cursor + 2]))
-                    cursor += 3
-                }
-                if hasDevData, cursor < end {
-                    let numDev = Int(data[cursor])
-                    cursor += 1 + numDev * 3
-                }
-                defs[localNum] = MesgDef(globalNum: globalNum, bigEndian: bigEndian, fields: fields)
-            } else {
-                guard let def = defs[localNum] else { break }
-                var lat: Double?
-                var lon: Double?
-                var ele: Double?
-                var spd: Double?
-                var tsMs: Int64?
-                for field in def.fields {
-                    guard cursor + field.size <= end else { cursor = end; break }
-                    if def.globalNum == 20 {
-                        if field.num == 0 && field.size == 4 {
-                            let raw = def.bigEndian ? readI32BE(data, at: cursor) : readI32LE(data, at: cursor)
-                            if raw != Int32.max { lat = Double(raw) * semicirclesToDeg }
-                        } else if field.num == 1 && field.size == 4 {
-                            let raw = def.bigEndian ? readI32BE(data, at: cursor) : readI32LE(data, at: cursor)
-                            if raw != Int32.max { lon = Double(raw) * semicirclesToDeg }
-                        } else if field.num == 2 && field.size == 2 {
-                            let raw = def.bigEndian ? readU16BE(data, at: cursor) : readU16LE(data, at: cursor)
-                            if raw != UInt16.max { ele = Double(raw) / 5.0 - 500.0 }
-                        } else if field.num == 6 && field.size == 2 {
-                            let raw = def.bigEndian ? readU16BE(data, at: cursor) : readU16LE(data, at: cursor)
-                            if raw != UInt16.max { spd = Double(raw) / 1000.0 }
-                        } else if field.num == 253 && field.size == 4 {
-                            let raw = def.bigEndian ? readU32BE(data, at: cursor) : readU32LE(data, at: cursor)
-                            if raw != UInt32.max { tsMs = fitEpochMs + Int64(raw) * 1000 }
-                        }
-                    }
-                    cursor += field.size
-                }
-                if let lat, let lon, lat.isFinite, lon.isFinite, abs(lat) <= 90, abs(lon) <= 180 {
-                    let t = tsMs ?? (lastTsMs + 1000)
-                    lastTsMs = t
-                    points.append(
-                        TrackPoint(
-                            id: 0,
-                            trackId: trackId,
-                            seq: points.count,
-                            timestampMs: t,
-                            lat: lat,
-                            lon: lon,
-                            rawGpsEleM: ele,
-                            baroRelEleM: nil,
-                            speedMps: spd,
-                            accuracyM: nil,
-                            isPauseResumeBreak: false
-                        )
-                    )
-                }
+            guard let def = defs[isShortTime ? (header >> 5) & 0x03 : header & 0x0F], cursor + def.size <= end else { break }
+            if isShortTime {
+                let offset = UInt32(header & 0x1F)
+                lastTime = lastTime &+ ((offset &- (lastTime & 0x1F)) & 0x1F)
             }
+
+            var at = cursor
+            cursor += def.size
+            func u16() -> Double? {
+                let raw = def.bigEndian ? readU16BE(data, at: at) : readU16LE(data, at: at)
+                return raw == .max ? nil : Double(raw)
+            }
+            func u32() -> UInt32? {
+                let raw = def.bigEndian ? readU32BE(data, at: at) : readU32LE(data, at: at)
+                return raw == .max ? nil : raw
+            }
+            func degrees() -> Double? {
+                let raw = def.bigEndian ? readI32BE(data, at: at) : readI32LE(data, at: at)
+                return raw == .max ? nil : Double(raw) * semicirclesToDeg
+            }
+
+            var lat: Double?, lon: Double?
+            var ele: Double?, enhancedEle: Double?
+            var speed: Double?, enhancedSpeed: Double?
+            for field in def.fields {
+                switch (field.num, field.size) {
+                case (253, 4):
+                    if let time = u32() { lastTime = time }
+                case (0, 4) where def.globalNum == 20: lat = degrees()
+                case (1, 4) where def.globalNum == 20: lon = degrees()
+                case (2, 2) where def.globalNum == 20: ele = u16().map { $0 / 5 - 500 }
+                case (6, 2) where def.globalNum == 20: speed = u16().map { $0 / 1000 }
+                case (73, 4) where def.globalNum == 20: enhancedSpeed = u32().map { Double($0) / 1000 }
+                case (78, 4) where def.globalNum == 20: enhancedEle = u32().map { Double($0) / 5 - 500 }
+                default: break
+                }
+                at += field.size
+            }
+            guard let lat, let lon, abs(lat) <= 90, abs(lon) <= 180, lastTime > 0 else { continue }
+            points.append(
+                TrackPoint(
+                    id: 0,
+                    trackId: trackId,
+                    seq: points.count,
+                    timestampMs: (fitEpochSec + Int64(lastTime)) * 1000,
+                    lat: lat,
+                    lon: lon,
+                    rawGpsEleM: enhancedEle ?? ele,
+                    baroRelEleM: nil,
+                    speedMps: enhancedSpeed ?? speed,
+                    accuracyM: nil,
+                    isPauseResumeBreak: false
+                )
+            )
         }
         return points
     }

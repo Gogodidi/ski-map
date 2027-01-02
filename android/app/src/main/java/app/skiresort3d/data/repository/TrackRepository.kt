@@ -53,6 +53,11 @@ class TrackRepository(
             .firstOrNull { TrackFileImporter.isSameRoute(trackDao.getPoints(it.id), points) }
     }
 
+    /** Recordings that run at some time in this span, also one that is running now. */
+    suspend fun findTracksBetween(span: LongRange): List<TrackEntity> = withContext(Dispatchers.IO) {
+        trackDao.findTracksBetween(span.first, span.last)
+    }
+
     suspend fun insertImportedTrack(
         track: TrackEntity,
         points: List<TrackPointEntity>,

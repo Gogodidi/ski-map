@@ -25,6 +25,7 @@ The original history is kept in this repository. Changes were made from January 
 - One bottom drawer for forecast, last lift, routes, layers and terrain; dark mode on the map
 - Offline download on the web; Paradiski is bundled in both apps
 - The apps use their own names and IDs, and no longer check the original release feed
+- Ski days from a Garmin watch: connect your own Garmin Connect account with a personal API key, and they join the records (made for the fēnix 8)
 - The Android app updates itself from its own download page (`android/site/`)
 
 ## Build
