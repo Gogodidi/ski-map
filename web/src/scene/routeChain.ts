@@ -14,6 +14,10 @@ export interface ChainStop {
   ids: readonly string[];
   /** The piece the rider pointed at: the route must go over it. */
   at?: string;
+  /** Somewhere beside the runs, such as a restaurant, to go to and carry on from. */
+  place?: { lat: number; lon: number };
+  /** The place on the network. Left out when nothing leads there. */
+  node?: number;
 }
 
 export interface ChainLeg {
@@ -23,6 +27,8 @@ export interface ChainLeg {
   ride: RouteStep[];
   /** No way was found from the stop before, so the route starts again here. */
   gap: boolean;
+  /** The stop is not on this map, or nothing leads to it. */
+  missing?: boolean;
   durationS: number;
 }
 
@@ -131,6 +137,7 @@ const arcSeconds = (arc: ChainArc) => arc.cost - (arc.penaltyS ?? 0);
 
 /** Every way to ride a stop: a lift is taken whole, a run from any junction down to any later one. */
 function ridesOf(adj: Adjacency, stop: ChainStop): Ride[] {
+  if (stop.node !== undefined) return [{ from: stop.node, to: stop.node, arcs: [], seconds: 0 }];
   const ids = new Set(stop.ids);
   const own = new Map<number, ChainArc[]>();
   for (const [node, arcs] of adj) {
@@ -225,7 +232,7 @@ export function chainStops(
       continue;
     }
     const whole = Math.max(...rides.map((ride) => ride.seconds));
-    const isLift = rides[0].arcs[0].step.kind === 'lift';
+    const isLift = rides[0].arcs[0]?.step.kind === 'lift';
     const wanted = rides.filter((ride) =>
       isLift ||
       (stop.at
@@ -303,7 +310,10 @@ export function chainStops(
   for (let i = layers.length - 1; i >= 0; i -= 1) {
     const layer = layers[i];
     const leg = chain.legs[i];
-    if (layer.missing) continue;
+    if (layer.missing) {
+      leg.missing = true;
+      continue;
+    }
     if (end === null || !layer.exits.has(end)) {
       let best = Infinity;
       for (const [node, rec] of layer.exits) {
