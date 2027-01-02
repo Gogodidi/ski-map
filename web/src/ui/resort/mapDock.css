@@ -381,6 +381,13 @@
   overflow: hidden;
   background: var(--gs-color-surface);
   color: var(--gs-color-text);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.md-drawer :is(input, textarea) {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 .md-drawer.is-bottom {

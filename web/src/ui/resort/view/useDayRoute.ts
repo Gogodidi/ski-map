@@ -496,7 +496,8 @@ export function useDayRoute({
       const old = s.routes.find((route) => route.id === id);
       const route: DayRoute = {
         id,
-        name: name.trim() || autoName(stops),
+        // A name the app made up follows the stops; one that somebody typed stays
+        name: (old && name.trim() === autoName(old.stops) ? '' : name.trim()) || autoName(stops),
         resortId,
         stops,
         start,
