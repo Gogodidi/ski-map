@@ -118,8 +118,7 @@ object TrackStatsCalculator {
         }
 
         val totalDistM = step3dDist.sum()
-        val totalDurationSec = stepDtSec.sum().toLong()
-            .coerceAtLeast(((points.last().timestampMs - points.first().timestampMs) / 1000L).coerceAtLeast(0L))
+        val totalDurationSec = recordedSec(points, 0, n - 1)
         val validEles = filteredEles.filterNotNull()
         val minEle = validEles.minOrNull()
         val maxEle = validEles.maxOrNull()
@@ -162,6 +161,11 @@ object TrackStatsCalculator {
             )
         }
     }
+
+    /** Time from one point to another without the pauses. Lost GPS and standing still count: the recording ran. */
+    fun recordedSec(points: List<TrackPointEntity>, start: Int, end: Int): Long =
+        (start + 1..end).filterNot { points[it].isPauseResumeBreak }
+            .sumOf { (points[it].timestampMs - points[it - 1].timestampMs).coerceAtLeast(0L) } / 1000L
 
     /**
      * Speed at every point: what the phone reported, or distance over the last seconds where a file has none

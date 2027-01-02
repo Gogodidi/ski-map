@@ -1445,6 +1445,7 @@ export function Resort3dViewClean({
     viewer: viewer as never,
     ready: status === 'ready' && Boolean(viewer),
     stay: myStay.stay,
+    hours: conditions.byId,
     onConvertToNavigation: (planTitle, steps) => {
       const waypoints = viewer?.exportPlanWaypoints?.(steps);
       if (!waypoints || waypoints.length < 2) return;

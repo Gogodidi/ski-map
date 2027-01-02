@@ -35,6 +35,8 @@ export interface RunCondition {
   to?: string;
   /** Closed because its hours are over, which says nothing about tomorrow. */
   over?: boolean;
+  /** When the first of its parts shuts today, in minutes after midnight there. Stays when the status is too old. */
+  closesAt?: number;
   source: Pick<ConditionSource, 'id' | 'name' | 'url' | 'at'>;
 }
 
@@ -159,6 +161,21 @@ const LEVEL_COLOR: Record<string, string> = { 1: 'green', [BLUE_LEVEL]: 'blue', 
 const clockAt = (now: number, timeZone: string): string =>
   new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
 
+const minutesOf = (clock: string): number => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3, 5));
+
+/** Nothing when one of the parts has no hours: that part may shut first. */
+function closesAt(items: ConditionItem[]): number | undefined {
+  const times = items.map(({ from, to }) => {
+    if (!from || !to || !/^\d\d:\d\d$/.test(to)) return NaN;
+    // Some village lifts run past midnight
+    return minutesOf(to) + (to < from ? 1440 : 0);
+  });
+  const first = Math.min(...times);
+  return Number.isFinite(first) ? first : undefined;
+}
+
+const dayAt = (at: number, timeZone: string): string => new Intl.DateTimeFormat('sv-SE', { timeZone }).format(at);
+
 function combine(items: ConditionItem[], clock: string): Pick<RunCondition, 'status' | 'from' | 'to' | 'over'> {
   const has = (s: RunStatus) => items.some((i) => i.status === s);
   const every = (s: RunStatus) => items.every((i) => i.status === s);
@@ -195,7 +212,8 @@ export function matchConditions(
   }));
   const items = sources.flatMap((source) => source.items.map((item) => ({ item, source, key: nameKey(item.name) })));
 
-  const clock = clockAt(now, french ? 'Europe/Paris' : DEFAULT_TIME_ZONE);
+  const timeZone = french ? 'Europe/Paris' : DEFAULT_TIME_ZONE;
+  const clock = clockAt(now, timeZone);
   const result: Record<string, RunCondition> = {};
   for (const { label, kind, key, side, color } of keyed) {
     const alias = french ? ALIASES[kind][key] : undefined;
@@ -214,7 +232,11 @@ export function matchConditions(
     if (!source) continue;
     const { id, name, url, at } = source;
     const fresh = at !== null && now - at <= MAX_AGE_MS;
+    // The hours are for the day, so they outlast the status
+    const closes =
+      found.length > 0 && at !== null && dayAt(at, timeZone) === dayAt(now, timeZone) ? closesAt(found.map((i) => i.item)) : undefined;
     const condition: RunCondition = {
+      ...(closes === undefined ? {} : { closesAt: closes }),
       ...(found.length > 0 && fresh ? combine(found.map((i) => i.item), clock) : { status: 'unknown' as const }),
       source: { id, name, url, at },
     };
