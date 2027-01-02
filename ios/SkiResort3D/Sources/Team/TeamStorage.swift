@@ -13,11 +13,43 @@ protocol TeamStorage: AnyObject {
     var mustDeletePosition: Bool { get set }
 }
 
+/// One secret in the Keychain, on this device only, so a restored backup never acts as this phone.
+struct KeychainItem {
+    let service: String
+    let account: String
+
+    private var query: [String: Any] {
+        [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+        ]
+    }
+
+    var data: Data? {
+        get {
+            var query = query
+            query[kSecReturnData as String] = true
+            var out: CFTypeRef?
+            guard SecItemCopyMatching(query as CFDictionary, &out) == errSecSuccess else { return nil }
+            return out as? Data
+        }
+        nonmutating set {
+            SecItemDelete(query as CFDictionary)
+            guard let newValue else { return }
+            var item = query
+            item[kSecValueData as String] = newValue
+            // Readable while the phone is locked in a pocket, once it has been unlocked after a restart.
+            item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            SecItemAdd(item as CFDictionary, nil)
+        }
+    }
+}
+
 /// Membership in the Keychain (this device only, so a restored backup never acts as this phone), the rest in UserDefaults.
 final class DeviceTeamStorage: TeamStorage {
     private let defaults: UserDefaults
-    private static let service = "com.ericlin.skimap.team"
-    private static let account = "membership"
+    private let keychain = KeychainItem(service: "com.ericlin.skimap.team", account: "membership")
     private static let installedKey = "team.v1.installed"
 
     init(defaults: UserDefaults = .standard) {
@@ -29,33 +61,9 @@ final class DeviceTeamStorage: TeamStorage {
         }
     }
 
-    private static var query: [String: Any] {
-        [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
-        ]
-    }
-
     var membership: TeamMembership? {
-        get {
-            var query = Self.query
-            query[kSecReturnData as String] = true
-            var out: CFTypeRef?
-            guard SecItemCopyMatching(query as CFDictionary, &out) == errSecSuccess, let data = out as? Data else {
-                return nil
-            }
-            return try? JSONDecoder().decode(TeamMembership.self, from: data)
-        }
-        set {
-            SecItemDelete(Self.query as CFDictionary)
-            guard let newValue, let data = try? JSONEncoder().encode(newValue) else { return }
-            var item = Self.query
-            item[kSecValueData as String] = data
-            // Readable while the phone is locked in a pocket, once it has been unlocked after a restart.
-            item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-            SecItemAdd(item as CFDictionary, nil)
-        }
+        get { keychain.data.flatMap { try? JSONDecoder().decode(TeamMembership.self, from: $0) } }
+        set { keychain.data = newValue.flatMap { try? JSONEncoder().encode($0) } }
     }
 
     var profile: TeamProfile {

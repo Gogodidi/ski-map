@@ -99,8 +99,9 @@ final class WebViewPool: NSObject, ObservableObject, WKNavigationDelegate {
     var pendingWatchActive = false
     /// The app's copy of the planned routes, for a page that lost its own.
     var savedDayRoutes: () -> String? = { nil }
-    /// Set before the map opens: it then shows the route being skied.
-    var opensDayRoute = false
+    /// Set before the map opens: what it then does first.
+    var mapRequest: MapRequest?
+    private var stays: [BridgeStayPayload] = []
     private var resortLayout = ResortChromeLayout.none
     /// One per web view: only the newest page load may receive the pending state.
     private var bridgeWaitTokens: [ObjectIdentifier: UUID] = [:]
@@ -144,7 +145,7 @@ final class WebViewPool: NSObject, ObservableObject, WKNavigationDelegate {
                     resetResortChromeReadySoon()
                     existing.load(URLRequest(url: url))
                 } else if !existing.isLoading {
-                    showDayRouteIfAsked(in: existing)
+                    sendMapRequest(to: existing)
                 }
                 return existing
             }
@@ -208,6 +209,12 @@ final class WebViewPool: NSObject, ObservableObject, WKNavigationDelegate {
         pendingTeammates = list
         if let wv = exploreWebView { WebViewBridgeHandler.pushTeammates(list, to: wv) }
         if let wv = resortWebView { WebViewBridgeHandler.pushTeammates(list, to: wv) }
+    }
+
+    func pushStays(_ list: [BridgeStayPayload]) {
+        guard list != stays else { return }
+        stays = list
+        if let wv = resortWebView { WebViewBridgeHandler.pushStays(list, to: wv) }
     }
 
     func pushMultiReplay(_ payload: BridgeMultiReplayPayload?) {
@@ -363,12 +370,18 @@ final class WebViewPool: NSObject, ObservableObject, WKNavigationDelegate {
     }
 
     /// A page that is still starting does not answer. It gets the request with the pending state.
-    private func showDayRouteIfAsked(in webView: WKWebView) {
-        guard opensDayRoute else { return }
-        opensDayRoute = false
-        WebViewBridgeHandler.openDayRoute(in: webView) { [weak self] taken in
-            if !taken { self?.opensDayRoute = true }
+    private func sendMapRequest(to webView: WKWebView) {
+        guard let request = mapRequest else { return }
+        mapRequest = nil
+        WebViewBridgeHandler.send(request, to: webView) { [weak self] taken in
+            if !taken, self?.mapRequest == nil { self?.mapRequest = request }
         }
+    }
+
+    /// For a request made while the page was loading, which may not have arrived.
+    func sendAgain(_ request: MapRequest) {
+        mapRequest = request
+        if let wv = resortWebView { sendMapRequest(to: wv) }
     }
 
     private func pushPendingState(to webView: WKWebView) {
@@ -377,7 +390,8 @@ final class WebViewPool: NSObject, ObservableObject, WKNavigationDelegate {
         WebViewBridgeHandler.pushWatchActive(pendingWatchActive, to: webView)
         WebViewBridgeHandler.pushDayRoutes(savedDayRoutes(), to: webView)
         guard webView === resortWebView else { return }
-        showDayRouteIfAsked(in: webView)
+        WebViewBridgeHandler.pushStays(stays, to: webView)
+        sendMapRequest(to: webView)
         if let replay = pendingReplayTrack {
             WebViewBridgeHandler.pushReplayTrack(replay, to: webView)
         }

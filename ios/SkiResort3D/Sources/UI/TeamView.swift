@@ -26,7 +26,7 @@ struct TeamView: View {
                         roomNameInput: $roomNameInput,
                         joinCodeInput: $joinCodeInput,
                         onCreate: { viewModel.createTeam(name: roomNameInput) },
-                        onJoin: { viewModel.joinTeam(code: joinCodeInput) },
+                        onJoin: { viewModel.useInviteCode(joinCodeInput, agreed: true) },
                         onScan: { showQrScanner = true },
                         onShowQr: { showQrShare = true },
                         onEditProfile: { viewModel.showTeamProfile = true },
@@ -64,7 +64,7 @@ struct TeamView: View {
                     showInvalidQrAlert = true
                 } else if let code = scannedCode {
                     scannedCode = nil
-                    viewModel.joinTeam(code: code)
+                    viewModel.useInviteCode(code, agreed: true)
                 }
             }) {
                 QrScannerSheet { scanned in
@@ -83,17 +83,20 @@ struct TeamView: View {
             .sheet(isPresented: $viewModel.showTeamProfile, onDismiss: viewModel.teamProfileClosed) {
                 TeamProfileSheet(backend: viewModel.teamBackend, strings: s)
             }
+            .modifier(TripProblemAlert(model: viewModel.trips, strings: s, isFront: viewModel.selectedTab == .team))
             .modifier(TeamAlerts(backend: viewModel.teamBackend, strings: s))
             .alert(s.teamQrInvalid, isPresented: $showInvalidQrAlert) {
                 Button(s.confirm, role: .cancel) {}
             }
             .confirmationDialog(
-                s.teamLeaveConfirm(viewModel.teamBackend.activeRoom?.name ?? ""),
+                viewModel.teamIsTrip ? s.tripStopUsingConfirm : s.teamLeaveConfirm(viewModel.teamBackend.activeRoom?.name ?? ""),
                 isPresented: $confirmLeave,
                 titleVisibility: .visible
             ) {
-                Button(s.teamLeaveTeam, role: .destructive) {
-                    viewModel.leaveTeam()
+                if viewModel.teamIsTrip {
+                    Button(s.tripStopUsing, role: .destructive) { viewModel.stopUsingTripAsTeam() }
+                } else {
+                    Button(s.teamLeaveTeam, role: .destructive) { viewModel.leaveTeam() }
                 }
                 Button(s.cancel, role: .cancel) {}
             }
@@ -333,8 +336,15 @@ private struct TeamSharingCard: View {
             }
         }
 
+        if viewModel.teamIsTrip {
+            Text(s.tripTripTeamNote)
+                .font(GS.Font.footnote)
+                .foregroundColor(GS.Color.text2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+
         Button(action: onLeave) {
-            Label(s.teamLeaveTeam, systemImage: "rectangle.portrait.and.arrow.right")
+            Label(viewModel.teamIsTrip ? s.tripStopUsing : s.teamLeaveTeam, systemImage: "rectangle.portrait.and.arrow.right")
                 .foregroundColor(GS.Color.danger)
         }
         .buttonStyle(.gsSecondary)

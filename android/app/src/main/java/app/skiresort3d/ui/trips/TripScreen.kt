@@ -86,7 +86,7 @@ interface TripActions {
     fun editDay(date: LocalDate)
     fun chooseLodging(date: LocalDate?)
     fun clearLodging(date: LocalDate?)
-    fun showRoute(route: TripRoute)
+    fun showRoute(route: TripRoute, date: LocalDate)
     fun openTrack(track: TrackEntity)
     fun shareLocation()
     fun removeMember(member: TripSnapshot.Member)
@@ -321,7 +321,7 @@ private fun DayCard(
                 Icons.Rounded.Route,
                 route.title,
                 detail = route.stopNames.takeIf { route.name.isNotBlank() && it.isNotEmpty() },
-                onClick = { actions.showRoute(route) },
+                onClick = { actions.showRoute(route, date) },
             )
         } else if (date >= today) {
             DayLine(Icons.Rounded.Route, t.noRoute, muted = true)

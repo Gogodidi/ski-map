@@ -31,6 +31,35 @@ struct WebHostCallbacks {
     var onDayRoutesChanged: (String) -> Void = { _ in }
 }
 
+/// What the map page does first after it opens.
+enum MapRequest: Equatable {
+    /// Show the route being skied.
+    case dayRoute
+    /// Start a new route.
+    case dayPlanner
+    /// Show this route, which need not be one of the saved ones.
+    case route(json: String)
+    /// Choose a place to stay; the answer comes through `onStayPicked`. With `save` it also becomes
+    /// the stay saved on this phone.
+    case pickStay(save: Bool)
+
+    var script: String {
+        switch self {
+        case .dayRoute: return Self.call("openDayRoute", "")
+        case .dayPlanner: return Self.call("openDayPlanner", "")
+        case .pickStay(let save): return Self.call("pickStay", "\(save)")
+        case .route(let json):
+            // The page parses the text itself, so it travels as one JavaScript string.
+            let text = (try? JSONEncoder().encode(json)).flatMap { String(data: $0, encoding: .utf8) } ?? "\"\""
+            return Self.call("showDayRoute", text)
+        }
+    }
+
+    private static func call(_ name: String, _ argument: String) -> String {
+        "(function(){var b=window.SkiResortBridge;if(!b||!b.\(name))return false;b.\(name)(\(argument));return true;})()"
+    }
+}
+
 /// Native panels that the resort page must keep clear of (bridge v2 `window.skiResortApp`).
 struct ResortChromeLayout: Equatable {
     enum Sheet: String {
@@ -167,12 +196,6 @@ final class WebViewBridgeHandler: NSObject, WKScriptMessageHandler {
         webView.evaluateJavaScript("window.SkiResortBridge && window.SkiResortBridge.setUserLocation(\(json));", completionHandler: nil)
     }
 
-    /// Opens the page to choose a place to stay. The answer comes through `onStayPicked`.
-    /// With `save` the place also becomes the stay saved on this phone.
-    static func pickStay(save: Bool = false, in webView: WKWebView) {
-        webView.evaluateJavaScript("window.SkiResortBridge && window.SkiResortBridge.pickStay && window.SkiResortBridge.pickStay(\(save));", completionHandler: nil)
-    }
-
     /// Marks where the members of a ski trip stay. An empty list brings back the stay saved on this phone.
     static func pushStays(_ stays: [BridgeStayPayload], to webView: WKWebView) {
         guard let data = try? JSONEncoder().encode(stays),
@@ -261,10 +284,8 @@ final class WebViewBridgeHandler: NSObject, WKScriptMessageHandler {
     }
 
     /// True in `done` when the page took the request.
-    static func openDayRoute(in webView: WKWebView, done: @escaping (Bool) -> Void) {
-        webView.evaluateJavaScript(
-            "(function(){var b=window.SkiResortBridge;if(!b||!b.openDayRoute)return false;b.openDayRoute();return true;})()"
-        ) { result, _ in done((result as? Bool) == true) }
+    static func send(_ request: MapRequest, to webView: WKWebView, done: @escaping (Bool) -> Void) {
+        webView.evaluateJavaScript(request.script) { result, _ in done((result as? Bool) == true) }
     }
 
     static func setPlanInteractionMode(_ mode: PlanInteractionMode, to webView: WKWebView) {

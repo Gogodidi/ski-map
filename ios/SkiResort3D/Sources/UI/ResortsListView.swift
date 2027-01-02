@@ -29,7 +29,7 @@ struct ResortsListView: View {
         let layout = ResortListLayout.build(
             catalog: catalog,
             searchText: searchText,
-            tripResortId: TripConfig.currentTripResortId,
+            tripResortId: viewModel.tripResortId,
             nearest: nearest.map { (id: $0.resort.id, distanceKm: $0.distanceKm) },
             sort: sort
         )

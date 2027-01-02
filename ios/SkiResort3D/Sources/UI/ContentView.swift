@@ -22,14 +22,14 @@ struct ContentView: View {
                 }
                 .tag(MainTab.resorts)
 
-            ExploreView()
+            TripsView(model: viewModel.trips)
                 .modifier(recordingBanner)
                 .modifier(todayRoute)
                 .modifier(OpaqueTabBar())
                 .tabItem {
-                    Label(s.tabExplore, systemImage: "map.fill")
+                    Label(s.tripTab, systemImage: "calendar")
                 }
-                .tag(MainTab.explore)
+                .tag(MainTab.trips)
 
             RecordsView()
                 .modifier(todayRoute)

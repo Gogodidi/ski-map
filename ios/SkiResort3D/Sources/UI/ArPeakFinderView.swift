@@ -17,7 +17,7 @@ struct ArPeakFinderView: View {
         let lang = viewModel.settingsStore.settings.language.resolvedCode
         let units = viewModel.settingsStore.settings.unitSystem
         let fallbackResort = viewModel.activeResortSession?.resort
-            ?? viewModel.catalog.resorts.first { $0.id == TripConfig.currentTripResortId }
+            ?? viewModel.catalog.resorts.first { $0.id == viewModel.tripResortId }
             ?? viewModel.catalog.resorts.first
         let loc = observedLocation ?? viewModel.locationManager.userLocation
         let obsLat = loc?.lat ?? fallbackResort?.lat ?? 42.862

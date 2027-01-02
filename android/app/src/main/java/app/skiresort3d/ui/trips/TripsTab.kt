@@ -206,9 +206,9 @@ fun TripsTab(
                 override fun editDay(date: LocalDate) { editingDay = date.toString() }
                 override fun chooseLodging(date: LocalDate?) = onPickLodging(LodgingPick(trip.id, trip.resortId, date?.toString()))
                 override fun clearLodging(date: LocalDate?) { viewModel.saveLodging(trip.id, null, date?.toString()) }
-                override fun showRoute(route: TripRoute) {
+                override fun showRoute(route: TripRoute, date: LocalDate) {
                     // It starts and ends where each of us stays.
-                    val stay = trip.me?.stayOn(maxOf(today, trip.start)) ?: ownStays[trip.resortId]
+                    val stay = trip.me?.stayOn(date) ?: ownStays[trip.resortId]
                     onShowRoute(route.copy(start = stay, end = stay))
                 }
                 override fun openTrack(track: TrackEntity) = onOpenTrack(track)

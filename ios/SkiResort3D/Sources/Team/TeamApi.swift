@@ -38,7 +38,7 @@ struct TeamPositionUpload: Encodable, Equatable {
 }
 
 struct TeamSnapshot: Decodable, Equatable {
-    struct Team: Decodable, Equatable {
+    struct Team: Codable, Equatable {
         let id: String
         let code: String
         let name: String
@@ -92,7 +92,7 @@ final class TeamApiClient: TeamApi {
         self.session = session ?? ServiceCall.privateSession()
     }
 
-    private struct ProfileBody: Encodable {
+    struct ProfileBody: Encodable {
         let name: String
         let emoji: String
         let photo: String?
@@ -184,14 +184,20 @@ final class TeamApiClient: TeamApi {
         do {
             return try await ServiceCall.send(method, baseURL.appendingPathComponent(path), token: token, body: body, session: session)
         } catch let refusal as ServiceCall.Failure {
-            switch refusal.code {
-            case nil, "server_error", "try_again": throw TeamApiError.offline
-            case "not_member": throw TeamApiError.notMember
-            case "team_not_found": throw TeamApiError.teamNotFound
-            case "team_full": throw TeamApiError.teamFull
-            case "slow_down": throw TeamApiError.slowDown
-            case let code?: throw TeamApiError.other(code)
-            }
+            throw TeamApiError(refusal)
+        }
+    }
+}
+
+extension TeamApiError {
+    init(_ refusal: ServiceCall.Failure) {
+        switch refusal.code {
+        case nil, "server_error", "try_again": self = .offline
+        case "not_member": self = .notMember
+        case "team_not_found": self = .teamNotFound
+        case "team_full": self = .teamFull
+        case "slow_down": self = .slowDown
+        case let code?: self = .other(code)
         }
     }
 }

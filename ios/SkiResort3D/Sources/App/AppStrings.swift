@@ -59,7 +59,6 @@ struct AppStrings {
 
     // Tabs
     var tabResorts: String { t("雪場 3D", "ゲレンデ3D", "Resorts 3D") }
-    var tabExplore: String { t("探索規劃", "探索・計画", "Explore") }
     var tabRecords: String { t("紀錄", "記録", "Records") }
     var tabTeam: String { t("團隊", "チーム", "Team") }
 
