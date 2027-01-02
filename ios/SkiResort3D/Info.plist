@@ -46,7 +46,7 @@
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>Ski Map uses background GPS to continue recording your ski runs and hiking tracks while the screen is locked.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Ski Map uses your location to show your position on 3D ski resort maps, find the nearest resort, and record tracks.</string>
+	<string>Ski Map uses your location to show your position on 3D ski resort maps, find the nearest resort, sort resorts by distance, and record tracks.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>Ski Map uses the barometer to improve elevation and vertical drop accuracy during ski and hike recordings.</string>
 	<key>UIApplicationSceneManifest</key>

@@ -1,3 +1,4 @@
+import CoreLocation
 import SwiftUI
 
 /// Resorts tab (NATIVE-SCREENS section 2): always-visible search, the "This Trip" card, the nearest
@@ -34,56 +35,72 @@ struct ResortsListView: View {
         )
 
         NavigationStack {
-            resortList(layout: layout, sort: sort, availability: availability, nearest: nearest, strings: s, lang: lang)
-                .navigationTitle(s.listTitle)
-                .refreshable {
-                    await viewModel.refreshRemoteManifest(force: true)
-                    viewModel.refreshCatalog()
-                }
-                .toolbar {
-                    ToolbarItem(placement: .navigationBarTrailing) {
-                        sortMenu(strings: s)
-                    }
-                    ToolbarItem(placement: .navigationBarTrailing) {
-                        Button {
-                            viewModel.showSettings = true
-                        } label: {
-                            Image(systemName: "gearshape")
-                                .font(.system(size: GS.Size.iconSm, weight: .semibold))
-                                .frame(minWidth: GS.Size.tapMin, minHeight: GS.Size.tapMin)
-                                .contentShape(Rectangle())
-                        }
-                        .accessibilityLabel(Text(s.a11ySettings))
-                    }
-                }
-                .confirmationDialog(
-                    resortToDelete.map { String(format: s.listDeleteConfirm, $0.localizedName(for: lang)) } ?? "",
-                    isPresented: Binding(
-                        get: { resortToDelete != nil },
-                        set: { if !$0 { resortToDelete = nil } }
-                    ),
-                    titleVisibility: .visible,
-                    presenting: resortToDelete
-                ) { resort in
-                    Button(s.deletePack, role: .destructive) {
-                        viewModel.deletePack(resortId: resort.id)
-                    }
-                    Button(s.cancel, role: .cancel) {}
-                }
-                .onAppear {
-                    ResortTripLog.reportMissing(layout.missingTripId)
-                }
-                .onReceive(viewModel.$catalog) { _ in
-                    availabilityCache.invalidate()
-                }
-                .onReceive(viewModel.locationManager.$userLocation) { updateSortOrigin($0) }
-                .onReceive(viewModel.locationManager.$authorizationStatus) { status in
-                    locationDenied = status == .denied || status == .restricted
-                }
+            listWithActions(
+                resortList(layout: layout, sort: sort, availability: availability, nearest: nearest, strings: s, lang: lang),
+                strings: s,
+                lang: lang
+            )
+            .onAppear {
+                ResortTripLog.reportMissing(layout.missingTripId)
+            }
+            .onReceive(viewModel.$catalog) { _ in
+                availabilityCache.invalidate()
+            }
+            .onReceive(viewModel.locationManager.$userLocation) { (location: BridgeLocationPayload?) in
+                updateSortOrigin(location)
+            }
+            .onReceive(viewModel.locationManager.$authorizationStatus) { (status: CLAuthorizationStatus) in
+                locationDenied = status == .denied || status == .restricted
+            }
         }
     }
 
-    /// Separate from `body`: as one expression, the compiler gives up on slower machines.
+    // `body` is split into the parts below: as one expression, the compiler gives up on slower machines.
+
+    private func listWithActions<Content: View>(_ content: Content, strings s: AppStrings, lang: String) -> some View {
+        let deleteTitle: String = resortToDelete.map { String(format: s.listDeleteConfirm, $0.localizedName(for: lang)) } ?? ""
+        let confirmsDelete = Binding<Bool>(
+            get: { resortToDelete != nil },
+            set: { if !$0 { resortToDelete = nil } }
+        )
+        return content
+            .navigationTitle(s.listTitle)
+            .refreshable {
+                await viewModel.refreshRemoteManifest(force: true)
+                viewModel.refreshCatalog()
+            }
+            .toolbar { toolbarItems(strings: s) }
+            .confirmationDialog(
+                deleteTitle,
+                isPresented: confirmsDelete,
+                titleVisibility: .visible,
+                presenting: resortToDelete
+            ) { resort in
+                Button(s.deletePack, role: .destructive) {
+                    viewModel.deletePack(resortId: resort.id)
+                }
+                Button(s.cancel, role: .cancel) {}
+            }
+    }
+
+    @ToolbarContentBuilder
+    private func toolbarItems(strings s: AppStrings) -> some ToolbarContent {
+        ToolbarItem(placement: .navigationBarTrailing) {
+            sortMenu(strings: s)
+        }
+        ToolbarItem(placement: .navigationBarTrailing) {
+            Button {
+                viewModel.showSettings = true
+            } label: {
+                Image(systemName: "gearshape")
+                    .font(.system(size: GS.Size.iconSm, weight: .semibold))
+                    .frame(minWidth: GS.Size.tapMin, minHeight: GS.Size.tapMin)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel(Text(s.a11ySettings))
+        }
+    }
+
     private func resortList(
         layout: ResortListLayout,
         sort: ResortSortContext,

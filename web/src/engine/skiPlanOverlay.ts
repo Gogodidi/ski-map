@@ -19,6 +19,8 @@ export type SkiPlanInteractionMode = 'browse' | 'tap' | 'draw';
 export interface SkiPlanOverlayController {
   setDrawMode: (enabled: boolean) => void;
   setInteractionMode: (mode: SkiPlanInteractionMode) => void;
+  /** Taps add route points now, so the map must not also select a run and move the camera. */
+  isPlacingPoints: () => boolean;
   setPlanWaypoints: (waypoints: BridgePlanWaypoint[]) => void;
   setNavigationOverlay: (nav: BridgeNavOverlay | null) => void;
   setHoverPoint: (pt: { lat: number; lon: number; ele?: number } | null) => void;
@@ -941,6 +943,11 @@ export function createSkiPlanOverlay(ctx: SkiPlanOverlayContext): SkiPlanOverlay
     onWaypointsChange(planWaypoints.map((w) => ({ ...w })));
   }
 
+  // Two quick points close together are not a request to zoom in
+  function onDoubleClickCapture(e: MouseEvent): void {
+    if (interactionMode === 'tap' && e.target === renderer.domElement) e.stopPropagation();
+  }
+
   function onCanvasPointerCancel(): void {
     tapDownPos = null;
   }
@@ -993,6 +1000,7 @@ export function createSkiPlanOverlay(ctx: SkiPlanOverlayContext): SkiPlanOverlay
   renderer.domElement.addEventListener('pointerdown', onCanvasPointerDown);
   renderer.domElement.addEventListener('pointerup', onCanvasPointerUp);
   renderer.domElement.addEventListener('pointercancel', onCanvasPointerCancel);
+  container.addEventListener('dblclick', onDoubleClickCapture, true);
 
   return {
     setDrawMode(enabled) {
@@ -1001,6 +1009,7 @@ export function createSkiPlanOverlay(ctx: SkiPlanOverlayContext): SkiPlanOverlay
     setInteractionMode(mode) {
       applyInteractionMode(mode);
     },
+    isPlacingPoints: () => interactionMode === 'tap',
     setPlanWaypoints(waypoints) {
       // The app echoes our own edits back; taking them as new would wipe the undo history.
       if (JSON.stringify(waypoints) === JSON.stringify(planWaypoints)) return;
@@ -1052,6 +1061,7 @@ export function createSkiPlanOverlay(ctx: SkiPlanOverlayContext): SkiPlanOverlay
       renderer.domElement.removeEventListener('pointerdown', onCanvasPointerDown);
       renderer.domElement.removeEventListener('pointerup', onCanvasPointerUp);
       renderer.domElement.removeEventListener('pointercancel', onCanvasPointerCancel);
+      container.removeEventListener('dblclick', onDoubleClickCapture, true);
       overlayEl.remove();
       planPinNodes = [];
       navPinNodes = [];

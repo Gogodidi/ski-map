@@ -24,6 +24,19 @@ class ParadiskiTest {
     }
 
     @Test
+    fun emergencyNumbersFollowThePhoneNotTheOpenMap() {
+        val resorts = Json { ignoreUnknownKeys = true }
+            .decodeFromString<AndroidResortCatalog>(File(assets, "catalog/android_resorts_catalog.json").readText()).resorts
+        fun id(location: Pair<Double, Double>?, open: String?) = ResortEmergencyDirectory.resortIdFor(location, open, resorts)
+        val niseko = 42.86 to 140.70
+        assertEquals("119", ResortEmergencyDirectory.lookup(id(niseko, "paradiski")).emergencyPhone)
+        assertEquals("paradiski", id(45.57 to 6.80, "niseko-united"))
+        assertEquals("paradiski", id(null, "paradiski"))
+        assertEquals("far from every resort, the open map is the best guess", "paradiski", id(48.86 to 2.35, "paradiski"))
+        assertNull(id(null, null))
+    }
+
+    @Test
     fun paradiskiIsBundledAndLabelledAsFrance() {
         val catalog = Json { ignoreUnknownKeys = true }
             .decodeFromString<AndroidResortCatalog>(File(assets, "catalog/android_resorts_catalog.json").readText())
