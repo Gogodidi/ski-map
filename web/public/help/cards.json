@@ -62,7 +62,8 @@
      "Les Arcs and La Plagne are already in the app.",
      "Sorting by distance needs access to your location."
     ]
-   }
+   },
+   "art": "resorts"
   },
   "explore": {
    "zh-TW": {
@@ -106,7 +107,8 @@
      "The map and weather need a connection, so look before you leave.",
      "To plan a ski route, open a resort's 3D map."
     ]
-   }
+   },
+   "art": "explore"
   },
   "recording": {
    "zh-TW": {
@@ -194,7 +196,8 @@
      "It follows the points of the route and does not know if a run is closed today. Follow the signs on the mountain.",
      "Do not look at your phone while skiing. Stop somewhere safe first."
     ]
-   }
+   },
+   "art": "routes"
   },
   "day": {
    "zh-TW": {
@@ -279,7 +282,8 @@
      "Turns are only recorded in ski mode with the battery saver off.",
      "A pocket close to your body works better than a backpack."
     ]
-   }
+   },
+   "art": "run"
   },
   "sos": {
    "zh-TW": {
@@ -320,7 +324,8 @@
      "The app never calls or alerts anyone by itself. You have to press the button.",
      "You can see the coordinates offline, but calls and texts need a phone signal."
     ]
-   }
+   },
+   "art": "sos"
   },
   "ar": {
    "zh-TW": {
@@ -364,7 +369,8 @@
      "A mountain it names may be hidden behind a nearer one.",
      "Magnets in gloves or a phone case throw off the direction."
     ]
-   }
+   },
+   "art": "ar"
   },
   "team": {
    "zh-TW": {
@@ -468,7 +474,8 @@
      "SOS here only reaches nearby friends with the same code. It does not reach rescue services.",
      "It does not replace an avalanche transceiver or staying close to each other."
     ]
-   }
+   },
+   "art": "rope"
   },
   "rope-android": {
    "zh-TW": {
@@ -518,7 +525,8 @@
      "It only knows that the signal stopped, not what happened to your friend.",
      "It does not contact rescue services and does not replace an avalanche transceiver."
     ]
-   }
+   },
+   "art": "rope"
   },
   "ski-plan": {
    "zh-TW": {
@@ -597,7 +605,8 @@
      "Battery saver does not record left and right turns.",
      "Cold drains batteries faster. Keep the phone in a pocket close to your body and bring a power bank."
     ]
-   }
+   },
+   "art": "gps"
   },
   "map": {
    "zh-TW": {
@@ -732,7 +741,8 @@
      "It is worked out from the terrain. It knows nothing about today's snow and is not an avalanche forecast.",
      "Before skiing off piste, read the local avalanche bulletin."
     ]
-   }
+   },
+   "art": "analysis"
   },
   "heatmap": {
    "zh-TW": {
@@ -773,7 +783,8 @@
     "know": [
      "Only files you import count. Export recordings made in this app first, then import them here."
     ]
-   }
+   },
+   "art": "heatmap"
   },
   "forecast": {
    "zh-TW": {
@@ -814,7 +825,8 @@
      "Updating needs a connection. Offline you see the last forecast saved and its time.",
      "The further ahead, the less certain."
     ]
-   }
+   },
+   "art": "forecast"
   },
   "last-lift": {
    "zh-TW": {
@@ -976,7 +988,8 @@
      "A drag lift pulls you up by a bar while you stand, which is harder on a snowboard. Take a chair or gondola if you are not used to it.",
      "What is open comes from the resort's website and needs a connection. Signs on the mountain come first."
     ]
-   }
+   },
+   "art": "lifts"
   },
   "safe-return-ios": {
    "zh-TW": {
@@ -1020,7 +1033,8 @@
      "If you are more than 30 minutes late, the page says so, but it does not alert your family. Agree beforehand when they should look.",
      "It never calls the police or ski patrol for you. If you need rescue, call them yourself."
     ]
-   }
+   },
+   "art": "safe-return"
   },
   "safe-return-android": {
    "zh-TW": {
@@ -1064,7 +1078,8 @@
      "If you are later than the buffer you chose, the page says so, but it does not alert your family. Agree beforehand when they should look.",
      "It never calls the police or ski patrol for you. If you need rescue, call them yourself."
     ]
-   }
+   },
+   "art": "safe-return"
   },
   "stay": {
    "zh-TW": {
@@ -1108,7 +1123,8 @@
      "This only marks the place. You cannot book here.",
      "Places come from public maps, so some are missing or slightly off."
     ]
-   }
+   },
+   "art": "lodging"
   }
  }
 }
