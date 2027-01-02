@@ -125,6 +125,17 @@ struct RecordsView: View {
             } message: {
                 Text(viewModel.importErrorMessage ?? "")
             }
+            .alert(
+                s.recordsAlreadyImported,
+                isPresented: Binding(
+                    get: { viewModel.alreadyImportedTitle != nil },
+                    set: { if !$0 { viewModel.alreadyImportedTitle = nil } }
+                )
+            ) {
+                Button(s.confirm, role: .cancel) {}
+            } message: {
+                Text(viewModel.alreadyImportedTitle ?? "")
+            }
             .confirmationDialog(
                 s.recordsDeleteRouteConfirm,
                 isPresented: Binding(get: { pendingRouteDelete != nil }, set: { if !$0 { pendingRouteDelete = nil } }),

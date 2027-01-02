@@ -49,6 +49,7 @@ data class TrackDetailState(
 
 sealed interface RecordsToastEvent {
     data class ImportSuccess(val title: String, val pointCount: Int) : RecordsToastEvent
+    data class AlreadyImported(val title: String) : RecordsToastEvent
     data object ImportFailed : RecordsToastEvent
 }
 
@@ -220,6 +221,7 @@ class RecordsViewModel(application: Application) : AndroidViewModel(application)
 
     fun importFromUri(uri: Uri, openAfterImport: Boolean = true) {
         viewModelScope.launch {
+            var existing: TrackEntity? = null
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     val fileName = queryDisplayName(uri)
@@ -228,6 +230,8 @@ class RecordsViewModel(application: Application) : AndroidViewModel(application)
                     val newId = UUID.randomUUID().toString()
                     val parsed = TrackFileImporter.parse(bytes, fileName, newId)
                     if (parsed.points.isEmpty()) return@runCatching null
+                    existing = trackRepo.findSameTrack(parsed.points)
+                    if (existing != null) return@runCatching null
 
                     val fallbackTitle = fileName?.substringBeforeLast('.')?.takeIf { it.isNotBlank() } ?: "Imported Track"
                     val resorts = runCatching { packRepo.loadCatalog().resorts }.getOrDefault(emptyList())
@@ -250,7 +254,13 @@ class RecordsViewModel(application: Application) : AndroidViewModel(application)
                 }.getOrNull()
             }
 
-            if (result != null) {
+            val same = existing
+            if (same != null) {
+                _toastEvent.value = RecordsToastEvent.AlreadyImported(same.title)
+                if (openAfterImport) {
+                    openTrackDetail(same.id)
+                }
+            } else if (result != null) {
                 _toastEvent.value = RecordsToastEvent.ImportSuccess(result.title, result.pointCount)
                 if (openAfterImport) {
                     openTrackDetail(result.id)
