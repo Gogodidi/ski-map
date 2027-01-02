@@ -83,6 +83,8 @@ extension AppStrings {
             return t("SOS 已送到伺服器，但不保證隊友已經看到。隊友的手機有網路時，打開 App 或正在紀錄就看得到；App 關著時只能盡量通知。緊急時請直接打電話求救。",
                      "SOS はサーバーに届きましたが、メンバーが見たとは限りません。電波があれば、アプリを開いている人と記録中の人には表示されます。アプリを閉じている人には、できる範囲で通知します。緊急のときは、すぐ電話で助けを呼んでください。",
                      "The SOS is on the server, but that does not mean your teammates have seen it. With a connection, they see it while the app is open or recording. If it is closed, we can only try to notify them. In an emergency, call for help right away.")
+        case .ending: return teamSosEndingBody
+        case .ended: return teamSosEndedByMeBody
         }
     }
     func teamSosEndedTitle(_ who: String) -> String { t("\(who) 取消了 SOS", "\(who) が SOS を取り消しました", "\(who) ended the SOS") }
@@ -90,11 +92,17 @@ extension AppStrings {
         t("如果不放心，請聯絡對方確認。", "心配なときは本人に連絡してください。", "If you are not sure, get in touch with them.")
     }
     var teamSosEnd: String { t("我沒事了，取消 SOS", "無事です。SOS を取り消す", "I'm OK, End SOS") }
+    var teamSosEnding: String { t("正在取消 SOS", "SOS を取り消しています", "Ending the SOS") }
     var teamSosEndedByMe: String { t("已取消 SOS", "SOS を取り消しました", "You Ended the SOS") }
-    var teamSosEndedByMeBody: String {
+    var teamSosEndingBody: String {
         t("沒有網路時，要等手機連上網路後，隊友才會知道。",
           "通信できない間は、つながってからメンバーに伝わります。",
           "Without a connection, your teammates only find out once your phone is back online.")
+    }
+    var teamSosEndedByMeBody: String {
+        t("伺服器已經收到取消。隊友的手機連上網路時就會看到。",
+          "取り消しはサーバーに届きました。メンバーには、スマホがつながったときに伝わります。",
+          "The server knows that it is over. Your teammates see it when their phone is online.")
     }
     var teamPositionNearby: String { t("藍牙", "Bluetooth", "Bluetooth") }
     func teamRecordingShares(_ team: String) -> String {
@@ -129,6 +137,10 @@ extension AppStrings {
             ? t("\(minutes) 分鐘前", "\(minutes)分前", "\(minutes) min ago")
             : t("\(minutes / 60) 小時前", "\(minutes / 60)時間前", "\(minutes / 60) h ago")
     }
+    /// When a call for help was sent, and how old the position is: they are not the same.
+    func teamSosSentAt(_ clock: String) -> String { t("\(clock) 發出", "\(clock) に発信", "sent \(clock)") }
+    func teamPositionFrom(_ age: String) -> String { t("位置：\(age)", "位置：\(age)", "position: \(age)") }
+    var teamNoPositionYet: String { t("還不知道位置", "位置はまだ不明", "position not known yet") }
     var teamLocating: String { t("正在定位…", "現在地を取得しています…", "Finding your location…") }
     var teamNotSharing: String { t("沒有分享位置", "位置を共有していません", "Not sharing location") }
     func teamYou(_ name: String) -> String { t("\(name)（你）", "\(name)（あなた）", "\(name) (you)") }

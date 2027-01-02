@@ -269,6 +269,10 @@ private struct MeetupDetails: View {
                         photos: backend.photos
                     )
                 }
+                if isMine, !state.isWaiting(meetup.id),
+                   meetup.people.contains(where: { $0.id != state.me && $0.seen == 0 && $0.said == nil }) {
+                    MeetupNote(text: strings.meetNotDeliveredWhy)
+                }
                 if !isMine {
                     MeetupAnswerButtons(given: meetup.person(state.me)?.said, strings: strings) {
                         viewModel.answerMeetup(meetup.id, yes: $0)
@@ -284,13 +288,6 @@ private struct MeetupDetails: View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: GS.Space.s16) { actionButtons }
             VStack(alignment: .leading, spacing: 0) { actionButtons }
-        }
-        .confirmationDialog(strings.meetCancelConfirm, isPresented: $confirmCancel, titleVisibility: .visible) {
-            Button(strings.meetCancel, role: .destructive) {
-                viewModel.meetupFlow.openId = nil
-                viewModel.teamBackend.meetups.cancel(meetup.id)
-            }
-            Button(strings.meetKeep, role: .cancel) {}
         }
     }
 
@@ -312,6 +309,14 @@ private struct MeetupDetails: View {
             .frame(minHeight: GS.Size.tapMin)
             Button(strings.meetCancel, role: .destructive) { confirmCancel = true }
                 .frame(minHeight: GS.Size.tapMin)
+                // On the button itself, which the question points at.
+                .confirmationDialog(strings.meetCancelConfirm, isPresented: $confirmCancel, titleVisibility: .visible) {
+                    Button(strings.meetCancel, role: .destructive) {
+                        viewModel.meetupFlow.openId = nil
+                        viewModel.teamBackend.meetups.cancel(meetup.id)
+                    }
+                    Button(strings.meetKeep, role: .cancel) {}
+                }
         }
     }
 }

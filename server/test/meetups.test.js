@@ -129,7 +129,7 @@ test('ends with the one who asked, with the team, and three hours after the time
   assert.deepEqual(left[1].people.map((p) => p.id), [c.me]);
   await dev.api.cleanUp();
   assert.equal((await sync(c)).meetups.length, 2, 'the clean-up leaves open ones alone');
-  now += 5 * HOUR + 1;
+  now += 3 * HOUR + 1;
   assert.equal((await sync(c)).meetups.length, 0);
   await dev.api.cleanUp();
   assert.equal(await dev.store.get(a.team.id, `c_${ID(6)}`), null);

@@ -9,7 +9,7 @@ import { cleanText, fail, inRange } from './common.js';
  */
 const HOUR_MS = 60 * 60 * 1000;
 /** How long it stays after the meeting time, for those who are late. */
-export const MEETUP_KEEP_MS = 3 * HOUR_MS;
+export const MEETUP_KEEP_MS = HOUR_MS;
 const MAX_AHEAD_MS = 30 * 24 * HOUR_MS;
 const MAX_LATE_MS = 10 * 60 * 1000;
 const MAX_PER_TEAM = 40;

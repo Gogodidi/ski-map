@@ -77,7 +77,7 @@ extension DayScore {
             return sum + track.skiDescentDistanceM * 3.6 / track.avgSpeedKmh
         }, Self.maxTimeSec)
         // A top speed this high is a GPS error: older recordings cut those off at 180 km/h.
-        let fastest = record.tracks.map(\.maxSpeedKmh).filter { $0.isFinite && $0 > 0 && $0 < 179 }.max()
+        let fastest = record.skied.map(\.maxSpeedKmh).filter { $0.isFinite && $0 > 0 && $0 < 179 }.max()
         speed = ((fastest ?? 0) * 10).rounded() / 10
     }
 

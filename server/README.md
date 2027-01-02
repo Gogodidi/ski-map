@@ -54,7 +54,7 @@ A member picks a place, a time and teammates. Only those people see it; each can
 - **Delivery:** a phone gets invitations with its next `sync`, so right away while it records or shows the team. A push message wakes it when the app is closed. `seen` tells the person who asked which version has reached each phone.
 - **Changes:** only the person who asked can change or cancel. A new time or place raises `rev` and keeps the answers.
 - **Reminders** are set on the phone itself and need no connection.
-- **When it ends:** three hours after the meeting time it is no longer sent, and the hourly clean-up deletes it.
+- **When it ends:** one hour after the meeting time it is no longer sent, and the hourly clean-up deletes it.
 
 | Call (under `/api`) | Does |
 |---|---|
