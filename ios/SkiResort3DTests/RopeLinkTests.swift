@@ -118,6 +118,18 @@ final class RopeLinkTests: XCTestCase {
         XCTAssertEqual(rope.peers[3]?.proximity, .near)
         rope.pruneStale(nowMs: 645_001)
         XCTAssertEqual(rope.peers[3]?.proximity, .lost)
+        XCTAssertEqual(rope.peers[3]?.report.heardAtMs, 0, "the end of a connection says nothing new")
+    }
+
+    func testWhatAnotherPhonePassesOnDoesNotBringBackSomeoneWhoLeft() {
+        let rope = SafetyRopeStateMachine(expectedTeamHash: 7, mySlot: 1)
+        rope.ingest(packet: packet(slot: 3, seq: 1, ttl: 3), rssi: -60, nowMs: 0, myLocation: nil)
+        XCTAssertTrue(rope.left(packet(slot: 3, seq: 2, ttl: 3), nowMs: 10_000))
+        XCTAssertEqual(rope.reports[3]?.hasLeft, true)
+        XCTAssertFalse(rope.ingest(packet: packet(slot: 3, seq: 1, ttl: 2), rssi: -60, nowMs: 30_000, myLocation: nil))
+        XCTAssertTrue(rope.peers.isEmpty)
+        XCTAssertTrue(rope.ingest(packet: packet(slot: 3, seq: 3, ttl: 3), rssi: -60, nowMs: 31_000, myLocation: nil))
+        XCTAssertEqual(rope.reports[3]?.hasLeft, false)
     }
 
     func testOwnEchoIsIgnoredAndNumbersGoUpTo31() {

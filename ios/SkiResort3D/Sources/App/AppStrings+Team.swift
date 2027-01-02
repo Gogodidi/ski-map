@@ -68,7 +68,23 @@ extension AppStrings {
           "メンバーに SOS が届き、取り消すまで位置が表示されます。救助隊には通知されません。",
           "Your team gets an SOS and keeps seeing where you are until you end it. This does not alert rescue.")
     }
-    var teamSosOn: String { t("正在向隊友發 SOS", "メンバーに SOS を発信中", "Sending SOS to your team") }
+    var teamSosOn: String { t("正在向隊友求救", "メンバーに SOS を発信中", "Calling your team for help") }
+    func teamSosProgress(_ delivery: SosDelivery) -> String {
+        switch delivery {
+        case .sending:
+            return t("SOS 正在送出。沒有網路時，只有附近的隊友能用藍牙收到。",
+                     "SOS を送信しています。通信できない間は、近くのメンバーにだけ Bluetooth で届きます。",
+                     "Sending the SOS. Without a connection, only teammates nearby can get it, over Bluetooth.")
+        case .withoutPosition:
+            return t("SOS 已送出，但還不知道你的位置。請開啟定位，或打電話說明你在哪裡。",
+                     "SOS は送信済みですが、まだ位置がわかりません。位置情報をオンにするか、電話で場所を伝えてください。",
+                     "The SOS is sent, but your location is not known yet. Turn on location, or call and say where you are.")
+        case .delivered:
+            return t("SOS 已送出。隊友的手機有網路時就會收到。",
+                     "SOS を送信しました。メンバーのスマホが通信できるときに届きます。",
+                     "The SOS is sent. Teammates get it when their phone has a connection.")
+        }
+    }
     var teamSosEnd: String { t("我沒事了，取消 SOS", "無事です。SOS を取り消す", "I'm OK, End SOS") }
     var teamPositionNearby: String { t("藍牙", "Bluetooth", "Bluetooth") }
     func teamRecordingShares(_ team: String) -> String {

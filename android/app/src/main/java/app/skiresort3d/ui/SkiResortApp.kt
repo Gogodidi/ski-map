@@ -1485,10 +1485,23 @@ fun SkiResortApp(
                 }
             },
             teamSos = if (isLiveTeam && teamUiState.team != null) teamUiState.isSos else null,
+            teamSosDelivery = teamUiState.sosDelivery,
             onSetTeamSos = { on ->
                 // Without the permission the team still gets what Bluetooth can tell.
                 teamViewModel.setSos(on)
-                if (on) runWithLocationAndNotifications { TeamLink.refresh() }
+                if (on) {
+                    // Bluetooth first: it also works without a signal and without a position.
+                    val locate = { runWithLocationAndNotifications { TeamLink.refresh() } }
+                    if (BleSafetyRopeBridge.hasBlePermissions(context) || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                        locate()
+                    } else {
+                        afterBluetooth = {
+                            TeamLink.refresh()
+                            locate()
+                        }
+                        bluetoothPermissionLauncher.launch(BleSafetyRopeBridge.requiredPermissions())
+                    }
+                }
             },
             onDismiss = { showSosSheet = false },
         )

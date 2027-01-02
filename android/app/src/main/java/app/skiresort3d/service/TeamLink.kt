@@ -45,9 +45,6 @@ object TeamLink {
     /** Friends often ski apart on purpose, so an alert about each lost contact is only for those who ask for it. */
     val alertsWhenLost: StateFlow<Boolean> = _alertsWhenLost.asStateFlow()
 
-    /** The same call for help can come over Bluetooth and through the service, more than once. */
-    private val lastSosAlertMs = mutableMapOf<String, Long>()
-
     fun connect(context: Context, backend: AzureTeamBackend) {
         _alertsWhenLost.value = prefs(context).getBoolean(KEY_ALERTS, false)
         TeamLocationBridge.onPublish = publisherFor(backend)
@@ -57,12 +54,8 @@ object TeamLink {
         BleSafetyRopeBridge.nameOf = { slot -> backend.currentTeam.value?.members?.firstOrNull { it.slot == slot }?.displayName }
         backend.onTeammateSos = { member ->
             scope.launch {
-                val now = System.currentTimeMillis()
-                if (now - (lastSosAlertMs[member.uid] ?: 0L) >= 600_000L) {
-                    lastSosAlertMs[member.uid] = now
-                    val s = strings
-                    notify(context, "sos-${member.uid}", s.sosTitle(member.displayName), s.sosBody)
-                }
+                val s = strings
+                notify(context, "sos-${member.uid}", s.sosTitle(member.displayName), s.sosBody)
             }
         }
 
@@ -114,7 +107,7 @@ object TeamLink {
         scope.launch {
             // When it stops there are no peers any more, but what they last said stays true.
             BleSafetyRopeBridge.state.collect { state ->
-                if (state.isActive) backend.setNearby(state.peers.associate { it.slot to it.report })
+                if (state.isActive) backend.setNearby(state.reports)
             }
         }
         refresh = {
@@ -134,16 +127,20 @@ object TeamLink {
     }
 
     private fun startSos(context: Context, backend: AzureTeamBackend) {
-        val s = strings
         TeamLocationService.start(
             context = context,
             teamName = backend.currentTeam.value?.name.orEmpty(),
-            // Twice per sync, so what is sent is never much older than the sync itself.
-            intervalSec = (AzureTeamBackend.SYNC_INTERVAL_MS / 2000).toInt(),
-            autoStopMinutes = AzureTeamBackend.SHARING_HOURS * 60,
-            notice = SharingNotice(title = s.sosOn, text = s.sosNotificationText, stop = s.sosEnd, channel = s.sosOn),
+            intervalSec = SOS_INTERVAL_SEC,
+            autoStopMinutes = SOS_MINUTES,
+            notice = sosNotice(),
         )
     }
+
+    fun sosNotice(): SharingNotice =
+        strings.let { SharingNotice(title = it.sosOn, text = it.sosNotificationText, stop = it.sosEnd, channel = it.sosOn) }
+
+    /** My call for help goes on, but this phone may not measure where I am until the app is opened. */
+    fun sosStalled(context: Context) = strings.let { notify(context, "sos-mine", it.sosOn, it.sosStalled) }
 
     /** @param tag one notification each, so that a later one replaces only its own. */
     fun notify(context: Context, tag: String, title: String, body: String) {
@@ -174,6 +171,10 @@ object TeamLink {
     }
 
     private fun prefs(context: Context) = context.getSharedPreferences("rope_v1", Context.MODE_PRIVATE)
+
+    // Twice per sync, so what is sent is never much older than the sync itself.
+    const val SOS_INTERVAL_SEC = (AzureTeamBackend.SYNC_INTERVAL_MS / 2000).toInt()
+    const val SOS_MINUTES = AzureTeamBackend.SHARING_HOURS * 60
 
     private const val KEY_ALERTS = "alertsWhenLost"
 

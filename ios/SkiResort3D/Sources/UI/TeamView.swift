@@ -304,7 +304,7 @@ private struct TeamSharingCard: View {
         .background(RoundedRectangle(cornerRadius: GS.Radius.md, style: .continuous).fill(GS.Color.sunken))
 
         if backend.isSos {
-            TeamSosNotice(strings: s) { viewModel.setTeamSos(false) }
+            TeamSosNotice(strings: s, delivery: backend.sosDelivery) { viewModel.setTeamSos(false) }
         }
 
         Toggle(isOn: Binding(get: { backend.sharesWhileRecording }, set: { backend.setSharesWhileRecording($0) })) {
@@ -551,6 +551,7 @@ private struct TeamTextField: View {
 /// While I call for help, and only with this ends the call.
 private struct TeamSosNotice: View {
     let strings: AppStrings
+    let delivery: SosDelivery
     let onEnd: () -> Void
 
     var body: some View {
@@ -558,6 +559,10 @@ private struct TeamSosNotice: View {
             Label(strings.teamSosOn, systemImage: "sos.circle.fill")
                 .font(GS.Font.headline)
                 .foregroundColor(GS.Color.danger)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(strings.teamSosProgress(delivery))
+                .font(GS.Font.footnote)
+                .foregroundColor(GS.Color.text)
                 .fixedSize(horizontal: false, vertical: true)
             Button(strings.teamSosEnd, action: onEnd)
                 .buttonStyle(.gsSecondary)

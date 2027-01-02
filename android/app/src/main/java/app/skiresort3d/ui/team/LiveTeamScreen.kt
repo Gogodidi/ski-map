@@ -446,6 +446,7 @@ private fun SharingCard(
     TeamPanel {
         if (uiState.isSos) {
             Text(TeamLink.strings.sosOn, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = DangerRed)
+            Text(TeamLink.strings.sosProgress(uiState.sosDelivery), fontSize = 13.sp, color = AlpineInk)
             OutlinedButton(onClick = onEndSos, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(TeamLink.strings.sosEnd, fontWeight = FontWeight.Bold, color = AlpineInk)
             }

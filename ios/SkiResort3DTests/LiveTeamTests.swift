@@ -5,6 +5,11 @@ import XCTest
 private final class FakeTeamApi: TeamApi {
     var calls: [String] = []
     var uploads: [TeamPositionUpload?] = []
+    var sent: [TeamUpload?] = []
+    var share = 3
+    var mySos = false
+    var friendSos = false
+    var friendSaidAt: Int64?
     var error: TeamApiError?
     var profileError: TeamApiError?
     var friendLocation: TeamSnapshot.Member.Location? = .init(lat: 45.57, lon: 6.83, ele: 2100, heading: nil, at: 1_000_000)
@@ -14,19 +19,21 @@ private final class FakeTeamApi: TeamApi {
         calls.append(call)
         if let error { throw error }
         return TeamSnapshot(
-            now: 1_060_000, me: "me", token: token, share: 3,
+            now: 1_060_000, me: "me", token: token, share: share,
             team: .init(id: "TEAM22", code: "ABC234", name: "Les Arcs", captainId: "me", rope: "key1"),
             members: [
-                .init(id: "me", name: "Eric", color: "#0284c7", emoji: "", photo: "", location: myLocation, slot: 4),
-                .init(id: "f", name: "Mei", color: "#7c3aed", emoji: "🦊", photo: "v1", location: friendLocation, slot: 5),
+                .init(id: "me", name: "Eric", color: "#0284c7", emoji: "", photo: "", location: myLocation, slot: 4, sos: mySos),
+                .init(id: "f", name: "Mei", color: "#7c3aed", emoji: "🦊", photo: "v1", location: friendLocation, slot: 5, sos: friendSos, saidAt: friendSaidAt),
             ]
         )
     }
 
     func create(teamName: String, profile: TeamProfile) async throws -> TeamSnapshot { try reply("create", token: "t") }
     func join(code: String, profile: TeamProfile) async throws -> TeamSnapshot { try reply("join \(code)", token: "t") }
-    func sync(_ m: TeamMembership, position: TeamPositionUpload?) async throws -> TeamSnapshot {
-        uploads.append(position)
+    func sync(_ m: TeamMembership, sent: TeamUpload?) async throws -> TeamSnapshot {
+        self.sent.append(sent)
+        uploads.append(sent?.position)
+        if let sent, sent.share == share { mySos = sent.sos }
         return try reply("sync")
     }
     func updateProfile(_ m: TeamMembership, profile: TeamProfile) async throws -> TeamSnapshot {
@@ -89,7 +96,7 @@ final class LiveTeamTests: XCTestCase {
         await team.syncOnce()
         XCTAssertEqual(api.uploads.last??.lat, 45.5)
         XCTAssertEqual(api.uploads.last??.ageMs, 3000)
-        XCTAssertEqual(api.uploads.last??.share, 3)
+        XCTAssertEqual(api.sent.last??.share, 3)
 
         // The same fix is not sent twice.
         await team.syncOnce()
@@ -205,7 +212,7 @@ final class LiveTeamTests: XCTestCase {
         team.setSos(true)
         XCTAssertTrue(team.isSharing)
         await team.syncOnce()
-        XCTAssertEqual(api.uploads.last??.sos, true)
+        XCTAssertEqual(api.sent.last??.sos, true)
         XCTAssertEqual(api.uploads.last??.ageMs, 600_000, "an old position with its true age")
 
         // The app is closed by the system and opened again.
@@ -222,11 +229,67 @@ final class LiveTeamTests: XCTestCase {
         await team.createRoom(name: "")
         var calls: [String] = []
         team.onTeammateSos = { calls.append($0.name) }
-        api.friendLocation?.sos = true
+        api.friendSos = true
         await team.syncOnce()
         await team.syncOnce()
         XCTAssertEqual(calls, ["Mei"])
         XCTAssertTrue(team.buildBridgePayloads()[0].sos)
+    }
+
+    func testACallForHelpGetsThroughWithoutAPositionAndAfterBeingTurnedAway() async {
+        let team = makeBackend()
+        await team.createRoom(name: "")
+        team.setSos(true)
+        api.share = 4 // A stop of this phone arrived late, so the service wants the next number.
+        await team.syncOnce()
+        XCTAssertFalse(api.mySos)
+        XCTAssertEqual(team.sosDelivery, .sending)
+        await team.syncOnce()
+        XCTAssertTrue(api.mySos)
+        XCTAssertEqual(team.sosDelivery, .withoutPosition)
+        api.myLocation = api.friendLocation
+        await team.syncOnce()
+        XCTAssertEqual(team.sosDelivery, .delivered)
+    }
+
+    func testTheLastWordCountsWhicheverWayItCame() async {
+        let team = makeBackend()
+        await team.createRoom(name: "")
+        var calls: [String] = []
+        team.onTeammateSos = { calls.append($0.name) }
+        func mei() -> TeamMember? { team.members.first { $0.id == "f" } }
+        func heard(sos: Bool, hasLeft: Bool = false) {
+            team.setNearby([5: NearbyReport(heardAtMs: ms(clock), position: nil, isSos: sos, hasLeft: hasLeft)])
+        }
+
+        heard(sos: true)
+        XCTAssertEqual(mei()?.isSos, true)
+        // Mei ends the call and stops out of Bluetooth range. Only the service knows.
+        clock += 10
+        let location = api.friendLocation
+        api.friendLocation = nil
+        api.friendSaidAt = 1_060_000
+        await team.syncOnce()
+        XCTAssertEqual(mei()?.isSos, false)
+        XCTAssertNil(mei()?.position)
+        // A second call soon after is told again.
+        clock += 60
+        api.friendSos = true
+        await team.syncOnce()
+        await team.syncOnce()
+        XCTAssertEqual(calls, ["Mei", "Mei"])
+        // Then this phone has no signal, and hears that Mei is fine, and later that Mei stopped.
+        clock += 10
+        heard(sos: false)
+        XCTAssertEqual(mei()?.isSos, false)
+        api.friendLocation = location
+        await team.syncOnce()
+        clock += 10
+        heard(sos: false, hasLeft: true)
+        XCTAssertNil(mei()?.position)
+        // Someone this phone has not heard of yet.
+        team.setNearby([9: NearbyReport(heardAtMs: ms(clock), position: nil, isSos: true)])
+        XCTAssertEqual(calls.last, "#9")
     }
 
     func testRecordingWithoutSharing() async {

@@ -381,12 +381,22 @@ test('a team from before Bluetooth pairing is prepared by the next sync, which k
   assert.equal(seen.members[0].location.lat, SPOT.lat);
 });
 
-test('a call for help goes with the position and ends with it', async () => {
+test('a call for help gets through without a position and ends with the stop', async () => {
   const a = await create();
-  const sync = async (body) => (await call('POST', `teams/${a.team.id}/sync`, { token: a.token, body })).json.members[0].location;
-  assert.equal((await sync({ location: { ...SPOT, sos: true } })).sos, true);
-  assert.equal((await sync({ location: { ...SPOT, ageMs: 0 } })).sos, false);
-  await sync({ location: { ...SPOT, ageMs: 0, sos: true } });
+  const sync = async (body) => (await call('POST', `teams/${a.team.id}/sync`, { token: a.token, body })).json.members[0];
+  now += 1000;
+  const called = await sync({ share: 0, sos: true });
+  assert.deepEqual([called.sos, called.location, called.saidAt], [true, null, now]);
+  const at = now;
+  now += 10_000;
+  assert.equal((await sync({ share: 0, sos: true })).saidAt, at, 'saying it again changes nothing');
+  assert.equal((await sync({ share: 0, sos: true, location: { ...SPOT, ageMs: 0 } })).location.lat, SPOT.lat);
+  // An older fix is not taken, but taking the call back is.
+  const ended = await sync({ share: 0, sos: false, location: { ...SPOT, lat: 1, ageMs: 60_000 } });
+  assert.deepEqual([ended.sos, ended.location.lat], [false, SPOT.lat]);
+  await sync({ share: 0, sos: true });
+  now += 1000;
   await call('DELETE', `teams/${a.team.id}/me/location`, { token: a.token });
-  assert.equal(await sync({}), null);
+  const late = await sync({ share: 0, sos: true });
+  assert.deepEqual([late.sos, late.location, late.saidAt], [false, null, now], 'was under way when it stopped');
 });

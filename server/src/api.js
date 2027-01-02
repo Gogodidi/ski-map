@@ -79,7 +79,6 @@ function parseLocation(value, now) {
   // Phones send the age of the fix, not a clock time, so a wrong phone clock does no harm.
   if (!inRange(value.ageMs, 0, LOCATION_TTL_MS)) fail(400, 'bad_location');
   row.at = now - Math.round(value.ageMs);
-  if (value.sos === true) row.sos = true;
   return row;
 }
 
@@ -115,6 +114,8 @@ function withoutPosition(row) {
   }
   return out;
 }
+
+const positionOf = (row) => Object.fromEntries(LOCATION_FIELDS.filter((f) => f !== 'sos' && row[f] !== undefined).map((f) => [f, row[f]]));
 
 const memberId = (row) => row.rowKey.slice(2);
 
@@ -154,6 +155,10 @@ function view(state, meId, now) {
         emoji: m.emoji || '',
         photo: m.photo || '',
         slot: m.slot ?? null,
+        // The member calls the team for help, maybe without knowing where they are.
+        sos: m.sos === true && now - (m.saidAt ?? 0) < LOCATION_TTL_MS,
+        // When the member last shared, stopped or called. What Bluetooth heard before that is out of date.
+        saidAt: m.saidAt ?? 0,
         location: fresh
           ? {
               lat: m.lat,
@@ -163,7 +168,6 @@ function view(state, meId, now) {
               speed: m.speed ?? null,
               accuracy: m.accuracy ?? null,
               at: m.at,
-              sos: m.sos === true,
             }
           : null,
       };
@@ -255,7 +259,7 @@ export function createApi(store, { clock = Date.now, fetcher, log } = {}) {
       const code = newCode();
       if (!(await store.insert({ partitionKey: code, rowKey: 'a_team', alias: team.partitionKey, activeAt: now }))) continue;
       const old = team.code;
-      // Whoever was removed must not recognise the others over Bluetooth either.
+      // Whoever was removed must not recognise the others over Bluetooth either. The caller has locked them out.
       const rope = newRope();
       await store.merge({ partitionKey: team.partitionKey, rowKey: 'a_team', code, rope });
       Object.assign(team, { code, rope });
@@ -317,15 +321,18 @@ export function createApi(store, { clock = Date.now, fetcher, log } = {}) {
   }
 
   /**
-   * Writes a position into the member's own row, but only if that row is still as it was when the
-   * request was let in. So a position never outlives a stop, a leave or a removal that came meanwhile.
+   * Writes a position and the call for help into the member's own row, but only if that row is still as it
+   * was when the request was let in. So neither outlives a stop, a leave or a removal that came meanwhile.
    */
-  async function savePosition(code, ctx, position, now) {
+  async function saveShared(code, ctx, position, sos, now) {
     let { me } = ctx;
     for (let attempt = 0; attempt < 4; attempt += 1) {
-      // The same fix can come twice, with a call for help added or taken back, and seem a moment older.
-      if (me.at && position.at < me.at - SAME_FIX_MS) return;
-      const next = { ...withoutPosition(me), ...position, seenAt: now };
+      const isNewer = position && !(me.at && position.at < me.at - SAME_FIX_MS);
+      const calls = sos ?? me.sos === true;
+      // Phones repeat the call with every sync, so that it gets through without a new position.
+      if (!isNewer && calls === (me.sos === true)) return;
+      const next = { ...withoutPosition(me), ...(isNewer ? position : positionOf(me)), seenAt: now, saidAt: now };
+      if (calls) next.sos = true;
       if (await store.replace(next, me.etag)) {
         ctx.state.members[ctx.state.members.indexOf(ctx.me)] = next;
         return;
@@ -342,10 +349,10 @@ export function createApi(store, { clock = Date.now, fetcher, log } = {}) {
   }
 
   /** Turning sharing off: clears the position and turns away any that is still on its way in. */
-  async function stopSharing(code, ctx) {
+  async function stopSharing(code, ctx, now) {
     let { me } = ctx;
     for (let attempt = 0; attempt < 8 && me; attempt += 1) {
-      if (await store.replace({ ...withoutPosition(me), stops: (me.stops ?? 0) + 1 }, me.etag)) return;
+      if (await store.replace({ ...withoutPosition(me), stops: (me.stops ?? 0) + 1, saidAt: now }, me.etag)) return;
       me = await store.get(code, me.rowKey);
     }
     if (me) fail(503, 'try_again');
@@ -378,8 +385,11 @@ export function createApi(store, { clock = Date.now, fetcher, log } = {}) {
     await prepareRope(code, ctx);
     // Without the number the position counts as current; the apps always send it.
     const current = body?.share === undefined || body.share === (ctx.me.stops ?? 0);
-    if (body?.location && current) await savePosition(code, ctx, parseLocation(body.location, now), now);
-    else if (now - (ctx.me.seenAt ?? 0) > DAY_MS) {
+    const position = body?.location ? parseLocation(body.location, now) : null;
+    // Apps before 1.5 send no `sos`, and cannot call.
+    const sos = typeof body?.sos === 'boolean' ? body.sos : null;
+    if (current && (position || sos !== null)) await saveShared(code, ctx, position, sos, now);
+    if (!position && now - (ctx.me.seenAt ?? 0) > DAY_MS) {
       await store.merge({ partitionKey: code, rowKey: ctx.me.rowKey, seenAt: now });
     }
     return { status: 200, json: view(ctx.state, ctx.id, now) };
@@ -436,8 +446,9 @@ export function createApi(store, { clock = Date.now, fetcher, log } = {}) {
     requireCaptain(ctx);
     if (id === ctx.id) fail(400, 'cannot_remove_self');
     if (!ctx.state.members.some((m) => memberId(m) === id)) fail(404, 'no_member');
-    // First, so that they can't come straight back with the code they know. If the next step fails,
-    // the captain can simply try again.
+    // First their phone is locked out, so that it can't read the new code and key. Then the code they
+    // know stops working. If a step fails, the captain can simply try again.
+    await store.merge({ partitionKey: code, rowKey: `b_${id}`, tokenHash: sha256(randomBytes(32)) });
     await changeCode(ctx.state.team, now);
     await removeMember(code, id);
     ctx.state.members = ctx.state.members.filter((m) => memberId(m) !== id);
@@ -492,7 +503,7 @@ export function createApi(store, { clock = Date.now, fetcher, log } = {}) {
       case 'DELETE me':
         return leave(req, code);
       case 'DELETE me/location': {
-        await stopSharing(code, await auth(req, code));
+        await stopSharing(code, await auth(req, code), now);
         return { status: 204 };
       }
       case 'POST captain':

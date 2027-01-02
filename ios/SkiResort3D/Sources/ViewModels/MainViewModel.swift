@@ -214,10 +214,10 @@ final class MainViewModel: ObservableObject {
         }
         self.bleSafetyRope.$peers
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] peers in
+            .sink { [weak self] _ in
                 // When it stops there are no peers any more, but what they last said stays true.
                 guard let self, self.bleSafetyRope.isActive else { return }
-                self.teamBackend.setNearby(Dictionary(peers.map { ($0.memberSlot, $0.report) }, uniquingKeysWith: { a, _ in a }))
+                self.teamBackend.setNearby(self.bleSafetyRope.reports)
             }
             .store(in: &cancellables)
         self.teamBackend.onTeammateSos = { [weak self] member in

@@ -22,6 +22,7 @@ import app.skiresort3d.data.team.LiveMemberLocation
 import app.skiresort3d.data.team.MemberTrackSummary
 import app.skiresort3d.data.team.RawTrackPoint
 import app.skiresort3d.data.team.TeamAvatar
+import app.skiresort3d.data.team.SosDelivery
 import app.skiresort3d.data.team.TeamBackend
 import app.skiresort3d.data.team.TeamBackendFactory
 import app.skiresort3d.data.team.TeamBackendMode
@@ -77,6 +78,7 @@ data class TeamUiState(
     val isRemovingPosition: Boolean = false,
     val sharesWhileRecording: Boolean = true,
     val isSos: Boolean = false,
+    val sosDelivery: SosDelivery = SosDelivery.SENDING,
 ) {
     val isCaptain: Boolean get() = user != null && team?.captainUid == user.uid
 }
@@ -128,7 +130,7 @@ class TeamViewModel(application: Application) : AndroidViewModel(application) {
             backend.profile,
             backend.avatars,
             backend.connection,
-            combine(backend.sharingWithTeam, backend.removingPosition, backend.sharesWhileRecording, backend.sos) { sharing, removing, wanted, sos ->
+            combine(backend.sharingWithTeam, backend.removingPosition, backend.sharesWhileRecording, combine(backend.sos, backend.sosDelivery, ::Pair)) { sharing, removing, wanted, sos ->
                 Quad(sharing, removing, wanted, sos)
             },
         ) { profile, avatars, connection, sharing -> Quad(profile, avatars, connection, sharing) },
@@ -141,7 +143,8 @@ class TeamViewModel(application: Application) : AndroidViewModel(application) {
             isSharingWithTeam = sharing ?: state.isSharingWithTeam,
             isRemovingPosition = removing,
             sharesWhileRecording = wanted,
-            isSos = sos,
+            isSos = sos.first,
+            sosDelivery = sos.second,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TeamUiState(backendMode = backend.backendMode))
 

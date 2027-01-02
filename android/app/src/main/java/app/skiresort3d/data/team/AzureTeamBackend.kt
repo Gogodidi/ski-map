@@ -50,6 +50,9 @@ class AzureTeamBackend(
     private val lock = Any()
     private var reported: List<TeamMember> = emptyList()
     private var reportedLocations: List<LiveMemberLocation> = emptyList()
+
+    /** When each member last shared, called or stopped, as far as the service knows. On this phone's clock. */
+    private var saidAtMs: Map<String, Long> = emptyMap()
     private var nearby: Map<Int, NearbyReport> = emptyMap()
     private var callingForHelp: Set<String> = emptySet()
 
@@ -77,6 +80,8 @@ class AzureTeamBackend(
     override val sharesWhileRecording: StateFlow<Boolean> = _sharesWhileRecording.asStateFlow()
     private val _sos = MutableStateFlow(false)
     override val sos: StateFlow<Boolean> = _sos.asStateFlow()
+    private val _sosDelivery = MutableStateFlow(SosDelivery.SENDING)
+    override val sosDelivery: StateFlow<SosDelivery> = _sosDelivery.asStateFlow()
     private val _rope = MutableStateFlow<TeamRope?>(null)
 
     /** null without a team, or while an older service does not send it. */
@@ -273,8 +278,7 @@ class AzureTeamBackend(
     override fun setSos(on: Boolean) {
         if (on && membership == null || _sos.value == on) return
         storage.sosUntilMs = if (on) clock() + SHARING_HOURS * 3_600_000L else 0L
-        // The same position goes out again, now with the call or without it.
-        lastSentAtMs = 0L
+        _sosDelivery.value = SosDelivery.SENDING
         _sos.value = on
         updateSharing()
         publishMembers()
@@ -342,27 +346,34 @@ class AzureTeamBackend(
                 // A reply that was under way when sharing stopped must not bring my position back.
                 if (member.uid == me && !_sharing.value) location = null
                 val report = nearby[member.slot].takeIf { member.uid != me && it != null && it.heardAtMs > oldest }
-                val heardSos = report != null && report.isSos && report.heardAtMs > (location?.updatedAtMs ?: 0L)
-                val sos = if (member.uid == me) _sos.value else location?.isSos == true || heardSos
-                val heard = report?.position
-                if (heard != null && heard.atMs > oldest && heard.atMs > (location?.updatedAtMs ?: 0L)) {
-                    location = LiveMemberLocation(
-                        uid = member.uid,
-                        displayName = member.displayName,
-                        colorHex = member.colorHex,
-                        lat = heard.lat,
-                        lon = heard.lon,
-                        ele = heard.ele,
-                        updatedAtMs = heard.atMs,
-                        isNearby = true,
-                    )
+                var sos = if (member.uid == me) _sos.value else member.isSos
+                // Whoever heard from them last is right, also about the end of a call.
+                if (report != null && report.heardAtMs > (saidAtMs[member.uid] ?: 0L)) {
+                    sos = report.isSos
+                    if (report.hasLeft) location = null
+                    val heard = report.position
+                    if (heard != null && heard.atMs > oldest && heard.atMs > (location?.updatedAtMs ?: 0L)) {
+                        location = LiveMemberLocation(
+                            uid = member.uid,
+                            displayName = member.displayName,
+                            colorHex = member.colorHex,
+                            lat = heard.lat,
+                            lon = heard.lon,
+                            ele = heard.ele,
+                            updatedAtMs = heard.atMs,
+                            isNearby = true,
+                        )
+                    }
                 }
                 location?.let { locations += it.copy(isSos = sos) }
                 member.copy(isSos = sos)
             }
             _liveLocations.value = locations
             _currentTeam.value = _currentTeam.value?.copy(members = members)
-            val calling = members.filter { it.isSos && it.uid != me }
+            // Someone who joined while this phone had no signal has only a number yet.
+            val unknown = nearby.filter { (slot, report) -> report.isSos && report.heardAtMs > oldest && reported.none { it.slot == slot } }
+                .map { (slot, _) -> TeamMember("slot-$slot", "#$slot", "", slot = slot, isSos = true) }
+            val calling = members.filter { it.isSos && it.uid != me } + unknown
             val started = calling.filter { it.uid !in callingForHelp }
             callingForHelp = calling.map { it.uid }.toSet()
             started
@@ -415,14 +426,16 @@ class AzureTeamBackend(
                 }
             }
             val share = shareNumber
-            val fix = lastFix?.takeIf {
-                share != null && _sharing.value && it.updatedAtMs != lastSentAtMs && canSend(it)
-            }?.copy(isSos = _sos.value)
-            if (fix != null) setPositionSent(true)
-            val snapshot = api.sync(m, fix, if (fix == null) 0L else (clock() - fix.updatedAtMs).coerceAtLeast(0L), share ?: 0)
-            // Not if the call for help changed meanwhile: then the same position has to go out once more.
-            if (fix != null && fix.isSos == _sos.value) lastSentAtMs = fix.updatedAtMs
+            val upload = if (share == null || !_sharing.value) null else {
+                val fix = lastFix?.takeIf { it.updatedAtMs != lastSentAtMs && canSend(it) }
+                TeamUpload(share, _sos.value, fix, if (fix == null) 0L else (clock() - fix.updatedAtMs).coerceAtLeast(0L))
+            }
+            if (upload != null && (upload.sos || upload.position != null)) setPositionSent(true)
+            val snapshot = api.sync(m, upload)
+            if (upload?.position != null && snapshot.share == upload.share) lastSentAtMs = upload.position.updatedAtMs
             apply(snapshot)
+            // Turned away, because it was based on a number from before the last stop. Now there is a new one.
+            if (upload != null && snapshot.share != upload.share) poke()
             loadPhotos(m, snapshot)
         } catch (e: TeamApiException) {
             if (e.problem == TeamProblem.NOT_MEMBER) {
@@ -447,8 +460,19 @@ class AzureTeamBackend(
             captainUid = captain,
             members = _currentTeam.value?.members.orEmpty(),
         )
+        snapshot.members.firstOrNull { it.id == snapshot.me }?.let { mine ->
+            if (_sos.value && mine.sos) {
+                _sosDelivery.value = if (mine.location == null) SosDelivery.WITHOUT_POSITION else SosDelivery.DELIVERED
+            }
+        }
         synchronized(lock) {
-            reported = snapshot.members.map { TeamMember(it.id, it.name, it.color, isCaptain = it.id == captain, slot = it.slot) }
+            reported = snapshot.members.map {
+                TeamMember(it.id, it.name, it.color, isCaptain = it.id == captain, slot = it.slot, isSos = it.sos)
+            }
+            saidAtMs = snapshot.members.associate {
+                // An older service does not say it. Then the position is the last thing known.
+                it.id to (maxOf(it.saidAt, it.location?.at ?: 0L).takeIf { at -> at > 0L }?.let { at -> now - (snapshot.now - at).coerceAtLeast(0L) } ?: 0L)
+            }
             reportedLocations = snapshot.members.mapNotNull { member ->
                 val l = member.location ?: return@mapNotNull null
                 LiveMemberLocation(
@@ -461,7 +485,6 @@ class AzureTeamBackend(
                     headingDeg = l.heading?.toFloat(),
                     speedMps = l.speed?.toFloat(),
                     updatedAtMs = now - (snapshot.now - l.at).coerceAtLeast(0L),
-                    isSos = l.sos,
                 )
             }
         }
@@ -506,6 +529,7 @@ class AzureTeamBackend(
         synchronized(lock) {
             reported = emptyList()
             reportedLocations = emptyList()
+            saidAtMs = emptyMap()
             nearby = emptyMap()
             callingForHelp = emptySet()
         }

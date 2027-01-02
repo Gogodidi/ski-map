@@ -40,6 +40,7 @@ final class LiveTeamBackend: ObservableObject {
     @Published private(set) var sharesWhileRecording: Bool
     /// I call my team for help: my position goes out also without a recording.
     @Published private(set) var isSos = false
+    @Published private(set) var sosDelivery = SosDelivery.sending
     /// nil without a team, or while an older service does not send it.
     @Published private(set) var rope: TeamRope?
     /// Sharing is off, but the service has not confirmed yet that my last position is gone.
@@ -62,6 +63,8 @@ final class LiveTeamBackend: ObservableObject {
     /// Members without what Bluetooth adds to them.
     private var reported: [TeamMember] = []
     private var nearby: [Int: NearbyReport] = [:]
+    /// When each member last shared, called or stopped, as far as the service knows. On this phone's clock.
+    private var saidAtMs: [String: Int64] = [:]
     private var callingForHelp: Set<String> = []
     private var lastFix: (location: BridgeLocationPayload, at: Date)?
     private var lastSentFixAt: Date?
@@ -247,10 +250,9 @@ final class LiveTeamBackend: ObservableObject {
     func setSos(_ on: Bool) {
         guard membership != nil, on != isSos else { return }
         isSos = on
+        sosDelivery = .sending
         storage.sosUntil = on ? now().addingTimeInterval(TimeInterval(Self.sharingHours) * 3600) : nil
         if on, isSharing { storage.sharingUntil = storage.sosUntil }
-        // The same position goes out again, now with the call or without it.
-        lastSentFixAt = nil
         updateSharing()
         poke()
     }
@@ -380,17 +382,26 @@ final class LiveTeamBackend: ObservableObject {
         let merged = reported.map { member -> TeamMember in
             guard member.id != myId, let slot = member.slot, let report = nearby[slot], report.heardAtMs > oldest else { return member }
             var member = member
-            let reportedAt = member.position?.updatedAtMs ?? 0
-            // A later position without the call takes an earlier call over Bluetooth back.
-            if report.isSos && report.heardAtMs > reportedAt { member.isSos = true }
-            if let heard = report.position, heard.updatedAtMs > oldest, heard.updatedAtMs > reportedAt { member.position = heard }
+            // Whoever heard from them last is right, also about the end of a call.
+            guard report.heardAtMs > saidAtMs[member.id] ?? 0 else { return member }
+            member.isSos = report.isSos
+            if report.hasLeft { member.position = nil }
+            if let heard = report.position, heard.updatedAtMs > oldest, heard.updatedAtMs > member.position?.updatedAtMs ?? 0 {
+                member.position = heard
+            }
             return member
         }
         if merged != members { members = merged }
-        let calling = Set(merged.filter { $0.isSos && $0.id != myId }.map(\.id))
-        let new = calling.subtracting(callingForHelp)
-        callingForHelp = calling
-        for member in merged where new.contains(member.id) { onTeammateSos?(member) }
+        var calling = merged.filter { $0.isSos && $0.id != myId }
+        // Someone who joined while this phone had no signal has only a number yet.
+        let known = Set(reported.compactMap(\.slot))
+        for (slot, report) in nearby where report.isSos && report.heardAtMs > oldest && !known.contains(slot) {
+            calling.append(TeamMember(id: "slot-\(slot)", name: "#\(slot)", color: "", emoji: "", photoVersion: "",
+                                      isLeader: false, position: nil, slot: slot, isSos: true))
+        }
+        let before = callingForHelp
+        callingForHelp = Set(calling.map(\.id))
+        for member in calling where !before.contains(member.id) { onTeammateSos?(member) }
     }
 
     // MARK: Sync loop
@@ -475,23 +486,20 @@ final class LiveTeamBackend: ObservableObject {
                     notice = Self.notice(for: error)
                 }
             }
-            var upload: TeamPositionUpload?
-            if isSharing, let shareNumber, let fix = lastFix, canSend(fix.at), fix.at != lastSentFixAt {
-                upload = TeamPositionUpload(
-                    lat: fix.location.lat,
-                    lon: fix.location.lon,
-                    ele: fix.location.ele,
-                    heading: fix.location.heading.flatMap { (0...360).contains($0) ? $0 : nil },
-                    accuracy: fix.location.accuracy,
-                    ageMs: Int64(max(0, now().timeIntervalSince(fix.at)) * 1000),
-                    share: shareNumber,
-                    sos: isSos
-                )
-                lastSentFixAt = fix.at
+            var upload: TeamUpload?
+            if isSharing, let shareNumber {
+                let fix = lastFix.flatMap { canSend($0.at) && $0.at != lastSentFixAt ? $0 : nil }
+                upload = TeamUpload(share: shareNumber, sos: isSos, position: fix.map { position(of: $0) })
+                if let fix { lastSentFixAt = fix.at }
             }
-            let snapshot = try await api.sync(membership, position: upload)
+            let snapshot = try await api.sync(membership, sent: upload)
             guard self.membership == membership else { return }
             apply(snapshot)
+            if let upload, snapshot.share != upload.share {
+                // Turned away, because it was based on a number from before the last stop. Now there is a new one.
+                lastSentFixAt = nil
+                poke()
+            }
             await loadPhotos(membership)
         } catch TeamApiError.notMember {
             if self.membership == membership { wasRemoved() }
@@ -499,6 +507,17 @@ final class LiveTeamBackend: ObservableObject {
             if !Task.isCancelled { connection = .offline }
             lastSentFixAt = nil
         }
+    }
+
+    private func position(of fix: (location: BridgeLocationPayload, at: Date)) -> TeamPositionUpload {
+        TeamPositionUpload(
+            lat: fix.location.lat,
+            lon: fix.location.lon,
+            ele: fix.location.ele,
+            heading: fix.location.heading.flatMap { (0...360).contains($0) ? $0 : nil },
+            accuracy: fix.location.accuracy,
+            ageMs: Int64(max(0, now().timeIntervalSince(fix.at)) * 1000)
+        )
     }
 
     /// Where I was a while ago is not where I am, but when I call for help it is better than nothing. Everyone sees its age.
@@ -531,8 +550,17 @@ final class LiveTeamBackend: ObservableObject {
                     )
                 },
                 slot: m.slot,
-                isSos: isMine ? isSos : m.location?.sos ?? false
+                isSos: isMine ? isSos : m.sos ?? false
             )
+        }
+        saidAtMs = [:]
+        for m in snapshot.members {
+            // An older service does not say it. Then the position is the last thing known.
+            let at = max(m.saidAt ?? 0, m.location?.at ?? 0)
+            if at > 0 { saidAtMs[m.id] = nowMs - max(0, snapshot.now - at) }
+        }
+        if isSos, let mine = snapshot.members.first(where: { $0.id == snapshot.me }), mine.sos == true {
+            sosDelivery = mine.location == nil ? .withoutPosition : .delivered
         }
         publishMembers()
         saveRope(snapshot)
@@ -589,6 +617,7 @@ final class LiveTeamBackend: ObservableObject {
         isSos = false
         rope = nil
         nearby = [:]
+        saidAtMs = [:]
         callingForHelp = []
         reported = []
         lastSentFixAt = nil

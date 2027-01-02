@@ -85,6 +85,16 @@ struct NearbyReport: Equatable {
     var heardAtMs: Int64
     var position: TeamMember.Position?
     var isSos: Bool
+    /// The teammate stopped sharing.
+    var hasLeft = false
+}
+
+/// How far my call for help got.
+enum SosDelivery: Equatable {
+    /// The service does not have it yet, for example without a connection. Bluetooth may still reach someone near.
+    case sending
+    case withoutPosition
+    case delivered
 }
 
 /// A place where a member of a ski trip stays. `mine` marks the one of the person with this phone.

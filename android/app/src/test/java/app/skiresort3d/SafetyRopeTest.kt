@@ -5,6 +5,7 @@ import app.skiresort3d.data.ble.RopeDistanceBand
 import app.skiresort3d.data.ble.SafetyRopePacket
 import app.skiresort3d.data.ble.SafetyRopeStateMachine
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -93,6 +94,7 @@ class SafetyRopeTest {
         // Another phone still passes on an older packet of the one who left.
         sm.onPacketReceived(packet(31, seq = 1, ttl = 2), rssi = -75, nowMs = 46_000L)
         assertEquals(listOf(0), sm.peers().map { it.slot })
+        assertTrue(sm.reports().getValue(31).hasLeft)
         // Back again, heard directly.
         sm.onPacketReceived(packet(31, seq = 3), rssi = -75, nowMs = 47_000L)
         assertEquals(listOf(0, 31), sm.peers().map { it.slot })
@@ -118,5 +120,13 @@ class SafetyRopeTest {
         assertEquals(10_000L, report.heardAtMs)
         assertEquals(5_000L, report.position?.atMs)
         assertEquals(42.862, report.position!!.lat, 1e-6)
+
+        // What others pass on may be half a minute old, so it does not count over what was heard since.
+        sm.onPacketReceived(packet(0, seq = 8), -70, 20_000L)
+        sm.onPacketReceived(packet(0, seq = 6, ttl = 2, sos = true), -70, 30_000L)
+        assertFalse(sm.peers().single().isSos)
+        assertEquals(8, sm.drainNextRelayPacket()?.seq)
+        sm.onPacketReceived(packet(0, seq = 30, ttl = 2, sos = true), -70, 100_000L)
+        assertEquals(68_000L, sm.peers().single().report.heardAtMs)
     }
 }

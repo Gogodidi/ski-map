@@ -396,7 +396,8 @@ class TrackRecordingService : Service(), SensorEventListener {
             ele = ele,
             heading = if (loc.hasBearing()) loc.bearing else null,
             accuracy = if (loc.hasAccuracy()) loc.accuracy else null,
-            timestampMs = pt.timestampMs,
+            // By this phone's clock, like every age computed from it. The track keeps the satellites' time.
+            timestampMs = System.currentTimeMillis() - (SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos) / 1_000_000L,
         )
 
         RecordingController.update {

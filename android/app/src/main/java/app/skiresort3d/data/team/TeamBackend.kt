@@ -84,6 +84,7 @@ interface TeamBackend {
     /** I call my team for help: my position goes out also without a recording. */
     val sos: StateFlow<Boolean> get() = NOT_REMOVING
     fun setSos(on: Boolean) = Unit
+    val sosDelivery: StateFlow<SosDelivery> get() = SOS_SENDING
     fun clearProblem() = Unit
     suspend fun saveProfile(profile: TeamProfile) = Unit
 }
@@ -94,6 +95,7 @@ private val NO_PROFILE = MutableStateFlow(TeamProfile())
 private val NO_AVATARS = MutableStateFlow(emptyMap<String, TeamAvatar>())
 private val ONLINE = MutableStateFlow(TeamConnection.ONLINE)
 private val ALWAYS = MutableStateFlow(true)
+private val SOS_SENDING = MutableStateFlow(SosDelivery.SENDING)
 private val NOT_REMOVING = MutableStateFlow(false)
 private val NO_PROBLEM = MutableStateFlow<TeamProblem?>(null)
 private val SAME_AS_SERVICE = MutableStateFlow<Boolean?>(null)

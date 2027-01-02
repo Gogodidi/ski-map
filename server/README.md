@@ -23,7 +23,7 @@ Azure Functions (Flex Consumption, Node) and one Azure Table. No Firebase, no ac
 
 Each answer carries `team.rope`, a random key that only members get, and a number (`slot`, 0 to 31) for each member. The apps use them to recognise each other without a signal. The key is not the invite code: every Bluetooth packet contains part of its hash, and from that a 6-character code could be worked out. It changes together with the invite code when someone is removed. Teams from before get a key with their next sync. Packets are not encrypted, so someone within Bluetooth range can read the position in them.
 
-A position can carry `sos: true`: its owner calls the team for help.
+A sync can carry `sos`, with or without a position: that member calls the team for help. Each member has `saidAt`, when they last shared, called or stopped. The apps ignore what Bluetooth heard from them before that.
 
 ## Ski trips
 

@@ -130,6 +130,12 @@ private struct SosSheetContent: View {
                         .gsCard(cornerRadius: GS.Radius.lg)
                     }
 
+                    if team.isSos {
+                        Text(s.teamSosProgress(team.sosDelivery))
+                            .font(GS.Font.footnote)
+                            .foregroundColor(GS.Color.danger)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     if team.activeRoom != nil {
                         Button {
                             if team.isSos { viewModel.setTeamSos(false) } else { confirmTeamSos = true }

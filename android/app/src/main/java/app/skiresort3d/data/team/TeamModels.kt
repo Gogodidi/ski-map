@@ -79,11 +79,21 @@ data class TeamRope(
     )
 }
 
+/** How far my call for help got. */
+enum class SosDelivery {
+    /** The service does not have it yet, for example without a connection. Bluetooth may still reach someone near. */
+    SENDING,
+    WITHOUT_POSITION,
+    DELIVERED,
+}
+
 /** What a teammate's phone last said over Bluetooth. */
 data class NearbyReport(
     val heardAtMs: Long,
     val isSos: Boolean,
     val position: Position?,
+    /** The teammate stopped sharing. */
+    val hasLeft: Boolean = false,
 ) {
     data class Position(val lat: Double, val lon: Double, val ele: Double?, val atMs: Long)
 }

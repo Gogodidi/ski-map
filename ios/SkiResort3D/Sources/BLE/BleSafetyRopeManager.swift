@@ -56,9 +56,10 @@ final class BleSafetyRopeManager: NSObject, ObservableObject {
     /// Core Bluetooth drops a connection when nobody holds on to its peripheral.
     private var phones: [UUID: CBPeripheral] = [:]
     private var readReplies: [UUID: Data] = [:]
-    private var calling: [Int: Bool] = [:]
-    /// The same call can come over Bluetooth and through the team service.
-    private var lastSosAlert: [Int: Date] = [:]
+    private var waiting: Set<Int> = []
+    /// What each teammate last said, by number. Calls for help among it are told by the team backend,
+    /// whichever way they came.
+    var reports: [Int: NearbyReport] { stateMachine?.reports ?? [:] }
     /// The name of the teammate with this number.
     var nameOf: ((Int) -> String?)?
     private var lastSendMs: Int64 = 0
@@ -104,7 +105,7 @@ final class BleSafetyRopeManager: NSObject, ObservableObject {
             mySlot: memberSlot
         )
         self.peers = []
-        self.calling = [:]
+        self.waiting = []
         self.alerts.strings = strings
         self.isActive = true
 
@@ -359,7 +360,7 @@ final class BleSafetyRopeManager: NSObject, ObservableObject {
     private func receive(_ packet: SafetyRopePacket, rssi: Int) {
         guard isActive, let stateMachine, packet.teamHash == stateMachine.expectedTeamHash else { return }
         if packet.isLeaving {
-            if packet.memberSlot != memberSlot { forget(slot: packet.memberSlot) }
+            teammateLeft(packet)
             return
         }
         let locationIsFresh = Date().timeIntervalSince(latestLocationAt) <= Double(SafetyRopeStateMachine.maxPositionAgeSec)
@@ -369,33 +370,30 @@ final class BleSafetyRopeManager: NSObject, ObservableObject {
         peers = stateMachine.sortedPeers()
         alerts.cancelLost(slot: packet.memberSlot)
 
-        // Once per call: when it starts, and when "wait" turns into SOS.
-        let calls = packet.sosAlert || packet.waitForMe
-        if calls, calling[packet.memberSlot] == nil || (packet.sosAlert && calling[packet.memberSlot] == false) {
-            if packet.sosAlert {
-                teammateCallsForHelp(slot: packet.memberSlot, strings: alerts.strings)
-            } else {
-                alerts.teammateAsks(slot: packet.memberSlot, who: who(packet.memberSlot), sos: false)
-            }
+        let waits = packet.waitForMe && !packet.sosAlert
+        if waits, waiting.insert(packet.memberSlot).inserted {
+            alerts.teammateAsks(slot: packet.memberSlot, who: who(packet.memberSlot), sos: false)
+        } else if !waits {
+            waiting.remove(packet.memberSlot)
         }
-        calling[packet.memberSlot] = calls ? packet.sosAlert : nil
     }
 
     private func who(_ slot: Int) -> String { nameOf?(slot) ?? "#\(slot)" }
 
     func teammateCallsForHelp(slot: Int, strings: AppStrings?) {
         alerts.strings = strings ?? alerts.strings
-        if let last = lastSosAlert[slot], Date().timeIntervalSince(last) < 600 { return }
-        lastSosAlert[slot] = Date()
         alerts.teammateAsks(slot: slot, who: who(slot), sos: true)
+    }
+
+    private func teammateLeft(_ packet: SafetyRopePacket) {
+        if stateMachine?.left(packet, nowMs: nowMs) == true { forget(slot: packet.memberSlot) }
     }
 
     private func forget(slot: Int) {
         stateMachine?.removePeer(slot: slot)
         peers = stateMachine?.sortedPeers() ?? []
         alerts.cancelLost(slot: slot)
-        calling[slot] = nil
-        lastSosAlert[slot] = nil
+        waiting.remove(slot)
     }
 
     private func receive(_ data: Data, from phone: CBPeripheral) {
@@ -414,7 +412,7 @@ final class BleSafetyRopeManager: NSObject, ObservableObject {
         }
         if packet.isLeaving {
             rest(id, forMs: RopeLinkTable.visitPauseMs)
-            forget(slot: packet.memberSlot)
+            teammateLeft(packet)
             return
         }
         if let unused = table.heard(id, slot: packet.memberSlot, nowMs: nowMs) { forget(slot: unused) }

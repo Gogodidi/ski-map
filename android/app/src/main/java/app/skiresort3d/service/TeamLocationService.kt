@@ -182,7 +182,7 @@ class TeamLocationService : Service() {
             }
             // The system closed the app and now starts the service again.
             null -> when {
-                TeamBackendFactory.create(applicationContext).sos.value -> forTeam = true // TeamLink starts it again.
+                TeamBackendFactory.create(applicationContext).sos.value -> continueForSos()
                 watch.isSharing -> continueForWatch()
                 else -> stopSelf()
             }
@@ -194,6 +194,16 @@ class TeamLocationService : Service() {
         System.currentTimeMillis() - (SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos) / 1_000_000L
 
     private val watch by lazy { WatchSessionRepository.getInstance(applicationContext) }
+
+    /** Not through TeamLink: a new foreground start from the background would be refused, this restart is allowed. */
+    private fun continueForSos() {
+        forTeam = true
+        intervalSec = TeamLink.SOS_INTERVAL_SEC
+        autoStopMinutes = TeamLink.SOS_MINUTES
+        notice = TeamLink.sosNotice()
+        createNotificationChannel()
+        startSharing()
+    }
 
     /** Only family follows, not the team, so a slower pace will do. */
     private fun continueForWatch() {
@@ -251,6 +261,7 @@ class TeamLocationService : Service() {
         if (!startedForeground) {
             TeamLocationBridge.setState(TeamSharingState(isSharing = false))
             familyStalled(this)
+            if (forTeam) TeamLink.sosStalled(this)
             // A call for help stays, and starts again with the app.
             clearedOnStop = true
             stopSelf()

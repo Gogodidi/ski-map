@@ -1,6 +1,8 @@
 package app.skiresort3d.ui.safety
 
 import app.skiresort3d.ui.team.ropeStringsFor
+import app.skiresort3d.ui.team.sosProgress
+import app.skiresort3d.data.team.SosDelivery
 import androidx.compose.material3.AlertDialog
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -90,6 +92,7 @@ fun SosSheet(
     onMarkWatchSos: (() -> Unit)? = null,
     /** Whether I call my team for help. null without a team. */
     teamSos: Boolean? = null,
+    teamSosDelivery: SosDelivery = SosDelivery.SENDING,
     onSetTeamSos: (Boolean) -> Unit = {},
     onDismiss: () -> Unit,
 ) {
@@ -427,6 +430,9 @@ fun SosSheet(
                 }
             }
 
+            if (teamSos == true) {
+                Text(ropeStrings.sosProgress(teamSosDelivery), color = SosRed, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            }
             if (teamSos != null) {
                 OutlinedButton(
                     onClick = { if (teamSos) onSetTeamSos(false) else confirmTeamSos = true },

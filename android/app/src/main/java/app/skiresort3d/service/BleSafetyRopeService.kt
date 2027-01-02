@@ -43,6 +43,7 @@ import app.skiresort3d.data.ble.RopePeer
 import app.skiresort3d.data.ble.SafetyRopePacket
 import app.skiresort3d.data.ble.SafetyRopeStateMachine
 import app.skiresort3d.data.team.LiveMemberLocation
+import app.skiresort3d.data.team.NearbyReport
 import app.skiresort3d.ui.safety.readDeviceBatteryPct
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -69,6 +70,7 @@ data class RopeConfig(
 data class SafetyRopeUiState(
     val isActive: Boolean = false,
     val peers: List<RopePeer> = emptyList(),
+    val reports: Map<Int, NearbyReport> = emptyMap(),
     val waitForMe: Boolean = false,
     val listenOnly: Boolean = false,
     val bluetoothOff: Boolean = false,
@@ -494,6 +496,7 @@ class BleSafetyRopeService : Service() {
             SafetyRopeUiState(
                 isActive = true,
                 peers = sm.peers(),
+                reports = sm.reports(),
                 waitForMe = BleSafetyRopeBridge.waitForMe,
                 listenOnly = listenOnly && scanner != null,
                 bluetoothOff = scanner == null,
@@ -572,8 +575,11 @@ class BleSafetyRopeService : Service() {
             BleSafetyRopeBridge.config = config
             val intent = Intent(context, BleSafetyRopeService::class.java)
             runCatching {
-                if (config == null) {
-                    if (BleSafetyRopeBridge.state.value.isActive) context.startService(intent)
+                if (BleSafetyRopeBridge.state.value.isActive) {
+                    // Runs already. A new foreground start would be refused with the phone locked, and it would keep an old key.
+                    context.startService(intent)
+                } else if (config == null) {
+                    return
                 } else if (BleSafetyRopeBridge.hasBlePermissions(context)) {
                     context.startForegroundService(intent)
                 }
