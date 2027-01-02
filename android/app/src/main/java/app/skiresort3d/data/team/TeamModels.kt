@@ -7,6 +7,7 @@ import kotlin.random.Random
 enum class TeamBackendMode {
     DEMO,
     FIREBASE,
+    AZURE,
 }
 
 @Serializable

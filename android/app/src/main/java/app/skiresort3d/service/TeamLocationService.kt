@@ -15,6 +15,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -51,6 +52,9 @@ data class TeamSharingState(
     val autoStopMinutes: Int = 0, // 0 = manual
     val startedAtMs: Long = 0L,
 )
+
+/** Notification text in the app's language. Without it the service uses its English default. */
+data class SharingNotice(val title: String, val text: String, val stop: String)
 
 /**
  * In-process bridge letting [TeamLocationService] publish live GPS coordinates
@@ -90,6 +94,7 @@ class TeamLocationService : Service() {
     private var intervalSec: Int = 5
     private var autoStopMinutes: Int = 0
     private var teamName: String = "Team"
+    private var notice: SharingNotice? = null
     @Volatile private var isStopping: Boolean = false
     @Volatile private var clearedOnStop: Boolean = false
     @Volatile private var sessionGeneration: Long = 0L
@@ -147,11 +152,28 @@ class TeamLocationService : Service() {
                 intervalSec = intent.getIntExtra(EXTRA_INTERVAL_SEC, 5).coerceIn(3, 30)
                 autoStopMinutes = intent.getIntExtra(EXTRA_AUTO_STOP_MIN, 0).coerceAtLeast(0)
                 teamName = intent.getStringExtra(EXTRA_TEAM_NAME) ?: "Team"
+                notice = intent.getStringArrayExtra(EXTRA_NOTICE)?.takeIf { it.size == 3 }
+                    ?.let { SharingNotice(it[0], it[1], it[2]) }
                 startSharing()
             }
             ACTION_STOP -> stopSharingAndSelf()
+            ACTION_TEAM_STOPPED -> if (!isStopping) {
+                if (watchActive()) continueForWatch() else stopSharingAndSelf()
+            }
         }
         return START_NOT_STICKY
+    }
+
+    private fun watchActive() =
+        WatchSessionRepository.getInstance(applicationContext).activeSession.value?.isActive == true
+
+    /** The team no longer gets positions, but a safety watch still needs them. */
+    private fun continueForWatch() {
+        intervalSec = 15
+        autoStopMinutes = 0
+        teamName = "Watch"
+        notice = null
+        startSharing()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -189,7 +211,7 @@ class TeamLocationService : Service() {
         }.isSuccess
         if (!startedForeground) {
             TeamLocationBridge.setState(TeamSharingState(isSharing = false))
-            stopSelf()
+            stopSelf() // onDestroy tells the team
             return
         }
         acquireWakeLock()
@@ -223,7 +245,9 @@ class TeamLocationService : Service() {
                                 ele = if (loc.hasAltitude()) loc.altitude else null,
                                 headingDeg = if (loc.hasBearing()) loc.bearing else null,
                                 speedMps = if (loc.hasSpeed()) loc.speed else null,
-                                updatedAtMs = System.currentTimeMillis(),
+                                // The last known fix can be hours old.
+                                updatedAtMs = System.currentTimeMillis() -
+                                    (SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos) / 1_000_000L,
                             ),
                         )
                     }
@@ -235,7 +259,12 @@ class TeamLocationService : Service() {
             autoStopJob = serviceScope.launch(Dispatchers.Default) {
                 delay(autoStopMinutes * 60_000L)
                 withContext(Dispatchers.Main) {
-                    stopSharingAndSelf()
+                    if (watchActive()) {
+                        serviceScope.launch { runCatching { TeamLocationBridge.onClear?.invoke() } }
+                        continueForWatch()
+                    } else {
+                        stopSharingAndSelf()
+                    }
                 }
             }
         }
@@ -340,11 +369,11 @@ class TeamLocationService : Service() {
         }
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("Sharing location with $teamName")
-            .setContentText("Every ${intervalSec}s$suffix")
+            .setContentTitle(notice?.title ?: "Sharing location with $teamName")
+            .setContentText(notice?.text ?: "Every ${intervalSec}s$suffix")
             .setOngoing(true)
             .setContentIntent(openIntent)
-            .addAction(0, "Stop", stopIntent)
+            .addAction(0, notice?.stop ?: "Stop", stopIntent)
             .build()
     }
 
@@ -355,28 +384,43 @@ class TeamLocationService : Service() {
         private const val WAKE_LOCK_TIMEOUT_MS = 12L * 60L * 60L * 1000L
         private const val ACTION_START = "app.skiresort3d.TEAM_LOC_START"
         private const val ACTION_STOP = "app.skiresort3d.TEAM_LOC_STOP"
+        private const val ACTION_TEAM_STOPPED = "app.skiresort3d.TEAM_LOC_TEAM_STOPPED"
+        private const val EXTRA_NOTICE = "notice"
         private const val EXTRA_INTERVAL_SEC = "interval_sec"
         private const val EXTRA_AUTO_STOP_MIN = "auto_stop_min"
         private const val EXTRA_TEAM_NAME = "team_name"
 
-        fun start(context: Context, teamName: String, intervalSec: Int, autoStopMinutes: Int) {
+        /** @return false when sharing could not start. */
+        fun start(
+            context: Context,
+            teamName: String,
+            intervalSec: Int,
+            autoStopMinutes: Int,
+            notice: SharingNotice? = null,
+        ): Boolean {
             val hasFine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
                 PackageManager.PERMISSION_GRANTED
             val hasCoarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
                 PackageManager.PERMISSION_GRANTED
             if (!hasFine && !hasCoarse) {
                 TeamLocationBridge.setState(TeamSharingState(isSharing = false))
-                return
+                return false
             }
             val intent = Intent(context, TeamLocationService::class.java).apply {
                 action = ACTION_START
                 putExtra(EXTRA_TEAM_NAME, teamName)
                 putExtra(EXTRA_INTERVAL_SEC, intervalSec)
                 putExtra(EXTRA_AUTO_STOP_MIN, autoStopMinutes)
+                notice?.let { putExtra(EXTRA_NOTICE, arrayOf(it.title, it.text, it.stop)) }
             }
-            runCatching {
-                context.startForegroundService(intent)
-            }
+            return runCatching { context.startForegroundService(intent) }.isSuccess
+        }
+
+        /** Ends the service, unless a safety watch still needs it. */
+        fun teamSharingStopped(context: Context) {
+            if (!TeamLocationBridge.state.value.isSharing) return
+            val intent = Intent(context, TeamLocationService::class.java).apply { action = ACTION_TEAM_STOPPED }
+            runCatching { context.startService(intent) }
         }
 
         fun stop(context: Context) {

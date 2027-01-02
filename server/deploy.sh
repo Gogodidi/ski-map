@@ -14,7 +14,7 @@ if [[ "${1:-}" == "--create" ]]; then
     --min-tls-version TLS1_2 --https-only true --allow-blob-public-access false -o none
   az functionapp create -g "$GROUP" -n "$APP" --storage-account "$STORAGE" \
     --flexconsumption-location "$LOCATION" --runtime node --runtime-version 24 --instance-memory 512 \
-    --maximum-instance-count 40 --https-only true --disable-app-insights true \
+    --maximum-instance-count 5 --https-only true --disable-app-insights true \
     --assign-identity '[system]' --deployment-storage-auth-type SystemAssignedIdentity -o none
 
   scope=$(az storage account show -g "$GROUP" -n "$STORAGE" --query id -o tsv)

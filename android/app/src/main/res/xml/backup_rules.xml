@@ -2,4 +2,5 @@
 <full-backup-content>
     <exclude domain="file" path="packs" />
     <exclude domain="file" path="packs_manifest.json" />
+    <exclude domain="sharedpref" path="team_v1.xml" />
 </full-backup-content>
