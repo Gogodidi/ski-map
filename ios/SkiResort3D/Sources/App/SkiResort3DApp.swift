@@ -14,8 +14,10 @@ struct SkiResort3DApp: App {
                     viewModel.handleIncomingURL(url)
                 }
                 .onAppear { viewModel.teamBackend.setForeground(true) }
+                .task { await viewModel.watchSessionManager.checkReminder(strings: viewModel.strings) }
                 .onChange(of: scenePhase) { phase in
                     if phase != .inactive { viewModel.teamBackend.setForeground(phase == .active) }
+                    if phase == .active { Task { await viewModel.watchSessionManager.checkReminder(strings: viewModel.strings) } }
                 }
         }
     }
