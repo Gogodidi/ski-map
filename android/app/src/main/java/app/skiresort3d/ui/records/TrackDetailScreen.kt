@@ -55,11 +55,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.skiresort3d.data.db.TrackSegmentEntity
 import app.skiresort3d.data.model.UnitSystem
+import app.skiresort3d.data.tracking.RideLeg
 import app.skiresort3d.ui.common.DoneKeyboardOptions
 import app.skiresort3d.ui.common.dismissKeyboardOnTouch
 import app.skiresort3d.ui.common.doneKeyboardActions
 import app.skiresort3d.ui.common.keyboardField
 import app.skiresort3d.ui.i18n.AppStrings
+import app.skiresort3d.ui.i18n.RideStrings
 import app.skiresort3d.ui.theme.AlpineBlue
 import app.skiresort3d.ui.theme.AlpineBorder
 import app.skiresort3d.ui.theme.AlpineIce
@@ -76,12 +78,14 @@ fun TrackDetailScreen(
     detail: TrackDetailState,
     unitSystem: UnitSystem,
     strings: AppStrings,
+    rides: RideStrings,
     onBack: () -> Unit,
     onRename: (String) -> Unit,
     onSwitchMode: (String) -> Unit,
     onDelete: () -> Unit,
     onShareGpx: () -> Unit,
     onReplay3d: () -> Unit,
+    onOpenRun: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     BackHandler(onBack = onBack)
@@ -170,7 +174,7 @@ fun TrackDetailScreen(
                     ) {
                         Icon(Icons.Rounded.PlayArrow, null, Modifier.size(18.dp))
                         Spacer(modifier = Modifier.size(4.dp))
-                        Text(strings.replay3dBtn, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(if (isSki) rides.replayDay else strings.replay3dBtn, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -213,7 +217,42 @@ fun TrackDetailScreen(
                 }
             }
 
-            if (elevationSeries.size >= 2) {
+            val analysis = detail.analysis
+            if (isSki) {
+                if (analysis == null) {
+                    item(key = "analyzing") { Text(rides.analyzing, fontSize = 13.sp, color = AlpineMuted) }
+                } else if (analysis.runs.isEmpty()) {
+                    item(key = "no_runs") { Text(rides.noRuns, fontSize = 13.sp, color = AlpineMuted) }
+                }
+                if (analysis != null && analysis.legs.isNotEmpty()) {
+                    item(key = "timeline") {
+                        RideCard { DayTimeline(detail.points, analysis, unitSystem, rides, onOpenRun) }
+                    }
+                    item(key = "runs_header") {
+                        Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(rides.runsTitle, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = AlpineInk)
+                            Spacer(Modifier.weight(1f))
+                            Text(
+                                "${rides.skiTime} ${formatDuration(analysis.skiingSec)} · ${rides.liftTime} ${formatDuration(analysis.liftSec)}",
+                                fontSize = 12.sp,
+                                color = AlpineMuted,
+                            )
+                        }
+                    }
+                    items(rideRows(analysis)) { row ->
+                        when (row) {
+                            is RideRow.Rest -> RestRow(row, rides)
+                            is RideRow.Leg -> if (row.leg.kind == RideLeg.Kind.RUN) {
+                                RunRow(row.leg, analysis, unitSystem, rides) { onOpenRun(row.leg.runNumber) }
+                            } else {
+                                LiftRow(row.leg, unitSystem, rides)
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (!isSki && elevationSeries.size >= 2) {
                 item(key = "ele_chart") {
                     Card(
                         shape = RoundedCornerShape(16.dp),
@@ -233,7 +272,7 @@ fun TrackDetailScreen(
                 }
             }
 
-            if (speedSeries.size >= 2) {
+            if (!isSki && speedSeries.size >= 2) {
                 item(key = "speed_chart") {
                     Card(
                         shape = RoundedCornerShape(16.dp),
@@ -253,7 +292,7 @@ fun TrackDetailScreen(
                 }
             }
 
-            if (detail.segments.isNotEmpty()) {
+            if (!isSki && detail.segments.isNotEmpty()) {
                 item(key = "seg_header") {
                     Text(
                         text = "${strings.segmentsTitle} (${detail.segments.size})",

@@ -13,6 +13,7 @@ import app.skiresort3d.data.model.AppSettings
 import app.skiresort3d.data.model.PrefectureGroup
 import app.skiresort3d.data.model.PrefectureItem
 import app.skiresort3d.data.model.ResortItem
+import app.skiresort3d.data.model.ResortSortMode
 import app.skiresort3d.data.model.UnitSystem
 import app.skiresort3d.data.repository.AppUpdateDownloadStatus
 import app.skiresort3d.data.repository.AppUpdateManager
@@ -322,6 +323,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { settingsRepository.setUnitSystem(unitSystem) }
     }
 
+    fun setResortSort(mode: ResortSortMode) {
+        viewModelScope.launch { settingsRepository.setResortSort(mode) }
+    }
+
+    /** Called whenever a resort's 3D map opens, for the "recently viewed" order. */
+    fun markResortViewed(resortId: String) {
+        viewModelScope.launch { settingsRepository.addRecentResort(resortId) }
+    }
+
     fun setNearestRadiusKm(radiusKm: Double) {
         viewModelScope.launch { settingsRepository.setNearestRadiusKm(radiusKm) }
     }
@@ -430,6 +440,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun reportPermissionDenied() {
         _locationEvent.value = NearestLocationUiEvent.PermissionDenied
+    }
+
+    /** Gets the location for sorting by distance without showing a message if that fails. */
+    fun locateQuietly() {
+        if (isLocatingFlow.value || !hasLocationPermission()) return
+        viewModelScope.launch {
+            isLocatingFlow.value = true
+            try {
+                val result = locationRepository.fetchCurrentLocation()
+                if (result is LocationFetchResult.Success) userLocationFlow.value = result.location
+            } finally {
+                isLocatingFlow.value = false
+            }
+        }
     }
 
     fun locateNearestResort(autoOpenIfClose: Boolean = true, activeResortId: String? = null) {

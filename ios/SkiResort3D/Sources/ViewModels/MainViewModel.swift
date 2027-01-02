@@ -44,6 +44,8 @@ final class MainViewModel: ObservableObject {
     @Published var updatablePackIds: Set<String> = []
     @Published var pendingPackPrompt: ResortItem?
     @Published var activeResortSession: ActiveResortSession?
+    /// Runs and lifts of the ski day that is open in Records.
+    @Published private(set) var dayAnalysis: TrackDayAnalysis?
     @Published var savedTracks: [TrackRecord] = []
     @Published var savedRoutes: [RouteRecord] = []
     @Published var showSettings = false
@@ -66,7 +68,12 @@ final class MainViewModel: ObservableObject {
     private var pendingTeamEntry: PendingTeamEntry?
     @Published var shareExportItems: [URL]?
 
+    /// Notes of this version, while their sheet is shown.
+    @Published var whatsNew: WhatsNewRelease?
+    private var wasUpdated: Bool
+
     let settingsStore: SettingsStore
+    let resortSortStore: ResortSortStore
     let packRepository: PackRepository
     let packDownloadManager: PackDownloadManager
     let updateManager: AppUpdateManager
@@ -87,11 +94,20 @@ final class MainViewModel: ObservableObject {
 
     init(
         settingsStore: SettingsStore? = nil,
+        resortSortStore: ResortSortStore? = nil,
         packRepository: PackRepository = .shared,
         database: SkiResortDatabase = .shared,
         teamBackend: LiveTeamBackend? = nil
     ) {
+        // First, before this launch writes anything: an existing manifest means the app ran before.
+        self.wasUpdated = WhatsNewHistory.recordLaunch(
+            version: AppUpdateManager.currentVersionName,
+            hasEarlierData: FileManager.default.fileExists(
+                atPath: packRepository.appSupportURL.appendingPathComponent("packs_manifest.json").path
+            )
+        )
         self.settingsStore = settingsStore ?? SettingsStore()
+        self.resortSortStore = resortSortStore ?? ResortSortStore()
         self.packRepository = packRepository
         self.packDownloadManager = PackDownloadManager(repository: packRepository)
         self.updateManager = AppUpdateManager()
@@ -107,6 +123,10 @@ final class MainViewModel: ObservableObject {
         recomputeUpdatablePacks()
 
         self.settingsStore.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+
+        self.resortSortStore.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
 
@@ -165,6 +185,7 @@ final class MainViewModel: ObservableObject {
 
     func onAppear() {
         locationManager.requestLocationPermission()
+        showWhatsNewAfterUpdate()
         Task {
             await loadTracks()
             await loadRoutes()
@@ -174,8 +195,26 @@ final class MainViewModel: ObservableObject {
         }
     }
 
+    private func showWhatsNewAfterUpdate() {
+        guard wasUpdated else { return }
+        wasUpdated = false
+        Task {
+            // A link that launched the app opens its screen first, and then the notes stay away.
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            guard activeResortSession == nil, pendingPackPrompt == nil,
+                  !showSosSheet, !showWatchSheet, !showArPeakFinder, !showSettings, !showUpdateAlert else { return }
+            whatsNew = WhatsNewRelease.current
+        }
+    }
+
     func handleIncomingURL(_ url: URL) {
         guard url.scheme == "skiresort3d" else { return }
+        if whatsNew != nil {
+            // The map can't be presented while the notes are still closing.
+            whatsNew = nil
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.handleIncomingURL(url) }
+            return
+        }
         if url.host == "resort", let resortId = url.pathComponents.dropFirst().first {
             openResort(id: resortId, from: "deeplink")
         } else if url.host == "explore" {
@@ -236,6 +275,7 @@ final class MainViewModel: ObservableObject {
             }
             webViewPool.pushReplay(replay)
             webViewPool.pushMultiReplay(multiReplay)
+            resortSortStore.markViewed(resort.id)
             activeResortSession = ActiveResortSession(
                 id: resort.id,
                 resort: resort,
@@ -555,9 +595,33 @@ final class MainViewModel: ObservableObject {
         await loadTracks()
     }
 
-    func launchReplay(track: TrackRecord) async {
-        let points = await database.fetchPoints(trackId: track.id)
-        let segments = await database.fetchSegments(trackId: track.id)
+    /// Splits a ski day into runs and lifts, and saves the corrected totals when they changed.
+    func analyzeDay(track: TrackRecord, points: [TrackPoint]) async {
+        if dayAnalysis?.trackId == track.id { return }
+        let repository = packRepository
+        let computed = await Task.detached(priority: .userInitiated) {
+            TrackAnalysisService.compute(track: track, points: points, repository: repository)
+        }.value
+        guard let analysis = computed.analysis else { return }
+        dayAnalysis = TrackDayAnalysis(
+            trackId: track.id, points: points, elevations: computed.filteredElevations, analysis: analysis
+        )
+        // Deleted while this ran: saving would bring the track back.
+        guard computed.updatedTrack != track, savedTracks.contains(where: { $0.id == track.id }) else { return }
+        await database.upsertTrack(computed.updatedTrack)
+        await database.replaceSegments(trackId: track.id, segments: computed.segments)
+        await loadTracks()
+    }
+
+    /// The whole recording, or only one run of it.
+    func launchReplay(trackId: String, run: RideLeg? = nil) async {
+        guard let track = savedTracks.first(where: { $0.id == trackId }) else { return }
+        var points = await database.fetchPoints(trackId: trackId)
+        var segments = await database.fetchSegments(trackId: trackId)
+        if let run {
+            points = points.filter { $0.timestampMs >= run.startTimeMs && $0.timestampMs <= run.endTimeMs }
+            segments = []
+        }
         guard !points.isEmpty else { return }
         let payload = ReplayTrackPayload.build(track: track, points: points, segments: segments)
 

@@ -51,8 +51,8 @@ android {
         applicationId = "com.ericlin.skimap"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.1.2"
+        versionCode = 5
+        versionName = "1.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "PACK_BUNDLE_MODE", "\"$packBundle\"")
@@ -99,6 +99,21 @@ android {
         }
     }
 }
+
+// The "What's new" screen shows this version's notes and pictures
+val whatsNewAssets by tasks.registering(Sync::class) {
+    val version = android.defaultConfig.versionName
+    into(layout.buildDirectory.dir("generated/whatsNew"))
+    into("whats_new") {
+        from("../release-notes") { include("$version.json"); rename { "notes.json" } }
+        from("../release-cards") {
+            include("$version-art.png")
+            rename { "art.png" }
+        }
+    }
+}
+android.sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/whatsNew"))
+tasks.named("preBuild") { dependsOn(whatsNewAssets) }
 
 val syncWebAssets by tasks.registering(Exec::class) {
     group = "build setup"

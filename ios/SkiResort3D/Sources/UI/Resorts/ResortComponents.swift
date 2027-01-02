@@ -11,6 +11,17 @@ enum ResortFormat {
         let lowNumber = low.hasSuffix(suffix) ? String(low.dropLast(suffix.count)) : low
         return "\(lowNumber)–\(high)"
     }
+
+    /// "850 m", "9.4 km", "12 km": how far a resort is, without decimals that mean nothing from afar.
+    static func distance(km: Double, units: UnitSystem) -> String {
+        let value = units == .metric ? km : km / 1.609344
+        let unit = units == .metric ? "km" : "mi"
+        if value < (units == .metric ? 1 : 0.25) {
+            return UnitFormatter.formatDistance(km * 1000, units: units)
+        }
+        // 9.95 would round to "10.0".
+        return String(format: value < 9.95 ? "%.1f \(unit)" : "%.0f \(unit)", value)
+    }
 }
 
 /// Icon, text and color of a download state on the second line of a row or the trip card info line.

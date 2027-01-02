@@ -44,6 +44,15 @@ import {
   type StructuresAndForestRig,
 } from './structuresAndForest.ts';
 import { createTerrainRig, type TerrainRig } from './terrain.ts';
+import type { MapPlaceKind } from '../data/mapPlaces.ts';
+import {
+  estimateLabelWidth,
+  isBehindTerrain,
+  maxNamesOnScreen,
+  nameMaxDistance,
+  namePriority,
+  placeLabels,
+} from './mapNames.ts';
 
 interface ManifestWithHome extends PackManifest {
   home?: { x: number; y: number; z: number; a: number; t: number };
@@ -59,20 +68,23 @@ interface SpotPinItem {
   worldPos: THREE.Vector3;
 }
 
-interface PlacePinItem {
-  label: string;
-  exit?: boolean;
+interface NamePinItem {
   el: HTMLDivElement;
   worldPos: THREE.Vector3;
+  maxDist: number;
+  priority: number;
+  width: number;
+  isArea: boolean;
+  /** Null until the first check. */
+  hiddenByTerrain: boolean | null;
 }
 
-interface PeakPinItem {
-  el: HTMLDivElement;
+interface PlacePinItem extends NamePinItem {
+  exit: boolean;
+}
+
+interface PeakPinItem extends NamePinItem {
   distEl: HTMLSpanElement | null;
-  worldPos: THREE.Vector3;
-  isFar: boolean;
-  tier: number;
-  maxDist: number;
 }
 
 interface PoiPinItem {
@@ -85,6 +97,24 @@ const PIN_SVG =
   '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
 const BED_SVG =
   '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4v16M2 8h18a2 2 0 0 1 2 2v10M2 17h20M6 8v9"/></svg>';
+
+const nameIcon = (body: string) =>
+  `<svg class="ski3d-name-icon" width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">${body}</svg>`;
+const NAME_ICONS: Record<MapPlaceKind, string> = {
+  village: nameIcon('<circle cx="6" cy="6" r="3.2"/>'),
+  resort: nameIcon(
+    '<path d="M6 .8v10.4M1.5 3.4l9 5.2M1.5 8.6l9-5.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
+  ),
+  peak: nameIcon('<path d="M6 1.5 11.3 10.5H.7z"/>'),
+  pass: nameIcon(
+    '<path d="M1 2.5c3 1 3 6 5 6s2-5 5-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+  ),
+  hut: nameIcon('<path d="M6 1 11.5 6H10v5H2V6H.5z"/>'),
+  station: nameIcon('<path d="M3 1h6a1 1 0 0 1 1 1v5.5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1zm.5 1.5v2.5h5V2.5zM3 9.3h6l1 2H2z"/>'),
+  lift: nameIcon('<path d="M.5 2.6 11.5.9v1.3L6.6 3v1.3H9a1 1 0 0 1 1 1V10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5.3a1 1 0 0 1 1-1h2.4V3.2L.5 3.9z"/>'),
+};
+/** Frames between two checks of whether a ridge hides a name. */
+const TERRAIN_CHECK_FRAMES = 3;
 
 type EventCallback = (payload: unknown) => void;
 
@@ -255,6 +285,8 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
   let placePins: PlacePinItem[] = [];
   let poiPins: PoiPinItem[] = [];
   let nearRadiusM = 4096;
+  let nameLocale = 'zh-TW';
+  let nameFrame = 0;
   let selectedSpotId: string | null = null;
   let selectedPoiId: string | null = null;
   let lastHeadingDeg = NaN;
@@ -412,16 +444,11 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
     mapCamera.setInsets(currentInsets);
   };
 
-  const projectToScreen = (worldPos: THREE.Vector3, w: number, h: number, clampEdge = false) => {
+  const projectToScreen = (worldPos: THREE.Vector3, w: number, h: number) => {
     projVec.copy(worldPos).project(camera);
     if (projVec.z < -1 || projVec.z > 1) return null;
-    let sx = (projVec.x * 0.5 + 0.5) * w;
-    let sy = (-projVec.y * 0.5 + 0.5) * h;
-    if (clampEdge) {
-      sx = Math.max(48, Math.min(w - 48, sx));
-      sy = Math.max(48, Math.min(h - 48, sy));
-      return { sx, sy };
-    }
+    const sx = (projVec.x * 0.5 + 0.5) * w;
+    const sy = (-projVec.y * 0.5 + 0.5) * h;
     if (sx < -40 || sx > w + 40 || sy < -40 || sy > h + 40) return null;
     return { sx, sy };
   };
@@ -434,9 +461,10 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
       el: HTMLElement;
       sx: number;
       sy: number;
-      padX: number;
-      padY: number;
+      width: number;
+      height: number;
       priority: number;
+      isName: boolean;
       transform: string;
     }
 
@@ -449,7 +477,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
       [markStartEl, marks?.start ?? null],
       [markEndEl, marks?.end ?? null],
     ] as const) {
-      const screen = pos ? projectToScreen(pos, w, h, false) : null;
+      const screen = pos ? projectToScreen(pos, w, h) : null;
       if (!screen) {
         hidden.push(el);
       } else {
@@ -457,61 +485,75 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
           el,
           sx: screen.sx,
           sy: screen.sy,
-          padX: 46,
-          padY: 24,
+          width: 46,
+          height: 24,
+          isName: false,
           priority: 180,
           transform: `translate(${screen.sx.toFixed(1)}px, ${screen.sy.toFixed(1)}px) translate(-50%, -100%)`,
         });
       }
     }
 
-    // Peaks & distant landmarks (tier 1 = 120, minor = 80)
-    for (const item of peakPins) {
-      if (!currentLayers.labels) {
-        hidden.push(item.el);
-        continue;
-      }
+    // Names of resorts, villages, peaks and other landmarks, and exits to other ski areas
+    nameFrame = (nameFrame + 1) % TERRAIN_CHECK_FRAMES;
+    const clearBottom = h - currentInsets.bottom;
+    const addName = (item: NamePinItem, index: number, isName: boolean) => {
       const dist = camera.position.distanceTo(item.worldPos);
-      if (dist > item.maxDist) {
+      const screen = dist <= item.maxDist ? projectToScreen(item.worldPos, w, h) : null;
+      const half = item.width / 2;
+      // A resort's name stands for a whole area, so it can slide in from the side
+      if (screen && item.isArea && screen.sx > currentInsets.left && screen.sx < w) {
+        screen.sx = Math.min(w - half - 1, Math.max(currentInsets.left + half + 1, screen.sx));
+      }
+      // A name cut off by an edge reads worse than none
+      const fits =
+        screen !== null &&
+        screen.sy > 14 &&
+        screen.sy < clearBottom - 12 &&
+        screen.sx - half > currentInsets.left &&
+        screen.sx + half < w;
+      if (!screen || !fits) {
         hidden.push(item.el);
-        continue;
+        return;
       }
-      const screen = projectToScreen(item.worldPos, w, h, item.isFar);
-      if (!screen) {
+      if (isName && sampler && (item.hiddenByTerrain === null || index % TERRAIN_CHECK_FRAMES === nameFrame)) {
+        const heights = sampler;
+        item.hiddenByTerrain = isBehindTerrain(camera.position, item.worldPos, (x, z) =>
+          heights.sampleHeight(x, z),
+        );
+      }
+      if (item.hiddenByTerrain) {
         hidden.push(item.el);
-        continue;
+        return;
       }
-      if (item.distEl) {
-        item.distEl.textContent = `${Math.round(dist / 1000)} km`;
-      }
+      const shown = item.el.style.display !== 'none' && item.el.style.display !== '';
       candidates.push({
         el: item.el,
         sx: screen.sx,
         sy: screen.sy,
-        padX: item.tier === 1 ? 86 : 72,
-        padY: 24,
-        priority: item.tier === 1 ? 120 : 80,
+        width: item.width,
+        height: 24,
+        // A name already on screen keeps its place, so names do not blink while the map moves
+        priority: item.priority + (shown ? 3 : 0),
+        isName,
         transform: `translate(${screen.sx.toFixed(1)}px, ${screen.sy.toFixed(1)}px) translate(-50%, -50%)`,
       });
-    }
-
-    // Areas & Exits (priority 100)
-    for (const item of placePins) {
-      const screen = currentLayers.labels || item.exit ? projectToScreen(item.worldPos, w, h) : null;
-      if (!screen) {
+    };
+    peakPins.forEach((item, i) => {
+      if (!currentLayers.labels) {
         hidden.push(item.el);
-      } else {
-        candidates.push({
-          el: item.el,
-          sx: screen.sx,
-          sy: screen.sy,
-          padX: 74,
-          padY: 24,
-          priority: 100,
-          transform: `translate(${screen.sx.toFixed(1)}px, ${screen.sy.toFixed(1)}px) translate(-50%, -100%)`,
-        });
+        return;
       }
-    }
+      if (item.distEl) {
+        const km = `${Math.round(camera.position.distanceTo(item.worldPos) / 1000)} km`;
+        if (item.distEl.textContent !== km) item.distEl.textContent = km;
+      }
+      addName(item, i, true);
+    });
+    placePins.forEach((item, i) => {
+      if (currentLayers.labels || item.exit) addName(item, i, !item.exit);
+      else hidden.push(item.el);
+    });
 
     // Spot pins (selected = 200, normal = 60)
     for (const item of spotPins) {
@@ -525,8 +567,9 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
           el: item.el,
           sx: screen.sx,
           sy: screen.sy,
-          padX: 78,
-          padY: 26,
+          width: 78,
+          height: 26,
+          isName: false,
           priority: selected ? 200 : 60,
           transform: `translate(${screen.sx.toFixed(1)}px, ${screen.sy.toFixed(1)}px) translate(-50%, -100%)`,
         });
@@ -562,8 +605,9 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
           el: item.el,
           sx: screen.sx,
           sy: screen.sy,
-          padX: 28,
-          padY: 28,
+          width: 28,
+          height: 28,
+          isName: false,
           priority: selected ? 200 : isParking ? 40 : 20,
           transform: `translate(${screen.sx.toFixed(1)}px, ${screen.sy.toFixed(1)}px) translate(-50%, -50%)`,
         });
@@ -572,19 +616,12 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
 
     for (const el of hidden) el.style.display = 'none';
 
-    candidates.sort((a, b) => b.priority - a.priority);
-    const placed: Array<{ x: number; y: number; padX: number; padY: number }> = [];
+    const kept = placeLabels(candidates, maxNamesOnScreen(w));
     for (const entry of candidates) {
-      const collides = placed.some(
-        (pt) =>
-          Math.abs(pt.x - entry.sx) < Math.max(entry.padX, pt.padX) &&
-          Math.abs(pt.y - entry.sy) < Math.max(entry.padY, pt.padY),
-      );
-      if (collides) {
+      if (!kept.has(entry)) {
         entry.el.style.display = 'none';
         continue;
       }
-      placed.push({ x: entry.sx, y: entry.sy, padX: entry.padX, padY: entry.padY });
       entry.el.style.display = 'inline-flex';
       entry.el.style.transform = entry.transform;
     }
@@ -748,18 +785,27 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
     }
   };
 
+  const createNameEl = (kind: MapPlaceKind, rank: number, label: string) => {
+    const el = document.createElement('div');
+    el.className = `ski3d-name is-${kind} rank-${rank}`;
+    el.innerHTML = NAME_ICONS[kind];
+    const text = document.createElement('span');
+    text.textContent = label;
+    el.appendChild(text);
+    return { el, width: estimateLabelWidth(label, rank === 1 ? 13 : 11.5, kind === 'resort' ? 36 : 24) };
+  };
+
   const buildPeakPins = () => {
     for (const item of peakPins) item.el.remove();
     peakPins = [];
     if (!structuresRig || !sampler) return;
     for (const lm of structuresRig.landmarks) {
-      const name = lm.zh || lm.ja || lm.en;
+      const localized = nameLocale.startsWith('ja') ? lm.ja : nameLocale.startsWith('en') ? lm.en : lm.zh;
+      const name = localized || lm.ja || lm.en || lm.zh;
       if (!name) continue;
-      const el = document.createElement('div');
-      el.className = lm.tier === 1 ? 'ski3d-pill major' : 'ski3d-pill';
-      const textSpan = document.createElement('span');
-      textSpan.textContent = lm.elevation ? `${name} ${Math.round(lm.elevation)}m` : name;
-      el.appendChild(textSpan);
+      const rank = lm.tier === 1 ? 1 : 2;
+      const label = lm.elevation ? `${name} ${Math.round(lm.elevation)}m` : name;
+      const { el, width } = createNameEl('peak', rank, label);
 
       const isFar = Math.hypot(lm.x, lm.z) > nearRadiusM;
       let distEl: HTMLSpanElement | null = null;
@@ -778,9 +824,11 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
           Math.max(lm.elevation, sampler.sampleHeight(lm.x, lm.z)) + 52,
           lm.z,
         ),
-        isFar,
-        tier: lm.tier,
         maxDist: lm.tier === 1 ? 52000 : 24000,
+        priority: namePriority('peak', rank),
+        width: width + (isFar ? 38 : 0),
+        isArea: false,
+        hiddenByTerrain: null,
       });
     }
   };
@@ -886,8 +934,9 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
   };
 
   const handle: Ski3dViewerHandle = {
-    async load({ packUrl, strings }) {
+    async load({ packUrl, strings, locale }) {
       try {
+        if (locale) nameLocale = locale;
         if (strings?.['mark.start']) markStartEl.textContent = strings['mark.start'];
         if (strings?.['mark.end']) markEndEl.textContent = strings['mark.end'];
         const base = packUrl.replace(/\/+$/, '');
@@ -1099,11 +1148,27 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
         if (!label || !Number.isFinite(lat) || !Number.isFinite(lon)) continue;
         const [x, z] = projection.latLonToWorld(lat, lon);
         const y = sampler.sampleHeight(x, z) + 55;
-        const el = document.createElement('div');
-        el.className = exit ? 'ski3d-pill exit' : 'ski3d-pill';
-        el.textContent = label;
-        labelLayer.appendChild(el);
-        placePins.push({ label, exit, el, worldPos: new THREE.Vector3(x, y, z) });
+        const kind = (p.kind as MapPlaceKind | undefined) ?? 'village';
+        const rank = Number(p.rank ?? 1);
+        let pin: { el: HTMLDivElement; width: number };
+        if (exit) {
+          const el = document.createElement('div');
+          el.className = 'ski3d-pill exit';
+          el.textContent = label;
+          pin = { el, width: estimateLabelWidth(label, 11, 24) };
+        } else {
+          pin = createNameEl(kind, rank, label);
+        }
+        labelLayer.appendChild(pin.el);
+        placePins.push({
+          ...pin,
+          exit,
+          worldPos: new THREE.Vector3(x, y, z),
+          maxDist: exit ? Infinity : nameMaxDistance(kind, rank),
+          priority: exit ? 110 : namePriority(kind, rank),
+          isArea: kind === 'resort' && !exit,
+          hiddenByTerrain: exit ? false : null,
+        });
       }
     },
 

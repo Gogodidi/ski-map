@@ -197,8 +197,11 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
         track.isRecording = false
 
         let points = await database.fetchPoints(trackId: track.id)
-        let demGrid = track.resortId.flatMap { ResortDemGrid.load(resortId: $0, repository: packRepository) }
-        let computed = TrackStatsCalculator.compute(track: track, points: points, demGrid: demGrid)
+        let repository = packRepository
+        let finished = track
+        let computed = await Task.detached(priority: .userInitiated) {
+            TrackAnalysisService.compute(track: finished, points: points, repository: repository)
+        }.value
 
         await database.upsertTrack(computed.updatedTrack)
         await database.replaceSegments(trackId: track.id, segments: computed.segments)

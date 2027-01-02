@@ -7,6 +7,10 @@ struct ResortsListView: View {
     @StateObject private var availabilityCache = ResortPackAvailabilityCache()
     @State private var searchText = ""
     @State private var resortToDelete: ResortItem?
+    /// Where distances are measured from. Follows the location in steps of 500 m, so the order
+    /// doesn't change under the finger with every GPS fix.
+    @State private var sortOrigin: BridgeLocationPayload?
+    @State private var locationDenied = false
 
     var body: some View {
         let s = viewModel.strings
@@ -14,11 +18,19 @@ struct ResortsListView: View {
         let catalog = viewModel.catalog
         let availability = availabilityCache.availability(for: catalog, repository: viewModel.packRepository)
         let nearest = viewModel.nearestResort()
+        let sort = ResortSortContext(
+            mode: viewModel.resortSortStore.mode,
+            recentIds: viewModel.resortSortStore.recentIds,
+            offlineIds: availability.offline,
+            origin: sortOrigin.map { (lat: $0.lat, lon: $0.lon) },
+            languageCode: lang
+        )
         let layout = ResortListLayout.build(
             catalog: catalog,
             searchText: searchText,
             tripResortId: TripConfig.currentTripResortId,
-            nearest: nearest.map { (id: $0.resort.id, distanceKm: $0.distanceKm) }
+            nearest: nearest.map { (id: $0.resort.id, distanceKm: $0.distanceKm) },
+            sort: sort
         )
 
         NavigationStack {
@@ -48,6 +60,12 @@ struct ResortsListView: View {
                     }
                 }
 
+                if let hint = sortHint(sort: sort) {
+                    Section {
+                        sortHintRow(hint, strings: s)
+                    }
+                }
+
                 if layout.sections.isEmpty && layout.tripResort == nil {
                     emptyState(strings: s)
                         .listRowBackground(Color.clear)
@@ -56,10 +74,10 @@ struct ResortsListView: View {
                     ForEach(layout.sections) { section in
                         Section {
                             ForEach(section.resorts) { resort in
-                                row(resort, availability: availability, strings: s, lang: lang, from: "list", distanceText: nil)
+                                row(resort, availability: availability, strings: s, lang: lang, from: "list", distanceText: sortValueText(resort, sort: sort, strings: s))
                             }
                         } header: {
-                            sectionHeader(section.prefecture.localizedName(for: lang), count: section.resorts.count)
+                            sectionHeader(sectionTitle(section.kind, strings: s, lang: lang), count: section.resorts.count)
                         }
                     }
                 }
@@ -74,6 +92,8 @@ struct ResortsListView: View {
                         .listRowSeparator(.hidden)
                 }
             }
+            // A new order is a new list, so it starts at the top.
+            .id(sort.mode)
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
             .scrollDismissesKeyboard(.immediately)
@@ -91,6 +111,9 @@ struct ResortsListView: View {
                 viewModel.refreshCatalog()
             }
             .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    sortMenu(strings: s)
+                }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button {
                         viewModel.showSettings = true
@@ -123,6 +146,113 @@ struct ResortsListView: View {
             .onReceive(viewModel.$catalog) { _ in
                 availabilityCache.invalidate()
             }
+            .onReceive(viewModel.locationManager.$userLocation) { location in
+                guard let location else { return }
+                if let origin = sortOrigin,
+                   GeoUtils.haversineDistanceKm(lat1: origin.lat, lon1: origin.lon, lat2: location.lat, lon2: location.lon) < 0.5 {
+                    return
+                }
+                sortOrigin = location
+            }
+            .onReceive(viewModel.locationManager.$authorizationStatus) { status in
+                locationDenied = status == .denied || status == .restricted
+            }
+        }
+    }
+
+    // MARK: - Order
+
+    private enum SortHint {
+        case recentEmpty
+        case locating
+        case locationDenied
+    }
+
+    private func sortMenu(strings s: AppStrings) -> some View {
+        let store = viewModel.resortSortStore
+        return Menu {
+            Picker(s.sortTitle, selection: Binding(
+                get: { store.mode },
+                set: { mode in
+                    store.mode = mode
+                    if mode == .nearest { viewModel.locationManager.requestLocationPermission() }
+                }
+            )) {
+                ForEach(ResortSortMode.allCases) { mode in
+                    Text(s.sortModeName(mode)).tag(mode)
+                }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Image(systemName: "arrow.up.arrow.down")
+                .font(.system(size: GS.Size.iconSm, weight: .semibold))
+                .frame(minWidth: GS.Size.tapMin, minHeight: GS.Size.tapMin)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(Text(s.sortTitle))
+        .accessibilityValue(Text(s.sortModeName(store.mode)))
+    }
+
+    private func sortHint(sort: ResortSortContext) -> SortHint? {
+        switch sort.mode {
+        case .recent:
+            return sort.recentIds.isEmpty && searchText.isEmpty ? .recentEmpty : nil
+        case .nearest:
+            guard sort.origin == nil else { return nil }
+            return locationDenied ? .locationDenied : .locating
+        default:
+            return nil
+        }
+    }
+
+    @ViewBuilder
+    private func sortHintRow(_ hint: SortHint, strings s: AppStrings) -> some View {
+        VStack(alignment: .leading, spacing: GS.Space.s8) {
+            switch hint {
+            case .recentEmpty:
+                Text(s.sortRecentEmpty)
+            case .locating:
+                Text(s.sortLocating)
+            case .locationDenied:
+                Text(s.sortLocationNeeded)
+                Button(s.sortOpenSettings) {
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        UIApplication.shared.open(url)
+                    }
+                }
+                .buttonStyle(.borderless)
+                .foregroundColor(GS.Color.accent)
+                .frame(minHeight: GS.Size.tapMin)
+            }
+        }
+        .font(GS.Font.subhead)
+        .foregroundColor(GS.Color.text2)
+        .listRowBackground(GS.Color.surface)
+    }
+
+    private func sectionTitle(_ kind: ResortListSection.Kind, strings s: AppStrings, lang: String) -> String {
+        switch kind {
+        case .region(let prefecture): return prefecture.localizedName(for: lang)
+        case .recent: return s.sortSectionRecent
+        case .others: return s.sortSectionOthers
+        case .downloaded: return s.sortSectionDownloaded
+        case .notDownloaded: return s.sortSectionNotDownloaded
+        case .all: return s.sortModeName(viewModel.resortSortStore.mode)
+        }
+    }
+
+    /// The value the list is sorted by, where the row doesn't show it already.
+    private func sortValueText(_ resort: ResortItem, sort: ResortSortContext, strings s: AppStrings) -> String? {
+        switch sort.mode {
+        case .nearest:
+            return sort.distanceKm(to: resort).map { formatDistance(km: $0) }
+        case .verticalDrop:
+            return String(
+                format: s.sortVerticalDrop,
+                UnitFormatter.formatElevation(resort.verticalDropM, units: viewModel.settingsStore.settings.unitSystem)
+            )
+        default:
+            return nil
         }
     }
 
@@ -145,7 +275,7 @@ struct ResortsListView: View {
     }
 
     private func formatDistance(km: Double) -> String {
-        UnitFormatter.formatDistance(km * 1000, units: viewModel.settingsStore.settings.unitSystem)
+        ResortFormat.distance(km: km, units: viewModel.settingsStore.settings.unitSystem)
     }
 
     private func packState(for resortId: String, availability: ResortPackAvailability) -> ResortPackState {

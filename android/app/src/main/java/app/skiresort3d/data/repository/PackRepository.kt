@@ -98,6 +98,16 @@ class PackRepository(
         }
     }
 
+    /** Piste and lift lines; these ship with the app for every resort, unlike the 3D packs. */
+    fun openPisteFile(resortId: String): InputStream? {
+        if (!PackDownloadManager.isValidResortId(resortId)) return null
+        return try {
+            context.assets.open("web/pistes/$resortId.json")
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     fun getWebAssetUri(
         view: WebEngineView,
         resortId: String? = null,

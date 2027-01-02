@@ -9,7 +9,7 @@ struct ResortRowModel: Equatable {
     let state: ResortPackState
     let sizeText: String?
     let canDelete: Bool
-    /// Only on the "Nearest resort" row.
+    /// Distance on the "Nearest resort" row, or the value the list is sorted by.
     var distanceText: String? = nil
 }
 

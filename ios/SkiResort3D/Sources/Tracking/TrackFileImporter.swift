@@ -20,13 +20,13 @@ enum TrackImportError: Error, LocalizedError {
 
 /// Pure Swift importer for GPX, TCX, and basic FIT binary track files.
 enum TrackFileImporter {
-    static func importFile(at url: URL, activityType: String = "ski", demGrid: ResortDemGrid? = nil) throws -> ImportedTrackResult {
+    static func importFile(at url: URL, activityType: String = "ski", repository: PackRepository = .shared) throws -> ImportedTrackResult {
         let accessed = url.startAccessingSecurityScopedResource()
         defer { if accessed { url.stopAccessingSecurityScopedResource() } }
         let data = try Data(contentsOf: url)
         let title = url.deletingPathExtension().lastPathComponent
         let ext = url.pathExtension.lowercased()
-        return try importData(data, fileExtension: ext, title: title, activityType: activityType, demGrid: demGrid)
+        return try importData(data, fileExtension: ext, title: title, activityType: activityType, repository: repository)
     }
 
     static func importData(
@@ -34,7 +34,7 @@ enum TrackFileImporter {
         fileExtension: String,
         title: String,
         activityType: String = "ski",
-        demGrid: ResortDemGrid? = nil
+        repository: PackRepository = .shared
     ) throws -> ImportedTrackResult {
         let ext = fileExtension.lowercased()
         let trackId = UUID().uuidString
@@ -57,7 +57,7 @@ enum TrackFileImporter {
             id: trackId,
             title: title.isEmpty ? "Imported Track" : title,
             activityType: activityType,
-            resortId: demGrid?.resortId,
+            resortId: nil,
             startTimeMs: rawPoints.first?.timestampMs ?? Int64(Date().timeIntervalSince1970 * 1000),
             endTimeMs: rawPoints.last?.timestampMs,
             isRecording: false,
@@ -78,7 +78,7 @@ enum TrackFileImporter {
             maxEleM: nil,
             demCorrected: false
         )
-        let computed = TrackStatsCalculator.compute(track: baseTrack, points: rawPoints, demGrid: demGrid)
+        let computed = TrackAnalysisService.compute(track: baseTrack, points: rawPoints, repository: repository)
         return ImportedTrackResult(track: computed.updatedTrack, points: rawPoints, segments: computed.segments)
     }
 
