@@ -180,8 +180,8 @@ it('names a closed lift it could not avoid, but not once the day is over', () =>
   const { rerender } = render(<Panel />);
   act(() => day.actions.newRoute());
   for (const name of ['Transarc I', 'Roche de Mio 1']) act(() => void day.actions.addId(lift(name)));
-  expect(screen.getByText(/Via Vanoise Express \d \(closed today\)/)).toBeTruthy();
-  expect(screen.getByRole('status').textContent).toMatch(/Can’t avoid Vanoise Express/);
+  expect(screen.getByText(/Via Vanoise Express \d lift \(closed today\)/)).toBeTruthy();
+  expect(screen.getByRole('status').textContent).toMatch(/Can’t avoid Vanoise Express \d lift, closed today/);
 
   // In the evening everything is closed, and the route is for tomorrow
   over = true;
@@ -191,12 +191,12 @@ it('names a closed lift it could not avoid, but not once the day is over', () =>
   // Out skiing, a lift that has shut for the day is no way home
   act(() => day.actions.save());
   act(() => day.actions.start(day.opened!));
-  expect(screen.getByRole('status').textContent).toMatch(/Can’t avoid Vanoise Express/);
+  expect(screen.getByRole('status').textContent).toMatch(/Can’t avoid Vanoise Express \d lift, closed today/);
 
   // A chosen stop that is closed is named before the rider gets there
   act(() => day.actions.change());
   act(() => void day.actions.addId(bridge[0]));
-  expect(screen.getByRole('status').textContent).toMatch(/Vanoise Express 1: closed today/);
+  expect(screen.getByRole('status').textContent).toMatch(/Vanoise Express 1 lift: closed today/);
 });
 
 it('says which stop is closed, the one being skied or the next one', () => {
