@@ -30,6 +30,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -90,6 +91,7 @@ import app.skiresort3d.ui.team.TeamScreen
 import app.skiresort3d.ui.team.teamStringsFor
 import app.skiresort3d.ui.team.TeamViewModel
 import app.skiresort3d.data.team.TeamBackendMode
+import app.skiresort3d.data.team.TeamProblem
 import app.skiresort3d.data.team.TeamQrHelper
 import app.skiresort3d.data.team.TeamRules
 import app.skiresort3d.service.BleSafetyRopeBridge
@@ -258,8 +260,14 @@ fun SkiResortApp(
 
     LaunchedEffect(teamProblem) {
         teamProblem?.let {
+            // Cleared afterwards: clearing restarts this effect, which would take the message away at once.
+            snackbarHostState.showSnackbar(
+                message = teamStrings.problem(it),
+                withDismissAction = it == TeamProblem.NOT_MEMBER,
+                // Being out of the team also means that nobody sees you any more, so that one waits to be read.
+                duration = if (it == TeamProblem.NOT_MEMBER) SnackbarDuration.Indefinite else SnackbarDuration.Long,
+            )
             teamViewModel.clearProblem()
-            snackbarHostState.showSnackbar(teamStrings.problem(it))
         }
     }
 
