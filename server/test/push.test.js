@@ -120,8 +120,8 @@ test('an invitation reaches closed apps, without saying where', async () => {
   assert.equal(ios[0].body.aps.category, 'meetup_invite', 'the app puts the answer buttons on it');
   const { headers } = ios[0];
   assert.deepEqual([headers['apns-topic'], headers['apns-push-type'], headers['apns-priority'], headers['apns-collapse-id']], ['app.test', 'alert', '10', ID(1)]);
-  assert.equal(Number(headers['apns-expiration']), now / 1000 + 5 * 3600);
-  assert.deepEqual(fcm, [{ token: `android:${'c'.repeat(40)}`, data: { type: 'team_sync' }, android: { priority: 'HIGH', ttl: '18000s' } }]);
+  assert.equal(Number(headers['apns-expiration']), now / 1000 + 3 * 3600);
+  assert.deepEqual(fcm, [{ token: `android:${'c'.repeat(40)}`, data: { type: 'team_sync' }, android: { priority: 'HIGH', ttl: '10800s' } }]);
   assert.ok(!JSON.stringify([fcm, ios]).includes('Transarc'));
   assert.ok(!made.text.includes(PHONE('b')), 'a phone\'s address is never shown to others');
 
