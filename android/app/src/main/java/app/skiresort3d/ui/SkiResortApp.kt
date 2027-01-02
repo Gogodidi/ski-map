@@ -182,10 +182,15 @@ fun SkiResortApp(
     // After a restart: family must not keep looking at an old position because the service is gone.
     LaunchedEffect(Unit) {
         if (watchRepo.isSharing && !TeamLocationService.watchChanged(context)) {
-            // Location was switched off for the app: family must not wait for positions that never come.
-            watchRepo.dropLink()
-            watchError = familyStrings.cannotStart
-            appScope.launch { snackbarHostState.showSnackbar(familyStrings.cannotStart) }
+            if (TeamLocationService.hasPermission(context)) {
+                TeamLocationService.familyStalled(context)
+            } else {
+                // Location was switched off for the app: family must not wait for positions that never come.
+                watchRepo.dropLink()
+                TeamLocationService.watchChanged(context)
+                watchError = familyStrings.cannotStart
+                appScope.launch { snackbarHostState.showSnackbar(familyStrings.cannotStart) }
+            }
         }
         watchRepo.finishEndings()
     }

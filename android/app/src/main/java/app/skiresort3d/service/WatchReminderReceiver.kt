@@ -85,6 +85,11 @@ class WatchReminderReceiver : BroadcastReceiver() {
             // Alarms and the location service do not survive a restart, and a cold phone can switch itself off.
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> {
                 val active = repo.activeSession.value ?: return
+                if (!active.isSos && System.currentTimeMillis() - active.expectedReturnAtMs > WatchSessionRepository.KEEP_MS) {
+                    // Forgotten days ago. Its link has expired too.
+                    repo.end(safe = false)
+                    return
+                }
                 WatchReminderScheduler.schedule(appCtx, active)
                 if (active.expectedReturnAtMs <= System.currentTimeMillis()) showReminderNotification(appCtx, active)
                 TeamLocationService.familyStalled(appCtx)

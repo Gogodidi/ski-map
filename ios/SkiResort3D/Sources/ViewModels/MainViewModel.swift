@@ -153,8 +153,9 @@ final class MainViewModel: ObservableObject {
         Publishers.CombineLatest(self.locationManager.$authorizationStatus, self.familyWatch.$link)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] status, link in
-                guard link != nil, status == .denied || status == .restricted else { return }
-                self?.familyWatch.stopWithoutLocation()
+                guard link != nil else { return }
+                if status == .notDetermined { self?.locationManager.requestLocationPermission() }
+                if status == .denied || status == .restricted { self?.familyWatch.stopWithoutLocation() }
             }
             .store(in: &cancellables)
 

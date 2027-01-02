@@ -152,7 +152,7 @@ extension AppStrings {
           "Can't send right now. Family still sees where you were at \(time). It is sent again once there is a connection.")
     }
     var familyRemoving: String {
-        t("已停止分享。連上網路後會刪除最後的位置，在那之前請先不要滑掉 App。", "共有は止まりました。電波が届くと最後の位置を削除します。それまでアプリを終了しないでください。", "Sharing has stopped. Your last position is deleted once there is a connection. Don't swipe the app away before that.")
+        t("已停止分享。連上網路後會刪除最後的位置，在那之前請先不要滑掉 App。定位圖示可能還會亮著，但不會再傳出位置。", "共有は止まりました。電波が届くと最後の位置を削除します。それまでアプリを終了しないでください。位置情報のマークが残ることがありますが、位置は送られません。", "Sharing has stopped. Your last position is deleted once there is a connection. Don't swipe the app away before that. The location indicator may stay on, but your position is no longer sent.")
     }
     var familySafeUntold: String {
         t("家人還沒收到你平安下山的消息，連上網路後會自動傳送，在那之前請先不要滑掉 App。時間晚了的話，請直接聯絡他們。",

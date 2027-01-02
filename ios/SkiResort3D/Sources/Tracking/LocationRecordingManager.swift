@@ -85,7 +85,7 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
     /// The same while family can follow a safety watch.
     func setFamilySharing(_ on: Bool) {
         isFamilySharing = on
-        if on { requestLocationPermission() }
+        if on { startLocationUpdates() }
         updateBackgroundUse(recording: recordingState != .idle)
     }
 

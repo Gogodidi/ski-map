@@ -419,7 +419,7 @@ class TeamLocationService : Service() {
          */
         fun familyStalled(context: Context) {
             val watch = WatchSessionRepository.getInstance(context)
-            if (!watch.isSharing) return
+            if (!watch.isSharing || TeamLocationBridge.state.value.isSharing) return
             watch.setStalled(true)
             val strings = familyStringsFor(watch.activeSession.value?.localeCode.orEmpty())
             val mgr = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -444,7 +444,7 @@ class TeamLocationService : Service() {
             runCatching { mgr.notify(NOTIF_STALLED_ID, notification) }
         }
 
-        private fun hasPermission(context: Context) =
+        fun hasPermission(context: Context) =
             listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION).any {
                 ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
             }
@@ -454,6 +454,7 @@ class TeamLocationService : Service() {
             val sharing = WatchSessionRepository.getInstance(context).isSharing
             val intent = Intent(context, TeamLocationService::class.java).apply { action = ACTION_WATCH }
             if (sharing) return hasPermission(context) && runCatching { context.startForegroundService(intent) }.isSuccess
+            (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(NOTIF_STALLED_ID)
             if (TeamLocationBridge.state.value.isSharing) runCatching { context.startService(intent) }
             return true
         }
