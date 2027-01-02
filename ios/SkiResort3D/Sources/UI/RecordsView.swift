@@ -408,8 +408,8 @@ private struct RecordingSectionCard: View {
             }
 
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: GS.Space.s8) { controlButtons(isRecording: isRecording) }
-                VStack(spacing: GS.Space.s8) { controlButtons(isRecording: isRecording) }
+                HStack(spacing: GS.Space.s8) { controlButtons(isRecording: isRecording, oneLine: true) }
+                VStack(spacing: GS.Space.s8) { controlButtons(isRecording: isRecording, oneLine: false) }
             }
         }
     }
@@ -478,8 +478,9 @@ private struct RecordingSectionCard: View {
         }
     }
 
+    /// Side by side, the longer label keeps one line and the other button takes the width that is left.
     @ViewBuilder
-    private func controlButtons(isRecording: Bool) -> some View {
+    private func controlButtons(isRecording: Bool, oneLine: Bool) -> some View {
         Button {
             if isRecording {
                 locationManager.pauseRecording()
@@ -491,6 +492,7 @@ private struct RecordingSectionCard: View {
                 isRecording ? strings.pauseRecording : strings.resumeRecording,
                 systemImage: isRecording ? "pause.fill" : "play.fill"
             )
+            .fixedSize(horizontal: oneLine, vertical: false)
         }
         .buttonStyle(.gsSecondary)
 
@@ -499,6 +501,7 @@ private struct RecordingSectionCard: View {
         } label: {
             Label(strings.stopRecording, systemImage: "stop.fill")
                 .foregroundColor(GS.Color.danger)
+                .fixedSize(horizontal: oneLine, vertical: false)
         }
         .buttonStyle(.gsSecondary)
     }
