@@ -228,14 +228,12 @@ struct AppStrings {
     var bleNoPeers: String { t("掃描附近隊友中...", "近くのメンバーを検索中...", "Scanning for nearby peers...") }
 
     // Phase 2: Team
-    var teamTitle: String { t("團隊即時共享 (Demo)", "チーム共有 (Demo)", "Team Sharing (Demo)") }
     var teamRoomNamePlaceholder: String { t("輸入隊伍名稱", "チーム名", "Team name") }
     var teamCreate: String { t("建立隊伍", "チーム作成", "Create Team") }
     var teamJoinCodePlaceholder: String { t("6碼邀請碼", "招待コード", "Invite code") }
     var teamJoin: String { t("加入", "参加", "Join") }
     var teamLeave: String { t("離開", "退出", "Leave") }
     var teamShowQr: String { t("邀請 QR", "招待QR", "Share QR") }
-    var teamMultiReplay: String { t("多人重播", "全員再生", "Group Replay") }
 }
 
 enum UnitFormatter {

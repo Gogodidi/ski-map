@@ -21,6 +21,10 @@ val packBundle: String = (project.findProperty("packBundle") as? String)?.trim()
 val updateBaseUrl: String = (project.findProperty("updateBaseUrl") as? String)?.trim()?.trimEnd('/').orEmpty()
 require(updateBaseUrl.isEmpty() || updateBaseUrl.startsWith("https://")) { "updateBaseUrl must be https" }
 
+// Team location service (see /server). Blank falls back to Firebase or the offline demo.
+val teamApiUrl: String = (project.findProperty("teamApiUrl") as? String)?.trim()?.trimEnd('/').orEmpty()
+require(teamApiUrl.isEmpty() || teamApiUrl.startsWith("https://")) { "teamApiUrl must be https" }
+
 val keystorePropertiesFile = rootProject.file("keystore.properties")
 val keystoreProperties = Properties().apply {
     if (keystorePropertiesFile.isFile) {
@@ -53,6 +57,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "PACK_BUNDLE_MODE", "\"$packBundle\"")
         buildConfigField("String", "UPDATE_BASE_URL", "\"$updateBaseUrl\"")
+        buildConfigField("String", "TEAM_API_URL", "\"$teamApiUrl\"")
     }
 
     buildTypes {

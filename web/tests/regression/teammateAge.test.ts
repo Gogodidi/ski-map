@@ -1,0 +1,18 @@
+import { describe, expect, it } from 'vitest';
+import { teammateAge } from '../../src/core/teammateAge.ts';
+
+const now = 1_800_000_000_000;
+const text = (ageMs: number, lang: string) => teammateAge(now - ageMs, now, lang).text;
+
+describe('teammateAge', () => {
+  it('speaks the language of the page', () => {
+    expect(['zh-Hant', 'ja', 'en'].map((l) => text(10_000, l))).toEqual(['現在', '現在', 'Now']);
+    expect(['zh-Hant', 'ja', 'en'].map((l) => text(5 * 60_000, l))).toEqual(['5 分鐘前', '5分前', '5 min ago']);
+    expect(['zh-Hant', 'ja', 'en'].map((l) => text(125 * 60_000, l))).toEqual(['2 小時前', '2時間前', '2 h ago']);
+  });
+
+  it('marks positions of three minutes and older as stale', () => {
+    expect(teammateAge(now - 179_000, now, 'en').stale).toBe(false);
+    expect(teammateAge(now - 180_000, now, 'en').stale).toBe(true);
+  });
+});

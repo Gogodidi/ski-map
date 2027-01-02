@@ -18,16 +18,22 @@ import app.skiresort3d.data.team.GoogleSignInResult
 import app.skiresort3d.data.team.LiveMemberLocation
 import app.skiresort3d.data.team.MemberTrackSummary
 import app.skiresort3d.data.team.RawTrackPoint
+import app.skiresort3d.data.team.AzureTeamBackend
+import app.skiresort3d.data.team.TeamAvatar
 import app.skiresort3d.data.team.TeamBackend
 import app.skiresort3d.data.team.TeamBackendFactory
 import app.skiresort3d.data.team.TeamBackendMode
+import app.skiresort3d.data.team.TeamConnection
 import app.skiresort3d.data.team.TeamInfo
 import app.skiresort3d.data.team.TeamOpResult
+import app.skiresort3d.data.team.TeamProblem
+import app.skiresort3d.data.team.TeamProfile
 import app.skiresort3d.data.team.TeamRules
 import app.skiresort3d.data.team.TeamSharedRoute
 import app.skiresort3d.data.team.TeamUser
 import app.skiresort3d.data.geo.DemElevationSampler
 import app.skiresort3d.service.BleSafetyRopeBridge
+import app.skiresort3d.service.SharingNotice
 import app.skiresort3d.service.TeamLocationBridge
 import app.skiresort3d.service.TeamLocationService
 import app.skiresort3d.service.TeamSharingState
@@ -60,6 +66,12 @@ data class TeamUiState(
     val completedSessions: List<GroupRecordingSession> = emptyList(),
     val sharingState: TeamSharingState = TeamSharingState(),
     val isBusy: Boolean = false,
+    val profile: TeamProfile = TeamProfile(),
+    val avatars: Map<String, TeamAvatar> = emptyMap(),
+    val connection: TeamConnection = TeamConnection.ONLINE,
+    /** The location service can also run for a safety watch alone, without the team seeing anything. */
+    val isSharingWithTeam: Boolean = false,
+    val isRemovingPosition: Boolean = false,
 ) {
     val isCaptain: Boolean get() = user != null && team?.captainUid == user.uid
 }
@@ -104,26 +116,36 @@ class TeamViewModel(application: Application) : AndroidViewModel(application) {
             completedSessions = done,
             sharingState = share,
             isBusy = busy,
+            isSharingWithTeam = share.isSharing,
+        )
+    }.combine(
+        combine(
+            backend.profile,
+            backend.avatars,
+            backend.connection,
+            combine(backend.sharingWithTeam, backend.removingPosition) { sharing, removing -> sharing to removing },
+        ) { profile, avatars, connection, sharing -> Quad(profile, avatars, connection, sharing) },
+    ) { state, (profile, avatars, connection, share) ->
+        val (sharing, removing) = share
+        state.copy(
+            profile = profile,
+            avatars = avatars,
+            connection = connection,
+            isSharingWithTeam = sharing ?: state.isSharingWithTeam,
+            isRemovingPosition = removing,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TeamUiState(backendMode = backend.backendMode))
 
-    private val bridgeOnPublish: suspend (LiveMemberLocation) -> Unit = { loc ->
-        backend.publishLiveLocation(loc)
-    }
-    private val bridgeOnClear: suspend () -> Unit = {
-        backend.clearMyLiveLocation()
-    }
-    private val bridgeIdentityProvider: () -> Triple<String, String, String>? = {
-        val user = backend.currentUser.value
-        val member = backend.currentTeam.value?.members?.firstOrNull { it.uid == user?.uid }
-        if (user != null) Triple(user.uid, user.displayName, member?.colorHex ?: TeamRules.pickMemberColor(0)) else null
-    }
+    private val bridgeOnPublish = publisherFor(backend)
+    private val bridgeOnClear = clearerFor(backend)
+    private val bridgeIdentityProvider = identityFor(backend)
 
     val teammatesJson: StateFlow<String> = combine(
         backend.liveLocations,
         backend.currentUser,
         BleSafetyRopeBridge.state,
-    ) { locs, user, ropeState ->
+        backend.avatars,
+    ) { locs, user, ropeState, avatars ->
         val merged = linkedMapOf<String, LiveMemberLocation>()
         for (l in locs) {
             if (l.uid == user?.uid) continue // Own dot is already rendered via native GPS
@@ -142,6 +164,7 @@ class TeamViewModel(application: Application) : AndroidViewModel(application) {
                     put("id", l.uid)
                     put("name", l.displayName)
                     put("color", l.colorHex)
+                    avatars[l.uid]?.forMap?.let { put("avatar", it) }
                     put("lat", l.lat)
                     put("lon", l.lon)
                     l.ele?.takeIf { it.isFinite() }?.let { put("ele", it) }
@@ -209,8 +232,11 @@ class TeamViewModel(application: Application) : AndroidViewModel(application) {
 
     fun createTeam(name: String) = runBusy {
         when (val res = backend.createTeam(name)) {
-            is TeamOpResult.Success -> _toastMessage.value = "Created ${res.value.name} (${res.value.inviteCode})"
-            is TeamOpResult.Error -> _toastMessage.value = res.message
+            is TeamOpResult.Success -> {
+                toast("Created ${res.value.name} (${res.value.inviteCode})")
+                entered()
+            }
+            is TeamOpResult.Error -> toast(res.message)
         }
     }
 
@@ -219,13 +245,16 @@ class TeamViewModel(application: Application) : AndroidViewModel(application) {
             if (backend.backendMode == TeamBackendMode.DEMO) {
                 backend.signIn("Rider")
             } else {
-                _toastMessage.value = "Please sign in first"
+                toast("Please sign in first")
                 return@runBusy
             }
         }
         when (val res = backend.joinTeam(rawCodeOrLink)) {
-            is TeamOpResult.Success -> _toastMessage.value = "Joined ${res.value.name}"
-            is TeamOpResult.Error -> _toastMessage.value = res.message
+            is TeamOpResult.Success -> {
+                toast("Joined ${res.value.name}")
+                entered()
+            }
+            is TeamOpResult.Error -> toast(res.message)
         }
     }
 
@@ -233,10 +262,10 @@ class TeamViewModel(application: Application) : AndroidViewModel(application) {
         when (val res = backend.leaveTeam()) {
             is TeamOpResult.Success -> {
                 onStopNavigatingTeamRoute()
-                if (TeamLocationBridge.state.value.isSharing) TeamLocationService.stop(context)
-                _toastMessage.value = "Left team"
+                if (backend.backendMode != TeamBackendMode.AZURE && TeamLocationBridge.state.value.isSharing) TeamLocationService.stop(context)
+                toast("Left team")
             }
-            is TeamOpResult.Error -> _toastMessage.value = res.message
+            is TeamOpResult.Error -> toast(res.message)
         }
     }
 
@@ -244,24 +273,24 @@ class TeamViewModel(application: Application) : AndroidViewModel(application) {
         when (val res = backend.disbandTeam()) {
             is TeamOpResult.Success -> {
                 onStopNavigatingTeamRoute()
-                if (TeamLocationBridge.state.value.isSharing) TeamLocationService.stop(context)
-                _toastMessage.value = "Team disbanded"
+                if (backend.backendMode != TeamBackendMode.AZURE && TeamLocationBridge.state.value.isSharing) TeamLocationService.stop(context)
+                toast("Team disbanded")
             }
-            is TeamOpResult.Error -> _toastMessage.value = res.message
+            is TeamOpResult.Error -> toast(res.message)
         }
     }
 
     fun transferCaptain(targetUid: String) = runBusy {
         when (val res = backend.transferCaptain(targetUid)) {
-            is TeamOpResult.Success -> _toastMessage.value = "Captaincy transferred"
-            is TeamOpResult.Error -> _toastMessage.value = res.message
+            is TeamOpResult.Success -> toast("Captaincy transferred")
+            is TeamOpResult.Error -> toast(res.message)
         }
     }
 
     fun kickMember(targetUid: String, blacklist: Boolean) = runBusy {
         when (val res = backend.kickMember(targetUid, blacklist)) {
-            is TeamOpResult.Success -> _toastMessage.value = if (blacklist) "Member removed & blocked" else "Member removed"
-            is TeamOpResult.Error -> _toastMessage.value = res.message
+            is TeamOpResult.Success -> toast(if (blacklist) "Member removed & blocked" else "Member removed")
+            is TeamOpResult.Error -> toast(res.message)
         }
     }
 
@@ -269,22 +298,43 @@ class TeamViewModel(application: Application) : AndroidViewModel(application) {
         val team = backend.currentTeam.value ?: return
         if (enable) {
             TeamLocationService.start(context, team.name, intervalSec, autoStopMinutes)
-            _toastMessage.value = "Live sharing ON (${intervalSec}s)"
+            toast("Live sharing ON (${intervalSec}s)")
         } else {
             TeamLocationService.stop(context)
-            _toastMessage.value = "Live sharing stopped"
+            toast("Live sharing stopped")
         }
+    }
+
+    /** Real sharing with the Azure service. Turning it off also ends the location service, see [TeamBackendFactory]. */
+    fun setTeamSharing(context: Context, on: Boolean, strings: TeamStrings) {
+        val team = backend.currentTeam.value ?: return
+        if (!on) return backend.setSharingWithTeam(false)
+        backend.setSharingWithTeam(true)
+        val started = TeamLocationService.start(
+            context = context,
+            teamName = team.name,
+            // Twice per sync, so what is sent is never much older than the sync itself.
+            intervalSec = (AzureTeamBackend.SYNC_INTERVAL_MS / 2000).toInt(),
+            autoStopMinutes = AzureTeamBackend.SHARING_HOURS * 60,
+            notice = SharingNotice(
+                title = strings.notificationTitle(team.name),
+                text = strings.notificationText(AzureTeamBackend.SHARING_HOURS),
+                stop = strings.notificationStop,
+                channel = strings.shareMine,
+            ),
+        )
+        if (!started) backend.setSharingWithTeam(false)
     }
 
     fun shareInviteLink(context: Context, team: TeamInfo) {
         val link = TeamRules.buildInviteLink(team.inviteCode)
-        val text = "Join my ski squad \"${team.name}\" in 3D Ski Resort!\nInvite code: ${team.inviteCode}\n$link"
+        val text = "${team.name}\nSki Map: ${team.inviteCode}\n$link"
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, text)
         }
         runCatching {
-            context.startActivity(Intent.createChooser(intent, "Share Team Invite"))
+            context.startActivity(Intent.createChooser(intent, null))
         }.onFailure {
             _toastMessage.value = "Unable to open share sheet"
         }
@@ -528,7 +578,32 @@ class TeamViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun saveProfile(profile: TeamProfile) = runBusy { backend.saveProfile(profile) }
+
+    val problem: StateFlow<TeamProblem?> = backend.problem
+
+    fun clearProblem() = backend.clearProblem()
+
+    /** Set after creating or joining a team, until the screen has asked for location and started sharing. */
+    private val _startSharing = MutableStateFlow(false)
+    val startSharing: StateFlow<Boolean> = _startSharing.asStateFlow()
+
+    fun startSharingHandled() {
+        _startSharing.value = false
+    }
+
+    private fun entered() {
+        if (backend.backendMode == TeamBackendMode.AZURE) _startSharing.value = true
+    }
+
+    /** The Azure screen shows results itself, in the app's language. */
+    private fun toast(message: String) {
+        if (backend.backendMode != TeamBackendMode.AZURE) _toastMessage.value = message
+    }
+
     override fun onCleared() {
+        // Sharing goes on in the foreground service, so its way to the team has to stay.
+        if (backend.backendMode == TeamBackendMode.AZURE) return super.onCleared()
         if (TeamLocationBridge.onPublish === bridgeOnPublish) TeamLocationBridge.onPublish = null
         if (TeamLocationBridge.onClear === bridgeOnClear) TeamLocationBridge.onClear = null
         if (TeamLocationBridge.identityProvider === bridgeIdentityProvider) TeamLocationBridge.identityProvider = null
@@ -537,4 +612,13 @@ class TeamViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
+}
+
+// Made outside the view model so that they hold only the backend.
+private fun publisherFor(backend: TeamBackend): suspend (LiveMemberLocation) -> Unit = { backend.publishLiveLocation(it) }
+private fun clearerFor(backend: TeamBackend): suspend () -> Unit = { backend.clearMyLiveLocation() }
+private fun identityFor(backend: TeamBackend): () -> Triple<String, String, String>? = {
+    val user = backend.currentUser.value
+    val member = backend.currentTeam.value?.members?.firstOrNull { it.uid == user?.uid }
+    if (user != null) Triple(user.uid, user.displayName, member?.colorHex ?: TeamRules.pickMemberColor(0)) else null
 }

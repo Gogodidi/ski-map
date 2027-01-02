@@ -24,6 +24,10 @@ import java.util.Locale
 
 object WatchReminderScheduler {
     private const val REQUEST_CODE_REMINDER = 5101
+    private const val REQUEST_CODE_REMINDER_IDLE = 5106
+
+    /** The shortest window Android allows without the exact-alarm permission. */
+    private const val REMINDER_WINDOW_MS = 10 * 60_000L
 
     fun schedule(context: Context, session: WatchSession, nowMs: Long = System.currentTimeMillis()) {
         val triggerAtMs = WatchSessionUtils.computeReminderTriggerMs(
@@ -34,22 +38,35 @@ object WatchReminderScheduler {
         if (triggerAtMs == null) return
 
         val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-        val pi = buildReminderPendingIntent(context, session.token, session.expectedReturnAtMs)
+        fun reminder(requestCode: Int) =
+            buildReminderPendingIntent(context, requestCode, session.token, session.expectedReturnAtMs)
+        // On its own, setAndAllowWhileIdle may come up to an hour late, after the planned return. The window
+        // keeps the reminder before it; the other alarm is for a phone in deep sleep, where windows wait.
         runCatching {
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, pi)
+            am.setWindow(AlarmManager.RTC_WAKEUP, triggerAtMs, REMINDER_WINDOW_MS, reminder(REQUEST_CODE_REMINDER))
+        }
+        runCatching {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, reminder(REQUEST_CODE_REMINDER_IDLE))
+        }
+    }
+
+    /** Whichever alarm comes first shows the reminder, and the other one is dropped. */
+    fun cancelAlarms(context: Context) {
+        val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        for (requestCode in listOf(REQUEST_CODE_REMINDER, REQUEST_CODE_REMINDER_IDLE)) {
+            runCatching { am.cancel(buildReminderPendingIntent(context, requestCode, "", 0L)) }
         }
     }
 
     fun cancel(context: Context) {
-        val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-        val pi = buildReminderPendingIntent(context, "", 0L)
-        runCatching { am.cancel(pi) }
+        cancelAlarms(context)
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
         runCatching { nm?.cancel(WatchReminderReceiver.NOTIF_REMINDER_ID) }
     }
 
     private fun buildReminderPendingIntent(
         context: Context,
+        requestCode: Int,
         token: String,
         expectedReturnAtMs: Long,
     ): PendingIntent {
@@ -60,7 +77,7 @@ object WatchReminderScheduler {
         }
         return PendingIntent.getBroadcast(
             context,
-            REQUEST_CODE_REMINDER,
+            requestCode,
             intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
@@ -82,6 +99,7 @@ class WatchReminderReceiver : BroadcastReceiver() {
                 val token = intent.getStringExtra(EXTRA_TOKEN).orEmpty()
                 val active = repo.activeSession.value ?: return
                 if (!active.isActive || (token.isNotBlank() && active.token != token)) return
+                WatchReminderScheduler.cancelAlarms(appCtx)
                 showReminderNotification(appCtx, active)
             }
 
@@ -147,11 +165,14 @@ class WatchReminderReceiver : BroadcastReceiver() {
 
         val notif = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("留守頁將在 15 分鐘後到達預計收工時間")
+            .setContentTitle(
+                WatchSessionUtils.minutesUntil(session.expectedReturnAtMs, System.currentTimeMillis())
+                    .let { if (it > 0) "離預計收工時間還有 $it 分鐘" else "已到預計收工時間" },
+            )
             .setContentText("預計 $timeStr 收工（+${session.bufferMinutes}m 緩衝）。要延長時間或標記已平安下山？")
             .setStyle(
                 NotificationCompat.BigTextStyle()
-                    .bigText("預計 $timeStr 收工（+${session.bufferMinutes}m 緩衝）。若行程延長請點「延長 +1 小時」，已下山請點「我已平安下山」避免家人端跳逾時警示。"),
+                    .bigText("預計 $timeStr 收工（+${session.bufferMinutes}m 緩衝）。若行程延長請點「延長 +1 小時」，已下山請點「我已平安下山」。"),
             )
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)

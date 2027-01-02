@@ -33,6 +33,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -45,6 +46,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -84,13 +86,19 @@ import app.skiresort3d.service.TeamLocationBridge
 import app.skiresort3d.service.TeamLocationService
 import app.skiresort3d.ui.safety.SosSheet
 import app.skiresort3d.ui.safety.WatchSessionSheet
+import app.skiresort3d.ui.safety.watchTimerStringsFor
 import app.skiresort3d.ui.safety.readDeviceBatteryPct
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import app.skiresort3d.ui.settings.SettingsSheet
+import app.skiresort3d.ui.team.LiveTeamScreen
 import app.skiresort3d.ui.team.TeamScreen
+import app.skiresort3d.ui.team.teamStringsFor
 import app.skiresort3d.ui.team.TeamViewModel
+import app.skiresort3d.data.team.TeamBackendMode
+import app.skiresort3d.data.team.TeamProblem
 import app.skiresort3d.data.team.TeamQrHelper
+import app.skiresort3d.data.team.TeamRules
 import app.skiresort3d.service.BleSafetyRopeBridge
 import app.skiresort3d.ui.theme.AlpineBlue
 import app.skiresort3d.ui.theme.AlpineBorder
@@ -168,6 +176,13 @@ fun SkiResortApp(
 
     val localeCode = state.settings.resolvedLocaleCode()
     val strings = remember(localeCode) { appStringsFor(localeCode) }
+    // Without Firebase nobody can follow along, so no link is offered, also not in the SOS message.
+    val watchTimerStrings = if (watchRepo.isFirebaseAvailable) null else remember(localeCode) { watchTimerStringsFor(localeCode) }
+    val teamStrings = remember(localeCode) { teamStringsFor(localeCode) }
+    val isLiveTeam = teamUiState.backendMode == TeamBackendMode.AZURE
+    val teamProblem by teamViewModel.problem.collectAsStateWithLifecycle()
+    val startTeamSharing by teamViewModel.startSharing.collectAsStateWithLifecycle()
+    var invitedTeamCode by rememberSaveable { mutableStateOf<String?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     var activeTab by remember { mutableStateOf(AppTab.RESORTS) }
@@ -176,6 +191,8 @@ fun SkiResortApp(
     var showSettings by remember { mutableStateOf(false) }
     var whatsNewPending by remember { mutableStateOf(WhatsNew.shouldShow(context)) }
     var showWhatsNew by remember { mutableStateOf(false) }
+    // Someone who came to join a team has a question and a name to fill in; the news waits for the next start.
+    var invitedThisTime by rememberSaveable { mutableStateOf(false) }
     var showSosConfirm by remember { mutableStateOf(false) }
     var showSosSheet by remember { mutableStateOf(false) }
     var showArPeakFinder by remember { mutableStateOf(false) }
@@ -235,8 +252,28 @@ fun SkiResortApp(
             activeResort = null
             recordsViewModel.closeTrackDetail()
             activeTab = AppTab.TEAM
-            teamViewModel.joinTeam(pendingTeamInviteCode)
+            invitedThisTime = true
+            showWhatsNew = false
+            // With real teammates a link must not share anything before the person agrees.
+            if (isLiveTeam) {
+                invitedTeamCode = TeamRules.normalizeInviteCode(pendingTeamInviteCode)
+            } else {
+                teamViewModel.joinTeam(pendingTeamInviteCode)
+            }
             onTeamInviteHandled()
+        }
+    }
+
+    LaunchedEffect(teamProblem) {
+        teamProblem?.let {
+            // Cleared afterwards: clearing restarts this effect, which would take the message away at once.
+            snackbarHostState.showSnackbar(
+                message = teamStrings.problem(it),
+                withDismissAction = it == TeamProblem.NOT_MEMBER,
+                // Being out of the team also means that nobody sees you any more, so that one waits to be read.
+                duration = if (it == TeamProblem.NOT_MEMBER) SnackbarDuration.Indefinite else SnackbarDuration.Long,
+            )
+            teamViewModel.clearProblem()
         }
     }
 
@@ -422,11 +459,25 @@ fun SkiResortApp(
         pending?.invoke()
     }
 
-    // For what shows a notification while it runs or sends one later: recording, team sharing, the watch
-    val runWithLocationAndNotifications: (() -> Unit) -> Unit = { action ->
-        val needsNotifications = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+    val needsNotificationPermission: () -> Boolean = {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
+    }
+
+    // For the watch when it is only a timer: its reminder is a notification, and it needs no location
+    val runWithNotifications: (() -> Unit) -> Unit = { action ->
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && needsNotificationPermission()) {
+            pendingActionAfterPermission = action
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            action()
+        }
+    }
+
+    // For what shows a notification while it runs or sends one later: recording, team sharing, the watch
+    val runWithLocationAndNotifications: (() -> Unit) -> Unit = { action ->
+        val needsNotifications = needsNotificationPermission()
         when {
             !viewModel.hasLocationPermission() -> {
                 pendingActionAfterPermission = action
@@ -438,6 +489,13 @@ fun SkiResortApp(
                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
             else -> action()
+        }
+    }
+
+    LaunchedEffect(startTeamSharing) {
+        if (startTeamSharing) {
+            teamViewModel.startSharingHandled()
+            runWithLocationAndNotifications { teamViewModel.setTeamSharing(context, true, teamStrings) }
         }
     }
 
@@ -672,7 +730,39 @@ fun SkiResortApp(
                     modifier = contentMod,
                 )
 
-                AppTab.TEAM -> TeamScreen(
+                AppTab.TEAM -> if (isLiveTeam) LiveTeamScreen(
+                    uiState = teamUiState,
+                    userLocation = liveLoc,
+                    unitSystem = state.settings.unitSystem,
+                    strings = strings,
+                    teamStrings = teamStrings,
+                    invitedCode = invitedTeamCode,
+                    onInviteHandled = { invitedTeamCode = null },
+                    onSaveProfile = teamViewModel::saveProfile,
+                    onCreateTeam = teamViewModel::createTeam,
+                    onJoinTeam = teamViewModel::joinTeam,
+                    onScanQr = {
+                        TeamQrHelper.scanInviteQrCode(
+                            context = context,
+                            onCodeScanned = teamViewModel::joinTeam,
+                            onError = { teamViewModel.showMessage(teamStrings.scanFailed) },
+                        )
+                    },
+                    onShareInvite = { teamUiState.team?.let { teamViewModel.shareInviteLink(context, it) } },
+                    onSetSharing = { on ->
+                        if (on) {
+                            runWithLocationAndNotifications { teamViewModel.setTeamSharing(context, true, teamStrings) }
+                        } else {
+                            teamViewModel.setTeamSharing(context, false, teamStrings)
+                        }
+                    },
+                    onMakeCaptain = teamViewModel::transferCaptain,
+                    onRemoveMember = { teamViewModel.kickMember(it, blacklist = false) },
+                    onLeaveTeam = { teamViewModel.leaveTeam(context) },
+                    onDisbandTeam = { teamViewModel.disbandTeam(context) },
+                    onMessage = teamViewModel::showMessage,
+                    modifier = formMod,
+                ) else TeamScreen(
                     uiState = teamUiState,
                     userLocation = liveLoc,
                     savedRoutes = savedRoutes,
@@ -1171,8 +1261,8 @@ fun SkiResortApp(
             location = liveLoc,
             localeCode = localeCode,
             strings = strings,
-            activeWatchShareUrl = activeWatchSession?.takeIf { it.isActive }?.let { watchRepo.buildShareUrl(it) },
-            onMarkWatchSos = activeWatchSession?.takeIf { it.isActive }?.let {
+            activeWatchShareUrl = activeWatchSession?.takeIf { it.isActive && watchTimerStrings == null }?.let { watchRepo.buildShareUrl(it) },
+            onMarkWatchSos = activeWatchSession?.takeIf { it.isActive && watchTimerStrings == null }?.let {
                 {
                     appScope.launch {
                         watchRepo.markSos()
@@ -1188,14 +1278,16 @@ fun SkiResortApp(
         val targetResortName = activeResort?.resortName ?: ""
         WatchSessionSheet(
             activeSession = activeWatchSession,
-            shareUrl = activeWatchSession?.let { watchRepo.buildShareUrl(it) },
+            shareUrl = activeWatchSession?.takeIf { watchTimerStrings == null }?.let { watchRepo.buildShareUrl(it) },
+            timerStrings = watchTimerStrings,
             defaultSkierName = teamUiState.user?.displayName ?: "Skier",
             resortName = targetResortName.ifBlank { null },
             isBusy = watchBusy,
             errorText = watchError,
             strings = strings,
             onStartSession = { skierName, expectedReturnAtMs, bufferMinutes, note ->
-                runWithLocationAndNotifications {
+                val whenAllowed = if (watchTimerStrings == null) runWithLocationAndNotifications else runWithNotifications
+                whenAllowed {
                     watchBusy = true
                     watchError = null
                     appScope.launch {
@@ -1220,7 +1312,7 @@ fun SkiResortApp(
                         )
                         watchBusy = false
                         res.onSuccess {
-                            if (!TeamLocationBridge.state.value.isSharing) {
+                            if (watchTimerStrings == null && !TeamLocationBridge.state.value.isSharing) {
                                 TeamLocationService.start(
                                     context = context,
                                     teamName = strings.watchActivePill,
@@ -1228,7 +1320,7 @@ fun SkiResortApp(
                                     autoStopMinutes = 0,
                                 )
                             }
-                            snackbarHostState.showSnackbar(strings.watchStartedToast)
+                            snackbarHostState.showSnackbar(watchTimerStrings?.started ?: strings.watchStartedToast)
                         }.onFailure { err ->
                             watchError = err.message ?: "Failed to create watch session"
                         }
@@ -1255,11 +1347,11 @@ fun SkiResortApp(
                 appScope.launch {
                     watchRepo.markSafeReturned()
                     watchBusy = false
-                    if (teamUiState.team == null && TeamLocationBridge.state.value.isSharing) {
+                    if ((teamUiState.team == null || isLiveTeam && !teamUiState.isSharingWithTeam) && TeamLocationBridge.state.value.isSharing) {
                         TeamLocationService.stop(context)
                     }
                     showWatchSheet = false
-                    snackbarHostState.showSnackbar(strings.watchSafeReturnedToast)
+                    snackbarHostState.showSnackbar(watchTimerStrings?.finished ?: strings.watchSafeReturnedToast)
                 }
             },
             onDeleteSession = {
@@ -1267,7 +1359,7 @@ fun SkiResortApp(
                 appScope.launch {
                     watchRepo.stopAndDeleteSession()
                     watchBusy = false
-                    if (teamUiState.team == null && TeamLocationBridge.state.value.isSharing) {
+                    if ((teamUiState.team == null || isLiveTeam && !teamUiState.isSharingWithTeam) && TeamLocationBridge.state.value.isSharing) {
                         TeamLocationService.stop(context)
                     }
                     showWatchSheet = false
@@ -1301,7 +1393,7 @@ fun SkiResortApp(
     }
 
     // Nothing may cover a map, SOS or the safety watch, so the news waits until the lists are in view
-    val whatsNewMayShow = whatsNewPending && activeResort == null && !showSettings && !showSosConfirm &&
+    val whatsNewMayShow = whatsNewPending && !invitedThisTime && activeResort == null && !showSettings && !showSosConfirm &&
         !showSosSheet && !showWatchSheet && !showArPeakFinder && missingPackOpen == null &&
         !showLocationDisclosure && appUpdateState.availableUpdate == null
     LaunchedEffect(whatsNewMayShow) {

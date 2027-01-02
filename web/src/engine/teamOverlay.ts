@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { TEAMMATE_AGE_REFRESH_MS, teammateAge } from '../core/teammateAge.ts';
+import { createTeammateAvatar } from '../core/teammateAvatar.ts';
 import type {
   BridgeMultiReplay,
   BridgeMultiReplayParticipant,
@@ -122,14 +124,6 @@ void main() {
 }
 `;
 
-function formatAgeLabel(updatedAt?: number): { text: string; stale: boolean } {
-  if (!updatedAt || !Number.isFinite(updatedAt)) return { text: 'Live', stale: false };
-  const ageMs = Math.max(0, Date.now() - updatedAt);
-  if (ageMs < 90_000) return { text: 'Live', stale: false };
-  const mins = Math.max(1, Math.round(ageMs / 60_000));
-  return { text: `${mins}m`, stale: ageMs >= 180_000 };
-}
-
 function interpolateParticipant(
   p: BridgeMultiReplayParticipant,
   tMs: number,
@@ -187,6 +181,7 @@ export function createTeamOverlay(ctx: TeamOverlayContext): TeamOverlayControlle
 
   const sharedSphereGeo = new THREE.SphereGeometry(1, 16, 12);
   let teammatePins: DomPinNode[] = [];
+  let lastTeammates: BridgeTeammate[] = [];
   let replayCursors: ReplayCursorState[] = [];
   let replayPinNodes: DomPinNode[] = [];
   let activeReplay: BridgeMultiReplay | null = null;
@@ -321,7 +316,7 @@ export function createTeamOverlay(ctx: TeamOverlayContext): TeamOverlayControlle
     return mesh;
   }
 
-  function makePillEl(name: string, color: string, ageText?: string, stale = false): HTMLDivElement {
+  function makePillEl(name: string, color: string, ageText?: string, stale = false, avatar?: string): HTMLDivElement {
     const el = document.createElement('div');
     el.style.cssText =
       'position:absolute;left:0;top:0;display:none;align-items:center;gap:5px;' +
@@ -331,9 +326,7 @@ export function createTeamOverlay(ctx: TeamOverlayContext): TeamOverlayControlle
       'box-shadow:0 2px 8px rgba(15,23,42,0.38);white-space:nowrap;' +
       `opacity:${stale ? '0.68' : '0.96'};will-change:transform;pointer-events:none;`;
 
-    const dot = document.createElement('span');
-    dot.style.cssText = 'width:8px;height:8px;border-radius:9999px;flex-shrink:0;';
-    dot.style.backgroundColor = color;
+    const dot = createTeammateAvatar(color, avatar);
     const label = document.createElement('span');
     label.textContent = name;
     el.append(dot, label);
@@ -439,8 +432,13 @@ export function createTeamOverlay(ctx: TeamOverlayContext): TeamOverlayControlle
     }
   }
 
-  return {
+  const ageTimer = window.setInterval(() => {
+    if (lastTeammates.length > 0) controller.setTeammates(lastTeammates);
+  }, TEAMMATE_AGE_REFRESH_MS);
+
+  const controller: TeamOverlayController = {
     setTeammates(list) {
+      lastTeammates = Array.isArray(list) ? list : [];
       clearGroup(teammateGroup);
       teammatePins = [];
       teammatesEl.replaceChildren();
@@ -454,7 +452,7 @@ export function createTeamOverlay(ctx: TeamOverlayContext): TeamOverlayControlle
         if (Math.abs(wx) > maxDist || Math.abs(wz) > maxDist) continue;
         const wy = surface(wx, wz) + 4.8;
         const color = tm.color || '#7c3aed';
-        const age = formatAgeLabel(tm.updatedAt);
+        const age = teammateAge(tm.updatedAt);
         const halo = makeScaledSphere(color, 13, 24, age.stale ? 0.16 : 0.3);
         halo.position.set(wx, wy, wz);
         const border = makeScaledSphere(0xffffff, 7.2, 25, 1);
@@ -463,7 +461,7 @@ export function createTeamOverlay(ctx: TeamOverlayContext): TeamOverlayControlle
         core.position.set(wx, wy, wz);
         teammateGroup.add(halo, border, core);
 
-        const pill = makePillEl(tm.name, color, age.text, age.stale);
+        const pill = makePillEl(tm.name, color, age.text, age.stale, tm.avatar);
         teammatesEl.appendChild(pill);
         teammatePins.push({ el: pill, worldPos: new THREE.Vector3(wx, wy, wz), shown: false, lastTx: '' });
       }
@@ -581,6 +579,7 @@ export function createTeamOverlay(ctx: TeamOverlayContext): TeamOverlayControlle
       if (activeReliveCtx === ctx) {
         notifyActiveReliveCtx(null);
       }
+      window.clearInterval(ageTimer);
       stopAnim();
       clearGroup(teammateGroup);
       clearGroup(replayGroup);
@@ -592,4 +591,5 @@ export function createTeamOverlay(ctx: TeamOverlayContext): TeamOverlayControlle
       domLayer.remove();
     },
   };
+  return controller;
 }
