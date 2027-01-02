@@ -237,8 +237,7 @@ export interface Ski3dViewerHandle {
     opts?: { from?: LatLon | null; onFoot?: boolean; to?: LatLon | null },
   ) => RouteChain;
   /** Where someone skied, drawn on the ground until an empty list takes it away. */
-  setSkied?: (lines: SkiedLine[]) => void;
-  frameSkied?: (tracks: ReadonlyArray<ReadonlyArray<[number, number]>>) => void;
+  setSkied?: (lines: SkiedLine[], opts?: { frame?: boolean }) => void;
   stepPaths?: (steps: RouteStep[]) => Array<Array<[number, number]>>;
   flyPlan: (opts: { speed: number }) => void;
   controlFlight: (opts: { action: 'toggle' | 'stop' }) => void;

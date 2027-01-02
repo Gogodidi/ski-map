@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   MAX_STOPS,
   matchStop,
@@ -36,6 +36,7 @@ interface AddedRide {
 /** Shows where someone skied, and lets them add what the phone did not record. */
 export function useSkied({ viewer, entries, entryById, m, entryName, onToast, onChanged, onClosed }: Options) {
   const [shown, setShown] = useState<SkiedView | null>(null);
+  const frameNext = useRef(false);
 
   const catalog = useMemo<StopCatalog | null>(() => {
     if (!shown || !viewer?.runGroups || entries.length === 0) return null;
@@ -75,8 +76,11 @@ export function useSkied({ viewer, entries, entryById, m, entryName, onToast, on
     const filled = (viewer.stepPaths?.(rides.flatMap((ride) => ride.steps)) ?? [])
       .filter((path) => path.length > 1)
       .map((path): SkiedLine => ({ path, filled: true }));
-    viewer.setSkied([...tracks.map((path): SkiedLine => ({ path, filled: false })), ...filled]);
-  }, [viewer, tracks, rides]);
+    viewer.setSkied([...tracks.map((path): SkiedLine => ({ path, filled: false })), ...filled], {
+      frame: frameNext.current,
+    });
+    if (catalog) frameNext.current = false;
+  }, [viewer, tracks, rides, catalog]);
 
   const nameOf = (stop: RouteStop): string => {
     const entry = stop.ids.map((id) => entryById.get(id)).find(Boolean);
@@ -99,8 +103,7 @@ export function useSkied({ viewer, entries, entryById, m, entryName, onToast, on
       const view = parseSkied(json);
       if (!view) return false;
       setShown(view);
-      viewer?.setSkied?.([]);
-      viewer?.frameSkied?.(view.tracks);
+      frameNext.current = true;
       return true;
     },
     tap(id: string): void {

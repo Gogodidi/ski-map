@@ -488,6 +488,13 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
     }
   };
 
+  /** A tall, narrow view needs more distance before all of a box fits across it. */
+  const backToFitAll = (): number => {
+    const wide = renderer.domElement.clientWidth || 1;
+    const high = (renderer.domElement.clientHeight || 1) - currentInsets.top - currentInsets.bottom;
+    return Math.max(1, Math.min(1.6, (0.95 * high) / (wide - currentInsets.left)));
+  };
+
   const endFlight = () => {
     const box = cleanupFlight(true);
     if (box) {
@@ -1497,10 +1504,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
         opts?.picking ? { dimFactor: 0.62 } : undefined,
       );
       if (box && !opts?.still) {
-        const wide = renderer.domElement.clientWidth || 1;
-        const high = (renderer.domElement.clientHeight || 1) - currentInsets.top - currentInsets.bottom;
-        const back = opts?.whole ? Math.max(1, Math.min(1.6, (0.95 * high) / (wide - currentInsets.left))) : 1;
-        mapCamera.frameBox(box, undefined, back);
+        mapCamera.frameBox(box, undefined, opts?.whole ? backToFitAll() : 1);
       }
     },
 
@@ -1538,28 +1542,23 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
         : { legs: [], distanceM: 0, dropM: 0, liftCount: 0, durationS: 0, tail: null, next: [] };
     },
 
-    setSkied(lines) {
-      if (!pisteGraph || !projection || !sampler) return;
-      const { latLonToWorld } = projection;
+    setSkied(lines, opts) {
+      const place = projection;
       const ground = sampler;
+      if (!pisteGraph || !place || !ground) return;
+      const box = new THREE.Box3();
       pisteGraph.showSkied(
         lines.map(({ path, filled }) => ({
           filled,
           pts: path.map(([lat, lon]): [number, number, number] => {
-            const [x, z] = latLonToWorld.call(projection, lat, lon);
-            return [x, ground.sampleHeight(x, z), z];
+            const [x, z] = place.latLonToWorld(lat, lon);
+            const y = ground.sampleHeight(x, z);
+            if (ground.isInsideNear(x, z)) box.expandByPoint(new THREE.Vector3(x, y, z));
+            return [x, y, z];
           }),
         })),
       );
-    },
-
-    frameSkied(tracks) {
-      const box = new THREE.Box3();
-      for (const [lat, lon] of tracks.flat()) {
-        const [x, z] = projection?.latLonToWorld(lat, lon) ?? [NaN, NaN];
-        if (sampler?.isInsideNear(x, z)) box.expandByPoint(new THREE.Vector3(x, sampler.sampleHeight(x, z), z));
-      }
-      if (!box.isEmpty()) mapCamera.frameBox(box);
+      if (opts?.frame && !box.isEmpty()) mapCamera.frameBox(box, undefined, backToFitAll());
     },
 
     stepPaths(steps) {

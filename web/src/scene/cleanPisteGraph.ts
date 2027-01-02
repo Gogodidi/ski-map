@@ -2116,6 +2116,7 @@ export class CleanPisteGraph {
           color: SKIED_HEX,
           haloColor: 0xffffff,
           widthMode: 2,
+          widthScale: 1.25,
           haloPx: 1.4,
           opacity: 0.96,
           dashed: filled,

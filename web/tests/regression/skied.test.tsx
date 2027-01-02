@@ -17,7 +17,6 @@ const viewer = {
   planChain: (...args: Parameters<typeof graph.planChain>) => graph.planChain(...args),
   stepPaths: (...args: Parameters<typeof graph.stepPaths>) => graph.stepPaths(...args),
   setSkied: (lines: SkiedLine[]) => drawn.push(lines),
-  frameSkied: vi.fn(),
 } as unknown as Ski3dViewerHandle;
 const entries = graph.runGroups().flat().map((id) => graph.getEdge(id) as unknown as CatalogEntry);
 const sent: SkiedAdded[] = [];
