@@ -1,6 +1,5 @@
 package app.skiresort3d.ui.dayroute
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -22,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,7 +35,7 @@ import kotlinx.coroutines.delay
 
 /**
  * The "today's route" shortcut above the tabs: one tap opens the map with the rider's position and
- * the route. Gone when no route is being skied or its day is over.
+ * the route. The bars around it draw the background. Gone when no route is being skied or its day is over.
  */
 @Composable
 fun TodayRouteBar(live: LiveDayRoute?, localeCode: String, onOpen: (LiveDayRoute) -> Unit) {
@@ -55,7 +53,7 @@ fun TodayRouteBar(live: LiveDayRoute?, localeCode: String, onOpen: (LiveDayRoute
         "ja" -> "今日のルート" to "地図で現在地とルートを見る"
         else -> "Today's route" to "Show your position and route on the map"
     }
-    Column(Modifier.background(Color.White)) {
+    Column {
         HorizontalDivider(color = AlpineBorder)
         Row(
             modifier = Modifier

@@ -13,10 +13,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -42,8 +47,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,6 +62,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -95,6 +104,8 @@ import app.skiresort3d.ui.safety.WatchSessionSheet
 import app.skiresort3d.ui.safety.familyStringsFor
 import app.skiresort3d.ui.safety.readDeviceBatteryPct
 import java.time.LocalDate
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -124,9 +135,12 @@ import app.skiresort3d.ui.theme.AlpineBorder
 import app.skiresort3d.ui.theme.AlpineInk
 import app.skiresort3d.ui.theme.AlpineMuted
 import app.skiresort3d.ui.theme.BcOrangeBg
+import app.skiresort3d.ui.theme.LocalBarOverlap
 import app.skiresort3d.ui.theme.OfflineGreen
 import app.skiresort3d.ui.theme.OfflineGreenBg
 import app.skiresort3d.ui.theme.OnlineBlueBg
+import app.skiresort3d.ui.theme.barSurface
+import app.skiresort3d.ui.theme.canShowGlass
 import app.skiresort3d.data.repository.AppUpdateManager
 import app.skiresort3d.data.repository.DayRouteRepository
 import app.skiresort3d.ui.dayroute.TodayRouteBar
@@ -782,16 +796,25 @@ fun SkiResortApp(
         } else null
     }
 
+    // The lists run on under the bars. The planner is a map that ends above them, and so does the offline team demo.
+    val canShowGlass = remember { canShowGlass(context) }
+    val hazeState = remember { HazeState() }
+    val isGlass = canShowGlass && when (activeTab) {
+        AppTab.TRIPS -> !showPlanner
+        AppTab.TEAM -> isLiveTeam
+        else -> true
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
             snackbarHost = { if (activeResort == null && selectedDetail == null) SnackbarHost(hostState = snackbarHostState) },
             bottomBar = {
-                Column {
+                Column(Modifier.barSurface(hazeState.takeIf { isGlass })) {
                     TodayRouteBar(live = liveDayRoute, localeCode = localeCode) { live ->
                         webViewPool.openDayRouteOnMap()
                         openResort(live.resortId, "portal", null)
                     }
-                NavigationBar(containerColor = Color.White) {
+                NavigationBar(containerColor = Color.Transparent) {
                     AppTab.entries.forEach { tab ->
                         val label = when (tab) {
                             AppTab.RESORTS -> strings.tabResorts
@@ -829,271 +852,291 @@ fun SkiResortApp(
                 }
             },
         ) { innerPadding ->
+            val coveredByBars = if (isGlass) innerPadding.calculateBottomPadding() else 0.dp
+            val direction = LocalLayoutDirection.current
+            val pagePadding = PaddingValues(
+                start = innerPadding.calculateStartPadding(direction),
+                top = innerPadding.calculateTopPadding(),
+                end = innerPadding.calculateEndPadding(direction),
+                bottom = innerPadding.calculateBottomPadding() - coveredByBars,
+            )
             val contentMod = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
+                .then(if (isGlass) Modifier.hazeSource(hazeState) else Modifier)
+                .padding(pagePadding)
+                .consumeWindowInsets(pagePadding)
             // The keyboard covers the page, so pages with text fields shrink to stay above it.
             val formMod = contentMod.imePadding()
+            val isForm = activeTab == AppTab.RESORTS || activeTab == AppTab.TEAM
+            val keyboard = WindowInsets.ime
+            val density = LocalDensity.current
+            val overlap by remember(isForm, coveredByBars, keyboard, density) {
+                derivedStateOf {
+                    if (!isForm) return@derivedStateOf coveredByBars
+                    (coveredByBars - with(density) { keyboard.getBottom(this).toDp() }).coerceAtLeast(0.dp)
+                }
+            }
 
-            when (activeTab) {
-                AppTab.RESORTS -> ResortsListScreen(
-                    state = state,
-                    strings = strings,
-                    localeCode = localeCode,
-                    onSearchChange = viewModel::updateSearchQuery,
-                    onTogglePrefecture = viewModel::togglePrefecture,
-                    onToggleExpandAll = viewModel::toggleExpandCollapseAll,
-                    onOpenResort = { resort -> openResort(resort.id, "portal", null) },
-                    onDownloadPack = { resortId, onDone ->
-                        viewModel.downloadResortPack(resortId) {
-                            webViewPool.invalidateResort(resortId)
-                            onDone()
-                        }
-                    },
-                    onDeletePack = { resortId ->
-                        viewModel.deleteDownloadedPack(resortId) {
-                            webViewPool.invalidateResort(resortId)
-                        }
-                    },
-                    onRequestNearestResort = { requestLocationFlow(true, null) },
-                    onSortChange = { mode ->
-                        viewModel.setResortSort(mode)
-                        if (mode == ResortSortMode.NEAREST && state.userLocation == null) {
-                            requestLocationFlow(false, null)
-                        }
-                    },
-                    onRequestSortLocation = { requestLocationFlow(false, null) },
-                    onOpenSettings = { showSettings = true },
-                    tripResortId = trips.inOrder(LocalDate.now()).firstOrNull { !it.isOver(LocalDate.now()) }?.resortId,
-                    modifier = formMod,
-                )
-
-                AppTab.TRIPS -> if (!showPlanner) TripsTab(
-                    viewModel = tripsViewModel,
-                    resorts = state.catalog?.resorts.orEmpty(),
-                    suggestedResortId = state.settings.recentResortIds.firstOrNull() ?: matchedResortForDefaultMode?.id,
-                    tracks = tracks,
-                    teamId = teamUiState.team?.id,
-                    unitSystem = state.settings.unitSystem,
-                    localeCode = localeCode,
-                    t = tripStrings,
-                    onUseCode = useInviteCode,
-                    mapIsOpen = activeResort != null,
-                    onOpenMap = { openResort(it, "portal", null) },
-                    onPickLodging = { pick ->
-                        openResort(pick.resortId, "portal", null)
-                        // Without the offline map the download question comes first, and nothing opens.
-                        if (activeResort != null) {
-                            lodgingPick = pick
-                            webViewPool.pickStay(save = pick.tripId == null)
-                        }
-                    },
-                    onShowRoute = { route ->
-                        webViewPool.showDayRouteOnMap(route.toJson())
-                        openResort(route.resortId, "portal", null)
-                    },
-                    onNewRoute = { resortId ->
-                        webViewPool.openDayPlannerOnMap()
-                        openResort(resortId, "portal", null)
-                    },
-                    onShowSkied = { resortId, json ->
-                        webViewPool.showSkiedOnMap(json)
-                        openResort(resortId, "portal", null)
-                    },
-                    onOpenTrack = { recordsViewModel.openTrackDetail(it.id) },
-                    onOpenTeam = { activeTab = AppTab.TEAM },
-                    onOpenPlanner = openPlanner,
-                    onMessage = { message -> appScope.launch { snackbarHostState.showSnackbar(message) } },
-                    modifier = contentMod,
-                ) else Column(modifier = contentMod) {
-                    PlannerHeader(tripStrings) { showPlanner = false }
-                    ExploreScreen(
+            CompositionLocalProvider(LocalBarOverlap provides overlap) {
+                when (activeTab) {
+                    AppTab.RESORTS -> ResortsListScreen(
+                        state = state,
+                        strings = strings,
                         localeCode = localeCode,
+                        onSearchChange = viewModel::updateSearchQuery,
+                        onTogglePrefecture = viewModel::togglePrefecture,
+                        onToggleExpandAll = viewModel::toggleExpandCollapseAll,
+                        onOpenResort = { resort -> openResort(resort.id, "portal", null) },
+                        onDownloadPack = { resortId, onDone ->
+                            viewModel.downloadResortPack(resortId) {
+                                webViewPool.invalidateResort(resortId)
+                                onDone()
+                            }
+                        },
+                        onDeletePack = { resortId ->
+                            viewModel.deleteDownloadedPack(resortId) {
+                                webViewPool.invalidateResort(resortId)
+                            }
+                        },
+                        onRequestNearestResort = { requestLocationFlow(true, null) },
+                        onSortChange = { mode ->
+                            viewModel.setResortSort(mode)
+                            if (mode == ResortSortMode.NEAREST && state.userLocation == null) {
+                                requestLocationFlow(false, null)
+                            }
+                        },
+                        onRequestSortLocation = { requestLocationFlow(false, null) },
+                        onOpenSettings = { showSettings = true },
+                        tripResortId = trips.inOrder(LocalDate.now()).firstOrNull { !it.isOver(LocalDate.now()) }?.resortId,
+                        modifier = formMod,
+                    )
+
+                    AppTab.TRIPS -> if (!showPlanner) TripsTab(
+                        viewModel = tripsViewModel,
+                        resorts = state.catalog?.resorts.orEmpty(),
+                        suggestedResortId = state.settings.recentResortIds.firstOrNull() ?: matchedResortForDefaultMode?.id,
+                        tracks = tracks,
+                        teamId = teamUiState.team?.id,
+                        unitSystem = state.settings.unitSystem,
+                        localeCode = localeCode,
+                        t = tripStrings,
+                        onUseCode = useInviteCode,
+                        mapIsOpen = activeResort != null,
+                        onOpenMap = { openResort(it, "portal", null) },
+                        onPickLodging = { pick ->
+                            openResort(pick.resortId, "portal", null)
+                            // Without the offline map the download question comes first, and nothing opens.
+                            if (activeResort != null) {
+                                lodgingPick = pick
+                                webViewPool.pickStay(save = pick.tripId == null)
+                            }
+                        },
+                        onShowRoute = { route ->
+                            webViewPool.showDayRouteOnMap(route.toJson())
+                            openResort(route.resortId, "portal", null)
+                        },
+                        onNewRoute = { resortId ->
+                            webViewPool.openDayPlannerOnMap()
+                            openResort(resortId, "portal", null)
+                        },
+                        onShowSkied = { resortId, json ->
+                            webViewPool.showSkiedOnMap(json)
+                            openResort(resortId, "portal", null)
+                        },
+                        onOpenTrack = { recordsViewModel.openTrackDetail(it.id) },
+                        onOpenTeam = { activeTab = AppTab.TEAM },
+                        onOpenPlanner = openPlanner,
+                        onMessage = { message -> appScope.launch { snackbarHostState.showSnackbar(message) } },
+                        modifier = contentMod,
+                    ) else Column(modifier = contentMod) {
+                        PlannerHeader(tripStrings) { showPlanner = false }
+                        ExploreScreen(
+                            localeCode = localeCode,
+                            unitSystem = state.settings.unitSystem,
+                            strings = strings,
+                            packRepository = viewModel.packRepository,
+                            webViewPool = webViewPool,
+                            navigationState = navState,
+                            keepScreenOnNav = state.settings.keepScreenOnNav,
+                            routeUpdateVersion = pendingRouteUpdate?.version,
+                            onApplyRouteUpdate = {
+                                teamViewModel.acceptPendingRouteUpdate()?.let { updated ->
+                                    launchNavigationForRoute(teamViewModel.toRouteEntity(updated))
+                                }
+                            },
+                            onDismissRouteUpdate = teamViewModel::dismissPendingRouteUpdate,
+                            onCloseReplay = {
+                                exploreReplaySession?.let { sess ->
+                                    if (sess.isMultiReplay) {
+                                        webViewPool.setMultiReplay(WebSlot.EXPLORE, null)
+                                    } else {
+                                        webViewPool.setReplayTrack(WebSlot.EXPLORE, null)
+                                    }
+                                }
+                                exploreReplaySession = null
+                            },
+                            onSkipNavWaypoint = navigationViewModel::skipNextWaypoint,
+                            onStopNav = {
+                                teamViewModel.onStopNavigatingTeamRoute()
+                                navigationViewModel.stopNavigation()
+                            },
+                            onOpenResortFromExplore = { resortId -> openResort(resortId, "explore", null) },
+                            onOpenSos = { showSosConfirm = true },
+                            onOpenWatch = {
+                                watchError = null
+                                showWatchSheet = true
+                            },
+                            isWatchActive = activeWatchSession?.isActive == true,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+
+                    AppTab.RECORDS -> RecordsScreen(
+                        tracks = tracks,
+                        routes = savedRoutes,
+                        activeRecording = activeRecording,
+                        unfinishedTrack = unfinishedTrack,
+                        selectedActivity = state.settings.recordingActivity,
+                        onActivitySelected = viewModel::setRecordingActivity,
+                        recordingIntervalSec = state.settings.recordingIntervalSec,
                         unitSystem = state.settings.unitSystem,
                         strings = strings,
-                        packRepository = viewModel.packRepository,
-                        webViewPool = webViewPool,
-                        navigationState = navState,
-                        keepScreenOnNav = state.settings.keepScreenOnNav,
-                        routeUpdateVersion = pendingRouteUpdate?.version,
-                        onApplyRouteUpdate = {
-                            teamViewModel.acceptPendingRouteUpdate()?.let { updated ->
-                                launchNavigationForRoute(teamViewModel.toRouteEntity(updated))
-                            }
+                        localeCode = localeCode,
+                        sharingNote = teamUiState.team?.takeIf { isLiveTeam && teamUiState.isSharingWithTeam }
+                            ?.let { teamStrings.recordingShares(it.name.ifEmpty { it.inviteCode }) },
+                        onStartRecording = { mode -> startRecording(mode, matchedResortForDefaultMode, null) },
+                        onPauseRecording = { recordsViewModel.pauseRecording(context) },
+                        onResumeRecording = { recordsViewModel.resumeRecording(context) },
+                        onStopRecording = { recordsViewModel.stopRecording(context) },
+                        onResumeUnfinished = { t ->
+                            startRecording(t.activityType, state.catalog?.resorts?.firstOrNull { it.id == t.resortId }, t.id)
                         },
-                        onDismissRouteUpdate = teamViewModel::dismissPendingRouteUpdate,
-                        onCloseReplay = {
-                            exploreReplaySession?.let { sess ->
-                                if (sess.isMultiReplay) {
-                                    webViewPool.setMultiReplay(WebSlot.EXPLORE, null)
-                                } else {
-                                    webViewPool.setReplayTrack(WebSlot.EXPLORE, null)
-                                }
-                            }
-                            exploreReplaySession = null
-                        },
-                        onSkipNavWaypoint = navigationViewModel::skipNextWaypoint,
-                        onStopNav = {
+                        onFinalizeUnfinished = { t -> recordsViewModel.finalizeUnfinishedTrack(t.id) },
+                        onImportClick = { importTrackLauncher.launch(arrayOf("*/*")) },
+                        onImportRouteClick = { importRouteLauncher.launch(arrayOf("*/*")) },
+                        onOpenTrack = { t -> recordsViewModel.openTrackDetail(t.id) },
+                        onNavigateRoute = { r ->
                             teamViewModel.onStopNavigatingTeamRoute()
-                            navigationViewModel.stopNavigation()
+                            launchNavigationForRoute(r)
                         },
-                        onOpenResortFromExplore = { resortId -> openResort(resortId, "explore", null) },
-                        onOpenSos = { showSosConfirm = true },
-                        onOpenWatch = {
-                            watchError = null
-                            showWatchSheet = true
-                        },
-                        isWatchActive = activeWatchSession?.isActive == true,
-                        modifier = Modifier.fillMaxSize(),
+                        onShareRoute = { r -> navigationViewModel.shareRouteGpx(context, r) },
+                        onDeleteRoute = { r -> navigationViewModel.deleteRoute(r.id) },
+                        modifier = contentMod,
                     )
-                }
 
-                AppTab.RECORDS -> RecordsScreen(
-                    tracks = tracks,
-                    routes = savedRoutes,
-                    activeRecording = activeRecording,
-                    unfinishedTrack = unfinishedTrack,
-                    selectedActivity = state.settings.recordingActivity,
-                    onActivitySelected = viewModel::setRecordingActivity,
-                    recordingIntervalSec = state.settings.recordingIntervalSec,
-                    unitSystem = state.settings.unitSystem,
-                    strings = strings,
-                    localeCode = localeCode,
-                    sharingNote = teamUiState.team?.takeIf { isLiveTeam && teamUiState.isSharingWithTeam }
-                        ?.let { teamStrings.recordingShares(it.name.ifEmpty { it.inviteCode }) },
-                    onStartRecording = { mode -> startRecording(mode, matchedResortForDefaultMode, null) },
-                    onPauseRecording = { recordsViewModel.pauseRecording(context) },
-                    onResumeRecording = { recordsViewModel.resumeRecording(context) },
-                    onStopRecording = { recordsViewModel.stopRecording(context) },
-                    onResumeUnfinished = { t ->
-                        startRecording(t.activityType, state.catalog?.resorts?.firstOrNull { it.id == t.resortId }, t.id)
-                    },
-                    onFinalizeUnfinished = { t -> recordsViewModel.finalizeUnfinishedTrack(t.id) },
-                    onImportClick = { importTrackLauncher.launch(arrayOf("*/*")) },
-                    onImportRouteClick = { importRouteLauncher.launch(arrayOf("*/*")) },
-                    onOpenTrack = { t -> recordsViewModel.openTrackDetail(t.id) },
-                    onNavigateRoute = { r ->
-                        teamViewModel.onStopNavigatingTeamRoute()
-                        launchNavigationForRoute(r)
-                    },
-                    onShareRoute = { r -> navigationViewModel.shareRouteGpx(context, r) },
-                    onDeleteRoute = { r -> navigationViewModel.deleteRoute(r.id) },
-                    modifier = contentMod,
-                )
-
-                AppTab.TEAM -> if (isLiveTeam) LiveTeamScreen(
-                    uiState = teamUiState,
-                    userLocation = liveLoc,
-                    unitSystem = state.settings.unitSystem,
-                    strings = strings,
-                    teamStrings = teamStrings,
-                    localeCode = localeCode,
-                    invitedCode = invitedTeamCode,
-                    onInviteHandled = { invitedTeamCode = null },
-                    onSaveProfile = teamViewModel::saveProfile,
-                    onCreateTeam = teamViewModel::createTeam,
-                    isTrip = trips.any { it.id == teamUiState.team?.id },
-                    onUseCode = useInviteCode,
-                    onStopTrip = teamViewModel::exitTrip,
-                    tripStrings = tripStrings,
-                    onJoinTeam = teamViewModel::joinTeam,
-                    onScanQr = {
-                        TeamQrHelper.scanInviteQrCode(
-                            context = context,
-                            onCodeScanned = useInviteCode,
-                            onError = { teamViewModel.showMessage(teamStrings.scanFailed) },
-                        )
-                    },
-                    onShareInvite = { teamUiState.team?.let { teamViewModel.shareInviteLink(context, it) } },
-                    recordingStatus = activeRecording.status,
-                    onStartRecording = { startRecording("ski", matchedResortForDefaultMode, null) },
-                    onSetSharesWhileRecording = teamViewModel::setSharesWhileRecording,
-                    onEndSos = { teamViewModel.setSos(false) },
-                    onMakeCaptain = teamViewModel::transferCaptain,
-                    onRemoveMember = { teamViewModel.kickMember(it, blacklist = false) },
-                    onLeaveTeam = { teamViewModel.leaveTeam(context) },
-                    onDisbandTeam = { teamViewModel.disbandTeam(context) },
-                    onMessage = teamViewModel::showMessage,
-                    modifier = formMod,
-                    meetups = { MeetupCard(meetupState, teamUiState, meetupStrings, strings.localeCode, meetupActions) },
-                ) else TeamScreen(
-                    uiState = teamUiState,
-                    userLocation = liveLoc,
-                    savedRoutes = savedRoutes,
-                    unitSystem = state.settings.unitSystem,
-                    strings = strings,
-                    onSignInDemo = { name -> teamViewModel.signIn(displayName = name) },
-                    onSignInGoogle = { teamViewModel.signInWithGoogle(context) },
-                    onSignOut = { teamViewModel.signOut(context) },
-                    onCreateTeam = teamViewModel::createTeam,
-                    onJoinTeam = teamViewModel::joinTeam,
-                    onScanQrToJoin = {
-                        TeamQrHelper.scanInviteQrCode(
-                            context = context,
-                            onCodeScanned = { code -> teamViewModel.joinTeam(code) },
-                            onError = { msg -> teamViewModel.showMessage(msg) },
-                        )
-                    },
-                    onLeaveTeam = { teamViewModel.leaveTeam(context) },
-                    onDisbandTeam = { teamViewModel.disbandTeam(context) },
-                    onShareInvite = { teamUiState.team?.let { teamViewModel.shareInviteLink(context, it) } },
-                    onToggleSharing = { enable, interval, autoStop ->
-                        if (enable) {
-                            runWithLocationAndNotifications {
-                                teamViewModel.toggleLocationSharing(context, true, interval, autoStop)
+                    AppTab.TEAM -> if (isLiveTeam) LiveTeamScreen(
+                        uiState = teamUiState,
+                        userLocation = liveLoc,
+                        unitSystem = state.settings.unitSystem,
+                        strings = strings,
+                        teamStrings = teamStrings,
+                        localeCode = localeCode,
+                        invitedCode = invitedTeamCode,
+                        onInviteHandled = { invitedTeamCode = null },
+                        onSaveProfile = teamViewModel::saveProfile,
+                        onCreateTeam = teamViewModel::createTeam,
+                        isTrip = trips.any { it.id == teamUiState.team?.id },
+                        onUseCode = useInviteCode,
+                        onStopTrip = teamViewModel::exitTrip,
+                        tripStrings = tripStrings,
+                        onJoinTeam = teamViewModel::joinTeam,
+                        onScanQr = {
+                            TeamQrHelper.scanInviteQrCode(
+                                context = context,
+                                onCodeScanned = useInviteCode,
+                                onError = { teamViewModel.showMessage(teamStrings.scanFailed) },
+                            )
+                        },
+                        onShareInvite = { teamUiState.team?.let { teamViewModel.shareInviteLink(context, it) } },
+                        recordingStatus = activeRecording.status,
+                        onStartRecording = { startRecording("ski", matchedResortForDefaultMode, null) },
+                        onSetSharesWhileRecording = teamViewModel::setSharesWhileRecording,
+                        onEndSos = { teamViewModel.setSos(false) },
+                        onMakeCaptain = teamViewModel::transferCaptain,
+                        onRemoveMember = { teamViewModel.kickMember(it, blacklist = false) },
+                        onLeaveTeam = { teamViewModel.leaveTeam(context) },
+                        onDisbandTeam = { teamViewModel.disbandTeam(context) },
+                        onMessage = teamViewModel::showMessage,
+                        modifier = formMod,
+                        meetups = { MeetupCard(meetupState, teamUiState, meetupStrings, strings.localeCode, meetupActions) },
+                    ) else TeamScreen(
+                        uiState = teamUiState,
+                        userLocation = liveLoc,
+                        savedRoutes = savedRoutes,
+                        unitSystem = state.settings.unitSystem,
+                        strings = strings,
+                        onSignInDemo = { name -> teamViewModel.signIn(displayName = name) },
+                        onSignInGoogle = { teamViewModel.signInWithGoogle(context) },
+                        onSignOut = { teamViewModel.signOut(context) },
+                        onCreateTeam = teamViewModel::createTeam,
+                        onJoinTeam = teamViewModel::joinTeam,
+                        onScanQrToJoin = {
+                            TeamQrHelper.scanInviteQrCode(
+                                context = context,
+                                onCodeScanned = { code -> teamViewModel.joinTeam(code) },
+                                onError = { msg -> teamViewModel.showMessage(msg) },
+                            )
+                        },
+                        onLeaveTeam = { teamViewModel.leaveTeam(context) },
+                        onDisbandTeam = { teamViewModel.disbandTeam(context) },
+                        onShareInvite = { teamUiState.team?.let { teamViewModel.shareInviteLink(context, it) } },
+                        onToggleSharing = { enable, interval, autoStop ->
+                            if (enable) {
+                                runWithLocationAndNotifications {
+                                    teamViewModel.toggleLocationSharing(context, true, interval, autoStop)
+                                }
+                            } else {
+                                teamViewModel.toggleLocationSharing(context, false, interval, autoStop)
                             }
-                        } else {
-                            teamViewModel.toggleLocationSharing(context, false, interval, autoStop)
-                        }
-                    },
-                    onTransferCaptain = teamViewModel::transferCaptain,
-                    onKickMember = teamViewModel::kickMember,
-                    onOpenNiseko3d = {
-                        val activeRouteResortId = teamUiState.team?.activeRouteId
-                            ?.let { id -> teamUiState.teamRoutes.firstOrNull { it.id == id }?.resortId }
-                            ?.takeIf { it.isNotBlank() }
-                        if (activeRouteResortId != null) {
-                            openResort(activeRouteResortId, "portal", null)
-                        } else {
-                            activeTab = AppTab.RESORTS
-                        }
-                    },
-                    onOpenExploreMap = { openPlanner() },
-                    onPublishRoute = { r -> teamViewModel.publishRoute(r, setActive = true) },
-                    onNavigateTeamRoute = { shared ->
-                        teamViewModel.onStartNavigatingTeamRoute(shared)
-                        launchNavigationForRoute(teamViewModel.toRouteEntity(shared))
-                    },
-                    onSaveTeamRouteCopy = teamViewModel::saveCopyToMyRoutes,
-                    onBumpTeamRoute = teamViewModel::bumpRouteVersion,
-                    onSetActiveTeamRoute = teamViewModel::setActiveTeamRoute,
-                    onDeleteTeamRoute = teamViewModel::deleteTeamRoute,
-                    onStartGroupSession = { title, mode ->
-                        val resortId = matchedResortForDefaultMode?.id
-                            ?: teamUiState.team?.activeRouteId
+                        },
+                        onTransferCaptain = teamViewModel::transferCaptain,
+                        onKickMember = teamViewModel::kickMember,
+                        onOpenNiseko3d = {
+                            val activeRouteResortId = teamUiState.team?.activeRouteId
                                 ?.let { id -> teamUiState.teamRoutes.firstOrNull { it.id == id }?.resortId }
                                 ?.takeIf { it.isNotBlank() }
-                        teamViewModel.startGroupSession(title, mode, resortId)
-                    },
-                    onToggleGroupConsent = teamViewModel::setGroupConsent,
-                    onStopAndMergeSession = { teamViewModel.stopAndMergeGroupSession(activeRecording.trackId) },
-                    onOpenMultiReplay = { sess, selectedUids ->
-                        val rs = teamViewModel.buildMultiReplaySession(sess, selectedUids)
-                        if (rs != null) {
-                            if (rs.useThreeJs && rs.resortId != null) {
-                                openResort(rs.resortId, "portal", rs)
+                            if (activeRouteResortId != null) {
+                                openResort(activeRouteResortId, "portal", null)
                             } else {
-                                exploreReplaySession = rs
-                                openPlanner()
+                                activeTab = AppTab.RESORTS
                             }
-                        }
-                    },
-                    onShareMergedGpx = { sess -> teamViewModel.shareMergedGpx(context, sess) },
-                    onShareMemberGpx = { sess, summary -> teamViewModel.shareMemberGpx(context, sess.title, summary) },
-                    onDeleteSession = teamViewModel::deleteCompletedSession,
-                    modifier = formMod,
-                )
+                        },
+                        onOpenExploreMap = { openPlanner() },
+                        onPublishRoute = { r -> teamViewModel.publishRoute(r, setActive = true) },
+                        onNavigateTeamRoute = { shared ->
+                            teamViewModel.onStartNavigatingTeamRoute(shared)
+                            launchNavigationForRoute(teamViewModel.toRouteEntity(shared))
+                        },
+                        onSaveTeamRouteCopy = teamViewModel::saveCopyToMyRoutes,
+                        onBumpTeamRoute = teamViewModel::bumpRouteVersion,
+                        onSetActiveTeamRoute = teamViewModel::setActiveTeamRoute,
+                        onDeleteTeamRoute = teamViewModel::deleteTeamRoute,
+                        onStartGroupSession = { title, mode ->
+                            val resortId = matchedResortForDefaultMode?.id
+                                ?: teamUiState.team?.activeRouteId
+                                    ?.let { id -> teamUiState.teamRoutes.firstOrNull { it.id == id }?.resortId }
+                                    ?.takeIf { it.isNotBlank() }
+                            teamViewModel.startGroupSession(title, mode, resortId)
+                        },
+                        onToggleGroupConsent = teamViewModel::setGroupConsent,
+                        onStopAndMergeSession = { teamViewModel.stopAndMergeGroupSession(activeRecording.trackId) },
+                        onOpenMultiReplay = { sess, selectedUids ->
+                            val rs = teamViewModel.buildMultiReplaySession(sess, selectedUids)
+                            if (rs != null) {
+                                if (rs.useThreeJs && rs.resortId != null) {
+                                    openResort(rs.resortId, "portal", rs)
+                                } else {
+                                    exploreReplaySession = rs
+                                    openPlanner()
+                                }
+                            }
+                        },
+                        onShareMergedGpx = { sess -> teamViewModel.shareMergedGpx(context, sess) },
+                        onShareMemberGpx = { sess, summary -> teamViewModel.shareMemberGpx(context, sess.title, summary) },
+                        onDeleteSession = teamViewModel::deleteCompletedSession,
+                        modifier = formMod,
+                    )
+                }
             }
         }
 
