@@ -640,7 +640,8 @@
      "一根手指移動，兩根手指縮放、旋轉或改變傾斜。",
      "點一條雪道或纜車，看名稱、難度和今天有沒有開。",
      "往上拉這個面板，可以看預報、末班纜車、路線和清單。",
-     "右邊的按鈕可以換圖層、回到你的位置。"
+     "右邊的按鈕可以換圖層、回到你的位置。",
+     "滑雪計畫、住宿、地形分析和 AR 找山在「更多」裡。"
     ],
     "know": [
      "地圖在沒有網路時也能看。",
@@ -655,7 +656,8 @@
      "指1本で移動、2本で拡大、回転、傾きを変えます。",
      "コースやリフトをタップすると、名前、難易度、今日の営業状況が分かります。",
      "このパネルを引き上げると、予報、最終リフト、ルート、一覧が見られます。",
-     "右のボタンで、表示を切り替えたり、現在地に戻ったりできます。"
+     "右のボタンで、表示を切り替えたり、現在地に戻ったりできます。",
+     "滑走プラン、宿泊、地形分析、AR 山名は「その他」にあります。"
     ],
     "know": [
      "地図は圏外でも見られます。",
@@ -670,7 +672,8 @@
      "Move with one finger. Use two to zoom, turn or tilt.",
      "Tap a run or lift for its name, difficulty and whether it is open today.",
      "Pull this panel up for the forecast, last lift, routes and lists.",
-     "The buttons on the right change what is shown and bring you back to your position."
+     "The buttons on the right change what is shown and bring you back to your position.",
+     "Ski plan, lodging, terrain and AR peaks are under More."
     ],
     "know": [
      "The map works offline.",
