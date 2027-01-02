@@ -83,6 +83,7 @@ final class MainViewModel: ObservableObject {
 
     let settingsStore: SettingsStore
     let resortSortStore: ResortSortStore
+    let dayRouteStore: DayRouteStore
     let packRepository: PackRepository
     let packDownloadManager: PackDownloadManager
     let updateManager: AppUpdateManager
@@ -105,6 +106,7 @@ final class MainViewModel: ObservableObject {
     init(
         settingsStore: SettingsStore? = nil,
         resortSortStore: ResortSortStore? = nil,
+        dayRouteStore: DayRouteStore? = nil,
         packRepository: PackRepository = .shared,
         database: SkiResortDatabase = .shared,
         teamBackend: LiveTeamBackend? = nil,
@@ -119,6 +121,7 @@ final class MainViewModel: ObservableObject {
         )
         self.settingsStore = settingsStore ?? SettingsStore()
         self.resortSortStore = resortSortStore ?? ResortSortStore()
+        self.dayRouteStore = dayRouteStore ?? DayRouteStore()
         self.packRepository = packRepository
         self.packDownloadManager = PackDownloadManager(repository: packRepository)
         self.updateManager = AppUpdateManager()
@@ -219,6 +222,7 @@ final class MainViewModel: ObservableObject {
             }
             .store(in: &cancellables)
 
+        self.webViewPool.savedDayRoutes = { [weak self] in self?.dayRouteStore.json }
         self.webViewPool.onPageFinished = { [weak self] slot in
             guard let self else { return }
             self.webViewPool.updateLocation(self.locationManager.userLocation, slot: slot)
@@ -332,6 +336,14 @@ final class MainViewModel: ObservableObject {
         } else {
             pendingPackPrompt = resort
         }
+    }
+
+    /// Opens the map on the route being skied, with the rider's position.
+    func openDayRoute(_ live: LiveDayRoute) {
+        webViewPool.opensDayRoute = true
+        openResort(id: live.resortId, from: "list")
+        // The map did not open (its pack is not on the phone), so a later map must not start with the route.
+        if activeResortSession == nil { webViewPool.opensDayRoute = false }
     }
 
     /// SOS must open on every tap, even if an earlier request was left set without a sheet on screen.

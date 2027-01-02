@@ -55,7 +55,8 @@ final class WebViewBridgeRegressionTests: XCTestCase, WKNavigationDelegate {
         loadExpectation = expectation(description: "WKWebView didFinish")
         navigationError = nil
         webView.load(URLRequest(url: url))
-        await fulfillment(of: [loadExpectation!], timeout: 60)
+        // On a busy GitHub Mac, WebKit alone has taken 47 s to start the page's process.
+        await fulfillment(of: [loadExpectation!], timeout: 180)
         XCTAssertNil(navigationError, "WKWebView navigation failed: \(String(describing: navigationError))")
 
         let hostType = try await webView.evaluateJavaScript("typeof window.AndroidHost") as? String

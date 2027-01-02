@@ -97,6 +97,10 @@ final class WebViewPool: NSObject, ObservableObject, WKNavigationDelegate {
     var pendingNavRoute: BridgeNavOverlayPayload?
     var pendingTeammates: [BridgeTeammatePayload] = []
     var pendingWatchActive = false
+    /// The app's copy of the planned routes, for a page that lost its own.
+    var savedDayRoutes: () -> String? = { nil }
+    /// Set before the map opens: it then shows the route being skied.
+    var opensDayRoute = false
     private var resortLayout = ResortChromeLayout.none
     /// One per web view: only the newest page load may receive the pending state.
     private var bridgeWaitTokens: [ObjectIdentifier: UUID] = [:]
@@ -139,6 +143,8 @@ final class WebViewPool: NSObject, ObservableObject, WKNavigationDelegate {
                     resortURL = url
                     resetResortChromeReadySoon()
                     existing.load(URLRequest(url: url))
+                } else if !existing.isLoading {
+                    showDayRouteIfAsked(in: existing)
                 }
                 return existing
             }
@@ -365,11 +371,22 @@ final class WebViewPool: NSObject, ObservableObject, WKNavigationDelegate {
         }
     }
 
+    /// A page that is still starting does not answer. It gets the request with the pending state.
+    private func showDayRouteIfAsked(in webView: WKWebView) {
+        guard opensDayRoute else { return }
+        opensDayRoute = false
+        WebViewBridgeHandler.openDayRoute(in: webView) { [weak self] taken in
+            if !taken { self?.opensDayRoute = true }
+        }
+    }
+
     private func pushPendingState(to webView: WKWebView) {
         WebViewBridgeHandler.pushTeammates(pendingTeammates, to: webView)
         WebViewBridgeHandler.pushNavigationRoute(pendingNavRoute, to: webView)
         WebViewBridgeHandler.pushWatchActive(pendingWatchActive, to: webView)
+        WebViewBridgeHandler.pushDayRoutes(savedDayRoutes(), to: webView)
         guard webView === resortWebView else { return }
+        showDayRouteIfAsked(in: webView)
         if let replay = pendingReplayTrack {
             WebViewBridgeHandler.pushReplayTrack(replay, to: webView)
         }

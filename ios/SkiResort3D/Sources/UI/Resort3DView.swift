@@ -141,6 +141,9 @@ struct Resort3DView: View {
             },
             onOpenAr: {
                 viewModel.showArPeakFinder = true
+            },
+            onDayRoutesChanged: { json in
+                viewModel.dayRouteStore.save(json)
             }
             // onChromeReady: WebViewPool tracks it; this screen observes pool.resortChromeReady.
         )

@@ -642,6 +642,18 @@
   text-overflow: ellipsis;
 }
 
+/* More than five side by side would cut off their names */
+.md-tools.is-many {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.md-tools.is-many .md-tool {
+  height: 44px;
+  flex-direction: row;
+  gap: 6px;
+}
+
 .md-tool.is-active {
   background: var(--gs-color-accent);
   box-shadow: none;

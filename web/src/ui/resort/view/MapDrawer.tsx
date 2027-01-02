@@ -6,7 +6,17 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { BedDouble, Binoculars, CalendarDays, ChevronDown, ChevronUp, Flame, Mountain, Route } from 'lucide-react';
+import {
+  BedDouble,
+  Binoculars,
+  CalendarDays,
+  ChevronDown,
+  ChevronUp,
+  Flame,
+  ListOrdered,
+  Mountain,
+  Route,
+} from 'lucide-react';
 import { cx } from '../../cx.ts';
 import { useFormat } from '../../i18n.tsx';
 import type { Resort3dMessages } from '../../locales.ts';
@@ -313,6 +323,8 @@ export interface DrawerHomeProps {
   onForecast: () => void;
   onLastLift: () => void;
   onRoute: () => void;
+  /** The rider's own routes. */
+  ownRoutes?: { label: string; onClick: () => void };
   onSkiPlan?: () => void;
   onAnalysis: () => void;
   onStay?: () => void;
@@ -338,6 +350,7 @@ export function DrawerHome({
   onForecast,
   onLastLift,
   onRoute,
+  ownRoutes,
   onSkiPlan,
   onAnalysis,
   onStay,
@@ -360,6 +373,13 @@ export function DrawerHome({
 
   const tools = [
     { id: 'route', label: m.dock.route, Icon: Route, onClick: onRoute, needsMap: true },
+    ownRoutes && {
+      id: 'day',
+      label: ownRoutes.label,
+      Icon: ListOrdered,
+      onClick: ownRoutes.onClick,
+      needsMap: true,
+    },
     onSkiPlan && { id: 'plan', label: m.dock.skiPlan, Icon: CalendarDays, onClick: onSkiPlan },
     {
       id: 'analysis',
@@ -409,7 +429,7 @@ export function DrawerHome({
           <span className="sr-only">{m.dock.lastLift}</span>
         </button>
       </div>
-      <div className="md-tools" role="group" aria-label={m.dock.tools}>
+      <div className={cx('md-tools', tools.length > 5 && 'is-many')} role="group" aria-label={m.dock.tools}>
         {tools.map((tool) => (
           <button
             key={tool.id}
