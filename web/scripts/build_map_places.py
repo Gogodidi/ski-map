@@ -142,6 +142,12 @@ class Picker:
         return True
 
 
+def catalogue_item(resort: dict[str, Any], loc: dict[str, float], names: dict[str, dict[str, str]]) -> dict[str, Any]:
+    name = names[resort["id"]]
+    return {"lat": loc["lat"], "lon": loc["lon"],
+            "tags": {"name": name["ja"], "name:en": name["en"], "name:zh-Hant": resort["name"]}}
+
+
 def build(resort: dict[str, Any], resorts: list[dict[str, Any]], found: list[dict[str, Any]],
           locations: dict[str, Any], names: dict[str, dict[str, str]]) -> list[dict[str, Any]]:
     rid = resort["id"]
@@ -191,14 +197,15 @@ def build(resort: dict[str, Any], resorts: list[dict[str, Any]], found: list[dic
                 best = min(options, key=lambda f: (f["tags"]["place"] not in SETTLEMENTS | {"hamlet"}, near(f, [(0, 0)])))
                 picker.add(kind, best, rank, 0, shown)
     else:
+        # Without named areas of its own, the resort carries its own name
+        if len(props.get("regions") or []) < 2 and "(BC)" not in names[rid]["en"]:
+            picker.add("resort", catalogue_item(resort, locations[rid], names), 1, 0)
         for other in resorts:
             loc = locations.get(other["id"])
             # Backcountry mountains in the catalogue are peaks, which are named separately
             if other["id"] == rid or not loc or "(BC)" in names[other["id"]]["en"]:
                 continue
-            item = {"lat": loc["lat"], "lon": loc["lon"],
-                    "tags": {"name": names[other["id"]]["ja"], "name:en": names[other["id"]]["en"],
-                             "name:zh-Hant": other["name"]}}
+            item = catalogue_item(other, loc, names)
             # Runs of a neighbour can be part of this pack, and its name belongs there too
             if 1500 < math.hypot(*picker.xy(item)) < NEARBY_RESORT_M:
                 picker.add("resort", item, 1, 1500)

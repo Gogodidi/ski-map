@@ -3,6 +3,7 @@ package app.skiresort3d.ui
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
+import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -18,7 +19,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Landscape
@@ -54,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.skiresort3d.BuildConfig
 import app.skiresort3d.data.db.RouteEntity
@@ -198,6 +202,7 @@ fun SkiResortApp(
     var watchError by remember { mutableStateOf<String?>(null) }
     var missingPackOpen by remember { mutableStateOf<PendingResortOpen?>(null) }
     var showLocationDisclosure by remember { mutableStateOf(false) }
+    var askNotificationsToo by remember { mutableStateOf(false) }
     var pendingActionAfterPermission by remember { mutableStateOf<(() -> Unit)?>(null) }
     var mapPermissionAnswer by remember { mutableStateOf<((Boolean) -> Unit)?>(null) }
     val answerMapPermission: (Boolean) -> Unit = { granted ->
@@ -440,14 +445,57 @@ fun SkiResortApp(
         if (viewModel.hasLocationPermission()) action()
         else {
             pendingActionAfterPermission = action
+            askNotificationsToo = false
             showLocationDisclosure = true
+        }
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) {
+        // The action works without notifications too, so a no doesn't stop it
+        val pending = pendingActionAfterPermission
+        pendingActionAfterPermission = null
+        pending?.invoke()
+    }
+
+    val needsNotificationPermission: () -> Boolean = {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+    }
+
+    // For the watch when it is only a timer: its reminder is a notification, and it needs no location
+    val runWithNotifications: (() -> Unit) -> Unit = { action ->
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && needsNotificationPermission()) {
+            pendingActionAfterPermission = action
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            action()
+        }
+    }
+
+    // For what shows a notification while it runs or sends one later: recording, team sharing, the watch
+    val runWithLocationAndNotifications: (() -> Unit) -> Unit = { action ->
+        val needsNotifications = needsNotificationPermission()
+        when {
+            !viewModel.hasLocationPermission() -> {
+                pendingActionAfterPermission = action
+                askNotificationsToo = needsNotifications
+                showLocationDisclosure = true
+            }
+            needsNotifications -> {
+                pendingActionAfterPermission = action
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            else -> action()
         }
     }
 
     LaunchedEffect(startTeamSharing) {
         if (startTeamSharing) {
             teamViewModel.startSharingHandled()
-            runWithLocationPermission { teamViewModel.setTeamSharing(context, true, teamStrings) }
+            runWithLocationAndNotifications { teamViewModel.setTeamSharing(context, true, teamStrings) }
         }
     }
 
@@ -459,6 +507,7 @@ fun SkiResortApp(
             } else {
                 answerMapPermission(false)
                 mapPermissionAnswer = onResult
+                askNotificationsToo = false
                 showLocationDisclosure = true
             }
         }
@@ -645,7 +694,7 @@ fun SkiResortApp(
                     strings = strings,
                     localeCode = localeCode,
                     onStartRecording = { mode ->
-                        runWithLocationPermission {
+                        runWithLocationAndNotifications {
                             recordsViewModel.startRecording(
                                 context = context,
                                 activityType = mode,
@@ -658,7 +707,7 @@ fun SkiResortApp(
                     onResumeRecording = { recordsViewModel.resumeRecording(context) },
                     onStopRecording = { recordsViewModel.stopRecording(context) },
                     onResumeUnfinished = { t ->
-                        runWithLocationPermission {
+                        runWithLocationAndNotifications {
                             recordsViewModel.startRecording(
                                 context = context,
                                 activityType = t.activityType,
@@ -702,7 +751,7 @@ fun SkiResortApp(
                     onShareInvite = { teamUiState.team?.let { teamViewModel.shareInviteLink(context, it) } },
                     onSetSharing = { on ->
                         if (on) {
-                            runWithLocationPermission { teamViewModel.setTeamSharing(context, true, teamStrings) }
+                            runWithLocationAndNotifications { teamViewModel.setTeamSharing(context, true, teamStrings) }
                         } else {
                             teamViewModel.setTeamSharing(context, false, teamStrings)
                         }
@@ -736,7 +785,7 @@ fun SkiResortApp(
                     onShareInvite = { teamUiState.team?.let { teamViewModel.shareInviteLink(context, it) } },
                     onToggleSharing = { enable, interval, autoStop ->
                         if (enable) {
-                            runWithLocationPermission {
+                            runWithLocationAndNotifications {
                                 teamViewModel.toggleLocationSharing(context, true, interval, autoStop)
                             }
                         } else {
@@ -956,7 +1005,14 @@ fun SkiResortApp(
                 answerMapPermission(false)
             },
             title = { Text(strings.locationDisclosureTitle, fontWeight = FontWeight.Bold) },
-            text = { Text(strings.locationDisclosureBody, fontSize = 14.sp, lineHeight = 20.sp) },
+            text = {
+                Text(
+                    strings.locationDisclosureBody,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                )
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -964,7 +1020,7 @@ fun SkiResortApp(
                         val perms = buildList {
                             add(Manifest.permission.ACCESS_FINE_LOCATION)
                             add(Manifest.permission.ACCESS_COARSE_LOCATION)
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            if (askNotificationsToo && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                                 add(Manifest.permission.POST_NOTIFICATIONS)
                             }
                         }.toTypedArray()
@@ -1229,7 +1285,7 @@ fun SkiResortApp(
             errorText = watchError,
             strings = strings,
             onStartSession = { skierName, expectedReturnAtMs, bufferMinutes, note ->
-                val whenAllowed: (() -> Unit) -> Unit = if (watchTimerStrings == null) runWithLocationPermission else { start -> start() }
+                val whenAllowed = if (watchTimerStrings == null) runWithLocationAndNotifications else runWithNotifications
                 whenAllowed {
                     watchBusy = true
                     watchError = null

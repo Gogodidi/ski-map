@@ -5,6 +5,7 @@ import SwiftUI
 struct WhatsNewView: View {
     @EnvironmentObject private var viewModel: MainViewModel
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     let release: WhatsNewRelease
     /// Nil inside Settings, where Back closes the page.
     var onDone: (() -> Void)?
@@ -19,6 +20,8 @@ struct WhatsNewView: View {
                     Image(uiImage: art)
                         .resizable()
                         .aspectRatio(contentMode: .fit)
+                        // On its side, a phone is too low for the whole picture and the text
+                        .frame(maxWidth: verticalSizeClass == .compact ? 150 : .infinity)
                         .clipShape(RoundedRectangle(cornerRadius: GS.Radius.md, style: .continuous))
                         .accessibilityHidden(true)
                 }
