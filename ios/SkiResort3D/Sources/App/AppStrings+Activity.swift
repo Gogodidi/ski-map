@@ -27,6 +27,7 @@ extension AppStrings {
         return String(format: t("%d 趟", "%d本", "%d runs"), count)
     }
     var recordsImportErrorTitle: String { t("無法匯入", "読み込めませんでした", "Couldn't Import") }
+    var recordsAlreadyImported: String { t("這份紀錄已經有了", "この記録はすでにあります", "You Already Have This Record") }
     var recordsDeleteTrackConfirm: String {
         t("刪除這筆軌跡？刪除後無法復原。", "このトラックを削除しますか？元に戻せません。", "Delete this track? This can't be undone.")
     }

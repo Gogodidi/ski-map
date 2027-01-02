@@ -75,6 +75,9 @@ interface TrackDao {
     @Query("SELECT * FROM tracks WHERE id = :trackId")
     suspend fun getTrack(trackId: String): TrackEntity?
 
+    @Query("SELECT * FROM tracks WHERE isFinished = 1 AND pointCount = :pointCount")
+    suspend fun findFinishedTracksWithPointCount(pointCount: Int): List<TrackEntity>
+
     @Query("SELECT * FROM tracks WHERE isFinished = 0 ORDER BY startedAtMs DESC LIMIT 1")
     suspend fun findLatestUnfinishedTrack(): TrackEntity?
 

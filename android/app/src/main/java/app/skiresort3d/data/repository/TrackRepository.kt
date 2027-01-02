@@ -5,6 +5,7 @@ import app.skiresort3d.data.db.TrackEntity
 import app.skiresort3d.data.db.TrackPointEntity
 import app.skiresort3d.data.db.TrackSegmentEntity
 import app.skiresort3d.data.geo.DemElevationSampler
+import app.skiresort3d.data.io.TrackFileImporter
 import app.skiresort3d.data.model.ResortItem
 import app.skiresort3d.data.tracking.ComputedTrackStats
 import app.skiresort3d.data.tracking.TrackStatsCalculator
@@ -44,6 +45,12 @@ class TrackRepository(
 
     suspend fun insertPoint(point: TrackPointEntity) = withContext(Dispatchers.IO) {
         trackDao.insertPoint(point)
+    }
+
+    /** The record that already holds this route, so importing a file again does not count the day twice. */
+    suspend fun findSameTrack(points: List<TrackPointEntity>): TrackEntity? = withContext(Dispatchers.IO) {
+        trackDao.findFinishedTracksWithPointCount(points.size)
+            .firstOrNull { TrackFileImporter.isSameRoute(trackDao.getPoints(it.id), points) }
     }
 
     suspend fun insertImportedTrack(

@@ -60,6 +60,8 @@ final class MainViewModel: ObservableObject {
     @Published var showUpdateAlert = false
     @Published var updateStatusMessage: String?
     @Published var importErrorMessage: String?
+    /// Title of the record that already holds the file someone imported again.
+    @Published var alreadyImportedTitle: String?
     @Published var showReliveMediaPicker = false
     @Published var showTeamProfile = false
     @Published var showLocationDenied = false
@@ -375,10 +377,20 @@ final class MainViewModel: ObservableObject {
         await loadTracks()
     }
 
-    func importTrackFile(url: URL) {
+    @discardableResult
+    func importTrackFile(url: URL) -> Task<Void, Never> {
         Task {
             do {
                 let imported = try TrackFileImporter.importFile(at: url, activityType: settingsStore.settings.defaultActivityType.rawValue)
+                // Importing a file again must not count the day twice.
+                for track in await database.fetchTracks()
+                where !track.isRecording && track.pointCount == imported.points.count {
+                    let saved = await database.fetchPoints(trackId: track.id)
+                    if TrackFileImporter.isSameRoute(saved, imported.points) {
+                        alreadyImportedTitle = track.title
+                        return
+                    }
+                }
                 await database.upsertTrack(imported.track)
                 for pt in imported.points {
                     await database.insertPoint(pt)
