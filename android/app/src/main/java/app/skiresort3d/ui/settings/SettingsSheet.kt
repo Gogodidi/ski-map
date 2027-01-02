@@ -44,6 +44,7 @@ import app.skiresort3d.data.repository.AppUpdateManager
 import app.skiresort3d.service.BatteryOptimizationHelper
 import app.skiresort3d.ui.i18n.AppStrings
 import app.skiresort3d.ui.update.AutoUpdateSettingsRow
+import app.skiresort3d.ui.update.WhatsNewSettingsRow
 import app.skiresort3d.ui.theme.AlpineIce
 import app.skiresort3d.ui.theme.AlpineInk
 import app.skiresort3d.ui.theme.AlpineMuted
@@ -69,6 +70,7 @@ fun SettingsSheet(
     onKeepScreenOnChanged: (Boolean) -> Unit,
     isCheckingUpdate: Boolean = false,
     onCheckForUpdate: () -> Unit = {},
+    onShowWhatsNew: () -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -314,6 +316,7 @@ fun SettingsSheet(
             if (AppUpdateManager.ENABLED) {
                 AutoUpdateSettingsRow(localeCode = settings.resolvedLocaleCode())
             }
+            WhatsNewSettingsRow(localeCode = settings.resolvedLocaleCode(), onClick = onShowWhatsNew)
 
             Text(
                 text = strings.settingsAbout,

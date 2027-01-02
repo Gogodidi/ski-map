@@ -76,6 +76,7 @@ import app.skiresort3d.service.TeamLocationService
 import app.skiresort3d.ui.safety.SosSheet
 import app.skiresort3d.ui.safety.WatchSessionSheet
 import app.skiresort3d.ui.safety.readDeviceBatteryPct
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import app.skiresort3d.ui.settings.SettingsSheet
 import app.skiresort3d.ui.team.TeamScreen
@@ -93,6 +94,8 @@ import app.skiresort3d.ui.theme.OnlineBlueBg
 import app.skiresort3d.data.repository.AppUpdateManager
 import app.skiresort3d.ui.update.AppUpdateDialog
 import app.skiresort3d.ui.update.AutoUpdatePermissionPrompt
+import app.skiresort3d.ui.update.WhatsNew
+import app.skiresort3d.ui.update.WhatsNewSheet
 import app.skiresort3d.ui.viewer.ReplaySession
 import app.skiresort3d.ui.viewer.Resort3dScreen
 import app.skiresort3d.ui.webview.WebSlot
@@ -162,6 +165,8 @@ fun SkiResortApp(
     var activeResort by remember { mutableStateOf<ActiveResortOverlay?>(null) }
     var exploreReplaySession by remember { mutableStateOf<ReplaySession?>(null) }
     var showSettings by remember { mutableStateOf(false) }
+    var whatsNewPending by remember { mutableStateOf(WhatsNew.shouldShow(context)) }
+    var showWhatsNew by remember { mutableStateOf(false) }
     var showSosConfirm by remember { mutableStateOf(false) }
     var showSosSheet by remember { mutableStateOf(false) }
     var showArPeakFinder by remember { mutableStateOf(false) }
@@ -1211,11 +1216,31 @@ fun SkiResortApp(
             onKeepScreenOnChanged = viewModel::setKeepScreenOnNav,
             isCheckingUpdate = appUpdateState.isChecking,
             onCheckForUpdate = { viewModel.checkForAppUpdateManually() },
+            onShowWhatsNew = {
+                showSettings = false
+                showWhatsNew = true
+            },
             onDismiss = { showSettings = false },
         )
     }
 
-    if (AppUpdateManager.ENABLED && appUpdateState.availableUpdate == null) {
+    // Nothing may cover a map, SOS or the safety watch, so the news waits until the lists are in view
+    val whatsNewMayShow = whatsNewPending && activeResort == null && !showSettings && !showSosConfirm &&
+        !showSosSheet && !showWatchSheet && !showArPeakFinder && missingPackOpen == null &&
+        !showLocationDisclosure && appUpdateState.availableUpdate == null
+    LaunchedEffect(whatsNewMayShow) {
+        if (whatsNewMayShow) {
+            delay(500)
+            whatsNewPending = false
+            showWhatsNew = true
+            WhatsNew.markSeen(context)
+        }
+    }
+    if (showWhatsNew) {
+        WhatsNewSheet(localeCode = localeCode, onDismiss = { showWhatsNew = false })
+    }
+
+    if (AppUpdateManager.ENABLED && appUpdateState.availableUpdate == null && !whatsNewPending && !showWhatsNew) {
         AutoUpdatePermissionPrompt(localeCode = localeCode)
     }
 
