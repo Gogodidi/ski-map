@@ -817,7 +817,8 @@
      "What a website does not give is shown as \"No data\". La Plagne gives no fresh snow, for example, and Les Arcs gives no grooming.",
      "It needs a connection. Everything has a time, and you are told when it is not from today."
     ]
-   }
+   },
+   "art": "snow"
   },
   "forecast": {
    "zh-TW": {
