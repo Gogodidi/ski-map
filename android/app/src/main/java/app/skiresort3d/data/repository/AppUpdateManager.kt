@@ -27,6 +27,9 @@ import java.net.URL
 import java.security.MessageDigest
 import kotlin.coroutines.coroutineContext
 
+/** Several builds can share a version, so people see both numbers. */
+fun versionLabel(name: String, code: Int) = "$name ($code)"
+
 @Serializable
 data class RemoteAppVersion(
     val schemaVersion: Int = 1,
@@ -39,6 +42,8 @@ data class RemoteAppVersion(
     val releaseNotes: String = "",
     val releaseNotesByLocale: Map<String, String> = emptyMap(),
 ) {
+    val label: String get() = versionLabel(versionName, versionCode)
+
     fun notesFor(localeCode: String): String = releaseNotesByLocale[localeCode] ?: releaseNotes
 }
 

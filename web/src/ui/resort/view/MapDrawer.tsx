@@ -64,6 +64,47 @@ export interface MapDrawerProps {
   onRest: (height: number) => void;
 }
 
+const isTextField = (target: EventTarget) =>
+  target instanceof HTMLTextAreaElement ||
+  (target instanceof HTMLInputElement && ['text', 'search'].includes(target.type));
+
+/**
+ * The phone's keyboard covers the lower half of the map without telling the page. While someone types in the
+ * drawer, it opens fully with the field at its top, so the field and what it finds stay in view.
+ */
+function useTyping(pageId: string, containerHeight: number) {
+  const [field, setField] = useState<HTMLElement | null>(null);
+  const timerRef = useRef(0);
+  const typing = field !== null;
+
+  useEffect(() => () => window.clearTimeout(timerRef.current), []);
+  useEffect(() => setField(null), [pageId]);
+  useLayoutEffect(() => {
+    const scroller = field?.closest('.md-scroll, .md-body');
+    if (!scroller || !field) return;
+    scroller.scrollTop += field.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 8;
+  }, [field]);
+
+  return {
+    typing,
+    /** Room below, so that the last result can be scrolled up from behind the keyboard. */
+    spacer: typing ? Math.round(containerHeight * 0.6) : 0,
+    fieldEvents: {
+      onFocus: (event: React.FocusEvent) => {
+        if (!isTextField(event.target)) return;
+        window.clearTimeout(timerRef.current);
+        setField(event.target as HTMLElement);
+      },
+      onBlur: (event: React.FocusEvent) => {
+        if (!isTextField(event.target)) return;
+        // A tap on a result takes the focus first; the list must not move before the tap lands
+        window.clearTimeout(timerRef.current);
+        timerRef.current = window.setTimeout(() => setField(null), 300);
+      },
+    },
+  };
+}
+
 export function MapDrawer({
   m,
   layout,
@@ -97,6 +138,8 @@ export function MapDrawer({
   const [pageHeight, setPageHeight] = useState(0);
   const [dragFull, setDragFull] = useState<boolean | null>(null);
 
+  const { typing, spacer, fieldEvents } = useTyping(page?.id ?? tab, containerHeight);
+
   const isSide = layout === 'side';
   const bottomPad = isSide ? 0 : safeBottom;
   const fullHeight = Math.max(
@@ -115,7 +158,7 @@ export function MapDrawer({
     DRAWER_HEAD_PX + pageHeight + bottomPad,
     Math.max(260, containerHeight * (isSide ? 1 : PAGE_MAX_FRACTION)),
   );
-  const visible = page ? pageVisible : heights[sheet];
+  const visible = page ? (typing ? fullHeight : pageVisible) : heights[sheet];
   const showFull = !page && (dragFull ?? sheet === 'expand');
   const showPeek = !page && !showFull && (sheet !== 'fold' || dragFull !== null);
 
@@ -141,8 +184,8 @@ export function MapDrawer({
 
   const resting = Boolean(page) || sheet !== 'expand';
   useEffect(() => {
-    if (resting && dragFull === null) onRest(hidden ? 0 : visible);
-  }, [resting, dragFull, hidden, visible, onRest]);
+    if (resting && dragFull === null && !typing) onRest(hidden ? 0 : visible);
+  }, [resting, dragFull, hidden, visible, typing, onRest]);
 
   useEffect(() => {
     if (bodyRef.current) bodyRef.current.scrollTop = 0;
@@ -236,7 +279,8 @@ export function MapDrawer({
         onPointerCancel={() => {
           const drag = dragRef.current;
           dragRef.current = null;
-          if (drag && drag.at !== null) settle(drag.from, 0);
+          // Android gives up on a touch when the map keeps the page busy; the drag still counts
+          if (drag && drag.at !== null) settle(drag.at, drag.at - drag.from);
         }}
       >
         {canDrag && <span aria-hidden="true" className="md-grabber" />}
@@ -273,12 +317,13 @@ export function MapDrawer({
       {page && (
         <div
           className="md-scroll"
-          style={{ height: pageVisible - DRAWER_HEAD_PX }}
+          style={{ height: visible - DRAWER_HEAD_PX }}
+          {...fieldEvents}
         >
           <div ref={pageRef} className="md-page" style={{ paddingBottom: 16 }}>
             {page.content}
           </div>
-          <div style={{ height: bottomPad, flexShrink: 0 }} />
+          <div style={{ height: bottomPad + spacer, flexShrink: 0 }} />
         </div>
       )}
 
@@ -306,8 +351,9 @@ export function MapDrawer({
             </button>
           ))}
         </div>
-        <div ref={bodyRef} className="md-body">
+        <div ref={bodyRef} className="md-body" {...fieldEvents}>
           {children}
+          {spacer > 0 && <div style={{ height: spacer, flexShrink: 0 }} />}
         </div>
         <div ref={footerRef} className="r3d-panel-footer" />
         <div style={{ height: bottomPad, flexShrink: 0 }} />
