@@ -7,6 +7,9 @@ struct TeamProfile: Codable, Equatable {
     var emoji: String = ""
     /// Square JPEG made by `TeamPhoto.prepare`.
     var photo: Data?
+    /// The library picture that `photo` was drawn from, to show it as chosen. Optional, so older data still loads.
+    var picture: String?
+    var pictureBackground: String?
 
     static let maxNameLength = 24
 
