@@ -43,7 +43,8 @@ private struct SosSheetContent: View {
             elevationM: loc?.ele,
             accuracyM: loc?.accuracy,
             batteryPct: batteryPercent,
-            timestampMs: Int64(Date().timeIntervalSince1970 * 1000),
+            // When the position was taken, which rescuers need if it is not fresh
+            timestampMs: Int64((loc == nil ? Date() : locationManager.userLocationAt).timeIntervalSince1970 * 1000),
             localeCode: lang
         )
         let contacts = ResortEmergencyDirectory.contacts(for: contactsResortId)
@@ -88,6 +89,10 @@ private struct SosSheetContent: View {
                                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                                 .background(RoundedRectangle(cornerRadius: GS.Radius.md, style: .continuous).fill(GS.Color.surface2))
                                 .accessibilityElement(children: .combine)
+                            }
+
+                            if loc != nil {
+                                positionAge(since: locationManager.userLocationAt, strings: s)
                             }
 
                             Text(msg)
@@ -160,6 +165,8 @@ private struct SosSheetContent: View {
         }
         .presentationDetents([.large])
         .onAppear {
+            // Someone who never used the map's locate button has not been asked yet
+            locationManager.requestLocationPermission()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { firstContactFocused = true }
         }
         .onDisappear {
@@ -168,6 +175,19 @@ private struct SosSheetContent: View {
             if openWatchAfterDismiss {
                 openWatchAfterDismiss = false
                 DispatchQueue.main.async { viewModel.showWatchSheet = true }
+            }
+        }
+    }
+
+    /// Says so when the position is two minutes old or more.
+    private func positionAge(since date: Date, strings s: AppStrings) -> some View {
+        TimelineView(.periodic(from: .now, by: 15)) { context in
+            let minutes = Int(context.date.timeIntervalSince(date) / 60)
+            if minutes >= 2 {
+                Text(s.sosLocationAge(minutes))
+                    .font(GS.Font.subhead)
+                    .foregroundColor(GS.Color.warning)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

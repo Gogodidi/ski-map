@@ -90,6 +90,7 @@ export interface SkiResortViewerHandle {
   undoSkiPlan?: () => void;
   reverseSkiPlan?: () => void;
   clearSkiPlan?: () => void;
+  setCamera?: (camera: { mode: 'overview' }) => void;
   setNavigationRoute?: (nav: BridgeNavOverlay | null) => void;
   setPlanHoverPoint?: (pt: { lat: number; lon: number; ele?: number } | null) => void;
   setUserLocation?: (loc: {
@@ -677,8 +678,7 @@ export function useSkiResortPlanner({
     [reliveParticipants, reliveTargetDurationSec, relivePlaybackRate, reliveSkipLifts],
   );
 
-  const closeRelive = useCallback(() => {
-    const wasOpen = reliveOpenRef.current;
+  const stopRelive = useCallback(() => {
     setRelivePlaying(false);
     setReliveOpen(false);
     if (reliveRafRef.current !== null) {
@@ -692,6 +692,11 @@ export function useSkiResortPlanner({
     setReliveSample(null);
     // Restore static planner pins & blue route
     viewer?.setSkiPlanWaypoints?.(waypointsRef.current);
+  }, [viewer]);
+
+  const closeRelive = useCallback(() => {
+    const wasOpen = reliveOpenRef.current;
+    stopRelive();
     if (wasOpen && isAndroidEmbedMode()) {
       try {
         window.AndroidHost?.onCloseReplay?.();
@@ -699,7 +704,7 @@ export function useSkiResortPlanner({
         // Ignore outside Android WebView
       }
     }
-  }, [viewer]);
+  }, [stopRelive]);
 
   // Watch Three.js context readiness so Android bridge replays can auto-launch Relive
   useEffect(() => {
@@ -725,8 +730,9 @@ export function useSkiResortPlanner({
       if (key === lastKey) return;
       if (!key) {
         lastKey = '';
-        setRelivePlaying(false);
-        setReliveOpen(false);
+        // The app keeps this page for the next time the map opens, so leave nothing of the replay behind
+        stopRelive();
+        viewer?.setCamera?.({ mode: 'overview' });
         return;
       }
       if (!ctx) return; // Wait until Three.js context is ready (threeCtxVersion will re-trigger)
@@ -781,7 +787,7 @@ export function useSkiResortPlanner({
       }
     });
     return () => unsub();
-  }, [threeCtxVersion, resortName]);
+  }, [threeCtxVersion, resortName, viewer, stopRelive]);
 
   const openRelive = useCallback(() => {
     if (waypoints.length < 2) {

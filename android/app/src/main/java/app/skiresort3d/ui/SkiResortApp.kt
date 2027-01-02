@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -58,6 +59,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.skiresort3d.BuildConfig
 import app.skiresort3d.data.db.RouteEntity
@@ -567,7 +570,7 @@ fun SkiResortApp(
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
-            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+            snackbarHost = { if (activeResort == null) SnackbarHost(hostState = snackbarHostState) },
             bottomBar = {
                 NavigationBar(containerColor = Color.White) {
                     AppTab.entries.forEach { tab ->
@@ -997,6 +1000,11 @@ fun SkiResortApp(
                 },
                 modifier = Modifier.fillMaxSize(),
             )
+            // The 3D map covers the one below, and "saved" has to be seen or people save twice
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 64.dp),
+            )
         }
     }
 
@@ -1195,6 +1203,19 @@ fun SkiResortApp(
         is NearestLocationUiEvent.AutoOpenResort, null -> Unit
     }
 
+    // Starts with the question, so the position is often there when the page opens
+    var sosLocating by remember { mutableStateOf(false) }
+    val sosNeedsLocation = showSosConfirm || showSosSheet
+    var locationAllowed by remember { mutableStateOf(viewModel.hasLocationPermission()) }
+    LaunchedEffect(sosNeedsLocation) { locationAllowed = viewModel.hasLocationPermission() }
+    // The system's question and its settings page both come back through here
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { locationAllowed = viewModel.hasLocationPermission() }
+    val mayLocateForSos = sosNeedsLocation && locationAllowed
+    LaunchedEffect(mayLocateForSos) {
+        sosLocating = mayLocateForSos
+        if (mayLocateForSos) viewModel.followLocationForSos { sosLocating = false }
+    }
+
     if (showSosConfirm) {
         AlertDialog(
             onDismissRequest = { showSosConfirm = false },
@@ -1250,17 +1271,25 @@ fun SkiResortApp(
     }
 
     if (showSosSheet) {
+        val sosLoc = listOfNotNull(activeRecording.lastLocation, state.userLocation).maxByOrNull { it.timestampMs }
+        val sosResorts = state.catalog?.resorts.orEmpty()
         val sosResortId = ResortEmergencyDirectory.resortIdFor(
-            location = liveLoc?.let { it.lat to it.lon },
+            location = sosLoc?.let { it.lat to it.lon },
             openResortId = activeResort?.resortId,
-            resorts = state.catalog?.resorts.orEmpty(),
+            resorts = sosResorts,
         )
         // The message names a resort only when the rider is in it, or when there is no position to go by
-        val sosResortName = if (liveLoc != null) matchedResortForDefaultMode?.displayName(localeCode) else activeResort?.resortName
+        val sosResortName = if (sosLoc != null) {
+            DemElevationSampler.findContainingResort(sosLoc.lat, sosLoc.lon, sosResorts)?.displayName(localeCode)
+        } else {
+            activeResort?.resortName
+        }
         SosSheet(
             resortId = sosResortId,
             resortName = sosResortName,
-            location = liveLoc,
+            location = sosLoc,
+            locating = sosLocating,
+            onAllowLocation = if (locationAllowed) null else ({ runWithLocationPermission { locationAllowed = true } }),
             localeCode = localeCode,
             strings = strings,
             activeWatchShareUrl = activeWatchSession?.takeIf { it.isActive && watchTimerStrings == null }?.let { watchRepo.buildShareUrl(it) },
