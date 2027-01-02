@@ -42,6 +42,37 @@ extension AppStrings {
     var downloadNote: String {
         t("下載後沒有網路也能開啟 3D 地圖。", "ダウンロードすると、電波がなくても3Dマップを開けます。", "Once downloaded, the 3D map opens without a connection.")
     }
+    func packDownloadError(_ error: Error) -> String {
+        if let error = error as? PackDownloadError {
+            switch error {
+            case .checksumMismatch:
+                return t("下載的檔案不完整，或雪場圖資正在更新。請稍後再試。",
+                         "ファイルが不完全か、マップが更新中です。しばらくしてからもう一度お試しください。",
+                         "The file is incomplete, or this map is being updated. Try again later.")
+            case .notInManifest, .invalidRequest:
+                return t("目前沒有這個雪場的離線圖資。",
+                         "このスキー場のオフラインマップは現在ありません。",
+                         "There is no offline map for this resort right now.")
+            case .http:
+                return t("圖資伺服器暫時無法使用。請稍後再試。",
+                         "マップのサーバーを利用できません。しばらくしてからもう一度お試しください。",
+                         "The map server is unavailable. Try again later.")
+            }
+        }
+        if error is URLError {
+            return t("網路連線中斷。請確認網路後再試。",
+                     "接続が切れました。通信環境を確認して、もう一度お試しください。",
+                     "The connection was lost. Check your network and try again.")
+        }
+        if (error as? CocoaError)?.code == .fileWriteOutOfSpace {
+            return t("iPhone 儲存空間不足。請清出空間後再試。",
+                     "iPhoneの空き容量が足りません。空きを作ってからもう一度お試しください。",
+                     "Your iPhone is out of storage. Free up some space and try again.")
+        }
+        return t("無法儲存圖資。請再試一次。",
+                 "マップを保存できませんでした。もう一度お試しください。",
+                 "The map couldn't be saved. Try again.")
+    }
     /// %@ downloaded, %@ total, %d percent.
     var downloadProgress: String { t("下載中 %@ / %@（%d%%）", "ダウンロード中 %@ / %@（%d%%）", "Downloading %@ of %@ (%d%%)") }
 

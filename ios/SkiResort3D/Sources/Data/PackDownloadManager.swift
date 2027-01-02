@@ -30,6 +30,32 @@ enum PackDownloadStatus: Equatable {
     case error(String)
 }
 
+enum PackDownloadError: LocalizedError, Equatable {
+    case invalidRequest(String)
+    case notInManifest(String)
+    case http(status: Int, file: String)
+    case checksumMismatch(String)
+
+    /// For logs. The screens show `AppStrings.packDownloadError`.
+    var errorDescription: String? {
+        switch self {
+        case .invalidRequest(let detail): return "Invalid pack request: \(detail)"
+        case .notInManifest(let id): return "Resort pack '\(id)' not found in remote manifest"
+        case .http(let status, let file): return "HTTP \(status) fetching \(file)"
+        case .checksumMismatch(let id): return "Checksum mismatch for \(id)"
+        }
+    }
+
+    /// The packs were published again after this phone stored the manifest: its checksum or file name is old.
+    var mayBeStaleManifest: Bool {
+        switch self {
+        case .checksumMismatch: return true
+        case .http(let status, _): return status == 404 || status == 410
+        case .invalidRequest, .notInManifest: return false
+        }
+    }
+}
+
 /// Downloads, SHA-256 verifies, and extracts offline 3D resort packs shared with Android (`maps-manifest` / `maps-v1`).
 final class PackDownloadManager {
     static let sha256MarkerFile = ".sha256"
@@ -49,9 +75,11 @@ final class PackDownloadManager {
         repository.appSupportURL.appendingPathComponent("packs_manifest.json")
     }
 
-    init(repository: PackRepository = .shared) {
+    init(repository: PackRepository = .shared, configuration config: URLSessionConfiguration = .default) {
         self.repository = repository
-        let config = URLSessionConfiguration.default
+        // A cached manifest or pack from before a new upload would fail the checksum again and again.
+        config.requestCachePolicy = .reloadIgnoringLocalCacheData
+        config.urlCache = nil
         config.timeoutIntervalForRequest = 30
         config.timeoutIntervalForResource = 300
         self.session = URLSession(configuration: config)
@@ -95,9 +123,7 @@ final class PackDownloadManager {
                 request.setValue("SkiResort3D-iOS", forHTTPHeaderField: "User-Agent")
                 let (data, response) = try await session.data(for: request)
                 if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-                    throw NSError(domain: "PackDownload", code: http.statusCode, userInfo: [
-                        NSLocalizedDescriptionKey: "HTTP \(http.statusCode) fetching packs_manifest.json"
-                    ])
+                    throw PackDownloadError.http(status: http.statusCode, file: "packs_manifest.json")
                 }
                 let parsed = try JSONDecoder().decode(RemotePacksManifest.self, from: data)
                 try? data.write(to: localManifestURL, options: .atomic)
@@ -110,21 +136,16 @@ final class PackDownloadManager {
             }
         }
 
-        throw lastError ?? NSError(domain: "PackDownload", code: -1, userInfo: [
-            NSLocalizedDescriptionKey: "Failed to fetch packs_manifest.json"
-        ])
+        throw lastError ?? PackDownloadError.invalidRequest("packs_manifest.json")
     }
 
+    /// Reports progress through `onStatus` and throws on failure; the caller words the error for the screen.
     func downloadPack(
         resortId: String,
         onStatus: @escaping @MainActor (PackDownloadStatus) -> Void
     ) async throws {
         guard Self.isValidResortId(resortId) else {
-            let err = NSError(domain: "PackDownload", code: -2, userInfo: [
-                NSLocalizedDescriptionKey: "Invalid resortId: \(resortId)"
-            ])
-            await onStatus(.error(err.localizedDescription))
-            throw err
+            throw PackDownloadError.invalidRequest(resortId)
         }
 
         let fm = FileManager.default
@@ -140,76 +161,15 @@ final class PackDownloadManager {
 
         do {
             var manifest = try await fetchManifest(forceRefresh: getCachedManifest() == nil)
-            var entry = manifest.packs[resortId]
-            if entry == nil {
+            if manifest.packs[resortId] == nil {
                 manifest = try await fetchManifest(forceRefresh: true)
-                entry = manifest.packs[resortId]
             }
-            guard let packEntry = entry else {
-                throw NSError(domain: "PackDownload", code: 404, userInfo: [
-                    NSLocalizedDescriptionKey: "Resort pack '\(resortId)' not found in remote manifest"
-                ])
-            }
-
-            let base = manifest.baseUrl.hasSuffix("/") ? manifest.baseUrl : manifest.baseUrl + "/"
-            guard let downloadURL = URL(string: base + packEntry.file), downloadURL.scheme == "https" else {
-                throw NSError(domain: "PackDownload", code: -3, userInfo: [
-                    NSLocalizedDescriptionKey: "Invalid pack download URL"
-                ])
-            }
-
-            await onStatus(.downloading(progress: 0, downloadedBytes: 0, totalBytes: packEntry.sizeBytes))
-
-            var request = URLRequest(url: downloadURL)
-            request.setValue("SkiResort3D-iOS", forHTTPHeaderField: "User-Agent")
-            let (asyncBytes, response) = try await session.bytes(for: request)
-            if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-                throw NSError(domain: "PackDownload", code: http.statusCode, userInfo: [
-                    NSLocalizedDescriptionKey: "HTTP \(http.statusCode) downloading \(packEntry.file)"
-                ])
-            }
-
-            let expectedTotal = response.expectedContentLength > 0 ? response.expectedContentLength : packEntry.sizeBytes
-            try? fm.removeItem(at: tempZipURL)
-            fm.createFile(atPath: tempZipURL.path, contents: nil)
-            let handle = try FileHandle(forWritingTo: tempZipURL)
-            defer { try? handle.close() }
-
-            var hasher = SHA256()
-            var chunk = Data()
-            chunk.reserveCapacity(64 * 1024)
-            var downloaded: Int64 = 0
-            var lastEmitNs: UInt64 = 0
-
-            for try await byte in asyncBytes {
-                try Task.checkCancellation()
-                chunk.append(byte)
-                if chunk.count >= 64 * 1024 {
-                    try handle.write(contentsOf: chunk)
-                    hasher.update(data: chunk)
-                    downloaded += Int64(chunk.count)
-                    chunk.removeAll(keepingCapacity: true)
-
-                    let now = DispatchTime.now().uptimeNanoseconds
-                    if now - lastEmitNs >= 80_000_000 {
-                        lastEmitNs = now
-                        let prog = expectedTotal > 0 ? min(1.0, Double(downloaded) / Double(expectedTotal)) : 0
-                        await onStatus(.downloading(progress: prog, downloadedBytes: downloaded, totalBytes: expectedTotal))
-                    }
-                }
-            }
-            if !chunk.isEmpty {
-                try handle.write(contentsOf: chunk)
-                hasher.update(data: chunk)
-                downloaded += Int64(chunk.count)
-            }
-            try handle.close()
-
-            let actualHex = hasher.finalize().map { String(format: "%02x", $0) }.joined()
-            if !packEntry.sha256.isEmpty && actualHex.lowercased() != packEntry.sha256.lowercased() {
-                throw NSError(domain: "PackDownload", code: -4, userInfo: [
-                    NSLocalizedDescriptionKey: "Checksum mismatch for \(resortId)"
-                ])
+            let actualHex: String
+            do {
+                actualHex = try await fetchArchive(resortId: resortId, manifest: manifest, to: tempZipURL, onStatus: onStatus)
+            } catch let error as PackDownloadError where error.mayBeStaleManifest {
+                manifest = try await fetchManifest(forceRefresh: true)
+                actualHex = try await fetchArchive(resortId: resortId, manifest: manifest, to: tempZipURL, onStatus: onStatus)
             }
 
             await onStatus(.extracting)
@@ -238,13 +198,80 @@ final class PackDownloadManager {
 
             repository.invalidateCatalogCache()
             await onStatus(.idle)
-        } catch is CancellationError {
-            await onStatus(.idle)
-            throw CancellationError()
         } catch {
-            await onStatus(.error(error.localizedDescription))
+            // URLSession reports a cancelled task as URLError.cancelled.
+            if error is CancellationError || Task.isCancelled {
+                await onStatus(.idle)
+                throw CancellationError()
+            }
             throw error
         }
+    }
+
+    /// Downloads one archive to `fileURL` and returns its SHA-256, which matches the manifest.
+    private func fetchArchive(
+        resortId: String,
+        manifest: RemotePacksManifest,
+        to fileURL: URL,
+        onStatus: @escaping @MainActor (PackDownloadStatus) -> Void
+    ) async throws -> String {
+        guard let packEntry = manifest.packs[resortId] else {
+            throw PackDownloadError.notInManifest(resortId)
+        }
+        let base = manifest.baseUrl.hasSuffix("/") ? manifest.baseUrl : manifest.baseUrl + "/"
+        guard let downloadURL = URL(string: base + packEntry.file), downloadURL.scheme == "https" else {
+            throw PackDownloadError.invalidRequest(packEntry.file)
+        }
+
+        await onStatus(.downloading(progress: 0, downloadedBytes: 0, totalBytes: packEntry.sizeBytes))
+
+        var request = URLRequest(url: downloadURL)
+        request.setValue("SkiResort3D-iOS", forHTTPHeaderField: "User-Agent")
+        let (asyncBytes, response) = try await session.bytes(for: request)
+        if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+            throw PackDownloadError.http(status: http.statusCode, file: packEntry.file)
+        }
+
+        let expectedTotal = response.expectedContentLength > 0 ? response.expectedContentLength : packEntry.sizeBytes
+        let fm = FileManager.default
+        try? fm.removeItem(at: fileURL)
+        fm.createFile(atPath: fileURL.path, contents: nil)
+        let handle = try FileHandle(forWritingTo: fileURL)
+        defer { try? handle.close() }
+
+        var hasher = SHA256()
+        var chunk = Data()
+        chunk.reserveCapacity(64 * 1024)
+        var downloaded: Int64 = 0
+        var lastEmitNs: UInt64 = 0
+
+        for try await byte in asyncBytes {
+            chunk.append(byte)
+            if chunk.count >= 64 * 1024 {
+                try Task.checkCancellation()
+                try handle.write(contentsOf: chunk)
+                hasher.update(data: chunk)
+                downloaded += Int64(chunk.count)
+                chunk.removeAll(keepingCapacity: true)
+
+                let now = DispatchTime.now().uptimeNanoseconds
+                if now - lastEmitNs >= 80_000_000 {
+                    lastEmitNs = now
+                    let prog = expectedTotal > 0 ? min(1.0, Double(downloaded) / Double(expectedTotal)) : 0
+                    await onStatus(.downloading(progress: prog, downloadedBytes: downloaded, totalBytes: expectedTotal))
+                }
+            }
+        }
+        if !chunk.isEmpty {
+            try handle.write(contentsOf: chunk)
+            hasher.update(data: chunk)
+        }
+
+        let actualHex = hasher.finalize().map { String(format: "%02x", $0) }.joined()
+        if !packEntry.sha256.isEmpty && actualHex.lowercased() != packEntry.sha256.lowercased() {
+            throw PackDownloadError.checksumMismatch(resortId)
+        }
+        return actualHex
     }
 
     func getLocalPackSha256(resortId: String) -> String? {
