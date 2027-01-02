@@ -40,6 +40,7 @@ import { LastLiftPanel, useLastLift } from '../LastLiftPanel.tsx';
 import { ResortForecastPanel, useResortForecast } from '../../ResortForecast.tsx';
 import '../resort3dView.css';
 import '../mapDock.css';
+import '../../glass.css';
 import { readLayerChoices, rememberLayerChoice } from './layerPrefs.ts';
 import { officialStatusPages } from '../../../data/officialStatus.ts';
 import { useResortConditions } from './useResortConditions.ts';
