@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -42,6 +43,7 @@ import app.skiresort3d.BuildConfig
 import app.skiresort3d.ui.theme.AlpineBlue
 import app.skiresort3d.ui.theme.AlpineIce
 import app.skiresort3d.ui.theme.AlpineInk
+import app.skiresort3d.ui.theme.OnlineBlueBg
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -110,7 +112,7 @@ fun WhatsNewSheet(localeCode: String, onDismiss: () -> Unit) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = Color.White) {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 20.dp)) {
             // The text scrolls and the button stays reachable, also in landscape or with large type
             Column(
@@ -126,7 +128,7 @@ fun WhatsNewSheet(localeCode: String, onDismiss: () -> Unit) {
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = AlpineBlue,
-                    modifier = Modifier.clip(RoundedCornerShape(50)).background(AlpineIce)
+                    modifier = Modifier.clip(RoundedCornerShape(50)).background(OnlineBlueBg)
                         .padding(horizontal = 12.dp, vertical = 5.dp),
                 )
                 Text(
