@@ -1122,6 +1122,11 @@
   white-space: nowrap;
 }
 
+/* Two buttons beside it: the distance goes to a second line before it is cut */
+.st-current-text span {
+  white-space: normal;
+}
+
 .st-map-btn,
 .st-choose {
   display: inline-flex;
