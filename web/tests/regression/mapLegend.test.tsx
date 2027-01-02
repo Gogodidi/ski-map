@@ -30,11 +30,12 @@ describe('legend', () => {
     const black = () => screen.getByText('Black').closest('[aria-pressed], [role="switch"]')!;
     const state = () => black().getAttribute('aria-pressed') ?? black().getAttribute('aria-checked');
     expect(state()).toBe('true');
+    expect(screen.getByText('Left out of planning')).not.toBeVisible();
     fireEvent.click(black());
     expect(onToggle).toHaveBeenCalledWith('3');
     rerender(<MapLegend {...props(['3'], onToggle)} />);
     expect(state()).toBe('false');
-    expect(screen.getByText('Left out of planning')).toBeInTheDocument();
+    expect(screen.getByText('Left out of planning')).toBeVisible();
   });
 
   it('remembers the choice and ignores kinds it does not know', () => {
