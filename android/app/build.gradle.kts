@@ -51,8 +51,8 @@ android {
         applicationId = "com.ericlin.skimap"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.3.0"
+        versionCode = 9
+        versionName = "1.4.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "PACK_BUNDLE_MODE", "\"$packBundle\"")
@@ -113,7 +113,14 @@ val whatsNewAssets by tasks.registering(Sync::class) {
     }
 }
 android.sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/whatsNew"))
-tasks.named("preBuild") { dependsOn(whatsNewAssets) }
+
+// Avatar pictures, shared with the iPhone app
+val avatarAssets by tasks.registering(Sync::class) {
+    into(layout.buildDirectory.dir("generated/avatars"))
+    into("avatars") { from("../../avatars/library") }
+}
+android.sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/avatars"))
+tasks.named("preBuild") { dependsOn(whatsNewAssets, avatarAssets) }
 
 val syncWebAssets by tasks.registering(Exec::class) {
     group = "build setup"

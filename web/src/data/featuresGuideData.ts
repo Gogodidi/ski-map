@@ -177,7 +177,7 @@ const ZH_TW_CONTENT: FeaturesGuideContent = {
     both: '雙平台完整同步支援，出門前用 Web 規劃、上山時用 App 離線操作。',
     web: '僅限網頁瀏覽器使用，適合行前大螢幕檢視與分享。',
     app: '需要手機硬體感測器（背景 GPS、BLE 藍牙、本機離線儲存），僅於 Android / iOS App 提供。',
-    hybrid: '部分功能（如 AR 找山頭、守護端發送與 SOS）為 App 專屬，親友追蹤畫面可直接透過 Web 瀏覽器即時開啟。',
+    hybrid: '部分功能（如 AR 找山頭、平安回報發送與 SOS）為 App 專屬，親友追蹤畫面可直接透過 Web 瀏覽器即時開啟。',
   },
   firebaseLabels: {
     none: '免 Firebase',
@@ -206,10 +206,10 @@ const ZH_TW_CONTENT: FeaturesGuideContent = {
     {
       featureId: 'safety-ar',
       icon: '🛟',
-      title: '安全守護模式、緊急 SOS 與 AR 找山頭',
+      title: '平安回報、緊急 SOS 與 AR 找山頭',
       requires: 'Firebase Realtime Database（VITE_FIREBASE_RTDB_URL）與匿名驗證（Anonymous Auth）。',
       withoutFirebase:
-        '「安全守護即時 Web 追蹤」無法使用 — App 無法將即時座標上傳雲端，親友在瀏覽器打開 ?watch=<token> 追蹤頁會顯示「尚未設定 Firebase 即時資料庫」提示；僅保留手機本機倒數提醒。',
+        '「平安回報即時 Web 追蹤」無法使用 — App 無法將即時座標上傳雲端，親友在瀏覽器打開 ?watch=<token> 追蹤頁會顯示「尚未設定 Firebase 即時資料庫」提示；僅保留手機本機倒數提醒。',
       stillWorks: '一鍵 SOS 座標求救簡訊與 AR 相機找山頭完全不需 Firebase，仍可完整使用。',
     },
   ],
@@ -237,7 +237,7 @@ const ZH_TW_CONTENT: FeaturesGuideContent = {
     { featureId: 'relive-season', label: '3D 軌跡回放與雪季熱力圖', web: '✓ 匯入 GPX / MP4 匯出', app: '✓ 直接回放本機滑行紀錄', firebase: '不需要' },
     { featureId: 'offline-recording', label: '離線圖資管理與 GPS 滑行紀錄', web: '— 僅支援即時定位檢視', app: '✓ App 專屬完整功能', firebase: '不需要' },
     { featureId: 'team-ble', label: '小隊即時定位與 BLE 安全繩', web: '— 不支援藍牙硬體連線', app: '✓ App 專屬完整功能', firebase: '部分需要（無則降級為展示模式；BLE 不需）' },
-    { featureId: 'safety-ar', label: '安全守護、SOS 與 AR 找山頭', web: '◐ 親友可開 Web 追蹤頁', app: '✓ 守護發送・SOS・AR 全支援', firebase: '部分需要（無則 Web 追蹤無法使用；SOS/AR 不需）' },
+    { featureId: 'safety-ar', label: '平安回報、SOS 與 AR 找山頭', web: '◐ 親友可開 Web 追蹤頁', app: '✓ 平安回報發送・SOS・AR 全支援', firebase: '部分需要（無則 Web 追蹤無法使用；SOS/AR 不需）' },
     { featureId: 'firebase-setup', label: '進階設定 - Firebase 連線', web: '✓ Vercel 自建教學', app: '✓ APK / IPA 自建教學', firebase: '設定教學（免費 Spark 方案）' },
   ],
   faqTitle: '常見問題 (FAQ)',
@@ -291,7 +291,7 @@ const ZH_TW_CONTENT: FeaturesGuideContent = {
         '無論是一般雪友、滑雪教練、滑雪學校或旅行社，都可以合法運用以下方式：',
       ],
       bullets: [
-        '自建專屬 Firebase 給學員／團員用：依照「進階設定 - Firebase 連線」教學建立你的獨立 Firebase 專案與 Vercel 守護網頁，把打包好的 APK 傳給學員（iOS 學員則貼上同一組 RTDB 網址），即可在專屬房間內互看位置與追蹤。只要保留原作者版權聲明、GPLv3 LICENSE，並提供對應原始碼連結（例如你的 GitHub 倉庫）給學員即可。',
+        '自建專屬 Firebase 給學員／團員用：依照「進階設定 - Firebase 連線」教學建立你的獨立 Firebase 專案與 Vercel 平安回報網頁，把打包好的 APK 傳給學員（iOS 學員則貼上同一組 RTDB 網址），即可在專屬房間內互看位置與追蹤。只要保留原作者版權聲明、GPLv3 LICENSE，並提供對應原始碼連結（例如你的 GitHub 倉庫）給學員即可。',
         '客製化品牌與教學功能（如加上 Logo、集合點、預設雪場）：即使作為付費課程或旅行團的加值服務也完全合法；對外散布修改版時只需以 GPLv3 公開修改後的原始碼即可（注意：私密的 Firebase 憑證、金鑰與學員個資屬於設定與資料，並非原始碼，請勿一併公開）。',
         '零程式直接教學應用：不改程式碼也沒關係，行前直接用網頁版做 3D 地形與路線簡報，上山用標準 App 離線看圖、錄製軌跡，課後用 3D 軌跡回放與坡度分析幫學員檢討滑行路線。',
       ],
@@ -360,7 +360,7 @@ const ZH_TW_CONTENT: FeaturesGuideContent = {
         '想看到彼此位置，所有人必須連線到「同一個」Firebase 專案。',
         'Android 作法：把你用同一份 google-services.json 打包出來的同一個 APK 傳給隊友安裝。',
         'iOS 作法：可在「設定 → Firebase RTDB」直接貼上與隊友相同的 RTDB 資料庫網址，即可免重打包直接跨平台（Android ↔ iOS）互看位置。',
-        '網頁安全守護連結：也必須使用綁定同一個 VITE_FIREBASE_RTDB_URL 的 Vercel 網址，親友才能看到即時追蹤畫面。',
+        '網頁平安回報連結：也必須使用綁定同一個 VITE_FIREBASE_RTDB_URL 的 Vercel 網址，親友才能看到即時追蹤畫面。',
       ],
       relatedFeatureId: 'firebase-setup',
       relatedFeatureLabel: '查看「進階設定 - Firebase 連線」教學 →',
@@ -400,16 +400,16 @@ const ZH_TW_CONTENT: FeaturesGuideContent = {
     {
       id: 'watch-link-leak',
       category: 'firebase',
-      question: '安全守護連結（Watch Link）如果外流，陌生人是不是就能一直追蹤我的即時行蹤？',
+      question: '平安回報連結如果外流，陌生人是不是就能一直追蹤我的即時行蹤？',
       answer: [
-        '不會「永遠」被追蹤。安全守護只在你主動開啟守護模式期間才會持續回傳最新座標，一旦你停止守護或關閉紀錄，App 就會停止寫入新位置。',
+        '不會「永遠」被追蹤。平安回報只在你主動開啟平安回報期間才會持續回傳最新座標，一旦你結束平安回報或關閉紀錄，App 就會停止寫入新位置。',
       ],
       bullets: [
         '所有追蹤資料都只存放在你自己的 Firebase 專案裡，不經過任何第三方或開發者伺服器。',
         '若懷疑連結外流，你隨時可以結束該場次、重新建立新連結，或直接登入 Firebase 控制台刪除對應的 RTDB 節點，原本外流的連結就會立刻失效。',
       ],
       relatedFeatureId: 'safety-ar',
-      relatedFeatureLabel: '查看「安全守護、SOS 與 AR 找山頭」說明 →',
+      relatedFeatureLabel: '查看「平安回報、SOS 與 AR 找山頭」說明 →',
     },
     {
       id: 'sideload-and-resign',
@@ -433,7 +433,7 @@ const ZH_TW_CONTENT: FeaturesGuideContent = {
       ],
       bullets: [
         '✅ 完全離線可用：已下載的 81 座 3D 雪場地圖、手機 GPS 定位、背景軌跡錄製、坡度／坡向／雪崩地形分析、離線 3D 路徑規劃與導航、末班纜車倒數、AR 找山頭、3D Replay 軌跡回放、BLE 近距離安全繩。',
-        '⚠️ 需網路連線：尚未快取的 MapLibre 全日本線上底圖、超過 2 小時快取的天氣預報更新、Firebase 雲端小隊即時定位，以及透過網頁分享的安全守護即時追蹤連結。',
+        '⚠️ 需網路連線：尚未快取的 MapLibre 全日本線上底圖、超過 2 小時快取的天氣預報更新、Firebase 雲端小隊即時定位，以及透過網頁分享的平安回報即時追蹤連結。',
       ],
     },
     {
@@ -528,7 +528,7 @@ const ZH_TW_CONTENT: FeaturesGuideContent = {
       bullets: [
         '網頁版：你規劃的路線、匯入的 GPX 與設定僅保存在你的瀏覽器 localStorage / 本機記憶體。',
         '手機 App 版：滑行紀錄、離線圖資與軌跡檔案預設完全保存在手機本機。',
-        '只有當你主動啟用並連線「自己建立的 Firebase 專案」使用小隊定位或安全守護時，相關位置資料才會寫入你自己的 Firebase 資料庫，開發者完全無法存取。',
+        '只有當你主動啟用並連線「自己建立的 Firebase 專案」使用小隊定位或平安回報時，相關位置資料才會寫入你自己的 Firebase 資料庫，開發者完全無法存取。',
       ],
     },
     {
@@ -791,17 +791,17 @@ const ZH_TW_CONTENT: FeaturesGuideContent = {
       platform: 'hybrid',
       firebaseDependency: 'partial',
       firebaseNote:
-        '「安全守護模式（讓親友開網頁即時追蹤）」需要 Firebase Realtime Database（VITE_FIREBASE_RTDB_URL）與匿名驗證。若未設定 Firebase，Web 追蹤頁會無法連線並顯示未設定提示，僅保留本機倒數提醒；而「一鍵 SOS 求救簡訊」與「AR 相機找山頭」完全不需 Firebase。',
-      title: '安全守護模式、緊急 SOS 與 AR 找山頭',
-      shortTitle: '安全守護與 AR',
+        '「平安回報（讓親友開網頁即時追蹤）」需要 Firebase Realtime Database（VITE_FIREBASE_RTDB_URL）與匿名驗證。若未設定 Firebase，Web 追蹤頁會無法連線並顯示未設定提示，僅保留本機倒數提醒；而「一鍵 SOS 求救簡訊」與「AR 相機找山頭」完全不需 Firebase。',
+      title: '平安回報、緊急 SOS 與 AR 找山頭',
+      shortTitle: '平安回報與 AR',
       tagline: '親友免安裝開 Web 追蹤頁、一鍵產生 SOS 求救資訊與 AR 相機辨識周圍山峰。',
       summary:
-        '結合山區安全守護與戶外辨識：在 App 啟動「安全守護模式」後會產生專屬追蹤連結，山下親友不需安裝 App，打開 Web 瀏覽器就能即時監控狀態（正常／離線／逾時／SOS）；另提供一鍵 SOS 座標簡訊與相機 AR 辨識日本百岳與周圍名峰。',
+        '結合平安回報與戶外辨識：在 App 啟動「平安回報」後會產生專屬追蹤連結，山下親友不需安裝 App，打開 Web 瀏覽器就能即時監控狀態（正常／離線／逾時／SOS）；另提供一鍵 SOS 座標簡訊與相機 AR 辨識日本百岳與周圍名峰。',
       platformNote:
-        '安全守護發送端、一鍵 SOS 求救資訊與 AR 找山頭為 App 專屬功能（需相機與磁力計／陀螺儀）；而「親友追蹤畫面（Watch Session）」可在任何手機或電腦的 Web 瀏覽器直接開啟觀看。',
+        '平安回報發送端、一鍵 SOS 求救資訊與 AR 找山頭為 App 專屬功能（需相機與磁力計／陀螺儀）；而「親友追蹤畫面」可在任何手機或電腦的 Web 瀏覽器直接開啟觀看。',
       highlights: ['Web 免安裝即時追蹤', '逾時與 SOS 狀態告警', '一鍵座標求救訊息', 'AR 相機辨識名峰'],
       steps: [
-        { title: '在 App 啟動安全守護行程', detail: '設定預計返程時間與聯絡人，產生一次性守護連結分享給山下親友或飯店櫃檯。' },
+        { title: '在 App 啟動平安回報', detail: '設定預計返程時間與聯絡人，產生一次性平安回報連結分享給山下親友或飯店櫃檯。' },
         { title: '親友透過 Web 即時查看', detail: '親友點擊連結後直接在本網站的 3D 雪場或探索地圖開啟追蹤橫幅，顯示最後回報位置、海拔與狀態燈號。' },
         { title: '遇險時使用 SOS 求救卡', detail: '快速複製包含精確經緯度、海拔、雪場急難聯絡電話的結構化求救簡訊，減少緊張時的溝通誤差。' },
         { title: '開啟 AR 找山頭辨識周圍峰群', detail: '在 App 舉起相機對準遠方山脈，畫面會依 GPS 與羅盤方位即時疊加山峰名稱、標高與直線距離。' },
@@ -818,7 +818,7 @@ const ZH_TW_CONTENT: FeaturesGuideContent = {
       platform: 'both',
       firebaseDependency: 'required',
       firebaseNote:
-        '本頁為「小隊即時定位」與「安全守護即時 Web 追蹤」的免費自建設定教學。依照步驟使用自己的免費 GitHub、Vercel 與 Firebase（Spark 方案）帳號後，即可開啟完整連線功能，免付月費也不用綁定信用卡。',
+        '本頁為「小隊即時定位」與「平安回報即時 Web 追蹤」的免費自建設定教學。依照步驟使用自己的免費 GitHub、Vercel 與 Firebase（Spark 方案）帳號後，即可開啟完整連線功能，免付月費也不用綁定信用卡。',
       title: '進階設定 - Firebase 連線',
       shortTitle: '進階：Firebase 連線',
       tagline: '零程式基礎也能自建 Vercel 網頁 + Firebase 雲端 + Android / iOS App，免費享近乎無限的 Premium Plan。',
@@ -846,7 +846,7 @@ const ZH_TW_CONTENT: FeaturesGuideContent = {
             '自己設定自用（一人／一隊一個帳號）：你和 3～10 位雪友共用「你自己申請的免費帳號」，滑一整個月雪可能只會用掉不到 1% 的免費額度，而且完全不需要綁定信用卡，不用擔心被扣款。',
             '小提醒：免費額度雖然對個人自用近乎無限，但若把自己的 Vercel 網址或 APK 公開散播給上千位陌生人一起連線，一樣會耗盡你的個人免費額度，請僅分享給同行的親友。',
           ],
-          callout: '結論：公開版只能提供離線展示模式；自己照本教學花 20 分鐘複製一份，就能 0 元永久享受原本要付費訂閱的即時小隊定位與安全守護功能。',
+          callout: '結論：公開版只能提供離線展示模式；自己照本教學花 20 分鐘複製一份，就能 0 元永久享受原本要付費訂閱的即時小隊定位與平安回報功能。',
         },
         {
           id: 'step-github',
@@ -874,7 +874,7 @@ const ZH_TW_CONTENT: FeaturesGuideContent = {
           id: 'step-firebase',
           badge: '步驟 2',
           title: '建立免費 Firebase 專案（Spark $0 方案）',
-          lead: 'Firebase 是 Google 提供的免費後端服務，負責幫你同步隊友位置與安全守護連結。確認全程保持在「Spark 免費方案」，不需綁信用卡。',
+          lead: 'Firebase 是 Google 提供的免費後端服務，負責幫你同步隊友位置與平安回報連結。確認全程保持在「Spark 免費方案」，不需綁信用卡。',
           steps: [
             {
               title: '建立新專案',
@@ -882,14 +882,14 @@ const ZH_TW_CONTENT: FeaturesGuideContent = {
             },
             {
               title: '開啟 Authentication（登入驗證）',
-              detail: '左側選單「Build → Authentication → 開始使用」→ 在「Sign-in method」分頁同時啟用「Google（小隊登入用）」與「Anonymous 匿名（安全守護網頁追蹤用）」，按儲存。',
+              detail: '左側選單「Build → Authentication → 開始使用」→ 在「Sign-in method」分頁同時啟用「Google（小隊登入用）」與「Anonymous 匿名（平安回報網頁追蹤用）」，按儲存。',
             },
             {
               title: '開啟 Cloud Firestore（小隊資料與路線）',
               detail: '左側「Build → Firestore Database → 建立資料庫」→ 選「正式版模式（Production mode）」、區域選離日本/台灣最近的 asia-northeast1（東京）。建立後切到「Rules（規則）」分頁，把 Android 專案內 firebase/firestore.rules 的內容整段複製貼上，按「Publish（發布）」。',
             },
             {
-              title: '開啟 Realtime Database（即時位置與安全守護）',
+              title: '開啟 Realtime Database（即時位置與平安回報）',
               detail: '左側「Build → Realtime Database → 建立資料庫」→ 區域選 asia-southeast1（新加坡）→ 完成後把畫面最上方那串資料庫網址複製存到記事本，等一下 Vercel 和 iOS 都要用到！接著同樣切到「Rules」分頁，貼上 firebase/database.rules.json 內容並按「Publish」。',
               code: 'https://<你的專案代號>-default-rtdb.asia-southeast1.firebasedatabase.app',
             },
@@ -921,7 +921,7 @@ const ZH_TW_CONTENT: FeaturesGuideContent = {
             },
             {
               title: '按下 Deploy 正式上線',
-              detail: '點藍色「Deploy」按鈕，等待約 1～2 分鐘出現撒花畫面，你就擁有自己的專屬 3D 滑雪地圖網站了！以後安全守護連結打開你的 Vercel 網址就能即時追蹤。',
+              detail: '點藍色「Deploy」按鈕，等待約 1～2 分鐘出現撒花畫面，你就擁有自己的專屬 3D 滑雪地圖網站了！以後平安回報連結打開你的 Vercel 網址就能即時追蹤。',
             },
           ],
         },
@@ -1015,7 +1015,7 @@ const JA_CONTENT: FeaturesGuideContent = {
     both: 'Web とアプリの両方で利用可能。自宅では Web で計画し、ゲレンデではアプリでオフライン活用できます。',
     web: 'Web ブラウザ専用の機能です。大画面での閲覧や共有に適しています。',
     app: '端末センサー（バックグラウンド GPS・BLE・ローカル保存）が必要なため、Android / iOS アプリ限定です。',
-    hybrid: 'AR ピークファインダーや SOS 送信はアプリ限定ですが、見守りリンクは Web ブラウザからそのまま確認できます。',
+    hybrid: 'AR ピークファインダーや SOS 送信はアプリ限定ですが、下山報告リンクは Web ブラウザからそのまま確認できます。',
   },
   firebaseLabels: {
     none: 'Firebase 不要',
@@ -1044,10 +1044,10 @@ const JA_CONTENT: FeaturesGuideContent = {
     {
       featureId: 'safety-ar',
       icon: '🛟',
-      title: '見守り・SOS・AR 山座同定',
+      title: '下山報告・SOS・AR 山座同定',
       requires: 'Firebase Realtime Database（VITE_FIREBASE_RTDB_URL）と匿名認証。',
       withoutFirebase:
-        '「見守りリアルタイム Web 追跡」が利用できません。?watch=<token> を開くと未設定メッセージが表示され、アプリ内のローカルタイマーのみ動作します。',
+        '「下山報告リアルタイム Web 追跡」が利用できません。?watch=<token> を開くと未設定メッセージが表示され、アプリ内のローカルタイマーのみ動作します。',
       stillWorks: 'ワンタップ SOS 座標テキスト作成と AR カメラ山座同定は Firebase 不要でフル利用できます。',
     },
   ],
@@ -1075,7 +1075,7 @@ const JA_CONTENT: FeaturesGuideContent = {
     { featureId: 'relive-season', label: '3D リプレイ・シーズンヒートマップ', web: '✓ GPX 読込 / MP4 出力', app: '✓ 端末ログから直接再生', firebase: '不要' },
     { featureId: 'offline-recording', label: 'オフライン管理・GPS 滑走記録', web: '— オンライン現在地のみ', app: '✓ App 限定フル機能', firebase: '不要' },
     { featureId: 'team-ble', label: 'チーム共有・BLE セーフティロープ', web: '— Bluetooth 非対応', app: '✓ App 限定フル機能', firebase: '一部必須（未設定時はデモ／BLE は不要）' },
-    { featureId: 'safety-ar', label: '見守り・SOS・AR 山座同定', web: '◐ 追跡画面を Web で閲覧可', app: '✓ 送信・SOS・AR 全対応', firebase: '一部必須（Web追跡不可／SOS・AR不要）' },
+    { featureId: 'safety-ar', label: '下山報告・SOS・AR 山座同定', web: '◐ 追跡画面を Web で閲覧可', app: '✓ 送信・SOS・AR 全対応', firebase: '一部必須（Web追跡不可／SOS・AR不要）' },
     { featureId: 'firebase-setup', label: '詳細設定 - Firebase 接続', web: '✓ Vercel 構築手順', app: '✓ APK / IPA ビルド手順', firebase: '設定ガイド（無料 Spark）' },
   ],
   faqTitle: 'よくある質問 (FAQ)',
@@ -1129,7 +1129,7 @@ const JA_CONTENT: FeaturesGuideContent = {
         '個人ユーザーはもちろん、スキースクール、コーチ、旅行会社でも以下のような形で合法的に活用できます。',
       ],
       bullets: [
-        '受講生・ツアー参加者専用の Firebase を構築して配布：「詳細設定 - Firebase 接続」ガイドに従って独自の Firebase プロジェクトと Vercel 見守りサイトを作成し、ビルドした APK を配布（iOS は同じ RTDB URL を共有）できます。著作権表示・GPLv3 LICENSE を残し、ソースコードのリンク（GitHub 等）を案内すれば適合します。',
+        '受講生・ツアー参加者専用の Firebase を構築して配布：「詳細設定 - Firebase 接続」ガイドに従って独自の Firebase プロジェクトと Vercel 下山報告サイトを作成し、ビルドした APK を配布（iOS は同じ RTDB URL を共有）できます。著作権表示・GPLv3 LICENSE を残し、ソースコードのリンク（GitHub 等）を案内すれば適合します。',
         'ブランドや指導向けカスタマイズ（ロゴ、集合地点、初期スキー場など）：有料レッスンやツアー特典として提供しても問題ありません。改変版を配布する場合は変更後のソースコードを GPLv3 で公開してください（秘密の Firebase 認証情報や受講生データは設定・データでありソースコードではないため公開しないでください）。',
         'コード変更なしのそのまま利用：Web 版で事前 3D ブリーフィングを行い、ゲレンデでは標準アプリでオフラインマップやログ記録、滑走後は 3D リプレイでフォームやラインの振り返りに活用できます。',
       ],
@@ -1198,7 +1198,7 @@ const JA_CONTENT: FeaturesGuideContent = {
         '位置を共有するには、チーム全員が「同じ Firebase プロジェクト」に接続する必要があります。',
         'Android：同じ google-services.json でビルドした同一の APK をメンバーで共有してインストールします。',
         'iOS：「設定 → Firebase RTDB」に同じ RTDB URL を貼り付ければ、再ビルドなしで Android ↔ iOS 間の位置共有ができます。',
-        '見守り Web リンクも、同じ VITE_FIREBASE_RTDB_URL を設定した Vercel サイトを使用してください。',
+        '下山報告 Web リンクも、同じ VITE_FIREBASE_RTDB_URL を設定した Vercel サイトを使用してください。',
       ],
       relatedFeatureId: 'firebase-setup',
       relatedFeatureLabel: '「詳細設定 - Firebase 接続」ガイドを開く →',
@@ -1238,16 +1238,16 @@ const JA_CONTENT: FeaturesGuideContent = {
     {
       id: 'watch-link-leak',
       category: 'firebase',
-      question: '見守りリンク（Watch Link）が漏洩した場合、第三者にずっと追跡されてしまいますか？',
+      question: '下山報告リンクが漏洩した場合、第三者にずっと追跡されてしまいますか？',
       answer: [
-        '永続的に追跡されることはありません。位置情報の書き込みは見守りモードが有効な間だけ行われ、停止すれば更新も止まります。',
+        '永続的に追跡されることはありません。位置情報の書き込みは下山報告が有効な間だけ行われ、停止すれば更新も止まります。',
       ],
       bullets: [
         'データはすべてあなた自身の Firebase プロジェクトにのみ保存されます。',
         '漏洩の疑いがある場合はセッションを終了し、Firebase コンソールから該当ノードを削除すれば古いリンクは即座に無効化できます。',
       ],
       relatedFeatureId: 'safety-ar',
-      relatedFeatureLabel: '「見守り・SOS・AR 山座同定」を見る →',
+      relatedFeatureLabel: '「下山報告・SOS・AR 山座同定」を見る →',
     },
     {
       id: 'sideload-and-resign',
@@ -1271,7 +1271,7 @@ const JA_CONTENT: FeaturesGuideContent = {
       ],
       bullets: [
         '✅ オフライン対応：ダウンロード済み 81 箇所の 3D マップ、GPS 測位、バックグラウンド記録、斜度・方位・雪崩地形分析、ルート計画とナビ、最終リフト計算、AR 山座同定、3D リプレイ、BLE セーフティロープ。',
-        '⚠️ オンライン必須：未キャッシュの全国オンライン地図タイル、2 時間キャッシュを超えた天気更新、Firebase クラウドチーム共有、Web 見守りリンク。',
+        '⚠️ オンライン必須：未キャッシュの全国オンライン地図タイル、2 時間キャッシュを超えた天気更新、Firebase クラウドチーム共有、Web 下山報告リンク。',
       ],
     },
     {
@@ -1366,7 +1366,7 @@ const JA_CONTENT: FeaturesGuideContent = {
       bullets: [
         'Web 版：ルートや GPX 設定はお使いのブラウザ内（localStorage 等）にのみ保存されます。',
         'アプリ版：滑走ログやオフラインパックは端末内にのみ保存されます。',
-        'チーム共有や見守り機能でご自身の Firebase を接続した場合のみ、データはあなたの Firebase プロジェクトに保存されます。',
+        'チーム共有や下山報告機能でご自身の Firebase を接続した場合のみ、データはあなたの Firebase プロジェクトに保存されます。',
       ],
     },
     {
@@ -1629,18 +1629,18 @@ const JA_CONTENT: FeaturesGuideContent = {
       platform: 'hybrid',
       firebaseDependency: 'partial',
       firebaseNote:
-        '見守りモードのリアルタイム Web 追跡には Firebase Realtime Database（VITE_FIREBASE_RTDB_URL）が必要です。未設定時は Web 追跡ページが未設定エラーとなり、アプリ内のローカルタイマーのみ動作します。SOS テキスト作成と AR 山座同定は Firebase 不要です。',
-      title: '見守り・SOS・AR 山座同定',
-      shortTitle: '見守り・AR',
+        '下山報告のリアルタイム Web 追跡には Firebase Realtime Database（VITE_FIREBASE_RTDB_URL）が必要です。未設定時は Web 追跡ページが未設定エラーとなり、アプリ内のローカルタイマーのみ動作します。SOS テキスト作成と AR 山座同定は Firebase 不要です。',
+      title: '下山報告・SOS・AR 山座同定',
+      shortTitle: '下山報告・AR',
       tagline: 'インストール不要の Web 追跡ページ、SOS 座標送信、AR カメラ山名表示。',
       summary:
-        'アプリで「見守りモード」を開始すると共有リンクが発行され、家族や友人は Web ブラウザだけで位置とステータス（通常／未更新／超過／SOS）を確認可能。SOS メッセージ作成や AR 山名ファインダーも搭載しています。',
+        'アプリで「下山報告」を開始すると共有リンクが発行され、家族や友人は Web ブラウザだけで位置とステータス（通常／未更新／超過／SOS）を確認可能。SOS メッセージ作成や AR 山名ファインダーも搭載しています。',
       platformNote:
-        '見守り送信・SOS 作成・AR カメラ山座同定はアプリ限定ですが、発行された見守りリンクの閲覧画面は Web ブラウザでそのまま利用できます。',
+        '下山報告送信・SOS 作成・AR カメラ山座同定はアプリ限定ですが、発行された下山報告リンクの閲覧画面は Web ブラウザでそのまま利用できます。',
       highlights: ['Web 不要インストール追跡', '超過・SOS 警告表示', 'SOS 座標テキスト生成', 'AR 山座ファインダー'],
       steps: [
-        { title: 'アプリで見守りセッションを開始', detail: '帰還予定時刻を設定し、生成された専用リンクを家族や同行者へ送ります。' },
-        { title: '見守る側が Web で状態確認', detail: 'リンクを開くと本サイトの 3D マップ／全国マップ上に追跡バナーと現在地ピンが表示されます。' },
+        { title: 'アプリで下山報告を開始', detail: '帰還予定時刻を設定し、生成された専用リンクを家族や同行者へ送ります。' },
+        { title: '家族側が Web で状態確認', detail: 'リンクを開くと本サイトの 3D マップ／全国マップ上に追跡バナーと現在地ピンが表示されます。' },
         { title: '緊急時は SOS シートを開く', detail: '緯度経度・標高・スキー場連絡先を含む定型 SOS メッセージをワンタップでコピー・送信できます。' },
         { title: 'AR で周囲の山名を調べる', detail: 'アプリからカメラを向けると、方位と標高に基づいて周囲のピーク名と距離を重ねて表示します。' },
       ],
@@ -1656,7 +1656,7 @@ const JA_CONTENT: FeaturesGuideContent = {
       platform: 'both',
       firebaseDependency: 'required',
       firebaseNote:
-        'このページでは、自分の無料 GitHub・Vercel・Firebase（Spark プラン）を使って「チーム共有」と「見守り Web 追跡」を 0 円で有効化する手順を初心者向けに解説します。',
+        'このページでは、自分の無料 GitHub・Vercel・Firebase（Spark プラン）を使って「チーム共有」と「下山報告 Web 追跡」を 0 円で有効化する手順を初心者向けに解説します。',
       title: '詳細設定 - Firebase 接続',
       shortTitle: '詳細：Firebase 接続',
       tagline: 'プログラミング未経験でも自分専用の Vercel + Firebase + アプリを構築し、無料でほぼ無制限に利用できます。',
@@ -1821,10 +1821,10 @@ const EN_CONTENT: FeaturesGuideContent = {
     {
       featureId: 'safety-ar',
       icon: '🛟',
-      title: 'Watch Mode, SOS & AR Peaks',
+      title: 'Safe return, SOS & AR Peaks',
       requires: 'Firebase Realtime Database (VITE_FIREBASE_RTDB_URL) and Anonymous Auth.',
       withoutFirebase:
-        'Live Web Watch Tracking is unavailable — opening ?watch=<token> displays an unconfigured database notice; only local countdown reminders stay active on device.',
+        'Live Safe return web tracking is unavailable — opening ?watch=<token> displays an unconfigured database notice; only local countdown reminders stay active on device.',
       stillWorks: 'One-tap SOS coordinate message drafting and the AR Peak Finder camera work completely offline without Firebase.',
     },
   ],
@@ -1852,7 +1852,7 @@ const EN_CONTENT: FeaturesGuideContent = {
     { featureId: 'relive-season', label: '3D Replay & Season Heatmap', web: '✓ GPX import / MP4 export', app: '✓ Direct local track replay', firebase: 'Not required' },
     { featureId: 'offline-recording', label: 'Offline Packs & GPS Recording', web: '— Live location view only', app: '✓ App-exclusive full suite', firebase: 'Not required' },
     { featureId: 'team-ble', label: 'Team Sync & BLE Safety Rope', web: '— No browser BLE radio', app: '✓ App-exclusive full suite', firebase: 'Partial (Demo fallback; BLE offline)' },
-    { featureId: 'safety-ar', label: 'Watch Mode, SOS & AR Peaks', web: '◐ Browser watcher view', app: '✓ Broadcast, SOS & AR', firebase: 'Partial (No Web watch; SOS/AR offline)' },
+    { featureId: 'safety-ar', label: 'Safe return, SOS & AR Peaks', web: '◐ Browser watcher view', app: '✓ Broadcast, SOS & AR', firebase: 'Partial (No Web watch; SOS/AR offline)' },
     { featureId: 'firebase-setup', label: 'Advanced Setup - Firebase Connection', web: '✓ Vercel deploy guide', app: '✓ APK / IPA build guide', firebase: 'Setup guide (Free Spark tier)' },
   ],
   faqTitle: 'Frequently Asked Questions (FAQ)',
@@ -1906,7 +1906,7 @@ const EN_CONTENT: FeaturesGuideContent = {
         'Whether you are a rider, ski school, instructor, or tour agency, you can legally use the project in these ways:',
       ],
       bullets: [
-        'Dedicated Firebase + team APK/IPA for students or guests: Follow the Firebase setup guide to create your own Firebase project and Vercel watch page, then distribute the built APK (or share the RTDB URL for iOS). Just keep the copyright notice, GPLv3 LICENSE, and provide a link to the corresponding source code (e.g., your GitHub repo).',
+        'Dedicated Firebase + team APK/IPA for students or guests: Follow the Firebase setup guide to create your own Firebase project and Vercel safe return page, then distribute the built APK (or share the RTDB URL for iOS). Just keep the copyright notice, GPLv3 LICENSE, and provide a link to the corresponding source code (e.g., your GitHub repo).',
         'Custom branding and teaching tweaks (logo, meeting points, preset resorts): Allowed even as part of a paid lesson or tour package, as long as redistributed modified source code is also published under GPLv3 (note: private Firebase credentials and student data are configuration/data, not source code, and should never be published).',
         'Zero-code usage: Use the Web app for pre-lesson 3D briefings and the standard mobile app for offline 3D maps, GPS recording, and post-ride 3D replay coaching.',
       ],
@@ -1975,7 +1975,7 @@ const EN_CONTENT: FeaturesGuideContent = {
         'To share live locations, everyone in the group must connect to the same Firebase project.',
         'Android: Share the exact same APK built with the same google-services.json across teammates.',
         'iOS: Paste the same RTDB URL under Settings → Firebase RTDB to join Android or iOS teammates without rebuilding.',
-        'Watch web links: Open a Vercel site configured with the same VITE_FIREBASE_RTDB_URL.',
+        'Safe return web links: Open a Vercel site configured with the same VITE_FIREBASE_RTDB_URL.',
       ],
       relatedFeatureId: 'firebase-setup',
       relatedFeatureLabel: 'Open Advanced Setup - Firebase Connection →',
@@ -2015,16 +2015,16 @@ const EN_CONTENT: FeaturesGuideContent = {
     {
       id: 'watch-link-leak',
       category: 'firebase',
-      question: 'If a Watch Mode link leaks, can strangers track my location forever?',
+      question: 'If a Safe return link leaks, can strangers track my location forever?',
       answer: [
-        'No. Live updates are written only while Watch Mode is actively enabled; stopping Watch Mode immediately halts location publishing.',
+        'No. Live updates are written only while Safe return is actively enabled; stopping Safe return immediately halts location publishing.',
       ],
       bullets: [
         'All tracking data lives strictly inside your own Firebase project, never on a developer server.',
         'If you suspect a leak, stop the session, start a new one, or delete the RTDB node in your Firebase Console to invalidate the old link immediately.',
       ],
       relatedFeatureId: 'safety-ar',
-      relatedFeatureLabel: 'View Watch Mode, SOS & AR Peaks →',
+      relatedFeatureLabel: 'View Safe return, SOS & AR Peaks →',
     },
     {
       id: 'sideload-and-resign',
@@ -2048,7 +2048,7 @@ const EN_CONTENT: FeaturesGuideContent = {
       ],
       bullets: [
         '✅ Fully offline: Downloaded 81 3D resort maps, GPS positioning, background track recording, slope/aspect/avalanche terrain analysis, offline 3D route planning & navigation, last-lift countdown, AR peak finder, 3D Replay, and BLE Safety Rope.',
-        '⚠️ Requires internet: Uncached MapLibre base map tiles, weather forecast refreshes beyond the 2-hour cache, Firebase cloud team sync, and live Watch Mode web links.',
+        '⚠️ Requires internet: Uncached MapLibre base map tiles, weather forecast refreshes beyond the 2-hour cache, Firebase cloud team sync, and live Safe return web links.',
       ],
     },
     {
@@ -2143,7 +2143,7 @@ const EN_CONTENT: FeaturesGuideContent = {
       bullets: [
         'Web: Planned routes, imported GPX files, and settings stay in your browser storage.',
         'Mobile App: Recorded tracks and downloaded 3D packs stay locally on your device.',
-        'Only if you explicitly connect your own Firebase project for team sync or Watch Mode is location data written—and only to your own Firebase database.',
+        'Only if you explicitly connect your own Firebase project for team sync or Safe return is location data written—and only to your own Firebase database.',
       ],
     },
     {
@@ -2406,17 +2406,17 @@ const EN_CONTENT: FeaturesGuideContent = {
       platform: 'hybrid',
       firebaseDependency: 'partial',
       firebaseNote:
-        'Live Watch Mode web tracking requires Firebase Realtime Database (VITE_FIREBASE_RTDB_URL) and Anonymous Auth. Without Firebase, ?watch=<token> displays an unconfigured database notice and only local countdown reminders stay active. One-tap SOS drafting and AR Peak Finder require no Firebase.',
-      title: 'Watch Mode, SOS & AR Peaks',
+        'Live Safe return web tracking requires Firebase Realtime Database (VITE_FIREBASE_RTDB_URL) and Anonymous Auth. Without Firebase, ?watch=<token> displays an unconfigured database notice and only local countdown reminders stay active. One-tap SOS drafting and AR Peak Finder require no Firebase.',
+      title: 'Safe return, SOS & AR Peaks',
       shortTitle: 'Safety & AR',
       tagline: 'Zero-install Web watcher links, structured SOS cards & AR camera peak finder.',
       summary:
-        'Start Watch Mode in the App to share a live tracking link anyone can monitor in a Web browser (normal / stale / overdue / SOS). Includes one-tap emergency SOS coordinate text and an AR camera peak finder.',
+        'Start Safe return in the App to share a live tracking link anyone can monitor in a Web browser (normal / stale / overdue / SOS). Includes one-tap emergency SOS coordinate text and an AR camera peak finder.',
       platformNote:
-        'Watch broadcasting, SOS drafting, and AR camera peak detection require the mobile App. Friends watching the shared link only need a Web browser.',
+        'Safe return broadcasting, SOS drafting, and AR camera peak detection require the mobile App. Friends watching the shared link only need a Web browser.',
       highlights: ['Zero-install Web tracking', 'Overdue & SOS banners', 'One-tap SOS coordinates', 'AR peak viewfinder'],
       steps: [
-        { title: 'Start Watch Mode in the App', detail: 'Set your expected return time and share the generated tracking link with family or resort contacts.' },
+        { title: 'Start Safe return in the App', detail: 'Set your expected return time and share the generated tracking link with family or resort contacts.' },
         { title: 'Friends monitor live on Web', detail: 'Opening the link shows your last known location, elevation, and live status banner right inside the 3D/Japan map.' },
         { title: 'Use the SOS card in emergencies', detail: 'Copy a pre-formatted message containing exact coordinates, elevation, and resort emergency numbers.' },
         { title: 'Identify peaks with AR camera', detail: 'Point your phone toward the skyline to overlay nearby peak names, elevations, and straight-line distances.' },
@@ -2433,7 +2433,7 @@ const EN_CONTENT: FeaturesGuideContent = {
       platform: 'both',
       firebaseDependency: 'required',
       firebaseNote:
-        'Step-by-step zero-coding guide to connect your own free GitHub, Vercel, and Firebase (Spark $0) accounts so Team Sync and Live Watch Tracking work without monthly fees.',
+        'Step-by-step zero-coding guide to connect your own free GitHub, Vercel, and Firebase (Spark $0) accounts so Team Sync and Safe return work without monthly fees.',
       title: 'Advanced Setup - Firebase Connection',
       shortTitle: 'Advanced: Firebase',
       tagline: 'Self-host your own Vercel site + Firebase cloud + Android / iOS apps for a free, virtually unlimited Premium Plan.',

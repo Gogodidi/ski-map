@@ -232,6 +232,9 @@ pip install numpy scipy opencv-python Pillow rasterio
 # Build a single resort with Plan C real vegetation (Meta CHM + Sentinel-2 + GSI)
 python scripts/build_resort_pack.py --resort joetsu-kokusai --real-veg
 
+# After building Paradiski: a finer forest grid, because the pack is 19 km wide
+python scripts/densify_forest.py paradiski
+
 # Batch-rebuild all configured packs while preserving front-facing 3D thumbnails
 python scripts/rebuild_all_packs.py --real-veg --skip-thumbs
 

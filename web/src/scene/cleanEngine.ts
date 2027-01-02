@@ -45,6 +45,7 @@ import {
   createStructuresAndForestRig,
   type StructuresAndForestRig,
 } from './structuresAndForest.ts';
+import { CREDITS_MS, mapCreditsLine } from './mapCredits.ts';
 import { createTerrainRig, type TerrainRig } from './terrain.ts';
 import { inScope, servesMeal, type DiningScope, type MealType } from '../data/dining.ts';
 import type { MapPlaceKind } from '../data/mapPlaces.ts';
@@ -218,8 +219,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
   markEndEl.textContent = '終點';
   labelLayer.appendChild(markEndEl);
 
-  let attrWrapEl: HTMLDivElement | null = null;
-  let attrOutsideCleanup: (() => void) | null = null;
+  let dismissCredits: (() => void) | null = null;
 
   const scene = new THREE.Scene();
   const fog = new THREE.Fog(0xd4e5f6, 8500, 23500);
@@ -1023,103 +1023,39 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
     }
   };
 
-  const mountAttribution = () => {
-    attrOutsideCleanup?.();
-    attrOutsideCleanup = null;
-    attrWrapEl?.remove();
-    attrWrapEl = null;
-    if (!manifest) return;
+  /**
+   * Credits the map data when the map opens, then gets out of the way: OpenStreetMap asks for the
+   * credit to be seen without a tap, and lets it go after five seconds or once the map is used.
+   * The full list with licenses stays in the drawer's About tab.
+   */
+  const showCredits = (strings: Record<string, string> = {}) => {
+    dismissCredits?.();
+    const text = mapCreditsLine(manifest?.attribution, strings);
+    if (!text) return;
 
-    const wrap = document.createElement('div');
-    wrap.className = 'ski3d-attr-wrap';
+    const el = document.createElement('div');
+    el.className = 'ski3d-credits';
+    el.textContent = text;
+    container.appendChild(el);
 
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'ski3d-attr-btn';
-    btn.textContent = 'i';
-    btn.setAttribute('aria-label', '資料來源與授權');
-    btn.setAttribute('aria-expanded', 'false');
-
-    const pop = document.createElement('div');
-    pop.className = 'ski3d-attr-pop';
-    pop.hidden = true;
-
-    const title = document.createElement('div');
-    title.className = 'ski3d-attr-title';
-    title.textContent = '資料來源與授權 (Attribution)';
-    pop.appendChild(title);
-
-    const list = document.createElement('ul');
-    list.className = 'ski3d-attr-list';
-
-    const items = Array.isArray(manifest.attribution) ? manifest.attribution : [];
-    for (const item of items) {
-      const li = document.createElement('li');
-      const a = document.createElement('a');
-      a.href = item.url;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      a.textContent = item.id || item.labelKey;
-      li.appendChild(a);
-      if (item.license) {
-        const lic = document.createElement('span');
-        lic.className = 'ski3d-attr-lic';
-        lic.textContent = `(${item.license})`;
-        li.appendChild(lic);
-      }
-      list.appendChild(li);
-    }
-
-    const osmLi = document.createElement('li');
-    const osmLink = document.createElement('a');
-    osmLink.href = 'https://www.openstreetmap.org/copyright';
-    osmLink.target = '_blank';
-    osmLink.rel = 'noopener noreferrer';
-    osmLink.textContent = '© OpenStreetMap contributors';
-    osmLi.appendChild(osmLink);
-    list.appendChild(osmLi);
-
-    const overtureLi = document.createElement('li');
-    const overtureLink = document.createElement('a');
-    overtureLink.href = 'https://docs.overturemaps.org/attribution/';
-    overtureLink.target = '_blank';
-    overtureLink.rel = 'noopener noreferrer';
-    overtureLink.textContent = 'Overture Maps Foundation';
-    overtureLi.appendChild(overtureLink);
-    list.appendChild(overtureLi);
-
-    pop.appendChild(list);
-    wrap.appendChild(pop);
-    wrap.appendChild(btn);
-    container.appendChild(wrap);
-
-    const closePop = () => {
-      pop.hidden = true;
-      btn.setAttribute('aria-expanded', 'false');
+    const canvas = renderer.domElement;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const dismiss = () => {
+      clearTimeout(timer);
+      canvas.removeEventListener('pointerdown', dismiss);
+      canvas.removeEventListener('wheel', dismiss);
+      el.remove();
+      dismissCredits = null;
     };
-    const onBtnClick = (ev: MouseEvent) => {
-      ev.stopPropagation();
-      const next = pop.hidden;
-      pop.hidden = !next;
-      btn.setAttribute('aria-expanded', String(next));
-    };
-    const onOutsidePointer = (ev: PointerEvent) => {
-      if (!pop.hidden && !wrap.contains(ev.target as Node)) closePop();
-    };
-    const onKeyDown = (ev: KeyboardEvent) => {
-      if (ev.key === 'Escape' && !pop.hidden) closePop();
-    };
-
-    btn.addEventListener('click', onBtnClick);
-    document.addEventListener('pointerdown', onOutsidePointer);
-    document.addEventListener('keydown', onKeyDown);
-
-    attrWrapEl = wrap;
-    attrOutsideCleanup = () => {
-      btn.removeEventListener('click', onBtnClick);
-      document.removeEventListener('pointerdown', onOutsidePointer);
-      document.removeEventListener('keydown', onKeyDown);
-    };
+    // The first frames of a big map can take seconds, so count from when the credit is on screen
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (el.isConnected) timer = setTimeout(dismiss, CREDITS_MS);
+      }),
+    );
+    canvas.addEventListener('pointerdown', dismiss);
+    canvas.addEventListener('wheel', dismiss, { passive: true });
+    dismissCredits = dismiss;
   };
 
   const fetchOptionalJson = async <T,>(url: string): Promise<T | null> => {
@@ -1231,7 +1167,6 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
 
         pois = Array.isArray(poisJson) ? poisJson : [];
         buildPoiPins();
-        mountAttribution();
 
         try {
           structuresRig = await createStructuresAndForestRig(
@@ -1312,6 +1247,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
           tier: isSmallScreen ? 'phone' : 'desktop',
           pois: { parking: parkingCount, lodging: lodgingCount },
         });
+        showCredits(strings);
       } catch (err) {
         emit('error', err);
       }
@@ -1832,8 +1768,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
       (skyDome.material as THREE.Material).dispose();
       renderer.dispose();
       renderer.domElement.remove();
-      attrOutsideCleanup?.();
-      attrWrapEl?.remove();
+      dismissCredits?.();
       structuresLabelLayer.remove();
       labelLayer.remove();
       listeners.clear();

@@ -46,7 +46,7 @@ extension AppStrings {
     var teamSafetyTitle: String { t("安全工具", "安全ツール", "Safety") }
     var teamArTitle: String { t("AR 找山", "AR 山座同定", "AR Peak Finder") }
     func teamWatchRemaining(_ time: String) -> String {
-        String(format: t("留守中・剩 %@", "見守り中・残り%@", "Active · %@ left"), time)
+        String(format: t("進行中・剩 %@", "報告待ち・残り%@", "On · %@ left"), time)
     }
     var teamSharingTitle: String { t("隊伍位置共享", "チーム位置共有", "Team Location Sharing") }
     var teamInviteCode: String { t("邀請碼", "招待コード", "Invite Code") }
@@ -99,7 +99,53 @@ extension AppStrings {
     var bleProximityFar: String { t("遠", "遠い", "Far") }
     var bleProximityLost: String { t("失聯", "圏外", "Lost") }
     var bleNoPeersR2: String { t("掃描附近隊友中…", "近くのメンバーを検索中…", "Scanning for nearby teammates…") }
-    var bleNoPeersHint: String { t("隊友要開啟同一個安全繩代碼。", "メンバーも同じロープコードで開始してください。", "Teammates need to start the same rope code.") }
+    var bleNoPeersHint: String {
+        t("隊友要輸入同一個代碼，並且都把 Ski Map 開在畫面上。",
+          "メンバー全員が同じコードで開始し、Ski Map を画面に開いておいてください。",
+          "Teammates need to start the same code and keep Ski Map open on the screen.")
+    }
+    /// What the rope can and cannot do, in the order people need it.
+    var bleLimits: [String] {
+        [
+            t("出發前大家都打開這一頁，看到彼此後再鎖屏。不要把 Ski Map 滑掉，滑掉就會停止。",
+              "出発前に全員がこの画面を開き、お互いが表示されてからロックしてください。Ski Map を終了すると止まります。",
+              "Before you set off, everyone opens this page. Lock your phones once you see each other. Closing Ski Map stops the rope."),
+            t("鎖屏後，已連上的 iPhone（最多 6 支）會繼續保持連線。斷線約 45 秒後通知你。",
+              "ロック後も、つながった iPhone（最大6台）は接続を保ちます。切れると約45秒後に通知します。",
+              "Connected iPhones (up to 6) stay connected when locked. You are notified about 45 seconds after the connection breaks."),
+            t("走散再靠近時，鎖屏的手機可能找不到對方，請打開 Ski Map。",
+              "離れた後に近づいても、ロック中は見つからないことがあります。Ski Map を開いてください。",
+              "After you were apart, locked phones may not find each other again. Open Ski Map."),
+            t("和 Android 隊友，只有 iPhone 開著 Ski Map 時才偵測得到。",
+              "Android のメンバーとは、iPhone で Ski Map を開いている間だけ検出できます。",
+              "With teammates on Android, it works only while the iPhone has Ski Map open."),
+            t("藍牙距離短，會被身體和地形擋住。這不是雪崩發報器，也不能代替求救。",
+              "Bluetooth は届く距離が短く、体や地形で遮られます。雪崩ビーコンや救助要請の代わりにはなりません。",
+              "Bluetooth is short range and blocked by bodies and terrain. It does not replace an avalanche beacon or a call for help."),
+        ]
+    }
+    var bleNotificationsOff: String {
+        t("通知已關閉，鎖屏時收不到斷線提醒。請到「設定」開啟。",
+          "通知がオフのため、ロック中は切断を知らせられません。「設定」でオンにしてください。",
+          "Notifications are off, so you will not be alerted while locked. Turn them on in Settings.")
+    }
+    func bleLostAlertTitle(_ slot: Int) -> String {
+        t("和隊友 #\(slot) 斷線了", "メンバー #\(slot) との接続が切れました", "Lost contact with teammate #\(slot)")
+    }
+    var bleLostAlertBody: String {
+        t("已經約 45 秒收不到訊號。停下來確認，並打開 Ski Map 尋找對方。",
+          "約45秒間、電波が届いていません。止まって確認し、Ski Map を開いて探してください。",
+          "No signal for about 45 seconds. Stop and check, and open Ski Map to look for them.")
+    }
+    func bleSosReceivedTitle(_ slot: Int) -> String {
+        t("隊友 #\(slot) 發出 SOS", "メンバー #\(slot) が SOS を発信", "SOS from teammate #\(slot)")
+    }
+    func bleWaitReceivedTitle(_ slot: Int) -> String {
+        t("隊友 #\(slot) 請你等一下", "メンバー #\(slot) が「待って」と言っています", "Teammate #\(slot) asks you to wait")
+    }
+    var bleCallReceivedBody: String {
+        t("打開 Ski Map 的「團隊」查看距離。", "Ski Map の「チーム」で距離を確認してください。", "Open Team in Ski Map to see the distance.")
+    }
 
     // MARK: recording.*
 
@@ -125,7 +171,7 @@ extension AppStrings {
           "家族用のリンクを作らない限り、位置は送られません。",
           "Unless you make a link for family, your position is not sent.")
     }
-    var watchReminderTitle: String { t("留守時間到了", "見守りの時間になりました", "Safety watch: time is up") }
+    var watchReminderTitle: String { t("平安回報：時間到了", "下山報告の時間です", "Safe return: time is up") }
     func watchReminderBody(_ label: String) -> String {
         String(format: t("「%@」的時間到了。請確認你平安，或延長時間。",
                          "「%@」の時間になりました。無事を確認するか、時間を延長してください。",
@@ -136,7 +182,23 @@ extension AppStrings {
           "リマインダーを設定できませんでした。時間になっても通知されません。「設定」で通知が許可されているか確認してください。",
           "The reminder could not be set, so this phone will not notify you when time is up. Check in Settings that notifications are allowed.")
     }
-    var watchStopConfirm: String { t("結束留守計時？", "見守りを終了しますか？", "End the safety watch?") }
+    var watchStopConfirm: String { t("結束平安回報？", "下山報告を終了しますか？", "End safe return?") }
+
+    var watchIntroTitle: String { t("這是做什麼用的？", "下山報告とは？", "What is this for?") }
+    /// What it does and does not do. [graceMinutes]: how long after the planned return family's page calls it overdue.
+    func watchIntro(graceMinutes: Int) -> [String] {
+        [
+            t("出發滑雪前，先設定預計收工時間，平安下山後再回到這裡結束。時間到了還沒結束，這支 iPhone 會提醒你。",
+              "滑り始める前に下山予定を設定し、無事に下山したらここで終了します。時間になっても終了していないと、このiPhoneがあなたに知らせます。",
+              "Before you ski, set when you plan to be back. Once you are down safely, come back here and end it. If you have not ended it by then, this iPhone reminds you."),
+            t("傳連結給家人的話，他們打開網頁就能看到你最後的位置和預計收工時間。超過 \(graceMinutes) 分鐘還沒回報，網頁會標示逾時，但不會主動通知他們，請先和家人說好什麼時候要看。",
+              "家族にリンクを送ると、最後の位置と下山予定をウェブページで見られます。予定を\(graceMinutes)分過ぎても報告がないとページに表示されますが、家族に通知は届きません。いつ確認してもらうか、先に決めておいてください。",
+              "If you send family a link, they can open a page with your last position and planned return. If you are more than \(graceMinutes) minutes late, the page says so, but it does not alert them. Agree beforehand when they should look."),
+            t("它不會自動報警，也不會通知雪場救援。需要救援時，請自己打電話。",
+              "警察やスキー場の救助に自動で連絡することはありません。救助が必要なときは、自分で電話してください。",
+              "It never calls the police or ski patrol for you. If you need rescue, call them yourself."),
+        ]
+    }
 
     // MARK: family.*
 
@@ -146,9 +208,9 @@ extension AppStrings {
     var familyName: String { t("你的名字（家人會看到）", "あなたの名前（家族に表示）", "Your name, as family sees it") }
     var familyMakeLink: String { t("建立連結", "リンクを作る", "Make a link") }
     var familyIntro: String {
-        t("家人不用裝 App，就能在地圖上看到你最後的位置和預計收工時間，也會看到你的名字、留言和手機電量。不會留下路線。結束留守後連結就失效；沒有結束的話，預計收工 24 小時後失效。分享時請讓 App 留在背景，滑掉就會停止更新。",
-          "家族はアプリなしで、地図上の最後の位置と下山予定を見られます。名前、メモ、電池残量も表示されます。経路は残りません。リンクは終了すると使えなくなり、終了しなくても下山予定の24時間後に切れます。共有中はアプリをバックグラウンドに残してください。上にスワイプして終了すると更新が止まります。",
-          "Without the app, family sees your last position on a map and when you plan to be back, with your name, note and battery level. No route is kept. The link stops when you end the watch, or 24 hours after your planned return. Keep the app in the background while sharing: swiping it away stops the updates.")
+        t("家人不用裝 App，就能在地圖上看到你最後的位置和預計收工時間，也會看到你的名字、留言和手機電量。不會留下路線。結束平安回報後，連結就失效；沒有結束的話，預計收工 24 小時後失效。分享時請讓 App 留在背景，滑掉就會停止更新。",
+          "家族はアプリなしで、地図上の最後の位置と下山予定を見られます。名前、メモ、電池残量も表示されます。経路は残りません。リンクは下山報告を終了すると使えなくなり、終了しなくても下山予定の24時間後に切れます。共有中はアプリをバックグラウンドに残してください。上にスワイプして終了すると更新が止まります。",
+          "Without the app, family sees your last position on a map and when you plan to be back, with your name, note and battery level. No route is kept. The link stops when you end safe return, or 24 hours after your planned return. Keep the app in the background while sharing: swiping it away stops the updates.")
     }
     var familySendLink: String { t("傳送連結", "リンクを送る", "Send link") }
     func familyMessage(_ name: String, _ url: String) -> String {

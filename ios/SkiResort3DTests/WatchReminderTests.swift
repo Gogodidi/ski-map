@@ -5,25 +5,45 @@ import XCTest
 /// The "time is up" reminder must be set, or the watch must say that it isn't.
 @MainActor
 final class WatchReminderTests: XCTestCase {
+    /// Called from the main thread and, for the async calls, from others, like the real one: hence the lock.
     private final class FakeCenter: ReminderCenter {
-        var denied = false
+        private struct State {
+            var denied = false
+            var refusals = 0
+            var pending: [String: UNNotificationRequest] = [:]
+        }
+
+        private let lock = NSLock()
+        private var state = State()
+
+        var denied: Bool {
+            get { lock.withLock { state.denied } }
+            set { lock.withLock { state.denied = newValue } }
+        }
         /// How many requests iOS refuses before it accepts one.
-        var refusals = 0
-        private(set) var pending: [String: UNNotificationRequest] = [:]
+        var refusals: Int {
+            get { lock.withLock { state.refusals } }
+            set { lock.withLock { state.refusals = newValue } }
+        }
+        var pending: [String: UNNotificationRequest] { lock.withLock { state.pending } }
 
         func askToNotify() async -> Bool { !denied }
         func notificationsDenied() async -> Bool { denied }
         func pendingRequest(_ identifier: String) async -> UNNotificationRequest? { pending[identifier] }
         func add(_ request: UNNotificationRequest) async throws {
-            if refusals > 0 {
-                refusals -= 1
-                throw NSError(domain: UNErrorDomain, code: UNError.Code.notificationsNotAllowed.rawValue)
+            try lock.withLock {
+                if state.refusals > 0 {
+                    state.refusals -= 1
+                    throw NSError(domain: UNErrorDomain, code: UNError.Code.notificationsNotAllowed.rawValue)
+                }
+                state.pending[request.identifier] = request
             }
-            pending[request.identifier] = request
         }
         func removePendingNotificationRequests(withIdentifiers identifiers: [String]) {
-            // While notifications are off, iOS keeps the request and brings it back later
-            if !denied { identifiers.forEach { pending[$0] = nil } }
+            lock.withLock {
+                // While notifications are off, iOS keeps the request and brings it back later
+                if !state.denied { identifiers.forEach { state.pending[$0] = nil } }
+            }
         }
     }
 

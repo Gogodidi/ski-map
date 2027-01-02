@@ -64,6 +64,9 @@ final class MainViewModel: ObservableObject {
     @Published var alreadyImportedTitle: String?
     @Published var showReliveMediaPicker = false
     @Published var showTeamProfile = false
+    /// Name and avatar are asked for before anything else, once. The rest of the app opens after it.
+    @Published private(set) var profileSetupOpen: Bool
+    private var urlAfterSetup: URL?
     @Published var showLocationDenied = false
     /// A recording was not started, because it would stay empty.
     @Published var showRecordingLocationDenied = false
@@ -125,7 +128,9 @@ final class MainViewModel: ObservableObject {
         self.watchSessionManager = WatchSessionManager()
         self.familyWatch = familyWatch ?? FamilyWatchSharing()
         self.bleSafetyRope = BleSafetyRopeManager()
-        self.teamBackend = teamBackend ?? LiveTeamBackend()
+        let team = teamBackend ?? LiveTeamBackend()
+        self.teamBackend = team
+        self.profileSetupOpen = team.profile.trimmedName.isEmpty || !team.profile.hasAvatar
         self.catalog = packRepository.loadCatalog()
         self.remoteManifest = packDownloadManager.getCachedManifest()
 
@@ -201,7 +206,7 @@ final class MainViewModel: ObservableObject {
             .sink { [weak self] loc in
                 guard let self else { return }
                 self.webViewPool.updateLocation(loc)
-                self.bleSafetyRope.updateLocation(loc)
+                self.bleSafetyRope.updateLocation(loc, at: self.locationManager.userLocationAt)
                 if let loc {
                     self.teamBackend.updateMyLocation(loc, at: self.locationManager.userLocationAt)
                     self.familyWatch.updateLocation(loc, at: self.locationManager.userLocationAt)
@@ -246,6 +251,10 @@ final class MainViewModel: ObservableObject {
 
     func handleIncomingURL(_ url: URL) {
         guard url.scheme == "skiresort3d" else { return }
+        if profileSetupOpen {
+            urlAfterSetup = url
+            return
+        }
         if whatsNew != nil {
             // The map can't be presented while the notes are still closing.
             whatsNew = nil
@@ -601,6 +610,15 @@ final class MainViewModel: ObservableObject {
                 await teamBackend.joinRoom(code: code)
             }
         }
+    }
+
+    func finishProfileSetup(_ profile: TeamProfile) {
+        teamBackend.saveProfile(profile)
+        profileSetupOpen = false
+        guard let url = urlAfterSetup else { return }
+        urlAfterSetup = nil
+        // The tabs must be on screen before they can show an invitation or a map.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { self.handleIncomingURL(url) }
     }
 
     func saveTeamProfile(_ profile: TeamProfile) {
