@@ -39,6 +39,8 @@ const SHORT_PX = 500;
 /** A small phone upright: filters and opening counts give way to the first results while typing. */
 const SMALL_PX = 700;
 const TYPING_TOP_PX = 4;
+/** Less than this coming back is a suggestion bar or a toolbar, not the keyboard. */
+const KEYBOARD_MIN_PX = 100;
 
 export interface MapDrawerProps {
   m: Resort3dMessages;
@@ -88,6 +90,25 @@ function useTyping(pageId: string, containerHeight: number) {
     const scroller = field?.closest('.md-scroll, .md-body');
     if (!scroller || !field) return;
     scroller.scrollTop += field.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 8;
+  }, [field]);
+
+  // Android's Back closes the keyboard but leaves the field focused; the room coming back is the only sign
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!field || !view) return;
+    let width = view.width * view.scale;
+    let lowest = view.height * view.scale;
+    const onResize = () => {
+      const height = view.height * view.scale;
+      if (Math.abs(view.width * view.scale - width) > 1) {
+        width = view.width * view.scale;
+        lowest = height;
+      }
+      lowest = Math.min(lowest, height);
+      if (height - lowest > KEYBOARD_MIN_PX) field.blur();
+    };
+    view.addEventListener('resize', onResize);
+    return () => view.removeEventListener('resize', onResize);
   }, [field]);
 
   return {

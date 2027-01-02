@@ -506,7 +506,7 @@ function EditTab({ m, d, day, stay, entries, places, locale, regions, legendOff,
 function RouteButtons({ d, day, onStart }: PanelProps & { onStart: (route: DayRoute) => void }) {
   const route = day.opened!;
   return (
-    <div className="r3d-action-row">
+    <div className="r3d-action-row dr-go">
       <button
         type="button"
         className="r3d-btn-secondary"
@@ -628,7 +628,7 @@ export function LiveNow({ d, day }: PanelProps) {
       </div>
       {!progress.finished && (
         <p className="dr-next">
-          {next ? fill(d.next, { name: day.stopName(next) }) : d.last}
+          {next ? fill(d.next, { name: day.stopName(next) }) : route.end ? d.lastThenStay : d.last}
           {next && nextProblem && <em>{problemText(d, nextProblem)}</em>}
         </p>
       )}
