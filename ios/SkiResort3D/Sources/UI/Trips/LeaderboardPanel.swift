@@ -14,6 +14,8 @@ struct LeaderboardPanel: View {
     @State private var season: Int
     @State private var by = RankBy.drop
     @State private var comparing: TripSnapshot.Member?
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .headline) private var badge: CGFloat = 26
 
     init(model: TripsModel, trip: SavedTrip, today: CalendarDay, units: UnitSystem, strings: AppStrings) {
         self.model = model
@@ -146,6 +148,7 @@ struct LeaderboardPanel: View {
             Text(text)
                 .font(GS.Font.headline)
                 .foregroundColor(GS.Color.text)
+                .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
             after()
         }
@@ -199,19 +202,23 @@ struct LeaderboardPanel: View {
     private func place(_ standing: Standing) -> some View {
         let mine = standing.member.id == trip.memberId
         let first = standing.place == 1
-        let row = HStack(spacing: GS.Space.s8) {
-            Text(standing.place.map { "\($0)" } ?? "–")
-                .font(GS.Font.headline.monospacedDigit())
-                .foregroundColor(first ? GS.Color.onAccent : GS.Color.text2)
-                .frame(width: 26, height: 26)
-                .background(Circle().fill(first ? GS.Color.accent : .clear))
-                .accessibilityLabel(Text(standing.place.map(strings.rankPlace) ?? ""))
-            TripMemberAvatar(member: standing.member, photos: model.photos, size: 36)
+        // With very large text, the name and the result don't fit beside each other.
+        let stacked = typeSize >= .xxxLarge
+        let row = (stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: GS.Space.s8)) : AnyLayout(HStackLayout(spacing: GS.Space.s8))) {
+            HStack(spacing: GS.Space.s8) {
+                Text(standing.place.map { "\($0)" } ?? "–")
+                    .font(GS.Font.headline.monospacedDigit())
+                    .foregroundColor(first ? GS.Color.onAccent : GS.Color.text2)
+                    .frame(width: badge, height: badge)
+                    .background(Circle().fill(first ? GS.Color.accent : .clear))
+                    .accessibilityLabel(Text(standing.place.map(strings.rankPlace) ?? ""))
+                TripMemberAvatar(member: standing.member, photos: model.photos, size: 36)
+            }
             VStack(alignment: .leading, spacing: GS.Space.s2) {
                 Text(mine ? strings.tripYou(standing.member.name) : standing.member.name)
                     .font(GS.Font.headline)
                     .foregroundColor(GS.Color.text)
-                    .lineLimit(1)
+                    .lineLimit(stacked ? 3 : 1)
                 if standing.total.addedRuns > 0 {
                     Text(strings.rankAdded(runs: standing.total.addedRuns, drop: elevation(standing.total.addedDrop)))
                         .font(GS.Font.footnote)
@@ -220,7 +227,7 @@ struct LeaderboardPanel: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            result(standing)
+            result(standing, stacked: stacked)
         }
         .padding(GS.Space.s8)
         .background(RoundedRectangle(cornerRadius: GS.Radius.md, style: .continuous).fill(mine ? GS.Color.accentSoft : .clear))
@@ -232,18 +239,18 @@ struct LeaderboardPanel: View {
     }
 
     @ViewBuilder
-    private func result(_ standing: Standing) -> some View {
+    private func result(_ standing: Standing, stacked: Bool) -> some View {
         if standing.place == nil {
             Text(strings.rankNone).font(GS.Font.footnote).foregroundColor(GS.Color.text2)
         } else {
-            VStack(alignment: .trailing, spacing: GS.Space.s2) {
+            VStack(alignment: stacked ? .leading : .trailing, spacing: GS.Space.s2) {
                 Text(strings.rankText(rankedBy, rankedBy.value(standing.total), units: units))
                     .font(GS.Font.title3.monospacedDigit())
                     .foregroundColor(GS.Color.text)
                 if standing.gain > 0 { gain(standing) }
             }
-            .lineLimit(1)
-            .fixedSize()
+            .lineLimit(stacked ? nil : 1)
+            .fixedSize(horizontal: !stacked, vertical: true)
         }
     }
 
@@ -298,6 +305,7 @@ private struct WrappingRow: Layout {
 /// Me and one of the others, side by side, with the better one in blue.
 private struct LeaderboardComparison: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     let title: String
     let standings: [Standing]
     let myId: String
@@ -307,12 +315,15 @@ private struct LeaderboardComparison: View {
     let units: UnitSystem
     let strings: AppStrings
 
+    /// With very large text, what is compared goes above the two results.
+    private var stacked: Bool { typeSize >= .xxxLarge }
+
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: GS.Space.s16) {
                     HStack(alignment: .top) {
-                        Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                        if !stacked { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
                         ForEach(standings) { standing in
                             VStack(spacing: GS.Space.s4) {
                                 TripMemberAvatar(member: standing.member, photos: photos, size: 44)
@@ -327,6 +338,7 @@ private struct LeaderboardComparison: View {
                     ForEach(rows, id: \.self) { row($0) }
                 }
                 .padding(GS.Space.s16)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
             }
             .background(GS.Color.bg.ignoresSafeArea())
             .navigationTitle(title)
@@ -341,19 +353,20 @@ private struct LeaderboardComparison: View {
         let values = standings.map { by.value($0.total) }
         let best = values.max() ?? 0
         let tied = values.allSatisfy { $0 == best }
-        return HStack {
-            Text(strings.rankLabel(by, oneDay: oneDay))
-                .font(GS.Font.footnote)
-                .foregroundColor(GS.Color.text2)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            ForEach(standings) { standing in
-                let value = by.value(standing.total)
-                Text(value > 0 ? strings.rankText(by, value, units: units) : "–")
-                    .font(GS.Font.headline.monospacedDigit())
-                    .foregroundColor(value == best && !tied ? GS.Color.accent : GS.Color.text)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .frame(maxWidth: .infinity)
+        let label = Text(strings.rankLabel(by, oneDay: oneDay)).font(GS.Font.footnote).foregroundColor(GS.Color.text2)
+        return VStack(spacing: GS.Space.s4) {
+            if stacked { label }
+            HStack {
+                if !stacked { label.frame(maxWidth: .infinity, alignment: .leading) }
+                ForEach(standings) { standing in
+                    let value = by.value(standing.total)
+                    Text(value > 0 ? strings.rankText(by, value, units: units) : "–")
+                        .font(GS.Font.headline.monospacedDigit())
+                        .foregroundColor(value == best && !tied ? GS.Color.accent : GS.Color.text)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .frame(maxWidth: .infinity)
+                }
             }
         }
         .accessibilityElement(children: .combine)

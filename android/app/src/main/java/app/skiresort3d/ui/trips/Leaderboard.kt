@@ -43,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -338,13 +339,14 @@ private fun Comparison(
     t: TripStrings,
     onDismiss: () -> Unit,
 ) {
+    val stacked = hasVeryLargeText()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, fontWeight = FontWeight.Bold, fontSize = 19.sp) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f))
+                    if (!stacked) Box(Modifier.weight(1f))
                     who.forEach { standing ->
                         val member = standing.member
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -359,18 +361,22 @@ private fun Comparison(
                 rows.forEach { row ->
                     val best = who.maxOf { row.value(it.total) }
                     val tied = who.all { row.value(it.total) == best }
-                    Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-                        Text(row.label(oneDay, t), fontSize = 13.sp, color = AlpineMuted, modifier = Modifier.weight(1f))
-                        who.forEach { standing ->
-                            val value = row.value(standing.total)
-                            Text(
-                                if (value > 0) row.text(value, unitSystem, t) else "–",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (value == best && !tied) AlpineBlue else AlpineInk,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.weight(1f),
-                            )
+                    val label = @Composable { modifier: Modifier -> Text(row.label(oneDay, t), fontSize = 13.sp, color = AlpineMuted, modifier = modifier) }
+                    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (stacked) label(Modifier)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (!stacked) label(Modifier.weight(1f))
+                            who.forEach { standing ->
+                                val value = row.value(standing.total)
+                                Text(
+                                    if (value > 0) row.text(value, unitSystem, t) else "–",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (value == best && !tied) AlpineBlue else AlpineInk,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
                         }
                     }
                 }
@@ -416,6 +422,10 @@ private fun Stepper(text: String, before: String, after: String, hasBefore: Bool
 
 private val GainGreen = Color(0xFF15803D)
 
+/** Then a name and a result don't fit beside each other. */
+@Composable
+private fun hasVeryLargeText() = LocalDensity.current.fontScale > 1.5f
+
 @Composable
 private fun Place(
     standing: Standing,
@@ -429,49 +439,61 @@ private fun Place(
     val member = standing.member
     val place = standing.place
     val total = standing.total
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (mine) Color(0xFFF0F6FD) else Color.Transparent)
-            .clickable(onClickLabel = t.rankCompare, onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 6.dp)
-            .heightIn(min = 40.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    val stacked = hasVeryLargeText()
+    val frame = Modifier
+        .fillMaxWidth()
+        .clip(RoundedCornerShape(12.dp))
+        .background(if (mine) Color(0xFFF0F6FD) else Color.Transparent)
+        .clickable(onClickLabel = t.rankCompare, onClick = onClick)
+        .padding(horizontal = 8.dp, vertical = 6.dp)
+        .heightIn(min = 40.dp)
+    val badge: @Composable () -> Unit = {
         val first = place == 1
         Box(
-            Modifier.size(26.dp).clip(CircleShape).background(if (first) AlpineBlue else Color.Transparent)
+            Modifier.size(with(LocalDensity.current) { maxOf(26.dp, 26.sp.toDp()) }).clip(CircleShape).background(if (first) AlpineBlue else Color.Transparent)
                 .clearAndSetSemantics { place?.let { contentDescription = t.rankPlace(it) } },
             contentAlignment = Alignment.Center,
         ) { Text(place?.toString() ?: "–", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (first) Color.White else AlpineMuted) }
         MemberAvatar(member, photos, 36.dp)
-        Column(Modifier.weight(1f)) {
-            Text(
-                if (mine) t.you(member.name) else member.name,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = AlpineInk,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (total.addedRuns > 0) {
-                Text(t.rankAdded(total.addedRuns, formatEle(total.addedDrop.toDouble(), unitSystem)), fontSize = 13.sp, lineHeight = 18.sp, color = AlpineMuted)
-            }
+    }
+    val name: @Composable () -> Unit = {
+        Text(
+            if (mine) t.you(member.name) else member.name,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = AlpineInk,
+            maxLines = if (stacked) 3 else 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (total.addedRuns > 0) {
+            Text(t.rankAdded(total.addedRuns, formatEle(total.addedDrop.toDouble(), unitSystem)), fontSize = 13.sp, lineHeight = 18.sp, color = AlpineMuted)
         }
+    }
+    val result: @Composable () -> Unit = {
         if (place == null) {
             Text(t.rankNone, fontSize = 13.sp, color = AlpineMuted)
         } else {
-            Column(horizontalAlignment = Alignment.End) {
-                Text(by.text(by.value(total), unitSystem, t), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = AlpineInk)
-                if (standing.gain > 0) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (standing.isUp) Icon(Icons.Rounded.ArrowUpward, contentDescription = t.rankUp, tint = GainGreen, modifier = Modifier.size(14.dp))
-                        Text("+${by.text(standing.gain, unitSystem, t)}", fontSize = 13.sp, color = GainGreen)
-                    }
+            Text(by.text(by.value(total), unitSystem, t), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = AlpineInk)
+            if (standing.gain > 0) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (standing.isUp) Icon(Icons.Rounded.ArrowUpward, contentDescription = t.rankUp, tint = GainGreen, modifier = Modifier.size(14.dp))
+                    Text("+${by.text(standing.gain, unitSystem, t)}", fontSize = 13.sp, color = GainGreen)
                 }
             }
+        }
+    }
+    val gap = Arrangement.spacedBy(10.dp)
+    if (stacked) {
+        Column(frame, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = gap) { badge() }
+            name()
+            result()
+        }
+    } else {
+        Row(frame, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = gap) {
+            badge()
+            Column(Modifier.weight(1f)) { name() }
+            Column(horizontalAlignment = Alignment.End) { result() }
         }
     }
 }
