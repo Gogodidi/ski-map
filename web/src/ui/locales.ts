@@ -1474,7 +1474,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         dragHint: '可拖曳標記',
       },
       search: {
-        placeholder: '搜尋山頂、登山口、雪場或地標…',
+        placeholder: '搜尋山頂、雪場或地名',
         ariaLabel: '搜尋地點',
         noResults: '找不到符合「{{query}}」的地點',
         addPoint: '加入',
