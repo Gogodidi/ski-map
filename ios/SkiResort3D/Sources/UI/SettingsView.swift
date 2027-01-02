@@ -38,6 +38,8 @@ struct SettingsView: View {
                 }
                 .listRowBackground(GS.Color.surface)
 
+                ScoreSharingSection(model: viewModel.trips, strings: s)
+
                 Section {
                     powerOption(
                         .standard,
@@ -348,5 +350,28 @@ private struct SettingsSegmentedControl<Value: Hashable>: View {
 
     private var selectedFill: Color {
         colorScheme == .dark ? GS.Color.surface2 : GS.Color.surface
+    }
+}
+
+/// Whether the people on my trips see my results.
+private struct ScoreSharingSection: View {
+    @ObservedObject var model: TripsModel
+    let strings: AppStrings
+
+    var body: some View {
+        Section {
+            Toggle(strings.rankSetting, isOn: Binding(get: { model.sharing.isOn }, set: { model.shareScores($0) }))
+                .font(GS.Font.body)
+                .foregroundColor(GS.Color.text)
+                .tint(GS.Color.accent)
+                .frame(minHeight: GS.Size.tapMin)
+        } header: {
+            SettingsSectionHeader(title: strings.rankTitle)
+        } footer: {
+            Text(model.sharing.isOn ? strings.rankWhat : strings.rankOff)
+                .font(GS.Font.footnote)
+                .foregroundColor(GS.Color.text2)
+        }
+        .listRowBackground(GS.Color.surface)
     }
 }

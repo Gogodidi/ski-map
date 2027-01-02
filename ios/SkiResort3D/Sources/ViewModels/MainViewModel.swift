@@ -125,7 +125,7 @@ final class MainViewModel: ObservableObject {
     ) {
         // First, before this launch writes anything: an existing manifest means the app ran before.
         self.wasUpdated = WhatsNewHistory.recordLaunch(
-            version: AppUpdateManager.currentVersionName,
+            release: AppUpdateManager.currentRelease,
             hasEarlierData: FileManager.default.fileExists(
                 atPath: packRepository.appSupportURL.appendingPathComponent("packs_manifest.json").path
             )
@@ -637,6 +637,7 @@ final class MainViewModel: ObservableObject {
 
     func loadTracks() async {
         savedTracks = await database.fetchTracks()
+        trips.tracksChanged(savedTracks)
     }
 
     func fetchTrackPoints(trackId: String) async -> [TrackPoint] {

@@ -17,19 +17,28 @@ final class WhatsNewTests: XCTestCase {
     }
 
     func testShownOnceAfterAnUpdate() {
-        XCTAssertTrue(WhatsNewHistory.recordLaunch(version: "1.2.0", hasEarlierData: true, defaults: defaults))
-        XCTAssertFalse(WhatsNewHistory.recordLaunch(version: "1.2.0", hasEarlierData: true, defaults: defaults))
-        XCTAssertTrue(WhatsNewHistory.recordLaunch(version: "1.2.1", hasEarlierData: true, defaults: defaults))
+        XCTAssertTrue(WhatsNewHistory.recordLaunch(release: "1.4.0-10", hasEarlierData: true, defaults: defaults))
+        XCTAssertFalse(WhatsNewHistory.recordLaunch(release: "1.4.0-10", hasEarlierData: true, defaults: defaults))
+        XCTAssertTrue(WhatsNewHistory.recordLaunch(release: "1.4.0-11", hasEarlierData: true, defaults: defaults))
+    }
+
+    func testShownForANewBuildOfTheVersionStoredWithoutABuild() {
+        defaults.set("1.4.0", forKey: WhatsNewHistory.releaseKey)
+        XCTAssertTrue(WhatsNewHistory.recordLaunch(release: "1.4.0-10", hasEarlierData: true, defaults: defaults))
+    }
+
+    func testVersionReadsWithItsBuild() {
+        XCTAssertEqual(WhatsNewRelease(id: "1.4.0-10", notes: [:]).version, "1.4.0 (10)")
     }
 
     func testNotShownOnANewInstall() {
-        XCTAssertFalse(WhatsNewHistory.recordLaunch(version: "1.2.0", hasEarlierData: false, defaults: defaults))
-        XCTAssertFalse(WhatsNewHistory.recordLaunch(version: "1.2.0", hasEarlierData: true, defaults: defaults))
+        XCTAssertFalse(WhatsNewHistory.recordLaunch(release: "1.4.0-10", hasEarlierData: false, defaults: defaults))
+        XCTAssertFalse(WhatsNewHistory.recordLaunch(release: "1.4.0-10", hasEarlierData: true, defaults: defaults))
     }
 
     /// Every release needs its notes in three languages and its art; without them the app shows nothing.
-    func testThisVersionHasNotesAndArt() throws {
-        let release = try XCTUnwrap(WhatsNewRelease.current, "Add Resources/WhatsNew/<version>.json, -art.jpg and -art-dark.jpg")
+    func testThisBuildHasNotesAndArt() throws {
+        let release = try XCTUnwrap(WhatsNewRelease.current, "Add Resources/WhatsNew/<version>-<build>.json, -art.jpg and -art-dark.jpg")
         let counts = try ["zh-TW", "ja", "en"].map { code -> Int in
             XCTAssertNotNil(release.notes[code])
             return try XCTUnwrap(release.points(languageCode: code)).count
@@ -45,7 +54,7 @@ final class WhatsNewTests: XCTestCase {
         let release = try XCTUnwrap(WhatsNewRelease.current)
         let android = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("android/release-notes/\(release.version).json")
+            .appendingPathComponent("android/release-notes/\(release.id).json")
         guard let data = try? Data(contentsOf: android) else {
             throw XCTSkip("Needs the whole repository next to ios/")
         }

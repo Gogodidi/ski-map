@@ -76,12 +76,12 @@ const draw=()=>{const t=T[lang];document.documentElement.lang=lang==='zh-TW'?'zh
  all('[data-t]').forEach(e=>e.textContent=t[e.dataset.t]);
  all('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===lang));
  $('#warn').hidden=ios||!inapp;$('#warn').textContent=t.inapp;
- if(rel){$('#get').href=rel.apkUrl;$('#meta').textContent=`${rel.versionName} · ${Math.round(rel.sizeBytes/1e6)} MB · ${t.need}`;
+ if(rel){$('#get').href=rel.apkUrl;$('#meta').textContent=`${rel.versionName} (${rel.versionCode}) · ${Math.round(rel.sizeBytes/1e6)} MB · ${t.need}`;
   const n=rel.releaseNotesByLocale?.[lang]||rel.releaseNotes;$('#new').hidden=!n;$('#notes').textContent=n||'';$('#card img').alt=n||''}
  else if(done)$('#meta').textContent=t.none};
 const n=navigator.language;lang=n.startsWith('ja')?'ja':n.startsWith('zh')?'zh-TW':'en';
 all('button').forEach(b=>b.onclick=()=>{lang=b.dataset.l;draw()});draw();
-fetch('app_version.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.apkUrl.startsWith(location.origin+'/')){rel=j;const c=$('#card'),i=$('#card img'),u=`whats-new-${j.versionName}`;i.onload=()=>c.hidden=false;i.onerror=()=>c.hidden=true;$('#card source').srcset=u+'-dark.png';i.src=u+'.png'}}).catch(()=>{}).finally(()=>{done=true;draw()});
+fetch('app_version.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.apkUrl.startsWith(location.origin+'/')){rel=j;const c=$('#card'),i=$('#card img'),u=`whats-new-${j.apkUrl.match(/ski-map-(.+)\.apk$/)[1]}`;i.onload=()=>c.hidden=false;i.onerror=()=>c.hidden=true;$('#card source').srcset=u+'-dark.png';i.src=u+'.png'}}).catch(()=>{}).finally(()=>{done=true;draw()});
 }
 </script>
 </body>

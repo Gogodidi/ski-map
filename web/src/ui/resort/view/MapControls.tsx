@@ -234,7 +234,12 @@ export function MapLegend({ m, levels, layers, analysis, heatmap, off, onToggle,
               </li>
             ))}
           </ul>
-          {off.length > 0 && <p className="mc-legend-off-note">{offNote}</p>}
+          {/* Its room is always there: the card grows upwards, so a new line would move the row under your finger */}
+          {rows.some((row) => row.canSwitch) && (
+            <p className="mc-legend-off-note" style={{ visibility: off.length > 0 ? undefined : 'hidden' }}>
+              {offNote}
+            </p>
+          )}
         </div>
       )}
       <button

@@ -65,9 +65,11 @@ internal data class DayRecord(val tracks: List<TrackEntity>) {
 }
 
 internal fun recordsByDay(tracks: List<TrackEntity>, trip: SavedTrip, zone: ZoneId = ZoneId.systemDefault()): Map<LocalDate, DayRecord> =
+    recordsByDay(tracks, zone).filterKeys { it >= trip.start && it <= trip.end }
+
+internal fun recordsByDay(tracks: List<TrackEntity>, zone: ZoneId = ZoneId.systemDefault()): Map<LocalDate, DayRecord> =
     tracks.filter { it.activityType == "ski" && it.isFinished }
         .groupBy { Instant.ofEpochMilli(it.startedAtMs).atZone(zone).toLocalDate() }
-        .filterKeys { it >= trip.start && it <= trip.end }
         .mapValues { (_, day) -> DayRecord(day.sortedBy { it.startedAtMs }) }
 
 @Composable
