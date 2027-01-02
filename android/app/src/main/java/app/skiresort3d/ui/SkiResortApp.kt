@@ -220,6 +220,7 @@ fun SkiResortApp(
     var missingPackOpen by remember { mutableStateOf<PendingResortOpen?>(null) }
     var showLocationDisclosure by remember { mutableStateOf(false) }
     var askNotificationsToo by remember { mutableStateOf(false) }
+    var pendingNeedsPrecise by remember { mutableStateOf(false) }
     var pendingActionAfterPermission by remember { mutableStateOf<(() -> Unit)?>(null) }
     var mapPermissionAnswer by remember { mutableStateOf<((Boolean) -> Unit)?>(null) }
     val answerMapPermission: (Boolean) -> Unit = { granted ->
@@ -439,7 +440,11 @@ fun SkiResortApp(
         val pending = pendingActionAfterPermission
         pendingActionAfterPermission = null
         answerMapPermission(granted)
-        if (granted) pending?.invoke() else viewModel.reportPermissionDenied()
+        when {
+            !granted -> viewModel.reportPermissionDenied()
+            pendingNeedsPrecise && !viewModel.hasPreciseLocationPermission() -> viewModel.reportPreciseLocationNeeded()
+            else -> pending?.invoke()
+        }
     }
 
     val importTrackLauncher = rememberLauncherForActivityResult(
@@ -454,8 +459,23 @@ fun SkiResortApp(
         if (viewModel.hasLocationPermission()) action()
         else {
             pendingActionAfterPermission = action
+            pendingNeedsPrecise = false
             askNotificationsToo = false
             showLocationDisclosure = true
+        }
+    }
+
+    // For what is wrong or empty without a real position: a recording, navigation, sharing where you are
+    val runWithPreciseLocation: (() -> Unit) -> Unit = { action ->
+        when {
+            !viewModel.isLocationEnabled() -> viewModel.reportLocationOff()
+            viewModel.hasPreciseLocationPermission() -> action()
+            else -> {
+                pendingActionAfterPermission = action
+                pendingNeedsPrecise = true
+                askNotificationsToo = false
+                showLocationDisclosure = true
+            }
         }
     }
 
@@ -488,8 +508,10 @@ fun SkiResortApp(
     val runWithLocationAndNotifications: (() -> Unit) -> Unit = { action ->
         val needsNotifications = needsNotificationPermission()
         when {
-            !viewModel.hasLocationPermission() -> {
+            !viewModel.isLocationEnabled() -> viewModel.reportLocationOff()
+            !viewModel.hasPreciseLocationPermission() -> {
                 pendingActionAfterPermission = action
+                pendingNeedsPrecise = true
                 askNotificationsToo = needsNotifications
                 showLocationDisclosure = true
             }
@@ -516,6 +538,7 @@ fun SkiResortApp(
             } else {
                 answerMapPermission(false)
                 mapPermissionAnswer = onResult
+                pendingNeedsPrecise = false
                 askNotificationsToo = false
                 showLocationDisclosure = true
             }
@@ -537,7 +560,7 @@ fun SkiResortApp(
     }
 
     val launchNavigationForRoute: (RouteEntity) -> Unit = { route ->
-        runWithLocationPermission {
+        runWithPreciseLocation {
             navigationViewModel.startNavigationAsync(route, state.settings.offRouteThresholdM) { started ->
                 if (started) {
                     if (route.activityType == "ski" && navigationViewModel.isBundledResort(route.resortId)) {
@@ -988,7 +1011,7 @@ fun SkiResortApp(
                 },
                 onSavePlan = { navigationViewModel.saveCurrentSkiPlan(startNavAfter = false) },
                 onNavigatePlan = {
-                    runWithLocationPermission {
+                    runWithPreciseLocation {
                         navigationViewModel.saveCurrentSkiPlan(startNavAfter = true)
                     }
                 },
@@ -1135,11 +1158,22 @@ fun SkiResortApp(
             )
         }
 
-        NearestLocationUiEvent.PermissionDenied -> {
+        NearestLocationUiEvent.PermissionDenied, NearestLocationUiEvent.PreciseLocationNeeded -> {
+            val denied = evt == NearestLocationUiEvent.PermissionDenied
             AlertDialog(
                 onDismissRequest = { viewModel.consumeLocationEvent() },
-                title = { Text(strings.locationPermissionDeniedTitle, fontWeight = FontWeight.Bold) },
-                text = { Text(strings.locationPermissionDeniedBody, fontSize = 14.sp) },
+                title = {
+                    Text(
+                        if (denied) strings.locationPermissionDeniedTitle else strings.preciseLocationTitle,
+                        fontWeight = FontWeight.Bold,
+                    )
+                },
+                text = {
+                    Text(
+                        if (denied) strings.locationPermissionDeniedBody else strings.preciseLocationBody,
+                        fontSize = 14.sp,
+                    )
+                },
                 confirmButton = {
                     TextButton(onClick = {
                         viewModel.consumeLocationEvent()
