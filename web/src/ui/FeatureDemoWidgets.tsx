@@ -355,7 +355,7 @@ function DemoTerrainAnalysis({ locale }: { locale: SupportedLocale }) {
 
   const modes: Array<{ id: typeof mode; label: string }> = [
     { id: 'slope', label: pick(locale, '坡度', '斜度', 'Slope') },
-    { id: 'aspect', label: pick(locale, '坡向', '方位', 'Aspect') },
+    { id: 'aspect', label: pick(locale, '坡面朝向', '斜面の向き', 'Direction') },
     { id: 'avalanche', label: pick(locale, '雪崩 30°–45°', '雪崩 30°〜45°', 'Avalanche 30°–45°') },
     { id: 'freeze', label: pick(locale, '凍結線', '凍結線', 'Freeze Line') },
   ];
@@ -1199,7 +1199,7 @@ function DemoReliveSeason({ locale }: { locale: SupportedLocale }) {
           </div>
           <div className="fg-demo-bag-card">
             <div className="fg-demo-bag-head">
-              <span>{pick(locale, '雪道收集進度 (Run Bagging)', 'コース制覇率', 'Run Bagging')}</span>
+              <span>{pick(locale, '滑過的雪道', '滑ったコース', 'Runs skied')}</span>
               <strong>18 / 24 (75%)</strong>
             </div>
             <div className="fg-demo-progress-wrap">

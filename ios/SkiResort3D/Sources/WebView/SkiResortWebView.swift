@@ -81,6 +81,17 @@ struct WebPageHeartbeat {
     }
 }
 
+/// Keeps the 3D map page where it is while someone types. The page fills the screen and its drawer already
+/// moves the field above the keyboard; iOS would also scroll the whole page up, and push the field, SOS and
+/// back off the top of the screen.
+final class PinnedPageScroll: NSObject, UIScrollViewDelegate {
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        // A page the rider zoomed in on can still be moved around
+        guard scrollView.zoomScale < 1.01, scrollView.contentOffset != .zero else { return }
+        scrollView.contentOffset = .zero
+    }
+}
+
 /// Maintains persistent WKWebView instances for Explore (MapLibre) and Resort (Three.js 3D) tabs.
 @MainActor
 final class WebViewPool: NSObject, ObservableObject, WKNavigationDelegate {
@@ -89,6 +100,7 @@ final class WebViewPool: NSObject, ObservableObject, WKNavigationDelegate {
     private var exploreURL: URL?
 
     private var resortWebView: WKWebView?
+    private let resortScroll = PinnedPageScroll()
     private(set) var resortBridge = WebViewBridgeHandler()
     private var resortURL: URL?
 
@@ -151,6 +163,7 @@ final class WebViewPool: NSObject, ObservableObject, WKNavigationDelegate {
                 return existing
             }
             let wv = makeWebView(bridge: resortBridge)
+            wv.scrollView.delegate = resortScroll
             resortWebView = wv
             resortURL = url
             resetResortChromeReadySoon()

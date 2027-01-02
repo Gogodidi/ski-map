@@ -148,6 +148,10 @@ struct TripSnapshot: Codable, Equatable {
         var photo = ""
         var stay: TripPlace?
         var stays: [String: TripPlace] = [:]
+        /// By date. nil: does not share any.
+        var scores: [String: DayScore]?
+        /// By the year the season starts in.
+        var seasons: [String: DayScore] = [:]
 
         func stay(on day: CalendarDay) -> TripPlace? { stays[day.text] ?? stay }
     }
@@ -179,6 +183,8 @@ extension TripSnapshot.Member {
         photo = try c.value(.photo, or: "")
         stay = try c.decodeIfPresent(TripPlace.self, forKey: .stay)
         stays = try c.value(.stays, or: [:])
+        scores = try c.decodeIfPresent([String: DayScore].self, forKey: .scores)
+        seasons = try c.value(.seasons, or: [:])
     }
 }
 
@@ -277,9 +283,12 @@ struct TripDayRecord: Equatable {
     var maxSpeedKmh: Double { tracks.map(\.maxSpeedKmh).max() ?? 0 }
 
     static func byDay(_ tracks: [TrackRecord], trip: SavedTrip, timeZone: TimeZone = .current) -> [CalendarDay: TripDayRecord] {
+        byDay(tracks, timeZone: timeZone).filter { $0.key >= trip.start && $0.key <= trip.end }
+    }
+
+    static func byDay(_ tracks: [TrackRecord], timeZone: TimeZone = .current) -> [CalendarDay: TripDayRecord] {
         let skied = tracks.filter { $0.activityType == "ski" && !$0.isRecording }
-        let days = Dictionary(grouping: skied) { CalendarDay(Date(timeIntervalSince1970: Double($0.startTimeMs) / 1000), in: timeZone) }
-        return days.filter { $0.key >= trip.start && $0.key <= trip.end }
+        return Dictionary(grouping: skied) { CalendarDay(Date(timeIntervalSince1970: Double($0.startTimeMs) / 1000), in: timeZone) }
             .mapValues { TripDayRecord(tracks: $0.sorted { $0.startTimeMs < $1.startTimeMs }) }
     }
 }

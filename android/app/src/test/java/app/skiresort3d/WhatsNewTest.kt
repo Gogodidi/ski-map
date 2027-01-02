@@ -18,10 +18,10 @@ class WhatsNewTest {
         assertFalse(WhatsNew.shouldShow(5, 5, firstInstallMs = 100, lastUpdateMs = 200))
     }
 
-    /** A version without its notes and pictures must not ship. */
+    /** A build without its notes and pictures must not ship. */
     @Test
-    fun thisVersionHasNotesAndPictures() {
-        val version = BuildConfig.VERSION_NAME
+    fun thisBuildHasNotesAndPictures() {
+        val version = BuildConfig.RELEASE_NAME
         val json = File(android, "release-notes/$version.json").readText()
         val counts = listOf("zh-TW", "ja", "en").map { code ->
             WhatsNew.parseNotes(json, code).also { assertTrue("$code is empty", it.isNotEmpty()) }.size

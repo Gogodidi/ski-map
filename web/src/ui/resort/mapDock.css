@@ -381,6 +381,13 @@
   overflow: hidden;
   background: var(--gs-color-surface);
   color: var(--gs-color-text);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.md-drawer :is(input, textarea) {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 .md-drawer.is-bottom {
@@ -1212,6 +1219,34 @@
 /* Little room between the card and the zoom keys: the signs speak for themselves */
 .is-short .mc-legend-text {
   display: none;
+}
+
+/* Typing with the keyboard over two thirds of the screen: beside Back, without the title and tabs */
+.md-drawer.is-side.is-bare {
+  left: calc(56px + var(--gs-safe-left));
+  transition: none;
+}
+
+.is-bare :is(.md-head, .md-tabs, .r3d-filter-row, .r3d-status-links) {
+  display: none;
+}
+
+/* Still read aloud */
+.is-bare .st-count {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.is-short .st-pick-anchor {
+  top: calc(var(--gs-safe-top) + 8px);
+}
+
+.is-short .st-pick {
+  padding-top: 10px;
 }
 
 .is-short .md-tile {

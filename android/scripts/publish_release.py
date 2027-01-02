@@ -10,8 +10,8 @@ To change only the page, without a new version:
 
     python3 scripts/publish_release.py --page-only --publish
 
-Both platforms ship the same version together, so this refuses to run when ios/project.yml has
-another version, and --ios-ready confirms that the iPhone build is on TestFlight. When the owner
+Both platforms ship the same version and build together, so this refuses to run when ios/project.yml
+has another one, and --ios-ready confirms that the iPhone build is on TestFlight. When the owner
 decides that Android may go out first, pass --android-first instead.
 No key or password is read: uploads use the signed-in Azure account.
 """
@@ -50,13 +50,13 @@ def signer_sha256(apk: Path, apksigner: str) -> str:
     return digests.pop()
 
 
-def build_feed(base: str, apk: Path, version: str, code: int, notes: dict) -> dict:
+def build_feed(base: str, apk: Path, version: str, code: int, name: str, notes: dict) -> dict:
     data = apk.read_bytes()
     return {
         "schemaVersion": 1,
         "versionCode": code,
         "versionName": version,
-        "apkUrl": f"{base}/ski-map-{version}.apk",
+        "apkUrl": f"{base}/ski-map-{name}.apk",
         "sizeBytes": len(data),
         "sha256": hashlib.sha256(data).hexdigest(),
         "releaseNotes": notes["en"],
@@ -93,14 +93,17 @@ def main() -> None:
     gradle = ANDROID / "app/build.gradle.kts"
     version, code = find(r'versionName = "([^"]+)"', gradle), int(find(r"versionCode = (\d+)", gradle))
     ios = find(r'MARKETING_VERSION:\s*"([^"]+)"', ANDROID.parent / "ios/project.yml")
-    if ios != version:
-        sys.exit(f"Android is {version} but iOS is {ios}. Release both with the same version.")
+    ios_build = int(find(r"CURRENT_PROJECT_VERSION:\s*\"?(\d+)", ANDROID.parent / "ios/project.yml"))
+    if (ios, ios_build) != (version, code):
+        sys.exit(f"Android is {version} ({code}) but iOS is {ios} ({ios_build}). Release both with the same numbers.")
+    # Same rule as releaseName in app/build.gradle.kts
+    name = f"{version}-{code}" if code > 9 else version
     if a.publish and not (a.ios_ready or a.android_first):
         sys.exit("Publish together with the iPhone build: pass --ios-ready once it is on TestFlight.")
     base = find(r"^updateBaseUrl=(https://\S+?)/?$", ANDROID / "gradle.properties")
-    notes = json.loads((ANDROID / f"release-notes/{version}.json").read_text(encoding="utf-8"))
+    notes = json.loads((ANDROID / f"release-notes/{name}.json").read_text(encoding="utf-8"))
     # The owner wants a picture with every version, so a release without one stops here
-    cards = [ANDROID / f"release-cards/{version}{suffix}.png" for suffix in ("", "-dark", "-art", "-art-dark")]
+    cards = [ANDROID / f"release-cards/{name}{suffix}.png" for suffix in ("", "-dark", "-art", "-art-dark")]
     if missing := [c.name for c in cards if not c.is_file()]:
         sys.exit(f"Missing in release-cards/: {', '.join(missing)}")
     if signer_sha256(a.apk, a.apksigner) != SIGNER_SHA256:
@@ -108,12 +111,13 @@ def main() -> None:
 
     with zipfile.ZipFile(a.apk) as z:
         manifest = z.read("AndroidManifest.xml")
-        if z.read("assets/whats_new/art.png") != cards[2].read_bytes():
-            sys.exit("The APK does not show this version's picture. Build it again.")
+        if (z.read("assets/whats_new/art.png") != cards[2].read_bytes()
+                or z.read("assets/whats_new/notes.json") != (ANDROID / f"release-notes/{name}.json").read_bytes()):
+            sys.exit("The APK does not show this build's notes and picture. Build it again.")
     if version.encode("utf-16-le") not in manifest and version.encode() not in manifest:
         sys.exit(f"The APK is not version {version}. Build it again.")
 
-    feed = build_feed(base, a.apk, version, code, notes)
+    feed = build_feed(base, a.apk, version, code, name, notes)
     print(json.dumps(feed, ensure_ascii=False, indent=2))
     if not a.publish:
         print("Checked. Nothing was uploaded.")
@@ -134,7 +138,7 @@ def main() -> None:
     with urllib.request.urlopen(feed["apkUrl"], timeout=300) as r:
         if hashlib.sha256(r.read()).hexdigest() != feed["sha256"]:
             sys.exit("The uploaded APK does not match. Check the download page now.")
-    print(f"Published {version} at {base}/")
+    print(f"Published {version} ({code}) at {base}/")
 
 
 if __name__ == "__main__":

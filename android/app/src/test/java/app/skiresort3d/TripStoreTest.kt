@@ -5,7 +5,12 @@ import app.skiresort3d.data.team.TeamApiException
 import app.skiresort3d.data.team.TeamProblem
 import app.skiresort3d.data.team.TeamProfile
 import app.skiresort3d.data.team.TeamRules
+import app.skiresort3d.data.trips.AddedDay
+import app.skiresort3d.data.trips.AddedDays
+import app.skiresort3d.data.trips.DayScore
 import app.skiresort3d.data.trips.SavedTrip
+import app.skiresort3d.data.trips.ScoreSharing
+import app.skiresort3d.data.trips.TripScores
 import app.skiresort3d.data.trips.StopPoint
 import app.skiresort3d.data.trips.TripApi
 import app.skiresort3d.data.trips.TripDay
@@ -16,9 +21,13 @@ import app.skiresort3d.data.trips.TripSnapshot
 import app.skiresort3d.data.trips.TripStorage
 import app.skiresort3d.data.trips.TripStore
 import app.skiresort3d.data.trips.inOrder
+import app.skiresort3d.ui.trips.RankBy
+import app.skiresort3d.ui.trips.RankOver
 import app.skiresort3d.data.trips.savedRoutes
 import app.skiresort3d.data.trips.toJson
 import app.skiresort3d.ui.trips.recordsByDay
+import app.skiresort3d.ui.trips.scoresOf
+import app.skiresort3d.ui.trips.standings
 import app.skiresort3d.ui.trips.staysForMap
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -32,7 +41,11 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 
 class TripStoreTest {
-    private class MemoryStorage(override var trips: String? = null) : TripStorage
+    private class MemoryStorage(
+        override var trips: String? = null,
+        override var shareScores: Boolean = true,
+        override var scoresExplained: Boolean = false,
+    ) : TripStorage
 
     private class FakeApi : TripApi {
         val calls = mutableListOf<String>()
@@ -40,6 +53,7 @@ class TripStoreTest {
         var days = mutableMapOf<String, TripDay>()
         var stay: TripPlace? = null
         var stays = mapOf<String, TripPlace>()
+        var scores: TripScores? = null
         var dates = TripSnapshot.Trip("paradiski", "2027-02-13", "2027-02-20")
 
         private fun call(name: String) {
@@ -53,7 +67,7 @@ class TripStoreTest {
             team = TripSnapshot.Team("TRIP22", "ABC234", "Les Arcs", "bo"),
             trip = dates.copy(days = if (withDays) days.toMap() else emptyMap()),
             members = listOf(
-                TripSnapshot.Member("ann", "Ann", "#0284c7", stay = stay, stays = stays),
+                TripSnapshot.Member("ann", "Ann", "#0284c7", stay = stay, stays = stays, scores = scores?.days, seasons = scores?.seasons.orEmpty()),
                 TripSnapshot.Member("bo", "Bo", "#7c3aed", stay = TripPlace(name = "Bo's hotel", lat = 45.6, lon = 6.8)),
             ),
         )
@@ -74,6 +88,11 @@ class TripStoreTest {
             stays = days
             snapshot()
         }
+        override suspend fun saveScores(t: SavedTrip, scores: TripScores, join: Boolean) = call("scores").let {
+            if (join || this.scores != null) this.scores = scores
+            snapshot()
+        }
+        override suspend fun deleteScores(t: SavedTrip) = call("no scores").let { scores = null; snapshot() }
         override suspend fun updateProfile(t: SavedTrip, profile: TeamProfile) = call("profile ${profile.name}")
         override suspend fun leave(t: SavedTrip) = call("leave")
         override suspend fun delete(t: SavedTrip) = call("delete")
@@ -198,6 +217,103 @@ class TripStoreTest {
         val record = days.values.single()
         assertEquals(listOf("early", "late"), record.tracks.map { it.id })
         assertEquals(7, record.runs)
+    }
+
+    @Test
+    fun totalsAreSharedOnceExplainedUntilTurnedOffAndOnlySentWhenTheyChange() = runTest {
+        val store = store()
+        val id = store.join("ABC234")
+        val day = TripScores(mapOf("2027-02-14" to DayScore(5, 2100)), mapOf("2026" to DayScore(5, 2100, days = 1)))
+        fun shared() = store.trip(id)!!.me!!.let { me -> me.scores?.let { TripScores(it, me.seasons) } }
+        // Someone who was in the trip before has not been told yet.
+        assertTrue(store.syncScores { day })
+        assertFalse("scores" in api.calls)
+        store.scoresExplained()
+        store.syncScores { day }
+        store.syncScores { day }
+        assertEquals(1, api.calls.count { it == "scores" })
+        assertEquals(day, shared())
+        val more = day.copy(days = day.days + ("2027-02-15" to DayScore(3, 900)))
+        api.fail = TeamProblem.OFFLINE
+        assertFalse(store.syncScores { more })
+        assertEquals(day, shared())
+        api.fail = null
+        store.syncScores { more }
+        assertEquals(more, shared())
+        // Turned off without a signal: it is taken down with the next one.
+        store.scoresExplained(on = false)
+        api.fail = TeamProblem.OFFLINE
+        assertFalse(store.syncScores { more })
+        api.fail = null
+        assertTrue(store.syncScores { more })
+        assertNull(shared())
+        assertNull(api.scores)
+        val before = api.calls.size
+        store.syncScores { more }
+        assertEquals(before, api.calls.size)
+        assertEquals(ScoreSharing(on = false, explained = true), store().sharing.value)
+    }
+
+    private fun track(date: String, runs: Int = 4, speed: Double = 62.83, distance: Double = 9000.4) = TrackEntity(
+        date, date, "ski", "recorded", isFinished = true,
+        startedAtMs = LocalDate.parse(date).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),
+        skiRunCount = runs, skiVerticalDropM = 1499.6, skiDescentDistanceM = distance, durationSec = 18_000, maxSpeedKmh = speed, avgSpeedKmh = distance / 1200 * 3.6,
+    )
+
+    @Test
+    fun whatWasFilledInIsListedApartFromWhatWasRecorded() = runTest {
+        val store = store()
+        val trip = store.trip(store.join("ABC234"))!!
+        val added = listOf("2027-02-14", "2027-02-16").associate { AddedDays.key("paradiski", it) to AddedDay(it, runs = 2, dropM = 500.0) }
+        val recorded = DayScore(4, 1500, 9000, 1200, 62.8)
+        assertEquals(
+            TripScores(
+                mapOf("2027-02-14" to recorded.copy(addedRuns = 2, addedDrop = 500), "2027-02-16" to DayScore(addedRuns = 2, addedDrop = 500)),
+                mapOf("2026" to recorded.copy(days = 1, bestDrop = 1500, bestDistance = 9000)),
+            ),
+            scoresOf(trip, listOf(track("2027-02-14")), added, trip.start),
+        )
+    }
+
+    @Test
+    fun aSeasonRunsFromJulyToJuneAndStopsWithATripThatIsOver() = runTest {
+        val store = store()
+        val trip = store.trip(store.join("ABC234"))!!
+        // An old recording in which a GPS jump was cut off at 180 km/h
+        val tracks = listOf(track("2026-06-30"), track("2026-12-20", speed = 180.0, distance = 12_000.0), track("2027-02-14", speed = 50.0), track("2027-03-20"))
+        val during = scoresOf(trip, tracks, emptyMap(), trip.start).seasons
+        assertEquals(setOf("2025", "2026"), during.keys)
+        assertEquals(3, during.getValue("2026").days)
+        val after = scoresOf(trip, tracks, emptyMap(), trip.end.plusDays(40)).seasons.getValue("2026")
+        assertEquals(DayScore(8, 3000, 21000, 2400, 50.0, days = 2, bestDrop = 1500, bestDistance = 12_000), after)
+    }
+
+    @Test
+    fun thePlaceCountsWhatWasRecordedAndTiesShareIt() = runTest {
+        val base = store().let { it.trip(it.join("ABC234"))!! }
+        fun member(id: String, vararg days: Pair<String, DayScore>) = TripSnapshot.Member(id, id, "", scores = mapOf(*days))
+        val members = listOf(
+            member("ann", "2027-02-14" to DayScore(5, 2000, speed = 40.0), "2027-02-15" to DayScore(1, 300, speed = 60.0)),
+            member("bo", "2027-02-14" to DayScore(8, 2000, speed = 55.5, addedRuns = 9, addedDrop = 9000)),
+            member("cy", "2027-02-14" to DayScore(2, 400)).copy(seasons = mapOf("2026" to DayScore(90, 40_000, days = 12))),
+            member("di", "2027-02-14" to DayScore(addedRuns = 3, addedDrop = 700)),
+            TripSnapshot.Member("ed", "ed", ""),
+        )
+        val trip = base.copy(snapshot = base.snapshot.copy(members = members))
+        val today = LocalDate.parse("2027-02-15")
+        fun list(over: RankOver, by: RankBy) = standings(trip, over, by, today)
+        fun places(over: RankOver, by: RankBy) = list(over, by).map { it.member.id to it.place }
+        val day = RankOver.Day(LocalDate.parse("2027-02-14"))
+        assertEquals(listOf("ann" to 1, "bo" to 1, "cy" to 3, "di" to null), places(day, RankBy.DROP))
+        assertEquals(listOf("ann" to 1, "bo" to 2, "cy" to 3, "di" to null), places(RankOver.Trip, RankBy.DROP))
+        assertEquals(listOf("bo", "ann", "cy", "di"), places(RankOver.Trip, RankBy.RUNS).map { it.first })
+        assertEquals(listOf("ann" to 1, "bo" to 2, "cy" to 2, "di" to null), places(RankOver.Trip, RankBy.DAYS))
+        assertEquals(listOf("ann" to 1, "bo" to 1, "cy" to 3, "di" to null), places(RankOver.Trip, RankBy.BEST_DROP))
+        assertEquals("cy" to 1, places(RankOver.Season(2026), RankBy.DAYS).first())
+        // The fastest counts, not the sum, and the last day moved Ann up.
+        val ann = list(RankOver.Trip, RankBy.SPEED).first()
+        assertEquals(listOf("ann", 60.0, 20.0, true), listOf(ann.member.id, ann.total.speed, ann.gain, ann.isUp))
+        assertEquals(0.0, standings(trip, RankOver.Trip, RankBy.SPEED, today.plusDays(20)).first().gain, 0.0)
     }
 
     @Test

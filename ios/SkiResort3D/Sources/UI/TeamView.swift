@@ -49,6 +49,7 @@ struct TeamView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .background(GS.Color.bg.ignoresSafeArea())
+            .modifier(TabBottomBars())
             .navigationTitle(s.tabTeam)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {

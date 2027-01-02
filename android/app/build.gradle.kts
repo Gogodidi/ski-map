@@ -51,7 +51,7 @@ android {
         applicationId = "com.ericlin.skimap"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
+        versionCode = 11
         versionName = "1.4.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -100,9 +100,12 @@ android {
     }
 }
 
-// The "What's new" screen shows this version's notes and pictures
+// The "What's new" screen shows this build's notes and pictures. Several builds can share a version,
+// so the files carry both numbers, such as 1.4.0-10. Up to build 9 they carry only the version.
+val releaseName = android.defaultConfig.run { if (versionCode!! > 9) "$versionName-$versionCode" else "$versionName" }
+android.defaultConfig.buildConfigField("String", "RELEASE_NAME", "\"$releaseName\"")
 val whatsNewAssets by tasks.registering(Sync::class) {
-    val version = android.defaultConfig.versionName
+    val version = releaseName
     into(layout.buildDirectory.dir("generated/whatsNew"))
     into("whats_new") {
         from("../release-notes") { include("$version.json"); rename { "notes.json" } }

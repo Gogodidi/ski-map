@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createConditions, parseLaPlagne, parseLaPlagneSnow, parseLesArcs, parseLesArcsSnow } from '../src/conditions.js';
+import { createConditions, parseLaPlagne, parseLaPlagneSnow, parseLaPlagneWeather, parseLesArcs, parseLesArcsSnow } from '../src/conditions.js';
 
 const paris = (time) => Date.parse(`2027-01-02T${time}:00+01:00`);
 const row = (type, name, { open = true, state = 'open', color = '', from = '9:05', to = '16:30', message = '', trail = 'DOWNHILL_SKIING' } = {}) =>
@@ -78,6 +78,37 @@ test('Les Arcs: snow with the time the page gives, and nothing for what it leave
   assert.throws(() => parseLesArcsSnow('<html>new design</html>'));
 });
 
+const weatherPage = (blocks) => `<script>var x = 'Fresh snow : 1 cm'</script><ul><li>Village<b>1250m</b></li> <li>LIVE 3000<b>3000m</b></li></ul>
+  ${blocks.map(([height, fresh, total, risk, updated]) => `<div><p>Fresh snow :</p> <b>${fresh}</b><p>Depth of snow :</p><b>${total}</b><p>Last snowfall :</p><b>02/01/2027</b>
+  <p>Wind speed :</p><b>7&nbsp;km/h</b><p>Avalanche risk at ${height}m :</p><b>${risk}</b> <i>Last updated: ${updated}</i><p>Wind speed :</p><b>11 km/h</b><i>Last updated: 03/01/2027 09:00</i></div>`).join('')}`;
+
+test('La Plagne: the weather page has fresh snow and its own update time', () => {
+  const snow = parseLaPlagneWeather(
+    weatherPage([
+      [1250, '35 cm', '50 cm', 'Considerable risk (3/5)', '02/01/2027 08:10'],
+      [3000, '-', '194 cm', 'High risk (4/5)', '02/01/2027 08:10'],
+    ]),
+    9,
+  );
+  assert.deepEqual([snow.at, snow.statedAt, snow.avalanche], [9, paris('08:10'), 4]);
+  assert.deepEqual(snow.places, [
+    { name: 'LIVE 3000', altitude: 3000, totalCm: 194, freshCm: null, lastSnow: '2027-01-02' },
+    { name: 'Village', altitude: 1250, totalCm: 50, freshCm: 35, lastSnow: '2027-01-02' },
+  ]);
+  assert.throws(() => parseLaPlagneWeather('<html>new design</html>', 9));
+});
+
+test('La Plagne: without the weather page the data file still gives depth and risk', async () => {
+  const [statics, dynamics] = plagne(['OPEN'], 30);
+  Object.assign(dynamics, { snow: [{ id: '1', avalanche: 'HIGH', snowTotal: 50 }], weather: [{ id: '1', name: 'Village', altitude: 1250 }] });
+  const get = createConditions({
+    fetcher: async (url) =>
+      url.includes('weather') ? new Response('', { status: 503 }) : Response.json(url.includes('static') ? statics : dynamics),
+  });
+  const { snow } = (await get()).sources[1];
+  assert.deepEqual([snow.avalanche, snow.places[0].totalCm, snow.places[0].freshCm], [4, 50, null]);
+});
+
 test('La Plagne: snow by height, the highest avalanche level, and the day a run was groomed', () => {
   const snow = parseLaPlagneSnow(
     {
@@ -113,7 +144,7 @@ test('asks each website once, keeps the last good answer and its time when one f
     },
   });
   const [first] = await Promise.all([get(), get(), get()]);
-  assert.equal(calls, 4);
+  assert.equal(calls, 5);
   assert.deepEqual(first.sources.map((s) => s.snow?.avalanche), [4, undefined]);
   assert.deepEqual(first.sources.map((s) => [s.id, s.items.length, now - s.at]), [['les-arcs', 30, 0], ['la-plagne', 31, 60_000]]);
 
@@ -121,7 +152,7 @@ test('asks each website once, keeps the last good answer and its time when one f
   const read = now;
   now += 6 * 60_000;
   const later = await get();
-  assert.equal(calls, 8);
+  assert.equal(calls, 10);
   // The lifts page broke, the snow page did not
   assert.equal(later.sources[0].snow.avalanche, 4);
   assert.equal(later.sources[0].items.length, 30);
