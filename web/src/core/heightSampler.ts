@@ -62,6 +62,31 @@ export class TerrainHeightSampler {
     return hFar !== null ? hFar : 0;
   }
 
+  /**
+   * Height of the terrain as it is drawn. Every grid square is two flat triangles, split from its
+   * top right to its bottom left corner (see buildGridAttributes), which can lie metres away from
+   * the smooth surface of sampleHeight. Things that stand on the ground need this one.
+   */
+  sampleDrawnHeight(x: number, z: number): number {
+    const g = this.near;
+    if (!this.isInsideNear(x, z)) return this.sampleHeight(x, z);
+    const fx = ((x - g.minX) / (g.maxX - g.minX)) * (g.width - 1);
+    const fz = ((z - g.minZ) / (g.maxZ - g.minZ)) * (g.height - 1);
+    const c = Math.min(g.width - 2, Math.floor(fx));
+    const r = Math.min(g.height - 2, Math.floor(fz));
+    const tx = fx - c;
+    const tz = fz - r;
+    const i = r * g.width + c;
+    const h10 = g.data[i + 1];
+    const h01 = g.data[i + g.width];
+    if (tx + tz <= 1) {
+      const h00 = g.data[i];
+      return (h00 + (h10 - h00) * tx + (h01 - h00) * tz) * g.scaleToMeters;
+    }
+    const h11 = g.data[i + g.width + 1];
+    return (h11 + (h01 - h11) * (1 - tx) + (h10 - h11) * (1 - tz)) * g.scaleToMeters;
+  }
+
   sampleSlopeDeg(x: number, z: number, stepM = 8): number {
     const hL = this.sampleHeight(x - stepM, z);
     const hR = this.sampleHeight(x + stepM, z);
