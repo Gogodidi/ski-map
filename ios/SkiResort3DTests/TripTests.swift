@@ -1,3 +1,4 @@
+import SwiftUI
 import WebKit
 import XCTest
 @testable import SkiResort3D
@@ -435,6 +436,25 @@ final class TripStoreTests: XCTestCase {
         }
         _ = try await map.evaluateJavaScript("localStorage.removeItem('\(key)'); true")
         XCTAssertEqual(found, "here")
+    }
+
+    /// 343 points are what the page leaves on an iPhone SE, and 311 what a form row does.
+    func testTheLargestTextStaysInsideASmallPhone() async throws {
+        let store = store()
+        let id = try await store.join(code: "ABC234")
+        let trip = try XCTUnwrap(store.trip(id))
+        func width(_ view: some View, in width: CGFloat) -> CGFloat {
+            UIHostingController(rootView: view.environment(\.dynamicTypeSize, .accessibility5))
+                .sizeThatFits(in: CGSize(width: width, height: 4_000)).width
+        }
+        for code in ["zh-TW", "ja", "en", "fr"] {
+            let strings = AppStrings(code: code)
+            let header = TripHeader(trip: trip, resort: nil, today: second, strings: strings, onMap: {}, onInvite: {})
+            XCTAssertLessThanOrEqual(width(header, in: 343), 343, code)
+            let row = TripDateRow(label: strings.tripStarts, date: .constant(second.noon()), range: second.noon()...Date.distantFuture)
+                .environment(\.locale, CalendarDay.locale(code))
+            XCTAssertLessThanOrEqual(width(row, in: 311), 311, code)
+        }
     }
 
     func testATripBecomesTheTeamWithoutSharingAnything() async throws {
