@@ -32,6 +32,7 @@ import app.skiresort3d.BuildConfig
 import app.skiresort3d.data.db.ReliveProjectEntity
 import app.skiresort3d.data.db.SkiResortDatabase
 import app.skiresort3d.data.geo.UserLocation
+import app.skiresort3d.data.repository.DayRouteRepository
 import app.skiresort3d.data.repository.PackRepository
 import app.skiresort3d.export.ReliveExportBridge
 import kotlinx.coroutines.CoroutineScope
@@ -149,6 +150,8 @@ class WebViewPool(
         var isAttached: Boolean = false,
     )
 
+    private val dayRoutes = DayRouteRepository.getInstance(context)
+    private var opensDayRoute = false
     private var exploreSlot: SlotEntry? = null
     private var resortSlot: SlotEntry? = null
     private val generations = WebSlot.entries.associateWith { mutableIntStateOf(0) }
@@ -684,6 +687,7 @@ class WebViewPool(
         } else {
             pushUserLocationTo(wv, latestUserLocation)
             pushTeammatesTo(wv, latestTeammatesJson)
+            if (slot == WebSlot.RESORT) showDayRouteIfAsked(wv)
             if (latestReplaySlot == slot && latestReplayTrackJson != null) {
                 pushReplayTrackTo(wv, latestReplayTrackJson)
             }
@@ -811,6 +815,7 @@ class WebViewPool(
                     onChromeReady = { ready ->
                         post { if (slot == WebSlot.RESORT) mapChromeReady.value = ready }
                     },
+                    onDayRoutesChanged = { json -> post { dayRoutes.save(json) } },
                 ),
                 "AndroidHost",
             )
@@ -823,6 +828,8 @@ class WebViewPool(
                     syncLocaleStorage(this, activeLocale)
                     pushUserLocationTo(this, latestUserLocation)
                     pushTeammatesTo(this, latestTeammatesJson)
+                    pushDayRoutesTo(this)
+                    if (slot == WebSlot.RESORT) showDayRouteIfAsked(this)
                     if (latestReplaySlot == slot && latestReplayTrackJson != null) {
                         pushReplayTrackTo(this, latestReplayTrackJson)
                     }
@@ -1010,6 +1017,33 @@ class WebViewPool(
             webView,
             "nav",
             "if(b.setNavigationRoute){b.setNavigationRoute($expr);return true;}return false;",
+        )
+    }
+
+    /** Call before opening the map: it then shows the route being skied. */
+    fun openDayRouteOnMap() {
+        opensDayRoute = true
+    }
+
+    private fun showDayRouteIfAsked(webView: WebView) {
+        if (!opensDayRoute) return
+        opensDayRoute = false
+        evalBridgeRetry(
+            webView,
+            "dayroute",
+            "if(b.openDayRoute){b.openDayRoute();return true;}return false;",
+        )
+    }
+
+    /** Gives a page that lost its storage the app's copy. The page keeps the newer of the two. */
+    private fun pushDayRoutesTo(webView: WebView) {
+        val json = dayRoutes.json ?: return
+        // The page parses the text itself, so it travels as one JavaScript string.
+        val text = JSONObject.quote(json).replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+        evalBridgeRetry(
+            webView,
+            "dayroutes",
+            "if(b.setDayRoutes){b.setDayRoutes($text);return true;}return false;",
         )
     }
 

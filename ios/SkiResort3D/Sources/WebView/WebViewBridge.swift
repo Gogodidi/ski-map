@@ -23,6 +23,8 @@ struct WebHostCallbacks {
     var onOpenAr: () -> Void = {}
     /// Bridge v2: true once the web page has drawn its own back and SOS buttons.
     var onChromeReady: (Bool) -> Void = { _ in }
+    /// The planned routes, or the one being skied, changed on the map page.
+    var onDayRoutesChanged: (String) -> Void = { _ in }
 }
 
 /// Native panels that the resort page must keep clear of (bridge v2 `window.skiResortApp`).
@@ -76,7 +78,8 @@ final class WebViewBridgeHandler: NSObject, WKScriptMessageHandler {
             onOpenSos: function() { post('onOpenSos'); },
             onBack: function() { post('onBack'); },
             onOpenAr: function() { post('onOpenAr'); },
-            onChromeReady: function(ready) { post('onChromeReady', { ready: ready === true }); }
+            onChromeReady: function(ready) { post('onChromeReady', { ready: ready === true }); },
+            onDayRoutesChanged: function(json) { post('onDayRoutesChanged', { json: String(json || '') }); }
           };
         })();
         """
@@ -135,6 +138,8 @@ final class WebViewBridgeHandler: NSObject, WKScriptMessageHandler {
             self.callbacks.onOpenAr()
         case "onChromeReady":
             self.callbacks.onChromeReady((body["ready"] as? Bool) ?? false)
+        case "onDayRoutesChanged":
+            self.callbacks.onDayRoutesChanged(body["json"] as? String ?? "")
         default:
             break
         }
@@ -219,6 +224,24 @@ final class WebViewBridgeHandler: NSObject, WKScriptMessageHandler {
 
     static func pushWatchActive(_ active: Bool, to webView: WKWebView) {
         webView.evaluateJavaScript("window.SkiResortBridge && window.SkiResortBridge.setWatchActive(\(active ? "true" : "false"));", completionHandler: nil)
+    }
+
+    /// The page parses the text itself, so it travels as one JavaScript string.
+    static func dayRoutesScript(_ json: String) -> String? {
+        guard let data = try? JSONEncoder().encode(json), let literal = String(data: data, encoding: .utf8) else { return nil }
+        return "window.SkiResortBridge && window.SkiResortBridge.setDayRoutes && window.SkiResortBridge.setDayRoutes(\(literal));"
+    }
+
+    static func pushDayRoutes(_ json: String?, to webView: WKWebView) {
+        guard let json, let script = dayRoutesScript(json) else { return }
+        webView.evaluateJavaScript(script, completionHandler: nil)
+    }
+
+    /// True in `done` when the page took the request.
+    static func openDayRoute(in webView: WKWebView, done: @escaping (Bool) -> Void) {
+        webView.evaluateJavaScript(
+            "(function(){var b=window.SkiResortBridge;if(!b||!b.openDayRoute)return false;b.openDayRoute();return true;})()"
+        ) { result, _ in done((result as? Bool) == true) }
     }
 
     static func setPlanInteractionMode(_ mode: PlanInteractionMode, to webView: WKWebView) {

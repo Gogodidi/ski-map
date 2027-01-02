@@ -33,6 +33,7 @@ class AndroidHostBridge(
     private val onBack: () -> Unit = {},
     private val onOpenAr: () -> Unit = {},
     private val onChromeReady: (Boolean) -> Unit = {},
+    private val onDayRoutesChanged: (String) -> Unit = {},
 ) {
     @JavascriptInterface
     fun openView(view: String, resortId: String?) {
@@ -122,6 +123,12 @@ class AndroidHostBridge(
     @JavascriptInterface
     fun onChromeReady(ready: Boolean) {
         onChromeReady.invoke(ready)
+    }
+
+    /** The planned routes, or the one being skied, changed on the map page. */
+    @JavascriptInterface
+    fun onDayRoutesChanged(json: String) {
+        onDayRoutesChanged.invoke(json)
     }
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowLeft, Layers, Maximize2, Minimize2, Minus, Plus, Scan } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, Layers, Maximize2, Minimize2, Minus, Plus, Scan } from 'lucide-react';
 import { cx } from '../../cx.ts';
 import type { Resort3dMessages } from '../../locales.ts';
 import { ResortGpsControl } from '../../ResortGpsControl.tsx';
@@ -151,23 +151,28 @@ const LiftSign = () => <span aria-hidden="true" className="mc-lift" />;
 
 export interface MapLegendProps {
   m: Resort3dMessages;
-  levels: Array<{ shape: PisteShape; label: string }>;
+  levels: Array<{ key: string; shape: PisteShape; label: string }>;
   layers: LayerState;
   analysis: TerrainAnalysisController;
   heatmap: SeasonHeatmapController;
+  /** Kinds of runs and lifts that are switched off: faint on the map, and left out of planning. */
+  off: readonly string[];
+  onToggle: (key: string) => void;
+  offNote: string;
 }
 
-export function MapLegend({ m, levels, layers, analysis, heatmap }: MapLegendProps) {
+export function MapLegend({ m, levels, layers, analysis, heatmap, off, onToggle, offNote }: MapLegendProps) {
   const [open, setOpen] = useState(false);
   const bands = terrainLegendBands(analysis.state);
   const hasAnalysis = Boolean(bands) || analysis.state.freezeEnabled;
-  const rows: Array<{ key: string; mark: ReactNode; label: string }> = [
+  const rows: Array<{ key: string; mark: ReactNode; label: string; canSwitch?: boolean }> = [
     ...levels.map((level) => ({
-      key: level.shape,
+      key: level.key,
+      canSwitch: true,
       mark: <PisteSign shape={level.shape} size={18} />,
       label: level.label,
     })),
-    { key: 'lift', mark: <LiftSign />, label: m.lift },
+    { key: 'lift', canSwitch: true, mark: <LiftSign />, label: m.lift },
     ...(layers.trails
       ? [{ key: 'trail', mark: <span aria-hidden className="mc-trail" />, label: m.level.trail }]
       : []),
@@ -202,11 +207,32 @@ export function MapLegend({ m, levels, layers, analysis, heatmap }: MapLegendPro
           <ul aria-label={m.tools.legend}>
             {rows.map((row) => (
               <li key={row.key}>
-                <span className="mc-legend-mark">{row.mark}</span>
-                {row.label}
+                {row.canSwitch ? (
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={!off.includes(row.key)}
+                    className={cx('mc-legend-item', off.includes(row.key) && 'is-off')}
+                    onClick={() => onToggle(row.key)}
+                  >
+                    <span className="mc-legend-mark">{row.mark}</span>
+                    {row.label}
+                    {off.includes(row.key) ? (
+                      <EyeOff size={18} aria-hidden />
+                    ) : (
+                      <Eye size={18} aria-hidden />
+                    )}
+                  </button>
+                ) : (
+                  <>
+                    <span className="mc-legend-mark">{row.mark}</span>
+                    {row.label}
+                  </>
+                )}
               </li>
             ))}
           </ul>
+          {off.length > 0 && <p className="mc-legend-off-note">{offNote}</p>}
         </div>
       )}
       <button
@@ -225,9 +251,13 @@ export function MapLegend({ m, levels, layers, analysis, heatmap }: MapLegendPro
         ) : (
           <>
             {levels.map((level) => (
-              <PisteSign key={level.shape} shape={level.shape} />
+              <span key={level.key} className={cx('mc-legend-sign', off.includes(level.key) && 'is-off')}>
+                <PisteSign shape={level.shape} />
+              </span>
             ))}
-            <LiftSign />
+            <span className={cx('mc-legend-sign', off.includes('lift') && 'is-off')}>
+              <LiftSign />
+            </span>
           </>
         )}
         <span className="mc-legend-text">{m.tools.legend}</span>
