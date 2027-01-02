@@ -32,6 +32,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -41,6 +42,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -111,6 +117,7 @@ fun SosSheet(
     var copiedNotice by remember { mutableStateOf(false) }
     var watchSosMarked by remember { mutableStateOf(false) }
     var confirmTeamSos by remember { mutableStateOf(false) }
+    var endedTeamSos by remember { mutableStateOf(false) }
 
     val sosMessage = remember(resortName, location, batteryPct, nowMs, localeCode, activeWatchShareUrl) {
         SosMessageBuilder.buildSosMessage(
@@ -136,6 +143,7 @@ fun SosSheet(
                 TextButton(
                     onClick = {
                         confirmTeamSos = false
+                        endedTeamSos = false
                         onSetTeamSos(true)
                     },
                 ) { Text(ropeStrings.sosButton, color = SosRed, fontWeight = FontWeight.Bold) }
@@ -146,6 +154,8 @@ fun SosSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        // Half open, the buttons and what became of the SOS would be off the screen.
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = Color.White,
     ) {
         Column(
@@ -185,299 +195,328 @@ fun SosSheet(
                 }
             }
 
-            // High-contrast coordinate card (works 100% offline)
-            Surface(
-                color = SosRedBg,
-                border = BorderStroke(1.5.dp, SosRedBorder),
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+            // Above the part that scrolls, so that it is always seen.
+            val teamSosNotice = when {
+                teamSos == true -> ropeStrings.sosOn to ropeStrings.sosProgress(teamSosDelivery)
+                teamSos == false && endedTeamSos -> ropeStrings.sosEndedByMe to ropeStrings.sosEndedByMeBody
+                else -> null
+            }
+            teamSosNotice?.let { (title, body) ->
+                Surface(
+                    color = SosRedBg,
+                    border = BorderStroke(1.5.dp, SosRed),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
                 ) {
-                    if (!resortName.isNullOrBlank()) {
-                        Text(
-                            text = resortName,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = AlpineInk,
-                        )
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(title, color = SosRed, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(body, color = AlpineInk, fontSize = 13.sp)
                     }
-                    if (location != null) {
-                        Text(
-                            text = SosMessageBuilder.formatDecimal(location.lat, location.lon),
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontFamily = FontFamily.Monospace,
-                            color = Color(0xFF7F1D1D),
-                        )
-                        Text(
-                            text = "${SosMessageBuilder.formatDms(location.lat, true)}  ${SosMessageBuilder.formatDms(location.lon, false)}",
-                            fontSize = 13.sp,
-                            fontFamily = FontFamily.Monospace,
-                            color = Color(0xFF991B1B),
-                        )
-                        val ageMin = (clockMs - location.timestampMs) / 60_000L
-                        if (ageMin >= 2) {
+                }
+            }
+
+            Column(
+                modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                // High-contrast coordinate card (works 100% offline)
+                Surface(
+                    color = SosRedBg,
+                    border = BorderStroke(1.5.dp, SosRedBorder),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        if (!resortName.isNullOrBlank()) {
                             Text(
-                                text = sosText.age(ageMin),
+                                text = resortName,
                                 fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = AlpineInk,
+                            )
+                        }
+                        if (location != null) {
+                            Text(
+                                text = SosMessageBuilder.formatDecimal(location.lat, location.lon),
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontFamily = FontFamily.Monospace,
+                                color = Color(0xFF7F1D1D),
+                            )
+                            Text(
+                                text = "${SosMessageBuilder.formatDms(location.lat, true)}  ${SosMessageBuilder.formatDms(location.lon, false)}",
+                                fontSize = 13.sp,
+                                fontFamily = FontFamily.Monospace,
+                                color = Color(0xFF991B1B),
+                            )
+                            val ageMin = (clockMs - location.timestampMs) / 60_000L
+                            if (ageMin >= 2) {
+                                Text(
+                                    text = sosText.age(ageMin),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF991B1B),
+                                )
+                            }
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier.padding(top = 2.dp),
+                            ) {
+                                location.ele?.let {
+                                    Text(
+                                        text = "${strings.sosElevationLabel}: ${it.toInt()} m",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = AlpineInk,
+                                    )
+                                }
+                                location.accuracy?.let {
+                                    Text(
+                                        text = "±${it.toInt()} m",
+                                        fontSize = 12.sp,
+                                        color = AlpineMuted,
+                                    )
+                                }
+                                batteryPct?.let {
+                                    Text(
+                                        text = "${strings.sosBatteryLabel}: $it%",
+                                        fontSize = 12.sp,
+                                        color = AlpineMuted,
+                                    )
+                                }
+                            }
+                        } else {
+                            Text(
+                                text = when {
+                                    onAllowLocation != null -> sosText.allowFirst
+                                    locating -> sosText.locating
+                                    else -> strings.sosNoGpsFix
+                                },
+                                fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFF991B1B),
                             )
-                        }
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier.padding(top = 2.dp),
-                        ) {
-                            location.ele?.let {
-                                Text(
-                                    text = "${strings.sosElevationLabel}: ${it.toInt()} m",
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = AlpineInk,
-                                )
-                            }
-                            location.accuracy?.let {
-                                Text(
-                                    text = "±${it.toInt()} m",
-                                    fontSize = 12.sp,
-                                    color = AlpineMuted,
-                                )
-                            }
-                            batteryPct?.let {
-                                Text(
-                                    text = "${strings.sosBatteryLabel}: $it%",
-                                    fontSize = 12.sp,
-                                    color = AlpineMuted,
-                                )
+                            onAllowLocation?.let { allow ->
+                                OutlinedButton(
+                                    onClick = allow,
+                                    border = BorderStroke(1.dp, SosRedBorder),
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) { Text(sosText.allow, color = SosRed, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
                             }
                         }
-                    } else {
-                        Text(
-                            text = when {
-                                onAllowLocation != null -> sosText.allowFirst
-                                locating -> sosText.locating
-                                else -> strings.sosNoGpsFix
+                        Spacer(Modifier.height(2.dp))
+                        OutlinedButton(
+                            onClick = {
+                                val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                cb?.setPrimaryClip(ClipData.newPlainText("SOS Coordinates", sosMessage))
+                                copiedNotice = true
                             },
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF991B1B),
-                        )
-                        onAllowLocation?.let { allow ->
-                            OutlinedButton(
-                                onClick = allow,
-                                border = BorderStroke(1.dp, SosRedBorder),
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.fillMaxWidth(),
-                            ) { Text(sosText.allow, color = SosRed, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
-                        }
-                    }
-                    Spacer(Modifier.height(2.dp))
-                    OutlinedButton(
-                        onClick = {
-                            val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                            cb?.setPrimaryClip(ClipData.newPlainText("SOS Coordinates", sosMessage))
-                            copiedNotice = true
-                        },
-                        border = BorderStroke(1.dp, SosRedBorder),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.ContentCopy,
-                            contentDescription = null,
-                            tint = SosRed,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(Modifier.size(6.dp))
-                        Text(
-                            text = if (copiedNotice) strings.sosCopiedToast else strings.sosCopyCoordsBtn,
-                            color = SosRed,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
-                        )
-                    }
-                }
-            }
-
-            // Dial buttons (ACTION_DIAL — safe, no CALL_PHONE permission needed)
-            if (emergencyInfo.patrolPhone != null) {
-                Button(
-                    onClick = {
-                        runCatching {
-                            context.startActivity(
-                                Intent(Intent.ACTION_DIAL, Uri.parse("tel:${emergencyInfo.patrolPhone}")),
+                            border = BorderStroke(1.dp, SosRedBorder),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.ContentCopy,
+                                contentDescription = null,
+                                tint = SosRed,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(Modifier.size(6.dp))
+                            Text(
+                                text = if (copiedNotice) strings.sosCopiedToast else strings.sosCopyCoordsBtn,
+                                color = SosRed,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
                             )
                         }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = SosRed),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
-                ) {
-                    Icon(Icons.Rounded.Call, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.size(8.dp))
-                    Text(
-                        text = "${emergencyInfo.patrolLabel ?: strings.sosPatrolLabel} (${emergencyInfo.patrolPhone})",
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 14.sp,
-                    )
+                    }
                 }
-            }
 
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Button(
-                    onClick = {
-                        runCatching {
-                            context.startActivity(
-                                Intent(Intent.ACTION_DIAL, Uri.parse("tel:${emergencyInfo.emergencyPhone}")),
-                            )
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (emergencyInfo.patrolPhone == null) SosRed else Color(0xFF991B1B),
-                    ),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.weight(1f).height(48.dp),
-                ) {
-                    Icon(Icons.Rounded.Call, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.size(6.dp))
-                    Text(
-                        text = strings.sosCallBtn(emergencyInfo.emergencyPhone),
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 14.sp,
-                    )
-                }
-                emergencyInfo.policePhone?.let { policePhone ->
-                    OutlinedButton(
+                // Dial buttons (ACTION_DIAL — safe, no CALL_PHONE permission needed)
+                if (emergencyInfo.patrolPhone != null) {
+                    Button(
                         onClick = {
                             runCatching {
                                 context.startActivity(
-                                    Intent(Intent.ACTION_DIAL, Uri.parse("tel:$policePhone")),
+                                    Intent(Intent.ACTION_DIAL, Uri.parse("tel:${emergencyInfo.patrolPhone}")),
                                 )
                             }
                         },
+                        colors = ButtonDefaults.buttonColors(containerColor = SosRed),
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.height(48.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
                     ) {
+                        Icon(Icons.Rounded.Call, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.size(8.dp))
                         Text(
-                            text = policePhone,
-                            fontWeight = FontWeight.Bold,
-                            color = AlpineInk,
+                            text = "${emergencyInfo.patrolLabel ?: strings.sosPatrolLabel} (${emergencyInfo.patrolPhone})",
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 14.sp,
                         )
                     }
                 }
-            }
 
-            emergencyInfo.otherContacts.forEach { (label, phone) ->
-                OutlinedButton(
-                    onClick = {
-                        runCatching {
-                            context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")))
-                        }
-                    },
-                    border = BorderStroke(1.dp, SosRedBorder),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                ) {
-                    Icon(Icons.Rounded.Call, contentDescription = null, tint = SosRed, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.size(6.dp))
-                    Text("$label ($phone)", fontWeight = FontWeight.Bold, color = SosRed, fontSize = 14.sp)
-                }
-            }
-
-            // One-tap SMS & Share
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                OutlinedButton(
-                    onClick = {
-                        runCatching {
-                            val smsIntent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:")).apply {
-                                putExtra("sms_body", sosMessage)
-                            }
-                            context.startActivity(smsIntent)
-                        }
-                    },
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.weight(1f).height(46.dp),
-                ) {
-                    Icon(Icons.Rounded.Sms, contentDescription = null, tint = AlpineBlue, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.size(6.dp))
-                    Text(strings.sosSmsBtn, fontWeight = FontWeight.Bold, color = AlpineBlue, fontSize = 13.sp)
-                }
-                OutlinedButton(
-                    onClick = {
-                        runCatching {
-                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(Intent.EXTRA_TEXT, sosMessage)
-                            }
-                            context.startActivity(Intent.createChooser(shareIntent, strings.sosShareBtn))
-                        }
-                    },
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.weight(1f).height(46.dp),
-                ) {
-                    Icon(Icons.Rounded.Share, contentDescription = null, tint = AlpineBlue, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.size(6.dp))
-                    Text(strings.sosShareBtn, fontWeight = FontWeight.Bold, color = AlpineBlue, fontSize = 13.sp)
-                }
-            }
-
-            if (teamSos == true) {
-                Text(ropeStrings.sosProgress(teamSosDelivery), color = SosRed, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            }
-            if (teamSos != null) {
-                OutlinedButton(
-                    onClick = { if (teamSos) onSetTeamSos(false) else confirmTeamSos = true },
-                    border = BorderStroke(1.dp, SosRedBorder),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) {
-                    Text(
-                        text = if (teamSos) ropeStrings.sosEnd else ropeStrings.sosSend,
-                        fontWeight = FontWeight.Bold,
-                        color = SosRed,
-                        fontSize = 14.sp,
-                    )
-                }
-            }
-
-            // Optional Watch Session SOS escalation (Phase B hook)
-            if (onMarkWatchSos != null) {
-                Surface(
-                    onClick = {
-                        if (!watchSosMarked) {
-                            watchSosMarked = true
-                            onMarkWatchSos()
-                        }
-                    },
-                    color = if (watchSosMarked) Color(0xFFDCFCE7) else Color(0xFFFFF7ED),
-                    border = BorderStroke(1.dp, if (watchSosMarked) Color(0xFF86EFAC) else Color(0xFFFED7AA)),
-                    shape = RoundedCornerShape(12.dp),
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(
-                        text = if (watchSosMarked) strings.sosWatchMarkedToast else strings.sosMarkWatchBtn,
-                        color = if (watchSosMarked) Color(0xFF166534) else Color(0xFF9A3412),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                    )
+                    Button(
+                        onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(Intent.ACTION_DIAL, Uri.parse("tel:${emergencyInfo.emergencyPhone}")),
+                                )
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (emergencyInfo.patrolPhone == null) SosRed else Color(0xFF991B1B),
+                        ),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(1f).height(48.dp),
+                    ) {
+                        Icon(Icons.Rounded.Call, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.size(6.dp))
+                        Text(
+                            text = strings.sosCallBtn(emergencyInfo.emergencyPhone),
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 14.sp,
+                        )
+                    }
+                    emergencyInfo.policePhone?.let { policePhone ->
+                        OutlinedButton(
+                            onClick = {
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(Intent.ACTION_DIAL, Uri.parse("tel:$policePhone")),
+                                    )
+                                }
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.height(48.dp),
+                        ) {
+                            Text(
+                                text = policePhone,
+                                fontWeight = FontWeight.Bold,
+                                color = AlpineInk,
+                            )
+                        }
+                    }
                 }
-            }
 
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.align(Alignment.End),
-            ) {
-                Text(strings.settingsClose, color = AlpineMuted)
+                emergencyInfo.otherContacts.forEach { (label, phone) ->
+                    OutlinedButton(
+                        onClick = {
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone")))
+                            }
+                        },
+                        border = BorderStroke(1.dp, SosRedBorder),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                    ) {
+                        Icon(Icons.Rounded.Call, contentDescription = null, tint = SosRed, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.size(6.dp))
+                        Text("$label ($phone)", fontWeight = FontWeight.Bold, color = SosRed, fontSize = 14.sp)
+                    }
+                }
+
+                // One-tap SMS & Share
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            runCatching {
+                                val smsIntent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:")).apply {
+                                    putExtra("sms_body", sosMessage)
+                                }
+                                context.startActivity(smsIntent)
+                            }
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(1f).height(46.dp),
+                    ) {
+                        Icon(Icons.Rounded.Sms, contentDescription = null, tint = AlpineBlue, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.size(6.dp))
+                        Text(strings.sosSmsBtn, fontWeight = FontWeight.Bold, color = AlpineBlue, fontSize = 13.sp)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            runCatching {
+                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, sosMessage)
+                                }
+                                context.startActivity(Intent.createChooser(shareIntent, strings.sosShareBtn))
+                            }
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(1f).height(46.dp),
+                    ) {
+                        Icon(Icons.Rounded.Share, contentDescription = null, tint = AlpineBlue, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.size(6.dp))
+                        Text(strings.sosShareBtn, fontWeight = FontWeight.Bold, color = AlpineBlue, fontSize = 13.sp)
+                    }
+                }
+
+                if (teamSos != null) {
+                    OutlinedButton(
+                        onClick = {
+                            if (teamSos) {
+                                endedTeamSos = true
+                                onSetTeamSos(false)
+                            } else {
+                                confirmTeamSos = true
+                            }
+                        },
+                        border = BorderStroke(1.dp, SosRedBorder),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) {
+                        Text(
+                            text = if (teamSos) ropeStrings.sosEnd else ropeStrings.sosSend,
+                            fontWeight = FontWeight.Bold,
+                            color = SosRed,
+                            fontSize = 14.sp,
+                        )
+                    }
+                }
+
+                // Optional Watch Session SOS escalation (Phase B hook)
+                if (onMarkWatchSos != null) {
+                    Surface(
+                        onClick = {
+                            if (!watchSosMarked) {
+                                watchSosMarked = true
+                                onMarkWatchSos()
+                            }
+                        },
+                        color = if (watchSosMarked) Color(0xFFDCFCE7) else Color(0xFFFFF7ED),
+                        border = BorderStroke(1.dp, if (watchSosMarked) Color(0xFF86EFAC) else Color(0xFFFED7AA)),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = if (watchSosMarked) strings.sosWatchMarkedToast else strings.sosMarkWatchBtn,
+                            color = if (watchSosMarked) Color(0xFF166534) else Color(0xFF9A3412),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        )
+                    }
+                }
+
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.align(Alignment.End),
+                ) {
+                    Text(strings.settingsClose, color = AlpineMuted)
+                }
             }
         }
     }

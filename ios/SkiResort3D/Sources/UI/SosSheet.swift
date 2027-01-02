@@ -17,6 +17,7 @@ private struct SosSheetContent: View {
     @ObservedObject var family: FamilyWatchSharing
     @ObservedObject var team: LiveTeamBackend
     @State private var confirmTeamSos = false
+    @State private var endedTeamSos = false
     @Environment(\.dismiss) private var dismiss
     @AccessibilityFocusState private var firstContactFocused: Bool
     @State private var copied = false
@@ -130,21 +131,23 @@ private struct SosSheetContent: View {
                         .gsCard(cornerRadius: GS.Radius.lg)
                     }
 
-                    if team.isSos {
-                        Text(s.teamSosProgress(team.sosDelivery))
-                            .font(GS.Font.footnote)
-                            .foregroundColor(GS.Color.danger)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
                     if team.activeRoom != nil {
                         Button {
-                            if team.isSos { viewModel.setTeamSos(false) } else { confirmTeamSos = true }
+                            if team.isSos {
+                                endedTeamSos = true
+                                viewModel.setTeamSos(false)
+                            } else {
+                                confirmTeamSos = true
+                            }
                         } label: {
                             Label(team.isSos ? s.teamSosEnd : s.teamSosSend, systemImage: "person.2.wave.2")
                         }
                         .buttonStyle(.gsSecondary)
                         .alert(s.teamSosSend, isPresented: $confirmTeamSos) {
-                            Button(s.teamSosButton, role: .destructive) { viewModel.setTeamSos(true) }
+                            Button(s.teamSosButton, role: .destructive) {
+                                endedTeamSos = false
+                                viewModel.setTeamSos(true)
+                            }
                             Button(s.cancel, role: .cancel) {}
                         } message: {
                             Text(s.teamSosConfirm)
@@ -177,6 +180,14 @@ private struct SosSheetContent: View {
                 .padding(.vertical, GS.Space.s16)
                 .frame(maxWidth: GS.Size.contentMaxWidth)
                 .frame(maxWidth: .infinity)
+            }
+            // Above the part that scrolls, so that it is always seen what became of the SOS.
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if team.isSos {
+                    teamSosNotice(s.teamSosOn, s.teamSosProgress(team.sosDelivery))
+                } else if endedTeamSos, team.activeRoom != nil {
+                    teamSosNotice(s.teamSosEndedByMe, s.teamSosEndedByMeBody)
+                }
             }
             .background(GS.Color.bg.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
@@ -215,6 +226,27 @@ private struct SosSheetContent: View {
                 DispatchQueue.main.async { viewModel.showWatchSheet = true }
             }
         }
+    }
+
+    private func teamSosNotice(_ title: String, _ text: String) -> some View {
+        VStack(alignment: .leading, spacing: GS.Space.s4) {
+            Text(title)
+                .font(GS.Font.headline)
+                .foregroundColor(GS.Color.danger)
+            Text(text)
+                .font(GS.Font.footnote)
+                .foregroundColor(GS.Color.text)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(GS.Space.s12)
+        .frame(maxWidth: GS.Size.contentMaxWidth, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: GS.Radius.md, style: .continuous).fill(GS.Color.surface))
+        .overlay(RoundedRectangle(cornerRadius: GS.Radius.md, style: .continuous).strokeBorder(GS.Color.danger, lineWidth: 1))
+        .padding(.horizontal, GS.Space.s16)
+        .padding(.vertical, GS.Space.s8)
+        .frame(maxWidth: .infinity)
+        .background(GS.Color.bg)
+        .accessibilityElement(children: .combine)
     }
 
     /// Says so when the position is two minutes old or more.
