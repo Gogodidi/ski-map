@@ -1,6 +1,7 @@
 import Foundation
 import UserNotifications
 import Combine
+import CoreLocation
 import SwiftUI
 
 enum MainTab: Hashable {
@@ -209,6 +210,13 @@ final class MainViewModel: ObservableObject {
             }
             .store(in: &cancellables)
 
+        self.locationManager.$authorizationStatus
+            .map { MainViewModel.isDenied($0) }
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] denied in self?.webViewPool.updateLocationDenied(denied) }
+            .store(in: &cancellables)
+
         // The team sees where I am while I record, and only then.
         self.locationManager.$recordingState
             .removeDuplicates()
@@ -315,8 +323,13 @@ final class MainViewModel: ObservableObject {
         self.webViewPool.savedDayRoutes = { [weak self] in self?.dayRouteStore.json }
         self.webViewPool.onPageFinished = { [weak self] slot in
             guard let self else { return }
+            self.webViewPool.updateLocationDenied(MainViewModel.isDenied(self.locationManager.authorizationStatus))
             self.webViewPool.updateLocation(self.locationManager.userLocation, slot: slot)
         }
+    }
+
+    nonisolated static func isDenied(_ status: CLAuthorizationStatus) -> Bool {
+        status == .denied || status == .restricted
     }
 
     func onAppear() {

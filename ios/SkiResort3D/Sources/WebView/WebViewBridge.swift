@@ -228,6 +228,11 @@ final class WebViewBridgeHandler: NSObject, WKScriptMessageHandler {
         webView.evaluateJavaScript("window.SkiResortBridge && window.SkiResortBridge.setUserLocation(\(json));", completionHandler: nil)
     }
 
+    /// The page answers its own questions about position from what the app sends, so it has to know when none will come.
+    static func pushLocationDenied(_ denied: Bool, to webView: WKWebView) {
+        webView.evaluateJavaScript("window.SkiResortBridge && window.SkiResortBridge.setLocationDenied && window.SkiResortBridge.setLocationDenied(\(denied));", completionHandler: nil)
+    }
+
     /// Marks where the members of a ski trip stay. An empty list brings back the stay saved on this phone.
     static func pushStays(_ stays: [BridgeStayPayload], to webView: WKWebView) {
         guard let data = try? JSONEncoder().encode(stays),
