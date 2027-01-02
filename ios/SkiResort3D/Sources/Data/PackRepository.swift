@@ -20,9 +20,9 @@ final class PackRepository {
     let webAssetsURL: URL?
     let bundle: Bundle
 
-    init(bundle: Bundle = .main) {
+    init(bundle: Bundle = .main, supportURL: URL? = nil) {
         self.bundle = bundle
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+        let support = supportURL ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
         self.appSupportURL = support
         self.packsRootURL = support.appendingPathComponent("packs", isDirectory: true)

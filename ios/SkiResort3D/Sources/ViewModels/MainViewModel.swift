@@ -152,7 +152,8 @@ final class MainViewModel: ObservableObject {
         Task {
             await loadTracks()
             await loadRoutes()
-            await refreshRemoteManifest(force: false)
+            // Packs can be published again at any time; the stored copy only serves when offline.
+            await refreshRemoteManifest(force: true)
             if AppUpdateManager.isEnabled { await checkForAppUpdate(auto: true) }
         }
     }
@@ -248,6 +249,7 @@ final class MainViewModel: ObservableObject {
                 try await packDownloadManager.downloadPack(resortId: resort.id) { [weak self] status in
                     self?.downloadStatuses[resort.id] = status
                 }
+                remoteManifest = packDownloadManager.getCachedManifest() ?? remoteManifest
                 refreshCatalog()
                 if pendingPackPrompt?.id == resort.id {
                     pendingPackPrompt = nil
@@ -256,8 +258,10 @@ final class MainViewModel: ObservableObject {
                 if openAfter, !showSosSheet, !showWatchSheet, !showArPeakFinder, !showSettings {
                     openResort(id: resort.id, from: "list")
                 }
+            } catch is CancellationError {
+                // Status is already .idle
             } catch {
-                // Status updated to .error
+                downloadStatuses[resort.id] = .error(strings.packDownloadError(error))
             }
         }
     }
