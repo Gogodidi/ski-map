@@ -72,6 +72,7 @@ import app.skiresort3d.data.trips.stopNames
 import app.skiresort3d.data.trips.title
 import app.skiresort3d.ui.common.DoneKeyboardOptions
 import app.skiresort3d.ui.common.doneKeyboardActions
+import app.skiresort3d.ui.common.keyboardField
 import app.skiresort3d.ui.theme.AlpineBlue
 import app.skiresort3d.ui.theme.AlpineBorder
 import app.skiresort3d.ui.theme.AlpineIce
@@ -161,7 +162,7 @@ fun TripForm(
                     onValueChange = { typed = it.take(MAX_NAME) },
                     label = { Text(t.name) },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().keyboardField(),
                     keyboardOptions = DoneKeyboardOptions,
                     keyboardActions = doneKeyboardActions(),
                 )
@@ -212,7 +213,7 @@ private fun ResortPicker(resorts: List<ResortItem>, firstId: String?, localeCode
             placeholder = { Text(t.searchResort) },
             singleLine = true,
             shape = RoundedCornerShape(14.dp),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
+            modifier = Modifier.fillMaxWidth().keyboardField().padding(horizontal = 14.dp, vertical = 6.dp),
             keyboardOptions = DoneKeyboardOptions,
             keyboardActions = doneKeyboardActions(),
         )
@@ -310,7 +311,7 @@ fun JoinByCodeDialog(t: TripStrings, onDismiss: () -> Unit, onScan: () -> Unit, 
                     onValueChange = { code = if (TeamRules.isInviteLink(it)) TeamRules.normalizeInviteCode(it) else it.uppercase().take(32) },
                     label = { Text(t.codeLabel) },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().keyboardField(),
                     keyboardOptions = DoneKeyboardOptions,
                     keyboardActions = doneKeyboardActions(),
                 )
@@ -415,7 +416,7 @@ fun DayDialog(
                     placeholder = { Text(t.notePlaceholder) },
                     minLines = 2,
                     maxLines = 5,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().keyboardField(),
                 )
                 if (author != null && before.rev > 0) Text(t.by(author), fontSize = 13.sp, color = AlpineMuted)
                 Column {
