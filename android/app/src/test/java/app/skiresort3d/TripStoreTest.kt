@@ -236,6 +236,17 @@ class TripStoreTest {
     }
 
     @Test
+    fun aRideWithoutARunHasNoTopSpeed() = runTest {
+        val trip = store().let { it.trip(it.join("ABC234"))!! }
+        val bus = track("2027-02-14", runs = 0, speed = 78.6, distance = 0.0).copy(id = "bus", skiVerticalDropM = 0.0)
+        assertEquals(0.0, recordsByDay(listOf(bus)).values.single().maxSpeedKmh, 0.0)
+        assertEquals(TripScores(emptyMap(), emptyMap()), scoresOf(trip, listOf(bus), emptyMap(), trip.start))
+        val both = listOf(bus, track("2027-02-14", speed = 50.0))
+        assertEquals(50.0, recordsByDay(both).values.single().maxSpeedKmh, 0.0)
+        assertEquals(50.0, scoresOf(trip, both, emptyMap(), trip.start).days.values.single().speed, 0.0)
+    }
+
+    @Test
     fun totalsAreSharedOnceExplainedUntilTurnedOffAndOnlySentWhenTheyChange() = runTest {
         val store = store()
         val id = store.join("ABC234")
