@@ -22,6 +22,11 @@ const jpeg = Buffer.concat([
 ]);
 
 assert.equal((await call('GET', 'health')).status, 200);
+for (const source of (await call('GET', 'conditions/paradiski')).json.sources) {
+  const count = (status) => source.items.filter((x) => x.status === status).length;
+  console.log(`  ${source.name}: ${source.items.length} entries, ${count('open')} open, ${count('unknown')} unknown`);
+  assert.ok(source.items.length > 100 && Date.now() - source.at < 30 * 60_000, source.name);
+}
 const a = (await call('POST', 'teams', null, { name: 'Smoke', profile: { name: 'A' } })).json;
 const team = `teams/${a.team.id}`;
 try {

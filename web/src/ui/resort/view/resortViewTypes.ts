@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { useFormat } from '../../i18n.tsx';
+import type { RunLabel } from '../../../scene/runLabels.ts';
+import type { RunStatus } from '../../../data/resortConditions.ts';
 import type { Resort3dMessages } from '../../locales.ts';
 
 export type PanelTab = 'forecast' | 'lastLift' | 'route' | 'pistes' | 'lifts' | 'plan' | 'about';
@@ -137,6 +139,8 @@ export interface LayerState {
   trails: boolean;
   roads: boolean;
   labels: boolean;
+  /** Names of runs and lifts, and whether they are open today. */
+  runNames: boolean;
   parking: boolean;
   lodging: boolean;
   spots: boolean;
@@ -183,6 +187,10 @@ export interface Ski3dViewerHandle {
   }) => Promise<void>;
   setPisteMap: (map: unknown) => Promise<void>;
   setPlaces: (opts: { places: Array<Record<string, unknown>> }) => void;
+  /** Status by run or lift id. Null where nothing is published for the resort. */
+  /** Named runs and lifts as the map labels them. */
+  runLabels?: () => RunLabel[];
+  setRunStatus?: (statuses: Readonly<Record<string, RunStatus>> | null) => void;
   /** Reads what lies over the map, in map pixels, so that names keep clear of it. */
   setNameCovers?: (
     read: () => Array<{ left: number; top: number; right: number; bottom: number }>,
@@ -292,6 +300,7 @@ export const LAYER_ORDER: Array<keyof LayerState> = [
   'lifts',
   'trails',
   'roads',
+  'runNames',
   'labels',
   'parking',
   'lodging',

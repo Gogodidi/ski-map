@@ -3,6 +3,8 @@ package app.skiresort3d.ui.viewer
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +14,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -35,10 +37,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,6 +59,7 @@ import app.skiresort3d.ui.navigation.SkiPlanDraftState
 import app.skiresort3d.ui.theme.AlpineBlue
 import app.skiresort3d.ui.theme.AlpineIce
 import app.skiresort3d.ui.theme.AlpineInk
+import app.skiresort3d.ui.theme.AlpineMuted
 import app.skiresort3d.ui.theme.SosRed
 import app.skiresort3d.ui.webview.MAP_CHECK_MS
 import app.skiresort3d.ui.webview.MapChrome
@@ -303,23 +310,29 @@ private fun MapFallbackKeys(
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
     ) {
-        Surface(
-            onClick = onBack,
-            color = Color.White,
-            contentColor = AlpineInk,
-            shadowElevation = 3.dp,
-            shape = CircleShape,
+        // Arrow only, 34 dp to see and 44 dp to touch, so it is not pressed by accident
+        Box(
+            contentAlignment = Alignment.Center,
             modifier = Modifier
-                .padding(top = 4.dp)
-                .height(48.dp),
+                .offset(x = (-5).dp, y = 6.dp)
+                .size(44.dp)
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onBack)
+                .semantics { contentDescription = backLabel },
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.padding(start = 14.dp, end = 18.dp),
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(34.dp)
+                    .background(Color.White.copy(alpha = 0.7f), CircleShape)
+                    .border(1.dp, AlpineInk.copy(alpha = 0.12f), CircleShape),
             ) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null, modifier = Modifier.size(22.dp))
-                Text(backLabel, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Icon(
+                    Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = null,
+                    tint = AlpineMuted,
+                    modifier = Modifier.size(18.dp),
+                )
             }
         }
         Surface(

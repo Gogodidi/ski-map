@@ -132,14 +132,18 @@ export interface LabelBox {
   priority: number;
   /** Counts against the limit of names on screen. */
   isName: boolean;
+  /** Name of a run or lift: these have a limit of their own. */
+  isRun?: boolean;
 }
 
 /** Keeps the most important labels that fit without touching each other. */
-export function placeLabels<T extends LabelBox>(labels: readonly T[], maxNames: number): Set<T> {
+export function placeLabels<T extends LabelBox>(labels: readonly T[], maxNames: number, maxRuns = Infinity): Set<T> {
   const kept = new Set<T>();
   let names = 0;
+  let runs = 0;
   for (const label of [...labels].sort((a, b) => b.priority - a.priority)) {
     if (label.isName && names >= maxNames) continue;
+    if (label.isRun && runs >= maxRuns) continue;
     let free = true;
     for (const other of kept) {
       if (
@@ -153,6 +157,7 @@ export function placeLabels<T extends LabelBox>(labels: readonly T[], maxNames: 
     if (!free) continue;
     kept.add(label);
     if (label.isName) names++;
+    if (label.isRun) runs++;
   }
   return kept;
 }

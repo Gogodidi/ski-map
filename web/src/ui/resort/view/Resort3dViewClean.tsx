@@ -31,6 +31,9 @@ import { LastLiftPanel, useLastLift } from '../LastLiftPanel.tsx';
 import { ResortForecastPanel, useResortForecast } from '../../ResortForecast.tsx';
 import '../resort3dView.css';
 import '../mapDock.css';
+import { readLayerChoices, rememberLayerChoice } from './layerPrefs.ts';
+import { officialStatusPages } from '../../../data/officialStatus.ts';
+import { useResortConditions } from './useResortConditions.ts';
 import { FlightHud } from './FlightHud.tsx';
 import {
   MapBackButton,
@@ -155,26 +158,8 @@ function readSafeArea(probe: HTMLElement | null) {
 /** Buttons that float over the map. */
 const MAP_BUTTONS = '.mc-back, .mc-sos, .mc-btn, .mc-zoom, .mc-legend-pill, .mc-legend-card, .ski3d-attr-btn';
 
-const NAMES_OFF_KEY = 'skiresort:names-off';
 
 /** Names show unless this person turned them off in the layers page. */
-function namesWanted(): boolean {
-  try {
-    return window.localStorage.getItem(NAMES_OFF_KEY) !== '1';
-  } catch {
-    return true;
-  }
-}
-
-function rememberNamesWanted(on: boolean): void {
-  try {
-    if (on) window.localStorage.removeItem(NAMES_OFF_KEY);
-    else window.localStorage.setItem(NAMES_OFF_KEY, '1');
-  } catch {
-    // Without storage the choice lasts until the map closes
-  }
-}
-
 function supportsWebGL2(): boolean {
   try {
     return Boolean(document.createElement('canvas').getContext('webgl2'));
@@ -420,7 +405,8 @@ export function Resort3dViewClean({
       lifts: true,
       trails: isBc,
       roads: isBc,
-      labels: !thumbCapture && namesWanted(),
+      labels: !thumbCapture,
+      runNames: !thumbCapture,
       parking: false,
       lodging: false,
       spots: false,
@@ -429,7 +415,10 @@ export function Resort3dViewClean({
     }),
     [isBc, thumbCapture],
   );
-  const [layers, setLayers] = useState<LayerState>(defaultLayers);
+  const [layers, setLayers] = useState<LayerState>(() => ({
+    ...defaultLayers,
+    ...(thumbCapture ? {} : readLayerChoices()),
+  }));
 
   const [selectedSpot, setSelectedSpot] = useState<ResortSpot | null>(null);
   const [selectedPoi, setSelectedPoi] = useState<ResortPoi | null>(null);
@@ -1250,8 +1239,10 @@ export function Resort3dViewClean({
     packUrl,
     viewer: viewer as never,
     slopeLayerOn: layers.slope,
-    onSyncSlopeLayer: (on) =>
-      setLayers((prev) => (prev.slope === on ? prev : { ...prev, slope: on })),
+    onSyncSlopeLayer: (on) => {
+      if (layers.slope !== on) rememberLayerChoice('slope', on);
+      setLayers((prev) => (prev.slope === on ? prev : { ...prev, slope: on }));
+    },
   });
 
   const seasonHeatmap = useSeasonHeatmap({
@@ -1415,11 +1406,15 @@ export function Resort3dViewClean({
     />
   );
 
+  const conditions = useResortConditions(resortId, viewer, entries, !thumbCapture && !isReplayMode);
+
   const entryDetail = selectedEntry && (
     <EntryDetailPanel
       key={selectedEntry.id}
       m={m}
       entry={selectedEntry}
+      conditions={conditions}
+      statusPages={officialStatusPages(resortId, selectedEntry.start)}
       regions={regionNames}
       camera={cameraMode}
       onCamera={(mode) => {
@@ -1557,6 +1552,8 @@ export function Resort3dViewClean({
           entries={entries}
           regions={regionNames}
           selected={selectedEntry}
+          conditions={conditions}
+          statusPages={officialStatusPages(resortId)}
           onSelect={(entry) => {
             setSelectedEntry(entry);
             setCameraMode('whole');
@@ -1601,7 +1598,9 @@ export function Resort3dViewClean({
     );
 
   const applyLayers = (next: LayerState) => {
-    if (next.labels !== layers.labels) rememberNamesWanted(next.labels);
+    for (const key of LAYER_ORDER) {
+      if (next[key] !== layers[key]) rememberLayerChoice(key, next[key]);
+    }
     setLayers(next);
     if (!next.spots) setSelectedSpot(null);
     if (selectedPoi && !next[selectedPoi.kind]) setSelectedPoi(null);
