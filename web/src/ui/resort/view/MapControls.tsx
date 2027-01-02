@@ -11,11 +11,13 @@ import {
 } from '../TerrainAnalysisPanel.tsx';
 import type { LayerState, Ski3dViewerHandle } from './resortViewTypes.ts';
 
+/** Arrow only and quieter than the other keys: leaving the map by accident is worse than looking for it. */
 export function MapBackButton({ m, onBack }: { m: Resort3dMessages; onBack: () => void }) {
   return (
-    <button type="button" className="mc-back" onClick={onBack}>
-      <ArrowLeft size={22} aria-hidden />
-      {m.dock.back}
+    <button type="button" className="mc-back" aria-label={m.dock.back} onClick={onBack}>
+      <span aria-hidden="true">
+        <ArrowLeft size={18} />
+      </span>
     </button>
   );
 }

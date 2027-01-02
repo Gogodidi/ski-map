@@ -77,7 +77,10 @@ export interface VegetationMeta {
   grid: string;
   atlas: string;
   size: number;
+  /** Rounded to whole metres in older packs; the engine takes the exact step from the terrain. */
   spacing: number;
+  /** Side of the grid that `patches` indexes, when it is coarser than `size`. */
+  patchSize?: number;
   treelineMetres: number;
   patches: string;
 }
