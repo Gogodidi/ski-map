@@ -1,0 +1,6 @@
+test/
+dev-server.js
+.azurite/
+local.settings.json
+README.md
+.git*
