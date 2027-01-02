@@ -1,3 +1,5 @@
+import type { DiningInfo } from '../data/dining.ts';
+
 export interface LatLon {
   lat: number;
   lon: number;
@@ -124,6 +126,9 @@ export interface Poi {
   stars: number | null;
   rooms: number | null;
   website: string | null;
+  /** Set for places to eat, which the app adds itself. */
+  ele?: number;
+  dining?: DiningInfo;
 }
 
 export type PisteDifficulty = 'easy' | 'intermediate' | 'advanced' | 'expert' | 'freeride';

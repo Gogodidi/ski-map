@@ -57,7 +57,8 @@ def pack_boxes() -> dict[str, tuple[float, float, float, float]]:
     return boxes
 
 
-def download(release: str, boxes: dict[str, tuple[float, float, float, float]]) -> list[dict[str, Any]]:
+def download(release: str, boxes: dict[str, tuple[float, float, float, float]],
+             extra_columns: tuple[str, ...] = ()) -> list[dict[str, Any]]:
     """Reads only the parts of the worldwide files that cover a resort."""
     import fsspec
     import pyarrow.compute as pc
@@ -69,7 +70,7 @@ def download(release: str, boxes: dict[str, tuple[float, float, float, float]]) 
     if not keys:
         raise SystemExit(f"No places in Overture release {release}")
     http = fsspec.filesystem("http")
-    columns = ["id", "confidence", "names", "taxonomy", "websites", "bbox", "operating_status"]
+    columns = ["id", "confidence", "names", "taxonomy", "websites", "bbox", "operating_status", *extra_columns]
 
     def read(key: str) -> list[dict[str, Any]]:
         file = pq.ParquetFile(http.open(BUCKET + key, block_size=2**21))

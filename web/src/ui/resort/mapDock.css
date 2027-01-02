@@ -649,6 +649,18 @@
   text-overflow: ellipsis;
 }
 
+/* More than five side by side would cut off their names */
+.md-tools.is-many {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.md-tools.is-many .md-tool {
+  height: 44px;
+  flex-direction: row;
+  gap: 6px;
+}
+
 .md-tool.is-active {
   background: var(--gs-color-accent);
   box-shadow: none;
@@ -1280,4 +1292,85 @@ html[data-relive-active='1'] .r3d-root.has-app-keys .relive-cutaway-tag {
 
 html[data-relive-active='1'] .r3d-root.has-app-keys.is-short .relive-cutaway-tag {
   top: 22px;
+}
+
+/* Meal types above the list of restaurants: one row that scrolls sideways */
+.dn-scope {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 12px;
+  background: var(--gs-color-surface2);
+}
+
+.dn-scope button {
+  flex: 1;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--gs-color-text2);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.dn-scope button[aria-pressed='true'] {
+  background: var(--gs-color-surface);
+  color: var(--gs-color-text);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 14%);
+}
+
+.dn-hint {
+  margin: -4px 0 -2px;
+  color: var(--gs-color-text2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.dn-filter {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+  margin-inline: -16px;
+  padding: 2px 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.dn-filter::-webkit-scrollbar {
+  display: none;
+}
+
+.dn-chip {
+  display: inline-flex;
+  flex: none;
+  height: 44px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--gs-color-surface2);
+  color: var(--gs-color-text);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.dn-chip small {
+  color: var(--gs-color-text2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dn-chip.is-active {
+  background: var(--gs-color-accent);
+  color: var(--gs-color-on-accent);
+}
+
+.dn-chip.is-active small {
+  color: inherit;
 }
