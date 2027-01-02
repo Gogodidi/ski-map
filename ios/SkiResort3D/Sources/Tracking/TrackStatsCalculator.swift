@@ -147,6 +147,25 @@ enum TrackStatsCalculator {
         }
     }
 
+    /// A GPS jump can last a few readings. Nobody speeds up by more than gravity allows on a slope, so up to
+    /// three such readings keep the speed before them; after that the phone is believed. Never above 180 km/h.
+    private static func withoutJumps(_ raw: [Double], points: [TrackPoint]) -> [Double] {
+        var out = raw
+        var held = 0
+        for i in out.indices {
+            let before = i == 0 ? 0 : out[i - 1]
+            var jumped = false
+            // The 0 at the start and after a break is no speed to compare with.
+            if i > 1, held < 3, !isBreak(points, i), !isBreak(points, i - 1) {
+                let seconds = Double(points[i].timestampMs - points[i - 1].timestampMs) / 1000
+                jumped = out[i] > before + 6 * max(seconds, 1)
+            }
+            held = jumped ? held + 1 : 0
+            if jumped || out[i] > 50 { out[i] = min(before, 50) }
+        }
+        return out
+    }
+
     /// One GPS glitch must not become the top speed of the day: each value is the median of three.
     private static func withoutSpikes(_ raw: [Double]) -> [Double] {
         guard raw.count >= 3 else { return raw }
@@ -183,9 +202,9 @@ enum TrackStatsCalculator {
                 }
                 speed = meters / (Double(points[i].timestampMs - points[j].timestampMs) / 1000.0)
             }
-            out[i] = min(max(speed, 0), 50.0)
+            out[i] = max(speed, 0)
         }
-        return withoutSpikes(out)
+        return withoutSpikes(withoutJumps(out, points: points))
     }
 
     private static func filterElevations(points: [TrackPoint], demGrid: ResortDemGrid?) -> ([Double?], Bool) {

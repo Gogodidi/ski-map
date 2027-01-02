@@ -182,11 +182,27 @@ object TrackStatsCalculator {
                 }
                 meters / ((points[i].timestampMs - points[j].timestampMs) / 1000.0)
             }
-            // Clamp implausible GPS spike (> 180 km/h = 50 m/s)
-            out[i] = speed.coerceIn(0.0, 50.0)
+            out[i] = speed.coerceAtLeast(0.0)
         }
+        // The 0 at the start and after a break is no speed to compare with.
+        dropSpeedJumps(out) { i -> if (i < 2 || isBreak(i) || isBreak(i - 1)) null else (points[i].timestampMs - points[i - 1].timestampMs) / 1000.0 }
         dropSpeedSpikes(out)
         return out
+    }
+
+    /**
+     * A GPS jump can last a few readings. Nobody speeds up by more than gravity allows on a slope, so up to
+     * three such readings keep the speed before them; after that the phone is believed. Never above 180 km/h.
+     */
+    private fun dropSpeedJumps(speeds: DoubleArray, secondsBefore: (Int) -> Double?) {
+        var held = 0
+        for (i in speeds.indices) {
+            val before = if (i == 0) 0.0 else speeds[i - 1]
+            val seconds = if (i == 0) null else secondsBefore(i)
+            val jumped = seconds != null && held < 3 && speeds[i] > before + 6.0 * maxOf(seconds, 1.0)
+            held = if (jumped) held + 1 else 0
+            if (jumped || speeds[i] > 50.0) speeds[i] = before.coerceAtMost(50.0)
+        }
     }
 
     /** One GPS glitch must not become the top speed of the day: each value is the median of three. */

@@ -15,6 +15,7 @@ import app.skiresort3d.data.trips.AddedDay
 import app.skiresort3d.data.trips.AddedDays
 import app.skiresort3d.data.trips.DeviceTripStorage
 import app.skiresort3d.data.trips.SavedTrip
+import app.skiresort3d.data.trips.ScoreSharing
 import app.skiresort3d.data.trips.TripApiClient
 import app.skiresort3d.data.trips.TripDay
 import app.skiresort3d.data.trips.TripDayChangedException
@@ -30,10 +31,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -54,6 +59,7 @@ class TripsViewModel(application: Application) : AndroidViewModel(application) {
     /** A build without the service has no trips to offer. */
     val available = BuildConfig.TEAM_API_URL.isNotEmpty()
     val trips: StateFlow<List<SavedTrip>> = store.trips
+    val scoreSharing: StateFlow<ScoreSharing> = store.sharing
 
     private val _openId = MutableStateFlow<String?>(null)
     val openId: StateFlow<String?> = _openId.asStateFlow()
@@ -89,6 +95,7 @@ class TripsViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 if (store.refresh().isNotEmpty()) gone()
                 _offline.value = false
+                sendScoresNow()
                 loadPhotos()
             } catch (e: TeamApiException) {
                 _offline.value = true
@@ -120,6 +127,9 @@ class TripsViewModel(application: Application) : AndroidViewModel(application) {
 
     private suspend fun entered(id: String) {
         _openId.value = id
+        // The page before this one said what the others get to see.
+        store.scoresExplained()
+        sendScores()
         loadPhotos()
     }
 
@@ -192,6 +202,35 @@ class TripsViewModel(application: Application) : AndroidViewModel(application) {
     val added: StateFlow<Map<String, AddedDay>> = addedDays.days
 
     fun skiedChanged(resortId: String, json: String) = addedDays.changed(resortId, json)
+
+    private val finishedTracks = SkiResortDatabase.getInstance(application).trackDao().observeFinishedTracks()
+
+    init {
+        viewModelScope.launch {
+            // After a recording or a filled in run, and once at the start.
+            combine(finishedTracks, added) { _, _ -> }.collectLatest {
+                delay(2_000L)
+                sendScoresNow()
+            }
+        }
+    }
+
+    /** The choice holds for every trip. Without a signal, what was shared is taken down as soon as there is one. */
+    fun shareScores(on: Boolean) {
+        store.scoresExplained(on)
+        viewModelScope.launch { if (!sendScoresNow()) _message.value = TripMessage.Problem(TeamProblem.OFFLINE) }
+    }
+
+    /** What was recorded without a signal goes out when the app is opened again. */
+    fun sendScores() {
+        viewModelScope.launch { sendScoresNow() }
+    }
+
+    private suspend fun sendScoresNow(): Boolean {
+        if (trips.value.isEmpty()) return true
+        val tracks = finishedTracks.first()
+        return store.syncScores { scoresOf(it, tracks, added.value, LocalDate.now()) }
+    }
 
     /** @param date null for the whole trip */
     internal fun showSkied(trip: SavedTrip, date: LocalDate?, title: String, records: Collection<DayRecord>, onReady: (String) -> Unit) {

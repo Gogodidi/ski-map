@@ -29,6 +29,7 @@ struct TripInvitation: Identifiable, Equatable {
 final class TripsModel: ObservableObject {
     @Published var path: [TripPage] = []
     @Published private(set) var trips: [SavedTrip] = []
+    @Published private(set) var sharing = ScoreSharing(isOn: true, isExplained: false)
     @Published private(set) var isBusy = false
     @Published private(set) var isOffline = false
     @Published var problem: TeamApiError?
@@ -38,6 +39,9 @@ final class TripsModel: ObservableObject {
     @Published private(set) var ownStays: [String: TripPlace] = [:]
     /// Runs filled in by hand, by `AddedDay.key`.
     @Published private(set) var added: [String: AddedDay] = [:]
+
+    /// Recordings on this phone. nil until they are read, so that nothing is taken for a day without skiing.
+    private var tracks: [TrackRecord]?
 
     private let team: LiveTeamBackend
     private let photoApi: TeamApi
@@ -57,6 +61,7 @@ final class TripsModel: ObservableObject {
         ownStays = storage.ownStays.flatMap { try? JSONDecoder().decode([String: TripPlace].self, from: $0) } ?? [:]
         added = storage.added.flatMap { try? JSONDecoder().decode([String: AddedDay].self, from: $0) } ?? [:]
         store.$trips.assign(to: &$trips)
+        store.$sharing.assign(to: &$sharing)
     }
 
     func trip(_ id: String?) -> SavedTrip? { trips.first { $0.id == id } }
@@ -69,6 +74,7 @@ final class TripsModel: ObservableObject {
         do {
             if try await !store.refresh().isEmpty { gone() }
             isOffline = false
+            await sendScores()
             await loadPhotos()
         } catch {
             if !Task.isCancelled { isOffline = true }
@@ -95,15 +101,22 @@ final class TripsModel: ObservableObject {
             let id = try await self.store.create(name: name, dates: dates)
             self.path = [.trip(id)]
             onDone(id)
-            await self.loadPhotos()
+            await self.entered()
         }
     }
 
     func join(code: String) {
         run {
             self.path = [.trip(try await self.store.join(code: code))]
-            await self.loadPhotos()
+            await self.entered()
         }
+    }
+
+    private func entered() async {
+        // The page before this one said what the others get to see.
+        store.scoresExplained()
+        await sendScores()
+        await loadPhotos()
     }
 
     func change(_ id: String, name: String, dates: TripDates) {
@@ -119,6 +132,26 @@ final class TripsModel: ObservableObject {
 
     func saveLodging(_ id: String, place: TripPlace?, date: CalendarDay?) {
         run { try await self.store.saveLodging(id, place: place, date: date) }
+    }
+
+    /// The choice holds for every trip. Without a signal, what was shared is taken down as soon as there is one.
+    func shareScores(_ on: Bool) {
+        store.scoresExplained(on: on)
+        Task { if await !sendScores() { problem = .offline } }
+    }
+
+    func tracksChanged(_ tracks: [TrackRecord]) {
+        self.tracks = tracks
+        Task { await sendScores() }
+    }
+
+    /// Also when the app comes to the front: what was recorded without a signal goes out then.
+    @discardableResult
+    func sendScores() async -> Bool {
+        guard !store.trips.isEmpty else { return true }
+        // Turning it off must not wait for the recordings.
+        guard tracks != nil || !store.sharing.isOn else { return true }
+        return await store.syncScores { $0.scores(tracks: self.tracks ?? [], added: self.added, today: .today) }
     }
 
     func removeMember(_ id: String, memberId: String) {
@@ -145,6 +178,7 @@ final class TripsModel: ObservableObject {
         guard let day = AddedDay(json: json), let date = CalendarDay(day.date) else { return }
         added[AddedDay.key(resortId, date)] = day.stops.isEmpty ? nil : day
         storage.added = try? JSONEncoder().encode(added)
+        Task { await sendScores() }
     }
 
     /// What was filled in on these days of a trip.

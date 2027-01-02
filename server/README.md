@@ -31,6 +31,7 @@ A trip is a team with a resort and dates, so joining, leaving, removing and the 
 
 - **Lodging** belongs to each member (one place, and other places for single days). Only people in the trip see it.
 - **Days** hold one note and one planned route for the whole group. A route never carries its author's start and end, which are usually their lodging. `rev` guards against overwriting a plan that someone else just changed.
+- **Leaderboard:** whoever joins a trip shares totals with the others in it, after the app has said so; a switch in the settings turns it off. The phone sends runs, vertical, distance, time skiing down and top speed of each day of the trip, the same for each season with the number of days and the vertical and distance of the best one, and separately what was filled in by hand. No route, no places, no time of day. Turning it off deletes the totals at once, leaving does too.
 - **Invite link:** `/api/join#<code>`. The page shows the trip's name, resort, dates and the number of people, and how to get the app. It never shows who is in the trip. When TestFlight has an open link, put it in `join/text.js`.
 - **How long:** members of a trip stay until 90 days after it ends, even if they don't open the app before it.
 
@@ -43,6 +44,8 @@ A trip is a team with a resort and dates, so joining, leaving, removing and the 
 | `PUT teams/{code}/trip` | Captain: name, resort, dates |
 | `PUT teams/{code}/trip/days/{date}` | Note and route of a day |
 | `PUT teams/{code}/me/lodging` | Where I stay |
+| `PUT teams/{code}/me/scores` with `days`, `seasons` and, the first time, `join: true` | Share my totals, or update them |
+| `DELETE teams/{code}/me/scores` | Stop sharing and delete my totals |
 
 ## Meeting points
 
@@ -88,7 +91,7 @@ During a safety watch a skier can send family a link. Without the app it shows, 
 
 ## What is open today
 
-`GET conditions/paradiski` says which lifts and runs of Les Arcs and La Plagne are open now, read from the two resorts' own websites. No account and no key. It keeps one answer for 5 minutes, so the websites get few requests however many phones ask.
+`GET conditions/paradiski` says which lifts and runs of Les Arcs and La Plagne are open now, read from the two resorts' own websites. Each source also has `snow`: depth, fresh snow, avalanche level (1 to 5) and webcam links, with `null` for what the website does not say. `at` is when we read it; `statedAt` is the update time that the website shows, which is not when the snow was measured. A run has `groomedOn` when La Plagne says on which day it was groomed; few downhill runs do. No account and no key. It keeps one answer for 5 minutes, so the websites get few requests however many phones ask.
 
 - **Status:** `open`, `part` (partly), `soon` (planned for today, not open yet), `closed` or `unknown`. La Plagne does not say before opening time whether a closed line will open, so that is `unknown`.
 - **Age:** every source carries the time it was read (`at`). If a website fails or changes, the last good answer stays with its old time, and the app shows `unknown` once it is too old.

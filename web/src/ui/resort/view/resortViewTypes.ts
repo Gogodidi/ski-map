@@ -7,7 +7,7 @@ import type { Resort3dMessages } from '../../locales.ts';
 import type { MeetupFlag } from '../../../planner/meetups.ts';
 import type { ChainStop, RouteChain } from '../../../scene/routeChain.ts';
 
-export type PanelTab = 'forecast' | 'lastLift' | 'route' | 'pistes' | 'lifts' | 'plan' | 'day' | 'about';
+export type PanelTab = 'snow' | 'forecast' | 'lastLift' | 'route' | 'pistes' | 'lifts' | 'plan' | 'day' | 'about';
 /** A panel that takes over the drawer until the person taps Done. */
 export type DrawerPage = 'layers' | 'analysis' | 'heatmap' | 'stay' | 'meet' | 'dining';
 export type SheetSnap = 'fold' | 'summary' | 'expand';
