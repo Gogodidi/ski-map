@@ -49,6 +49,11 @@ fun PackDownloadDialog(
                 "A newer 3D map pack for $name (~$sizeLabel) is available. Update now?",
                 "Update ($sizeLabel)",
             )
+            "fr" -> Triple(
+                "Mettre à jour la carte 3D",
+                "Une carte 3D plus récente de $name (environ $sizeLabel) est disponible. La télécharger maintenant ?",
+                "Mettre à jour ($sizeLabel)",
+            )
             else -> Triple(
                 "更新離線 3D 雪場圖資",
                 "偵測到「$name」有新版離線 3D 圖資（約 $sizeLabel），是否立即更新？",
@@ -66,6 +71,11 @@ fun PackDownloadDialog(
                 "Download Offline 3D Map",
                 "The 3D map pack for $name (~$sizeLabel) is not downloaded yet. Download it now to open the 3D resort map?",
                 "Download ($sizeLabel)",
+            )
+            "fr" -> Triple(
+                "Télécharger la carte 3D",
+                "La carte 3D de $name (environ $sizeLabel) n’est pas encore sur ce téléphone. La télécharger et l’ouvrir ?",
+                "Télécharger ($sizeLabel)",
             )
             else -> Triple(
                 "下載離線 3D 雪場圖資",
@@ -110,6 +120,7 @@ fun PackDownloadDialog(
                             text = when (localeCode) {
                                 "ja" -> "マップデータを展開中..."
                                 "en" -> "Extracting map pack..."
+                                "fr" -> "Décompression…"
                                 else -> "正在解壓縮圖資..."
                             },
                             fontSize = 12.sp,
@@ -140,6 +151,7 @@ fun PackDownloadDialog(
                         when (localeCode) {
                             "ja" -> "再試行"
                             "en" -> "Retry"
+                            "fr" -> "Réessayer"
                             else -> "重試下載"
                         }
                     } else {
@@ -158,6 +170,7 @@ fun PackDownloadDialog(
                     text = when (localeCode) {
                         "ja" -> "キャンセル"
                         "en" -> "Cancel"
+                        "fr" -> "Annuler"
                         else -> "取消"
                     },
                 )
@@ -170,26 +183,31 @@ internal fun packFailureText(reason: PackDownloadFailure, localeCode: String): S
     PackDownloadFailure.NO_CONNECTION -> when (localeCode) {
         "ja" -> "接続できませんでした。電波の良い場所でもう一度お試しください。"
         "en" -> "No connection. Try again where the signal is better."
+        "fr" -> "Pas de connexion. Réessayez là où le réseau est meilleur."
         else -> "連不上網路。請到收訊較好的地方再試一次。"
     }
     PackDownloadFailure.NOT_AVAILABLE -> when (localeCode) {
         "ja" -> "このスキー場のマップは現在ダウンロードできません。しばらくしてからお試しください。"
         "en" -> "The map for this resort can't be downloaded right now. Try again later."
+        "fr" -> "La carte de cette station n’est pas disponible pour l’instant. Réessayez plus tard."
         else -> "這個雪場的地圖目前無法下載，請稍後再試。"
     }
     PackDownloadFailure.DAMAGED -> when (localeCode) {
         "ja" -> "ダウンロードしたマップが正しくなかったため、保存しませんでした。もう一度お試しください。"
         "en" -> "The downloaded map wasn't complete, so it wasn't saved. Try again."
+        "fr" -> "La carte téléchargée était incomplète et n’a pas été gardée. Réessayez."
         else -> "下載的地圖不完整，所以沒有儲存。請再試一次。"
     }
     PackDownloadFailure.NO_SPACE -> when (localeCode) {
         "ja" -> "端末の空き容量が足りません。空きを作ってからお試しください。"
         "en" -> "Your phone is out of space. Free some up, then try again."
+        "fr" -> "Le téléphone n’a plus de place. Libérez-en un peu et réessayez."
         else -> "手機空間不足。請先清出空間，再試一次。"
     }
     PackDownloadFailure.OTHER -> when (localeCode) {
         "ja" -> "マップをダウンロードできませんでした。もう一度お試しください。"
         "en" -> "The map couldn't be downloaded. Try again."
+        "fr" -> "La carte n’a pas pu être téléchargée. Réessayez."
         else -> "地圖下載失敗，請再試一次。"
     }
 }

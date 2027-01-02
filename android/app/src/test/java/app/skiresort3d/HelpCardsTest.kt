@@ -19,7 +19,7 @@ class HelpCardsTest {
             .flatMap { file -> topics.findAll(file.readText()).flatMap { it.groupValues.drop(1).filter(String::isNotEmpty) } }
             .toSet()
         assertTrue("found $used", used.containsAll(listOf("recording", "routes", "sos", "rope-android")))
-        for (topic in used) for (locale in listOf("zh-TW", "ja", "en")) {
+        for (topic in used) for (locale in listOf("zh-TW", "ja", "en", "fr")) {
             assertNotNull("$topic $locale", HelpCards.parse(json, topic, locale))
         }
     }

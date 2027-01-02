@@ -36,6 +36,28 @@ fun resortSortStringsFor(localeCode: String): ResortSortStrings = when {
         locationNeeded = "近い順に並べるには現在地が必要です。",
         useLocation = "現在地を取得",
     )
+    localeCode.startsWith("fr") -> ResortSortStrings(
+        sortBy = "Trier par",
+        modes = mapOf(
+            ResortSortMode.REGION to "Région",
+            ResortSortMode.RECENT to "Vues récemment",
+            ResortSortMode.NEAREST to "Les plus proches",
+            ResortSortMode.DOWNLOADED to "Téléchargées d’abord",
+            ResortSortMode.NAME to "Nom",
+            ResortSortMode.VERTICAL_DROP to "Plus grand dénivelé",
+        ),
+        sections = mapOf(
+            SortedResortSection.Kind.RECENT to "Vues récemment",
+            SortedResortSection.Kind.OTHERS to "Autres stations",
+            SortedResortSection.Kind.DOWNLOADED to "Téléchargées",
+            SortedResortSection.Kind.NOT_DOWNLOADED to "Non téléchargées",
+            SortedResortSection.Kind.ALL to "Toutes les stations",
+        ),
+        verticalDrop = { "Dénivelé $it" },
+        recentEmpty = "Les stations dont vous ouvrez la carte 3D apparaîtront ici.",
+        locationNeeded = "Votre position est nécessaire pour trier par distance.",
+        useLocation = "Utiliser ma position",
+    )
     localeCode.startsWith("en") -> ResortSortStrings(
         sortBy = "Sort by",
         modes = mapOf(

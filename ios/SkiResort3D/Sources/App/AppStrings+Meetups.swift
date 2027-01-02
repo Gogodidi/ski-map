@@ -16,7 +16,7 @@ extension AppStrings {
         t("先到「團隊」分頁加入隊伍，才能約隊友集合。", "先に「チーム」タブでチームに参加すると、仲間を集合に誘えます。", "Join a team in the Team tab first. Then you can ask teammates to meet.", "Rejoignez d’abord une équipe dans l’onglet Équipe. Vous pourrez ensuite donner rendez-vous à vos coéquipiers.")
     }
     var meetNeedPeople: String {
-        t("隊伍裡還沒有其他人，先邀請隊友加入。", "チームにまだほかの人がいません。先に仲間を招待してください。", "Nobody else is in the team yet. Invite your teammates first.", "Vous êtes seul dans l’équipe. Invitez d’abord vos coéquipiers.")
+        t("隊伍裡還沒有其他人，先邀請隊友加入。", "チームにまだほかの人がいません。先に仲間を招待してください。", "Nobody else is in the team yet. Invite your teammates first.", "Il n’y a encore que vous dans l’équipe. Invitez d’abord vos coéquipiers.")
     }
     var meetPlace: String { t("地點", "場所", "Place", "Lieu") }
     var meetChangePlace: String { t("改地點", "場所を変える", "Change place", "Changer le lieu") }

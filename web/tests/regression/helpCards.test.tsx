@@ -6,7 +6,7 @@ import { HelpButton } from '../../src/ui/help/HelpCard.tsx';
 import { I18nProvider } from '../../src/ui/i18n.tsx';
 import { MESSAGES } from '../../src/ui/locales.ts';
 
-const LOCALES = ['zh-TW', 'ja', 'en'] as const;
+const LOCALES = ['zh-TW', 'ja', 'en', 'fr'] as const;
 const file = JSON.parse(readFileSync('public/help/cards.json', 'utf8'));
 
 describe('help card texts', () => {

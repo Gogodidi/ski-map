@@ -5,7 +5,7 @@ extension AppStrings {
     var garminSection: String { t("手錶", "ウォッチ", "Watch", "Montre") }
     var garminTitle: String { t("Garmin 手錶", "Garminウォッチ", "Garmin watch", "Montre Garmin") }
     var garminOn: String { t("已連接", "接続済み", "Connected", "Connectée") }
-    var garminOff: String { t("未連接", "未接続", "Not connected", "Non connectée") }
+    var garminOff: String { t("未連接", "未接続", "Not connected", "À connecter") }
     var garminNeedsKey: String { t("需要新的金鑰", "新しいキーが必要です", "Needs a new key", "Nouvelle clé nécessaire") }
     var garminIntro: String {
         t(

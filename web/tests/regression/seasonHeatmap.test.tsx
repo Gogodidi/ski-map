@@ -204,7 +204,7 @@ describe('SeasonHeatmapPanel UI & i18n', () => {
   });
 
   it('has complete seasonHeatmap and showSeasonHeatmap translations in zh-TW, ja, and en', () => {
-    for (const loc of ['zh-TW', 'ja', 'en'] as const) {
+    for (const loc of ['zh-TW', 'ja', 'en', 'fr'] as const) {
       expect(MESSAGES[loc].resort3d.tools.heatmap.length).toBeGreaterThan(0);
       expect(MESSAGES[loc].planner.controls.showSeasonHeatmap.length).toBeGreaterThan(0);
       for (const [k, v] of Object.entries(MESSAGES[loc].resort3d.seasonHeatmap)) {

@@ -1,0 +1,35 @@
+package app.skiresort3d.ui.safety
+
+import app.skiresort3d.service.SharingNotice
+
+internal val FrFamilyStrings = FamilyStrings(
+    title = "Retour prévu",
+    timerOnly = "Ce téléphone vous prévient 15 minutes avant l’heure de retour, puis à l’heure dite. Votre position n’est pas envoyée.",
+    startShared = "Démarrer et envoyer un lien à mes proches",
+    startSharedHint = "Sans l’app, vos proches voient sur une carte votre dernière position et l’heure de retour prévue, avec votre nom, votre message et votre batterie. Aucun parcours n’est gardé. Le lien s’arrête quand vous terminez, ou 24 heures après le retour prévu.",
+    startTimer = "Utiliser seulement le minuteur",
+    started = "Retour prévu activé",
+    active = "Retour prévu activé",
+    finished = "Vous êtes de retour",
+    cancelTimer = "Annuler le retour prévu",
+    share = "Montrer où je suis à mes proches",
+    linkTitle = "Lien pour vos proches",
+    linkHint = "Toute personne qui a le lien peut voir votre position. Ne l’envoyez qu’à vos proches.",
+    sendLink = "Envoyer le lien",
+    message = { name, url -> "Voir où est $name et l’heure de retour prévue :\n$url" },
+    stopSharing = "Arrêter le partage",
+    startSharing = "Créer un lien",
+    waitingFirst = "En attente d’une connexion. L’envoi se fera dès qu’elle revient.",
+    waitingGps = "Le lien marche, mais le téléphone cherche encore sa position. Vos proches ne la voient pas pour l’instant.",
+    seen = { "Vos proches voient où vous étiez à $it" },
+    notSent = { "Envoi impossible pour l’instant. Vos proches voient encore où vous étiez à $it. L’envoi reprendra avec la connexion." },
+    removing = "Le partage est arrêté. Votre dernière position sera supprimée dès qu’il y aura une connexion.",
+    safeUntold = "Vos proches ne savent pas encore que vous êtes de retour. Le message partira avec la connexion. S’il se fait tard, appelez-les ou écrivez-leur.",
+    planUnsent = "Vos proches ne voient pas encore votre nouvelle heure de retour ou votre SOS. Si l’heure approche, appelez-les ou écrivez-leur.",
+    stalled = "Vos proches ne reçoivent plus votre position. Ouvrez l’app pour continuer.",
+    ended = "Le lien ne marche plus. Créez-en un nouveau pour continuer.",
+    cannotStart = "Partage impossible : la localisation est désactivée pour cette app. Autorisez-la dans les réglages du téléphone.",
+    clearSos = "Annuler le SOS",
+    notice = SharingNotice("Vos proches voient votre position", "Toute personne qui a le lien voit votre dernière position", "Arrêter le partage", "Partage de position avec vos proches"),
+    reminder = ReminderStrings("Rappels du retour prévu", { "Retour prévu dans $it minutes" }, "Retour prévu : c’est l’heure", { "Vous aviez prévu de rentrer à $it. Ajouter du temps, ou confirmer votre retour ?" }, "Ajouter 1 h", "Je suis de retour"),
+)

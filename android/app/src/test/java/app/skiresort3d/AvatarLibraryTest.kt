@@ -24,7 +24,7 @@ class AvatarLibraryTest {
 
     @Test
     fun searchWorksInEveryLanguage() {
-        for (word in listOf("狐狸", "キツネ", "fox", " FOX ")) {
+        for (word in listOf("狐狸", "キツネ", "fox", " FOX ", "renard")) {
             assertTrue(word, library.search(word).any { it.id == "1f98a" })
         }
         assertFalse(library.search("ox").any { it.id == "1f98a" })

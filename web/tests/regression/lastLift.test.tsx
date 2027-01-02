@@ -157,7 +157,7 @@ describe('LastLiftPanel UI & i18n', () => {
   });
 
   it('has complete lastLift translations across zh-TW, ja, and en', () => {
-    for (const loc of ['zh-TW', 'ja', 'en'] as const) {
+    for (const loc of ['zh-TW', 'ja', 'en', 'fr'] as const) {
       expect(MESSAGES[loc].resort3d.tools.lastLift.length).toBeGreaterThan(0);
       for (const [k, v] of Object.entries(MESSAGES[loc].resort3d.lastLift)) {
         expect(typeof v, `${loc}.${k}`).toBe('string');

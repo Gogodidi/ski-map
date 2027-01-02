@@ -23,7 +23,7 @@ class WhatsNewTest {
     fun thisBuildHasNotesAndPictures() {
         val version = BuildConfig.RELEASE_NAME
         val json = File(android, "release-notes/$version.json").readText()
-        val counts = listOf("zh-TW", "ja", "en").map { code ->
+        val counts = listOf("zh-TW", "ja", "en", "fr").map { code ->
             WhatsNew.parseNotes(json, code).also { assertTrue("$code is empty", it.isNotEmpty()) }.size
         }
         assertEquals("every language lists the same changes", 1, counts.toSet().size)

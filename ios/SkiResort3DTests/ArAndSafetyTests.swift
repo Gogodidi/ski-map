@@ -48,7 +48,7 @@ final class ArAndSafetyTests: XCTestCase {
         XCTAssertEqual(tablet.hfovDeg, 41.6, accuracy: 0.5)
     }
 
-    func testSosMessageBuilderDecimalDmsAndTrilingual() {
+    func testSosMessageBuilderDecimalDmsAndLanguages() {
         XCTAssertEqual(SosMessageBuilder.formatDecimal(lat: 42.862, lon: 140.699), "42.862000, 140.699000")
         XCTAssertTrue(SosMessageBuilder.formatDms(42.862, isLat: true).hasSuffix("N"))
         XCTAssertTrue(SosMessageBuilder.formatDms(140.699, isLat: false).hasSuffix("E"))
@@ -65,6 +65,13 @@ final class ArAndSafetyTests: XCTestCase {
             resortName: "Niseko", lat: 42.862, lon: 140.699, elevationM: 1000,
             accuracyM: 8, batteryPct: 72, timestampMs: 1_700_000_000_000, localeCode: "en"
         )
+        let fr = SosMessageBuilder.buildSosMessage(
+            resortName: "La Plagne", lat: 45.507, lon: 6.677, elevationM: 2000,
+            accuracyM: 8, batteryPct: 72, timestampMs: 1_700_000_000_000, localeCode: "fr"
+        )
+        XCTAssertTrue(fr.contains("[SOS URGENCE]"))
+        XCTAssertTrue(fr.contains("Lieu\u{00A0}: La Plagne"))
+        XCTAssertTrue(ResortEmergencyDirectory.france112.localizedLabel(for: "fr").hasPrefix("Urgences"))
         XCTAssertTrue(zh.contains("SOS 緊急求助"))
         XCTAssertTrue(ja.contains("SOS 緊急救助要請"))
         XCTAssertTrue(en.contains("[SOS EMERGENCY]"))

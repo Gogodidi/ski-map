@@ -38,7 +38,7 @@ data class SafetyStrings(
 )
 
 data class AppStrings(
-    /** "zh-TW", "ja" or "en". */
+    /** "zh-TW", "ja", "en" or "fr". */
     val localeCode: String,
     val appTitle: String,
     val tabResorts: String,
@@ -1058,5 +1058,6 @@ private val EnStrings = AppStrings(
 fun appStringsFor(localeCode: String): AppStrings = when (localeCode) {
     "ja" -> JaStrings
     "en" -> EnStrings
+    "fr" -> FrStrings
     else -> ZhTwStrings
 }

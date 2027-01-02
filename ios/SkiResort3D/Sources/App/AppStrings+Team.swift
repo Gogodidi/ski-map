@@ -28,7 +28,7 @@ extension AppStrings {
         )
     }
     var profileSetupDone: String { t("開始使用", "はじめる", "Get Started", "Commencer") }
-    var avatarSearch: String { t("搜尋圖案，例如：狐狸", "イラストを検索（例：キツネ）", "Search pictures, such as fox", "Chercher une image, par ex. renard") }
+    var avatarSearch: String { t("搜尋圖案，例如：狐狸", "イラストを検索（例：キツネ）", "Search pictures, such as fox", "Chercher une image") }
     var avatarClearSearch: String { t("清除搜尋", "検索をクリア", "Clear search", "Effacer la recherche") }
     var avatarNoResults: String { t("找不到這個圖案，換個字試試。", "見つかりません。別の言葉で試してください。", "No picture found. Try another word.", "Aucune image trouvée. Essayez un autre mot.") }
     var avatarBackground: String { t("背景顏色", "背景の色", "Background color", "Couleur de fond") }
@@ -124,7 +124,7 @@ extension AppStrings {
         t("你在同一個地方超過 2 小時，或已紀錄 12 小時。紀錄已儲存，位置也不再分享。",
           "同じ場所に2時間以上いたか、記録が12時間に達しました。記録は保存され、位置の共有も止まりました。",
           "You stayed in one place for over 2 hours, or recorded for 12. The recording is saved and your location is no longer shared.",
-          "Vous êtes resté plus de 2 heures au même endroit, ou l’enregistrement a duré 12 heures. Il est sauvegardé et votre position n’est plus partagée.")
+          "Plus de 2 heures au même endroit, ou 12 heures d’enregistrement. Il est sauvegardé et votre position n’est plus partagée.")
     }
     var teamShareMineRemoving: String {
         t(

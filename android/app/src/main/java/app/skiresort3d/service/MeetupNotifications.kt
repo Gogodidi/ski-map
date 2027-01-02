@@ -252,7 +252,7 @@ object TeamPush {
 
     fun address(context: Context): PushAddress? {
         val token = prefs(context).getString("token", null) ?: return null
-        val lang = language(context).lowercase().let { if (it.startsWith("zh")) "zh" else if (it.startsWith("ja")) "ja" else "en" }
+        val lang = language(context).lowercase().let { if (it.startsWith("zh")) "zh" else if (it.startsWith("ja")) "ja" else if (it.startsWith("fr")) "fr" else "en" }
         return PushAddress(token, lang, TimeZone.getDefault().id)
     }
 

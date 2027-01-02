@@ -135,7 +135,7 @@ extension AppStrings {
     var rankSpeed: String { t("最高速度", "最高速度", "Top speed", "Vitesse max") }
     var rankUp: String { t("名次上升", "順位アップ", "Moved up", "En progression") }
     var rankCompare: String { t("比較成績", "成績を比べる", "Compare", "Comparer") }
-    var rankNone: String { t("還沒有紀錄", "記録なし", "Nothing yet", "Rien pour l’instant") }
+    var rankNone: String { t("還沒有紀錄", "記録なし", "Nothing yet", "Aucun") }
     var rankNobody: String { t("還沒有人分享成績。", "まだ誰も成績を共有していません。", "Nobody shares results yet.", "Personne ne partage encore ses résultats.") }
     var rankDayBefore: String { t("前一天", "前の日", "Day before", "Jour précédent") }
     var rankDayAfter: String { t("後一天", "次の日", "Day after", "Jour suivant") }

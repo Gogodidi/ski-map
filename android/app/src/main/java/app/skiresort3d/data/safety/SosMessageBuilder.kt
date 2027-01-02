@@ -90,6 +90,23 @@ object SosMessageBuilder {
                 if (!watchShareUrl.isNullOrBlank()) append("See last position: $watchShareUrl")
             }.trimEnd()
 
+            "fr" -> buildString {
+                appendLine("[SOS URGENCE]")
+                if (!resortName.isNullOrBlank()) appendLine("Lieu : $resortName")
+                if (hasFix) {
+                    appendLine("Coordonnées (WGS84) : ${formatDecimal(lat!!, lon!!)}")
+                    appendLine("DMS : ${formatDms(lat, true)} ${formatDms(lon, false)}")
+                    if (eleText != null) appendLine("Altitude : $eleText")
+                    if (accText != null) appendLine("Précision GPS : $accText")
+                    appendLine("Carte : ${googleMapsUrl(lat, lon)}")
+                } else {
+                    appendLine("GPS : position inconnue")
+                }
+                if (batText != null) appendLine("Batterie : $batText")
+                appendLine("Heure : $timeText")
+                if (!watchShareUrl.isNullOrBlank()) append("Voir la dernière position : $watchShareUrl")
+            }.trimEnd()
+
             else -> buildString {
                 appendLine("【SOS 緊急求助】")
                 if (!resortName.isNullOrBlank()) appendLine("位置：$resortName")

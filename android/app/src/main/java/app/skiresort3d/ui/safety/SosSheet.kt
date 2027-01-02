@@ -14,6 +14,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -85,6 +86,7 @@ private class SosLocationText(val locating: String, val allowFirst: String, val 
 private fun sosLocationTextFor(localeCode: String): SosLocationText = when (localeCode) {
     "ja" -> SosLocationText("現在地を取得しています…", "位置情報が許可されていません。", "位置情報を許可") { "$it 分前の位置です" }
     "en" -> SosLocationText("Getting your position…", "Location is not allowed yet.", "Allow location") { "This position is $it min old" }
+    "fr" -> SosLocationText("Recherche de votre position…", "La localisation n’est pas encore autorisée.", "Autoriser la localisation") { "Cette position date de $it min" }
     else -> SosLocationText("正在取得你的位置…", "還沒有允許使用位置。", "允許使用位置") { "這是 $it 分鐘前的位置" }
 }
 
@@ -458,6 +460,7 @@ fun SosSheet(
                             }
                         },
                         shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(8.dp),
                         modifier = Modifier.weight(1f).heightIn(min = 46.dp),
                     ) {
                         Icon(Icons.Rounded.Sms, contentDescription = null, tint = AlpineBlue, modifier = Modifier.size(18.dp))
@@ -475,6 +478,7 @@ fun SosSheet(
                             }
                         },
                         shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(8.dp),
                         modifier = Modifier.weight(1f).heightIn(min = 46.dp),
                     ) {
                         Icon(Icons.Rounded.Share, contentDescription = null, tint = AlpineBlue, modifier = Modifier.size(18.dp))

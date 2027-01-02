@@ -55,6 +55,7 @@ data class RopeStrings(
 )
 
 fun ropeStringsFor(localeCode: String): RopeStrings = when {
+    localeCode.startsWith("fr") -> FrRopeStrings
     localeCode.startsWith("ja") -> RopeStrings(
         title = "電波がないときの仲間さがし",
         automatic = "記録を始めると、Bluetooth で近くのメンバーを自動で探します。コードもネットも不要です。一時停止や終了で止まります。",

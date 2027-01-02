@@ -101,6 +101,7 @@ internal data class WhatsNewStrings(val title: String, val version: String, val 
 internal fun whatsNewStringsFor(localeCode: String): WhatsNewStrings = when (localeCode) {
     "ja" -> WhatsNewStrings("このバージョンの新機能", "バージョン", "OK")
     "en" -> WhatsNewStrings("What’s New", "Version", "Got It")
+    "fr" -> WhatsNewStrings("Nouveautés", "Version", "Compris")
     else -> WhatsNewStrings("這版新功能", "版本", "知道了")
 }
 

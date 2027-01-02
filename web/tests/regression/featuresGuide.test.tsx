@@ -33,7 +33,7 @@ describe('FeaturesGuidePage', () => {
     expect(isValidFeatureId(null)).toBe(false);
     expect(FEATURE_IDS.length).toBe(10);
 
-    for (const locale of ['zh-TW', 'ja', 'en'] as SupportedLocale[]) {
+    for (const locale of ['zh-TW', 'ja', 'en', 'fr'] as SupportedLocale[]) {
       const content = getFeaturesGuideContent(locale);
       const { container, unmount } = renderGuide({ locale });
       expect(container.querySelectorAll('.fg-card').length).toBe(9);
@@ -239,7 +239,7 @@ describe('FeaturesGuidePage', () => {
   });
 
   it('renders localized FAQ section with category filtering, accordion toggling, expand/collapse all, and related-feature navigation', () => {
-    for (const locale of ['zh-TW', 'ja', 'en'] as SupportedLocale[]) {
+    for (const locale of ['zh-TW', 'ja', 'en', 'fr'] as SupportedLocale[]) {
       const content = getFeaturesGuideContent(locale);
       const { container, unmount } = renderGuide({ locale });
       expect(container.querySelector('.fg-faq-section')).toBeInTheDocument();
@@ -279,7 +279,7 @@ describe('FeaturesGuidePage', () => {
   });
 
   it('renders localized bug report and feature request mailto buttons targeting projectanalyzer0321@gmail.com', () => {
-    for (const locale of ['zh-TW', 'ja', 'en'] as SupportedLocale[]) {
+    for (const locale of ['zh-TW', 'ja', 'en', 'fr'] as SupportedLocale[]) {
       const content = getFeaturesGuideContent(locale);
       const { container, unmount } = renderGuide({ locale });
       expect(container.querySelector('.fg-feedback-section')).toBeInTheDocument();

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -377,7 +378,7 @@ private fun JoinCard(isBusy: Boolean, strings: AppStrings, onJoin: (String) -> U
             keyboardActions = doneKeyboardActions(),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onScan, enabled = !isBusy, shape = RoundedCornerShape(10.dp), modifier = Modifier.weight(1f)) {
+            OutlinedButton(onClick = onScan, enabled = !isBusy, shape = RoundedCornerShape(10.dp), contentPadding = PaddingValues(8.dp), modifier = Modifier.weight(1f)) {
                 Icon(Icons.Rounded.QrCodeScanner, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("QR Code", fontWeight = FontWeight.Bold)
@@ -387,6 +388,7 @@ private fun JoinCard(isBusy: Boolean, strings: AppStrings, onJoin: (String) -> U
                 enabled = TeamRules.normalizeInviteCode(code).length == 6 && !isBusy,
                 colors = ButtonDefaults.buttonColors(containerColor = AlpineBlue),
                 shape = RoundedCornerShape(10.dp),
+                contentPadding = PaddingValues(8.dp),
                 modifier = Modifier.weight(1f),
             ) { Text(strings.teamJoinBtn, fontWeight = FontWeight.Bold) }
         }

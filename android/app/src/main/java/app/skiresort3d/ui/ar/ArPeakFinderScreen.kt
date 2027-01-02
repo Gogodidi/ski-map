@@ -122,6 +122,19 @@ fun arPeakStringsFor(localeCode: String): ArPeakStrings = when {
         resetOffsetBtn = "補正リセット",
         noPeaksHint = { km -> "この方向の${km}km以内に登録された山はありません" },
     )
+    localeCode.startsWith("fr") -> ArPeakStrings(
+        title = "Sommets en réalité augmentée",
+        cameraEnableBtn = "Activer la caméra",
+        skyModeHint = "Sans caméra : ciel et crêtes dessinés, même hors ligne",
+        dragCalibrateHint = "Glissez à gauche ou à droite pour régler la boussole",
+        showOccludedLabel = "Afficher les sommets cachés",
+        occludedBadge = "Derrière une crête",
+        distanceKm = { "${it} km" },
+        elevationM = { "${it} m" },
+        bearingLabel = { deg, dir -> "${deg}° $dir" },
+        resetOffsetBtn = "Annuler le réglage",
+        noPeaksHint = { km -> "Aucun sommet connu à moins de $km km dans cette direction" },
+    )
     localeCode.startsWith("en") -> ArPeakStrings(
         title = "Offline AR Peak Finder",
         cameraEnableBtn = "Enable Camera",

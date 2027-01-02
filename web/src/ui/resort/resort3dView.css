@@ -396,6 +396,11 @@
   color: var(--r3d-muted);
 }
 
+/* French is longer: on a small phone the drop and the time would be cut off. */
+.r3d-entry-detail:lang(fr) {
+  white-space: normal;
+}
+
 .r3d-piste-dot {
   display: inline-block;
   width: 14px;

@@ -233,4 +233,5 @@ test('works without keys, and with a broken one', () => {
   assert.equal(said.length, 2);
   assert.ok(!said.join().includes('secret'));
   assert.equal(wording('no', { who: 'A', at: now, lang: 'ja', tz: 'Asia/Tokyo' }).title, 'Aさんは集合に来ません');
+  assert.equal(wording('no', { who: 'A', at: now, lang: 'fr', tz: 'Europe/Paris' }).title, 'A ne vient pas au rendez-vous');
 });
