@@ -13,7 +13,7 @@ const call = async (method, path, token, body) => {
   });
   const buf = Buffer.from(await res.arrayBuffer());
   const json = res.headers.get('content-type')?.includes('json') && buf.length ? JSON.parse(buf) : null;
-  console.log(`${res.status} ${method} ${path.replace(/teams\/\w{6}/, 'teams/······').replace(/watch\/\w+/, 'watch/…')} ${Date.now() - started} ms`);
+  console.log(`${res.status} ${method} ${path.replace(/(teams|invite)\/\w{6}/, '$1/······').replace(/watch\/\w+/, 'watch/…')} ${Date.now() - started} ms`);
   return { status: res.status, json, buf };
 };
 // 192 x 192 according to its header.
@@ -48,6 +48,22 @@ try {
   assert.equal((await call('DELETE', team, a.token)).status, 204);
 }
 assert.equal((await call('POST', `${team}/sync`, a.token, {})).status, 401);
+
+// A ski trip with its invite.
+const trip = { resort: 'paradiski', start: new Date().toISOString().slice(0, 10), end: new Date().toISOString().slice(0, 10) };
+const host = (await call('POST', 'teams', null, { name: 'Smoke trip', trip, profile: { name: 'A' } })).json;
+const tripPath = `teams/${host.team.id}`;
+try {
+  assert.deepEqual((await call('GET', `invite/${host.team.code}`)).json, { trip, name: 'Smoke trip', members: 1 });
+  const stay = { name: 'Hotel', lat: 45.57, lon: 6.83 };
+  assert.deepEqual((await call('PUT', `${tripPath}/me/lodging`, host.token, { stay })).json.members[0].stay, stay);
+  assert.equal((await call('PUT', `${tripPath}/trip/days/${trip.start}`, host.token, { note: 'x', rev: 0 })).json.trip.days[trip.start].note, 'x');
+  assert.equal((await call('GET', `${tripPath}/trip`, null)).status, 401);
+} finally {
+  assert.equal((await call('DELETE', tripPath, host.token)).status, 204);
+}
+assert.equal((await fetch(`${base}/join`)).status, 200);
+assert.ok((await (await fetch(`${base}/join/resorts.json`)).json()).paradiski);
 
 // The page for family.
 const page = await fetch(`${base}/family`);

@@ -19,6 +19,25 @@ Azure Functions (Flex Consumption, Node) and one Azure Table. No Firebase, no ac
 | `DELETE teams/{code}/me` | Leave |
 | `POST teams/{code}/captain`, `DELETE teams/{code}/members/{id}`, `DELETE teams/{code}` | Captain: hand over, remove, disband |
 
+## Ski trips
+
+A trip is a team with a resort and dates, so joining, leaving, removing and the invite code work the same. Being in a trip never shares a position; sharing stays a separate switch.
+
+- **Lodging** belongs to each member (one place, and other places for single days). Only people in the trip see it.
+- **Days** hold one note and one planned route for the whole group. A route never carries its author's start and end, which are usually their lodging. `rev` guards against overwriting a plan that someone else just changed.
+- **Invite link:** `/api/join#<code>`. The page shows the trip's name, resort, dates and the number of people, and how to get the app. It never shows who is in the trip. When TestFlight has an open link, put it in `join/text.js`.
+- **How long:** members of a trip stay until 90 days after it ends, even if they don't open the app before it.
+
+| Call (under `/api`) | Does |
+|---|---|
+| `POST teams` with `trip: {resort, start, end}` | Create a trip |
+| `GET invite/{code}` | What an invite leads to |
+| `GET join`, `GET join/…` | The invite page |
+| `GET teams/{code}/trip` | Trip, days, members and their lodging |
+| `PUT teams/{code}/trip` | Captain: name, resort, dates |
+| `PUT teams/{code}/trip/days/{date}` | Note and route of a day |
+| `PUT teams/{code}/me/lodging` | Where I stay |
+
 ## Page for family
 
 During a safety watch a skier can send family a link. Without the app it shows, on a map, the skier's last position, how old it is, the planned return, and whether they are overdue or asked for help.
@@ -45,7 +64,7 @@ During a safety watch a skier can send family a link. Without the app it shows, 
 - **Terms:** both websites reserve their content. If a resort asks to stop, remove its entry from `SOURCES` in `src/conditions.js` and deploy; the apps then show `unknown`.
 
 ```bash
-node build-maps.mjs                      # maps of the family page
+node build-maps.mjs                      # maps of the family page, resort names of the invite page
 npm ci && npm test                       # against Azurite
 npx azurite-table --inMemoryPersistence & npm run dev   # local API on port 7071
 ./deploy.sh --create                     # first time

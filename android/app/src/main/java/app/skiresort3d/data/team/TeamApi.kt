@@ -82,14 +82,6 @@ interface TeamApi {
 class TeamApiClient(private val baseUrl: String) : TeamApi {
     private val json = Json { ignoreUnknownKeys = true }
 
-    private fun profileJson(profile: TeamProfile): JsonObject = buildJsonObject {
-        put("name", profile.name)
-        put("emoji", profile.emoji)
-        // null removes an earlier photo.
-        val photo = profile.photo
-        if (photo == null) put("photo", JsonNull) else put("photo", Base64.getEncoder().encodeToString(photo))
-    }
-
     override suspend fun create(teamName: String, profile: TeamProfile) =
         snapshot("POST", "teams", null, buildJsonObject { put("name", teamName); put("profile", profileJson(profile)) })
 
@@ -154,16 +146,24 @@ class TeamApiClient(private val baseUrl: String) : TeamApi {
     }
 
     private suspend fun send(method: String, path: String, token: String?, body: JsonObject?): ByteArray =
-        callService("$baseUrl/$path", method, token, body) { TeamApiException(problemOf(it)) }
+        callService("$baseUrl/$path", method, token, body) { TeamApiException(teamProblemOf(it)) }
+}
 
-    private fun problemOf(code: String?): TeamProblem = when (code) {
-        null, "server_error", "try_again" -> TeamProblem.OFFLINE
-        "not_member" -> TeamProblem.NOT_MEMBER
-        "team_not_found" -> TeamProblem.TEAM_NOT_FOUND
-        "team_full" -> TeamProblem.TEAM_FULL
-        "slow_down" -> TeamProblem.SLOW_DOWN
-        else -> TeamProblem.FAILED
-    }
+internal fun profileJson(profile: TeamProfile): JsonObject = buildJsonObject {
+    put("name", profile.name)
+    put("emoji", profile.emoji)
+    // null removes an earlier photo.
+    val photo = profile.photo
+    if (photo == null) put("photo", JsonNull) else put("photo", Base64.getEncoder().encodeToString(photo))
+}
+
+internal fun teamProblemOf(code: String?): TeamProblem = when (code) {
+    null, "server_error", "try_again" -> TeamProblem.OFFLINE
+    "not_member" -> TeamProblem.NOT_MEMBER
+    "team_not_found" -> TeamProblem.TEAM_NOT_FOUND
+    "team_full" -> TeamProblem.TEAM_FULL
+    "slow_down" -> TeamProblem.SLOW_DOWN
+    else -> TeamProblem.FAILED
 }
 
 /**

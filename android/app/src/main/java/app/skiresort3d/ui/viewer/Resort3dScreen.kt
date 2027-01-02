@@ -109,6 +109,9 @@ fun Resort3dScreen(
     onSkipNavWaypoint: () -> Unit = {},
     onStopNav: () -> Unit = {},
     onOpenArPeaks: () -> Unit = {},
+    onStayPicked: (String) -> Unit = {},
+    onStayChanged: (String, String) -> Unit = { _, _ -> },
+    onSkied: (String?) -> Unit = {},
     onOpenSos: () -> Unit = {},
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -190,6 +193,9 @@ fun Resort3dScreen(
             onOpenSos = onOpenSos,
             onBack = onBack,
             onOpenAr = onOpenArPeaks,
+            onStayPicked = onStayPicked,
+            onStayChanged = onStayChanged,
+            onSkied = onSkied,
         )
 
         // The page draws these itself. Until it does, or after it crashed, they must still be there.

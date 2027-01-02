@@ -153,6 +153,23 @@ class AzureTeamBackend(
         }
     }
 
+    override suspend fun enterTrip(membership: TeamMembership, inviteCode: String, name: String): TeamOpResult<Unit> = calls.withLock {
+        val current = this.membership
+        if (current != null && current.code != membership.code) return failed(TeamProblem.ALREADY_IN_TEAM)
+        if (current == null) {
+            this.membership = membership
+            storage.membership = membership
+            storage.inviteCode = inviteCode
+            setPositionSent(false)
+            _currentTeam.value = TeamInfo(id = membership.code, name = name, inviteCode = inviteCode, captainUid = "")
+            refreshUser()
+            poke()
+        }
+        TeamOpResult.Success(Unit)
+    }
+
+    override suspend fun exitTrip() = end { api.deleteMyPosition(it) }
+
     /** Without a connection the team stays, but sharing has already stopped. */
     override suspend fun leaveTeam() = end { api.leave(it) }
 

@@ -498,6 +498,13 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
     }
   };
 
+  /** A tall, narrow view needs more distance before all of a box fits across it. */
+  const backToFitAll = (): number => {
+    const wide = renderer.domElement.clientWidth || 1;
+    const high = (renderer.domElement.clientHeight || 1) - currentInsets.top - currentInsets.bottom;
+    return Math.max(1, Math.min(1.6, (0.95 * high) / (wide - currentInsets.left)));
+  };
+
   const endFlight = () => {
     const box = cleanupFlight(true);
     if (box) {
@@ -1522,10 +1529,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
         opts?.picking ? { dimFactor: 0.62 } : undefined,
       );
       if (box && !opts?.still) {
-        const wide = renderer.domElement.clientWidth || 1;
-        const high = (renderer.domElement.clientHeight || 1) - currentInsets.top - currentInsets.bottom;
-        const back = opts?.whole ? Math.max(1, Math.min(1.6, (0.95 * high) / (wide - currentInsets.left))) : 1;
-        mapCamera.frameBox(box, undefined, back);
+        mapCamera.frameBox(box, undefined, opts?.whole ? backToFitAll() : 1);
       }
     },
 
@@ -1561,6 +1565,27 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
       return pisteGraph
         ? pisteGraph.planChain(stops, opts)
         : { legs: [], distanceM: 0, dropM: 0, liftCount: 0, durationS: 0, tail: null, next: [] };
+    },
+
+    setSkied(lines, opts) {
+      const place = projection;
+      const ground = sampler;
+      if (!pisteGraph || !place || !ground) return;
+      const box = new THREE.Box3();
+      pisteGraph.showSkied(
+        lines.map(({ path, filled }) => ({
+          filled,
+          pts: path.flatMap(([lat, lon]): Array<[number, number, number]> => {
+            const [x, z] = place.latLonToWorld(lat, lon);
+            // Skied somewhere else
+            if (!ground.isInsideNear(x, z)) return [];
+            const y = ground.sampleHeight(x, z);
+            box.expandByPoint(new THREE.Vector3(x, y, z));
+            return [[x, y, z]];
+          }),
+        })),
+      );
+      if (opts?.frame && !box.isEmpty()) mapCamera.frameBox(box, undefined, backToFitAll());
     },
 
     stepPaths(steps) {

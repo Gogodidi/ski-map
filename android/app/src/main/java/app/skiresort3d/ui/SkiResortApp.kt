@@ -25,9 +25,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Landscape
-import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Timeline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -91,6 +91,7 @@ import app.skiresort3d.ui.safety.SosSheet
 import app.skiresort3d.ui.safety.WatchSessionSheet
 import app.skiresort3d.ui.safety.familyStringsFor
 import app.skiresort3d.ui.safety.readDeviceBatteryPct
+import java.time.LocalDate
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import app.skiresort3d.ui.settings.SettingsSheet
@@ -118,6 +119,15 @@ import app.skiresort3d.ui.update.AppUpdateDialog
 import app.skiresort3d.ui.update.AutoUpdatePermissionPrompt
 import app.skiresort3d.ui.update.WhatsNew
 import app.skiresort3d.ui.update.WhatsNewSheet
+import app.skiresort3d.data.trips.inOrder
+import app.skiresort3d.data.trips.toJson
+import app.skiresort3d.ui.trips.LodgingPick
+import app.skiresort3d.ui.trips.PlannerHeader
+import app.skiresort3d.ui.trips.TripMessage
+import app.skiresort3d.ui.trips.TripsTab
+import app.skiresort3d.ui.trips.TripsViewModel
+import app.skiresort3d.ui.trips.staysForMap
+import app.skiresort3d.ui.trips.tripStringsFor
 import app.skiresort3d.ui.viewer.ReplaySession
 import app.skiresort3d.ui.viewer.Resort3dScreen
 import app.skiresort3d.ui.webview.WebSlot
@@ -125,7 +135,7 @@ import app.skiresort3d.ui.webview.WebViewPool
 
 enum class AppTab(val icon: ImageVector) {
     RESORTS(Icons.Rounded.Landscape),
-    EXPLORE(Icons.Rounded.Map),
+    TRIPS(Icons.Rounded.CalendarMonth),
     RECORDS(Icons.Rounded.Timeline),
     TEAM(Icons.Rounded.Groups),
 }
@@ -149,6 +159,7 @@ fun SkiResortApp(
     recordsViewModel: RecordsViewModel,
     navigationViewModel: NavigationViewModel,
     teamViewModel: TeamViewModel,
+    tripsViewModel: TripsViewModel,
     webViewPool: WebViewPool,
     pendingImportUri: Uri?,
     onImportUriHandled: () -> Unit,
@@ -207,7 +218,34 @@ fun SkiResortApp(
     val startTeamSharing by teamViewModel.startSharing.collectAsStateWithLifecycle()
     var invitedTeamCode by rememberSaveable { mutableStateOf<String?>(null) }
 
+    val tripStrings = remember(localeCode) { tripStringsFor(localeCode) }
+    val trips by tripsViewModel.trips.collectAsStateWithLifecycle()
+    val tripMessage by tripsViewModel.message.collectAsStateWithLifecycle()
+    val ownStays by tripsViewModel.ownStays.collectAsStateWithLifecycle()
+    var lodgingPick by remember { mutableStateOf<LodgingPick?>(null) }
+
     var activeTab by remember { mutableStateOf(AppTab.RESORTS) }
+    // The mountain planner is a page behind the trips.
+    var showPlanner by remember { mutableStateOf(false) }
+    val openPlanner = {
+        showPlanner = true
+        activeTab = AppTab.TRIPS
+    }
+    val openTrips = {
+        showPlanner = false
+        activeTab = AppTab.TRIPS
+    }
+    // A code can be for a trip or for a plain team, and only the service knows which.
+    val useInviteCode: (String) -> Unit = { code ->
+        tripsViewModel.lookUp(
+            code = code,
+            onTrip = openTrips,
+            onTeam = {
+                activeTab = AppTab.TEAM
+                invitedTeamCode = it
+            },
+        )
+    }
     var activeResort by remember { mutableStateOf<ActiveResortOverlay?>(null) }
     var exploreReplaySession by remember { mutableStateOf<ReplaySession?>(null) }
     var showSettings by remember { mutableStateOf(false) }
@@ -260,13 +298,14 @@ fun SkiResortApp(
             webViewPool.clearSkiPlan()
             activeResort = null
             recordsViewModel.closeTrackDetail()
-            activeTab = AppTab.TEAM
             invitedThisTime = true
             showWhatsNew = false
             // With real teammates a link must not share anything before the person agrees.
             if (isLiveTeam) {
-                invitedTeamCode = TeamRules.normalizeInviteCode(pendingTeamInviteCode)
+                openTrips()
+                useInviteCode(TeamRules.normalizeInviteCode(pendingTeamInviteCode))
             } else {
+                activeTab = AppTab.TEAM
                 teamViewModel.joinTeam(pendingTeamInviteCode)
             }
             onTeamInviteHandled()
@@ -284,6 +323,26 @@ fun SkiResortApp(
             )
             teamViewModel.clearProblem()
         }
+    }
+
+    LaunchedEffect(tripMessage) {
+        tripMessage?.let {
+            snackbarHostState.showSnackbar(
+                message = when (it) {
+                    is TripMessage.Problem -> tripStrings.problem(it.problem)
+                    TripMessage.DayChanged -> tripStrings.changed
+                    TripMessage.Removed -> tripStrings.removedFromTrip
+                },
+                duration = SnackbarDuration.Long,
+            )
+            tripsViewModel.messageShown()
+        }
+    }
+
+    // On the map of a trip's resort: where everyone stays. Elsewhere the map shows this phone's own stay.
+    val mapResortId = activeResort?.resortId
+    LaunchedEffect(mapResortId, trips, ownStays) {
+        webViewPool.setStays(staysForMap(mapResortId, trips, ownStays, LocalDate.now()))
     }
 
     LaunchedEffect(teamToast) {
@@ -570,7 +629,7 @@ fun SkiResortApp(
                         openResort(route.resortId!!, "portal", null)
                     } else {
                         activeResort = null
-                        activeTab = AppTab.EXPLORE
+                        openPlanner()
                     }
                 }
             }
@@ -609,37 +668,41 @@ fun SkiResortApp(
                         webViewPool.openDayRouteOnMap()
                         openResort(live.resortId, "portal", null)
                     }
-                    NavigationBar(containerColor = Color.White) {
-                        AppTab.entries.forEach { tab ->
-                            val label = when (tab) {
-                                AppTab.RESORTS -> strings.tabResorts
-                                AppTab.EXPLORE -> strings.tabExplore
-                                AppTab.RECORDS -> strings.tabRecords
-                                AppTab.TEAM -> strings.tabTeam
-                            }
-                            NavigationBarItem(
-                                selected = activeTab == tab,
-                                onClick = { activeTab = tab },
-                                icon = { Icon(tab.icon, contentDescription = label) },
-                                label = {
-                                    Text(
-                                        text = label,
-                                        fontSize = 11.sp,
-                                        fontWeight = if (activeTab == tab) FontWeight.Bold else FontWeight.Medium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = AlpineBlue,
-                                    selectedTextColor = AlpineBlue,
-                                    unselectedIconColor = AlpineMuted,
-                                    unselectedTextColor = AlpineMuted,
-                                    indicatorColor = AlpineBlue.copy(alpha = 0.12f),
-                                ),
-                            )
+                NavigationBar(containerColor = Color.White) {
+                    AppTab.entries.forEach { tab ->
+                        val label = when (tab) {
+                            AppTab.RESORTS -> strings.tabResorts
+                            AppTab.TRIPS -> tripStrings.tab
+                            AppTab.RECORDS -> strings.tabRecords
+                            AppTab.TEAM -> strings.tabTeam
                         }
+                        NavigationBarItem(
+                            selected = activeTab == tab,
+                            onClick = {
+                                // A second tap goes back to the trips.
+                                if (tab == activeTab) showPlanner = false
+                                activeTab = tab
+                            },
+                            icon = { Icon(tab.icon, contentDescription = label) },
+                            label = {
+                                Text(
+                                    text = label,
+                                    fontSize = 11.sp,
+                                    fontWeight = if (activeTab == tab) FontWeight.Bold else FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = AlpineBlue,
+                                selectedTextColor = AlpineBlue,
+                                unselectedIconColor = AlpineMuted,
+                                unselectedTextColor = AlpineMuted,
+                                indicatorColor = AlpineBlue.copy(alpha = 0.12f),
+                            ),
+                        )
                     }
+                }
                 }
             },
         ) { innerPadding ->
@@ -679,10 +742,48 @@ fun SkiResortApp(
                     },
                     onRequestSortLocation = { requestLocationFlow(false, null) },
                     onOpenSettings = { showSettings = true },
+                    tripResortId = trips.inOrder(LocalDate.now()).firstOrNull { !it.isOver(LocalDate.now()) }?.resortId,
                     modifier = formMod,
                 )
 
-                AppTab.EXPLORE -> Box(modifier = contentMod) {
+                AppTab.TRIPS -> if (!showPlanner) TripsTab(
+                    viewModel = tripsViewModel,
+                    resorts = state.catalog?.resorts.orEmpty(),
+                    suggestedResortId = state.settings.recentResortIds.firstOrNull() ?: matchedResortForDefaultMode?.id,
+                    tracks = tracks,
+                    teamId = teamUiState.team?.id,
+                    unitSystem = state.settings.unitSystem,
+                    localeCode = localeCode,
+                    t = tripStrings,
+                    onUseCode = useInviteCode,
+                    onOpenMap = { openResort(it, "portal", null) },
+                    onPickLodging = { pick ->
+                        openResort(pick.resortId, "portal", null)
+                        // Without the offline map the download question comes first, and nothing opens.
+                        if (activeResort != null) {
+                            lodgingPick = pick
+                            webViewPool.pickStay(save = pick.tripId == null)
+                        }
+                    },
+                    onShowRoute = { route ->
+                        webViewPool.showDayRouteOnMap(route.toJson())
+                        openResort(route.resortId, "portal", null)
+                    },
+                    onNewRoute = { resortId ->
+                        webViewPool.openDayPlannerOnMap()
+                        openResort(resortId, "portal", null)
+                    },
+                    onShowSkied = { resortId, json ->
+                        webViewPool.showSkiedOnMap(json)
+                        openResort(resortId, "portal", null)
+                    },
+                    onOpenTrack = { recordsViewModel.openTrackDetail(it.id) },
+                    onOpenTeam = { activeTab = AppTab.TEAM },
+                    onOpenPlanner = openPlanner,
+                    onMessage = { message -> appScope.launch { snackbarHostState.showSnackbar(message) } },
+                    modifier = contentMod,
+                ) else Column(modifier = contentMod) {
+                    PlannerHeader(tripStrings) { showPlanner = false }
                     ExploreScreen(
                         localeCode = localeCode,
                         unitSystem = state.settings.unitSystem,
@@ -782,11 +883,15 @@ fun SkiResortApp(
                     onInviteHandled = { invitedTeamCode = null },
                     onSaveProfile = teamViewModel::saveProfile,
                     onCreateTeam = teamViewModel::createTeam,
+                    isTrip = trips.any { it.id == teamUiState.team?.id },
+                    onUseCode = useInviteCode,
+                    onStopTrip = teamViewModel::exitTrip,
+                    tripStrings = tripStrings,
                     onJoinTeam = teamViewModel::joinTeam,
                     onScanQr = {
                         TeamQrHelper.scanInviteQrCode(
                             context = context,
-                            onCodeScanned = teamViewModel::joinTeam,
+                            onCodeScanned = useInviteCode,
                             onError = { teamViewModel.showMessage(teamStrings.scanFailed) },
                         )
                     },
@@ -846,7 +951,7 @@ fun SkiResortApp(
                             activeTab = AppTab.RESORTS
                         }
                     },
-                    onOpenExploreMap = { activeTab = AppTab.EXPLORE },
+                    onOpenExploreMap = { openPlanner() },
                     onPublishRoute = { r -> teamViewModel.publishRoute(r, setActive = true) },
                     onNavigateTeamRoute = { shared ->
                         teamViewModel.onStartNavigatingTeamRoute(shared)
@@ -872,7 +977,7 @@ fun SkiResortApp(
                                 openResort(rs.resortId, "portal", rs)
                             } else {
                                 exploreReplaySession = rs
-                                activeTab = AppTab.EXPLORE
+                                openPlanner()
                             }
                         }
                     },
@@ -897,7 +1002,7 @@ fun SkiResortApp(
                     } else {
                         recordsViewModel.closeTrackDetail()
                         exploreReplaySession = session
-                        activeTab = AppTab.EXPLORE
+                        openPlanner()
                     }
                 }
             }
@@ -1036,12 +1141,32 @@ fun SkiResortApp(
                     teamViewModel.onStopNavigatingTeamRoute()
                     navigationViewModel.stopNavigation()
                 },
+                onStayPicked = { json ->
+                    val pick = lodgingPick
+                    lodgingPick = null
+                    if (pick != null) {
+                        tripsViewModel.lodgingPicked(pick, json)
+                        activeResort = null
+                    }
+                },
+                onStayChanged = { resortId, json ->
+                    tripsViewModel.ownStayChanged(resortId, json)
+                    // The map has just opened: a request made while the page was loading may not have arrived.
+                    lodgingPick?.takeIf { !it.mapOpened }?.let {
+                        lodgingPick = it.copy(mapOpened = true)
+                        webViewPool.pickStay(save = it.tripId == null)
+                    }
+                },
+                onSkied = { json ->
+                    if (json != null) tripsViewModel.skiedChanged(overlay.resortId, json) else activeResort = null
+                },
                 onOpenArPeaks = { showArPeakFinder = true },
                 onOpenSos = { showSosConfirm = true },
                 onBack = {
                     navigationViewModel.closeSkiPlan()
                     webViewPool.setDrawMode(false)
                     webViewPool.clearSkiPlan()
+                    lodgingPick = null
                     activeResort = null
                 },
                 modifier = Modifier.fillMaxSize(),

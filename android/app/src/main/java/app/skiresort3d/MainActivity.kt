@@ -30,6 +30,7 @@ class MainActivity : ComponentActivity() {
     private val recordsViewModel: RecordsViewModel by viewModels()
     private val navigationViewModel: NavigationViewModel by viewModels()
     private val teamViewModel: TeamViewModel by viewModels()
+    private val tripsViewModel: app.skiresort3d.ui.trips.TripsViewModel by viewModels()
     private lateinit var webViewPool: WebViewPool
     private var pendingImportUri by mutableStateOf<Uri?>(null)
     private var pendingTeamInviteCode by mutableStateOf<String?>(null)
@@ -79,6 +80,7 @@ class MainActivity : ComponentActivity() {
                     recordsViewModel = recordsViewModel,
                     navigationViewModel = navigationViewModel,
                     teamViewModel = teamViewModel,
+                    tripsViewModel = tripsViewModel,
                     webViewPool = webViewPool,
                     pendingImportUri = pendingImportUri,
                     onImportUriHandled = { pendingImportUri = null },

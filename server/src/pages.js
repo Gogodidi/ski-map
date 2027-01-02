@@ -12,10 +12,11 @@ const PAGE_HEADERS = {
   'Strict-Transport-Security': 'max-age=31536000',
 };
 
-/** The family page and its maps. Only files that are there at the start can be asked for. */
-export function loadPages(folder = new URL('../family/', import.meta.url)) {
+/** The family page with its maps, and the page of an invite. Only files that are there at the start can be asked for. */
+export function loadPages(root = new URL('../', import.meta.url)) {
   const files = new Map();
-  const add = (dir, maxAge) => {
+  const add = (page, dir, maxAge) => {
+    const folder = new URL(`${page}/`, root);
     let names = [];
     try {
       names = readdirSync(new URL(dir, folder));
@@ -25,7 +26,7 @@ export function loadPages(folder = new URL('../family/', import.meta.url)) {
     for (const name of names) {
       const [, plain, ext, gz] = /^([a-z0-9-]+)\.(html|css|js|json|png)(\.gz)?$/.exec(name) ?? [];
       if (!plain) continue;
-      const path = name === 'index.html' ? 'family' : `family/${dir}${plain}.${ext}`;
+      const path = name === 'index.html' ? page : `${page}/${dir}${plain}.${ext}`;
       files.set(path, {
         url: new URL(dir + name, folder),
         type: TYPES[ext],
@@ -33,8 +34,9 @@ export function loadPages(folder = new URL('../family/', import.meta.url)) {
       });
     }
   };
-  add('', 300);
-  add('maps/', 86400);
+  add('family', '', 300);
+  add('family', 'maps/', 86400);
+  add('join', '', 300);
   return (path) => {
     const file = files.get(path);
     if (!file) return null;

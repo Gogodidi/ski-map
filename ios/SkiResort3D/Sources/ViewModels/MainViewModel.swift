@@ -4,7 +4,7 @@ import SwiftUI
 
 enum MainTab: Hashable {
     case resorts
-    case explore
+    case trips
     case records
     case team
 }
@@ -43,7 +43,14 @@ final class MainViewModel: ObservableObject {
     @Published var downloadStatuses: [String: PackDownloadStatus] = [:]
     @Published var updatablePackIds: Set<String> = []
     @Published var pendingPackPrompt: ResortItem?
-    @Published var activeResortSession: ActiveResortSession?
+    @Published var activeResortSession: ActiveResortSession? {
+        didSet {
+            guard activeResortSession == nil else { return }
+            lodgingPick = nil
+            webViewPool.mapRequest = nil
+        }
+    }
+    private var lodgingPick: LodgingPick?
     /// Runs and lifts of the ski day that is open in Records.
     @Published private(set) var dayAnalysis: TrackDayAnalysis?
     @Published var savedTracks: [TrackRecord] = []
@@ -94,6 +101,7 @@ final class MainViewModel: ObservableObject {
     let familyWatch: FamilyWatchSharing
     let bleSafetyRope: BleSafetyRopeManager
     let teamBackend: LiveTeamBackend
+    let trips: TripsModel
     let reliveExportBridge = ReliveExportBridge()
 
     private var cancellables = Set<AnyCancellable>()
@@ -110,7 +118,8 @@ final class MainViewModel: ObservableObject {
         packRepository: PackRepository = .shared,
         database: SkiResortDatabase = .shared,
         teamBackend: LiveTeamBackend? = nil,
-        familyWatch: FamilyWatchSharing? = nil
+        familyWatch: FamilyWatchSharing? = nil,
+        trips: TripsModel? = nil
     ) {
         // First, before this launch writes anything: an existing manifest means the app ran before.
         self.wasUpdated = WhatsNewHistory.recordLaunch(
@@ -133,6 +142,7 @@ final class MainViewModel: ObservableObject {
         self.bleSafetyRope = BleSafetyRopeManager()
         let team = teamBackend ?? LiveTeamBackend()
         self.teamBackend = team
+        self.trips = trips ?? TripsModel(team: team)
         self.profileSetupOpen = team.profile.trimmedName.isEmpty || !team.profile.hasAvatar
         self.catalog = packRepository.loadCatalog()
         self.remoteManifest = packDownloadManager.getCachedManifest()
@@ -204,6 +214,22 @@ final class MainViewModel: ObservableObject {
             }
             .store(in: &cancellables)
 
+        // On the map of a trip's resort: where everyone stays. Elsewhere the map shows this phone's own stay.
+        Publishers.CombineLatest3($activeResortSession, self.trips.$trips, self.trips.$ownStays)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] session, trips, own in
+                self?.webViewPool.pushStays(trips.staysForMap(resortId: session?.resort.id, ownStays: own, today: .today))
+            }
+            .store(in: &cancellables)
+
+        // "This trip" in the resort list follows the next trip.
+        self.trips.$trips
+            .map { $0.next(.today)?.resortId }
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+
         self.locationManager.$userLocation
             .receive(on: DispatchQueue.main)
             .sink { [weak self] loc in
@@ -248,6 +274,7 @@ final class MainViewModel: ObservableObject {
             // A link that launched the app opens its screen first, and then the notes stay away.
             try? await Task.sleep(nanoseconds: 600_000_000)
             guard activeResortSession == nil, pendingPackPrompt == nil, invitedTeamCode == nil, !showTeamProfile,
+                  !trips.isBusy, trips.invitation == nil,
                   !showSosSheet, !showWatchSheet, !showArPeakFinder, !showSettings, !showUpdateAlert else { return }
             whatsNew = WhatsNewRelease.current
         }
@@ -259,20 +286,127 @@ final class MainViewModel: ObservableObject {
             urlAfterSetup = url
             return
         }
-        if whatsNew != nil {
-            // The map can't be presented while the notes are still closing.
+        let isInvite = url.host == "join"
+        if whatsNew != nil || (isInvite && (activeResortSession != nil || showSettings)) {
+            // Nothing can be presented while the notes, or what covers the tabs, are still closing.
             whatsNew = nil
+            if isInvite {
+                activeResortSession = nil
+                showSettings = false
+            }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.handleIncomingURL(url) }
             return
         }
         if url.host == "resort", let resortId = url.pathComponents.dropFirst().first {
             openResort(id: resortId, from: "deeplink")
         } else if url.host == "explore" {
-            selectedTab = .explore
-        } else if url.host == "join", let code = url.pathComponents.dropFirst().first {
-            selectedTab = .team
-            invitedTeamCode = code.uppercased()
+            openPlanner()
+        } else if isInvite, let code = TeamQrHelper.parseJoinCode(from: url.absoluteString) {
+            openTrips()
+            useInviteCode(code, agreed: false)
         }
+    }
+
+    // MARK: - Trips
+
+    func openPlanner() {
+        trips.path = [.planner]
+        selectedTab = .trips
+    }
+
+    func openTrips() {
+        trips.path = []
+        selectedTab = .trips
+    }
+
+    /// A code can be for a trip or for a plain team.
+    /// - Parameter agreed: the person typed or scanned it to join. A link asks first, because joining a team shares their position.
+    func useInviteCode(_ text: String, agreed: Bool) {
+        guard let code = TeamQrHelper.parseJoinCode(from: text) else {
+            trips.problem = .teamNotFound
+            return
+        }
+        trips.lookUp(code: code, onTrip: { [weak self] in self?.openTrips() }, onTeam: { [weak self] code in
+            guard let self else { return }
+            self.selectedTab = .team
+            if agreed { self.joinTeam(code: code) } else { self.invitedTeamCode = code }
+        })
+    }
+
+    /// The resort of the next trip, or the one this app was made for.
+    var tripResortId: String? { trips.trips.next(.today)?.resortId ?? TripConfig.currentTripResortId }
+
+    func pickLodging(_ pick: LodgingPick) {
+        openMap(pick.resortId, for: .pickStay(save: pick.tripId == nil))
+        // Without the offline map the download question comes first, and nothing opens.
+        if activeResortSession != nil { lodgingPick = pick }
+    }
+
+    /// Opens the map and lets it do this first.
+    func openMap(_ resortId: String, for request: MapRequest) {
+        webViewPool.mapRequest = request
+        openResort(id: resortId, from: "list")
+        // The map did not open, so a later one must not start with this.
+        if activeResortSession == nil { webViewPool.mapRequest = nil }
+    }
+
+    func resort(_ id: String?) -> ResortItem? { catalog.resorts.first { $0.id == id } }
+
+    func showRoute(_ route: TripRoute) {
+        guard let json = route.json else { return }
+        openMap(route.resortId, for: .route(json: json))
+    }
+
+    /// A trip's route starts and ends where each of us stays.
+    func showRoute(_ route: TripRoute, of trip: SavedTrip, on date: CalendarDay) {
+        showRoute(route.from(trip.me?.stay(on: date) ?? trips.ownStays[trip.resortId]))
+    }
+
+    /// - Parameter date: nil for the whole trip, which can only be looked at.
+    func showSkied(_ trip: SavedTrip, on date: CalendarDay?, tracks: [TrackRecord]) {
+        let title = date.map { "\(strings.tripDay(trip.start.days(to: $0) + 1)) · \(strings.tripDayLabel($0))" } ?? trip.name
+        let added = trips.filledIn(trip, on: date.map { [$0] } ?? trip.dates)
+        Task {
+            var points: [[TrackPoint]] = []
+            for track in tracks { points.append(await fetchTrackPoints(trackId: track.id)) }
+            openMap(trip.resortId, for: .skied(json: SkiedView(title: title, date: date, tracks: points, added: added).json))
+        }
+    }
+
+    func skied(json: String?) {
+        if let json, let session = activeResortSession {
+            trips.skiedChanged(resortId: session.resort.id, json: json)
+        } else if json == nil {
+            activeResortSession = nil
+        }
+    }
+
+    func lodgingPicked(json: String) {
+        guard let pick = lodgingPick else { return }
+        trips.lodgingPicked(pick, json: json)
+        activeResortSession = nil
+    }
+
+    func ownStayChanged(resortId: String, json: String) {
+        trips.ownStayChanged(resortId: resortId, json: json)
+        // The map has just opened: a request made while the page was loading may not have arrived.
+        guard let pick = lodgingPick, !pick.mapOpened else { return }
+        lodgingPick?.mapOpened = true
+        webViewPool.sendAgain(.pickStay(save: pick.tripId == nil))
+    }
+
+    func shareLocation(with trip: SavedTrip) {
+        if teamBackend.enterTrip(trip.membership, inviteCode: trip.code, name: trip.name) || teamBackend.notice != nil {
+            // The Team tab also shows what went wrong.
+            selectedTab = .team
+        }
+    }
+
+    /// The current team is a ski trip: stopping then does not leave the trip.
+    var teamIsTrip: Bool { trips.trips.contains { $0.id == teamBackend.teamId } }
+
+    func stopUsingTripAsTeam() {
+        Task { await teamBackend.exitTrip() }
     }
 
     func refreshCatalog() {
@@ -340,10 +474,7 @@ final class MainViewModel: ObservableObject {
 
     /// Opens the map on the route being skied, with the rider's position.
     func openDayRoute(_ live: LiveDayRoute) {
-        webViewPool.opensDayRoute = true
-        openResort(id: live.resortId, from: "list")
-        // The map did not open (its pack is not on the phone), so a later map must not start with the route.
-        if activeResortSession == nil { webViewPool.opensDayRoute = false }
+        openMap(live.resortId, for: .dayRoute)
     }
 
     /// SOS must open on every tap, even if an earlier request was left set without a sheet on screen.
@@ -504,7 +635,7 @@ final class MainViewModel: ObservableObject {
         if let rid = route.resortId {
             openResort(id: rid, from: "nav")
         } else {
-            selectedTab = .explore
+            openPlanner()
         }
     }
 

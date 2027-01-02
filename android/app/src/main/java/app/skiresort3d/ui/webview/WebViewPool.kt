@@ -73,6 +73,8 @@ class PoolCallbacks(
     var onStayPicked: (String) -> Unit = {},
     /** Resort id and the stay saved on this phone as JSON, empty without one. */
     var onStayChanged: (String, String) -> Unit = { _, _ -> },
+    /** A day as JSON after something was filled in by hand, null when they are done with it. */
+    var onSkied: (String?) -> Unit = {},
 )
 
 /**
@@ -155,7 +157,8 @@ class WebViewPool(
     )
 
     private val dayRoutes = DayRouteRepository.getInstance(context)
-    private var opensDayRoute = false
+    /** What the map has to show of the day routes once it is open: the name of a bridge call and its argument. */
+    private var dayRouteAsk: Pair<String, String>? = null
     private var exploreSlot: SlotEntry? = null
     private var resortSlot: SlotEntry? = null
     private val generations = WebSlot.entries.associateWith { mutableIntStateOf(0) }
@@ -424,6 +427,7 @@ class WebViewPool(
         callbacks.onOpenAr = {}
         callbacks.onStayPicked = {}
         callbacks.onStayChanged = { _, _ -> }
+        callbacks.onSkied = {}
     }
 
     fun setUserLocation(location: UserLocation?) {
@@ -680,6 +684,7 @@ class WebViewPool(
         entry.callbacks.onOpenAr = callbacks.onOpenAr
         entry.callbacks.onStayPicked = callbacks.onStayPicked
         entry.callbacks.onStayChanged = callbacks.onStayChanged
+        entry.callbacks.onSkied = callbacks.onSkied
 
         val wv = entry.webView
         val localeChanged = entry.lastLocale != localeCode
@@ -696,8 +701,8 @@ class WebViewPool(
         } else {
             pushUserLocationTo(wv, latestUserLocation)
             pushTeammatesTo(wv, latestTeammatesJson)
-            if (slot == WebSlot.RESORT) showDayRouteIfAsked(wv)
             pushStaysTo(wv, latestStaysJson)
+            if (slot == WebSlot.RESORT) showDayRouteIfAsked(wv)
             if (latestReplaySlot == slot && latestReplayTrackJson != null) {
                 pushReplayTrackTo(wv, latestReplayTrackJson)
             }
@@ -828,6 +833,7 @@ class WebViewPool(
                         post { if (slot == WebSlot.RESORT) mapChromeReady.value = ready }
                     },
                     onDayRoutesChanged = { json -> post { dayRoutes.save(json) } },
+                    onSkied = { json -> post { callbacks.onSkied(json) } },
                 ),
                 "AndroidHost",
             )
@@ -840,9 +846,9 @@ class WebViewPool(
                     syncLocaleStorage(this, activeLocale)
                     pushUserLocationTo(this, latestUserLocation)
                     pushTeammatesTo(this, latestTeammatesJson)
+                    pushStaysTo(this, latestStaysJson)
                     pushDayRoutesTo(this)
                     if (slot == WebSlot.RESORT) showDayRouteIfAsked(this)
-                    pushStaysTo(this, latestStaysJson)
                     if (latestReplaySlot == slot && latestReplayTrackJson != null) {
                         pushReplayTrackTo(this, latestReplayTrackJson)
                     }
@@ -1035,24 +1041,37 @@ class WebViewPool(
 
     /** Call before opening the map: it then shows the route being skied. */
     fun openDayRouteOnMap() {
-        opensDayRoute = true
+        dayRouteAsk = "openDayRoute" to ""
     }
 
+    /** Call before opening the map: it then starts a new route. */
+    fun openDayPlannerOnMap() {
+        dayRouteAsk = "openDayPlanner" to ""
+    }
+
+    /** Call before opening the map: it then shows this route, which need not be one of the saved ones. */
+    fun showDayRouteOnMap(json: String) {
+        dayRouteAsk = "showDayRoute" to jsText(json)
+    }
+
+    /** Call before opening the map: it then shows where someone skied. See [app.skiresort3d.data.trips.skiedJson]. */
+    fun showSkiedOnMap(json: String) {
+        dayRouteAsk = "showSkied" to jsText(json)
+    }
+
+    // The page parses the text itself, so it travels as one JavaScript string.
+    private fun jsText(text: String) = JSONObject.quote(text).replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+
     private fun showDayRouteIfAsked(webView: WebView) {
-        if (!opensDayRoute) return
-        opensDayRoute = false
-        evalBridgeRetry(
-            webView,
-            "dayroute",
-            "if(b.openDayRoute){b.openDayRoute();return true;}return false;",
-        )
+        val (call, argument) = dayRouteAsk ?: return
+        dayRouteAsk = null
+        evalBridgeRetry(webView, "dayroute", "if(b.$call){b.$call($argument);return true;}return false;")
     }
 
     /** Gives a page that lost its storage the app's copy. The page keeps the newer of the two. */
     private fun pushDayRoutesTo(webView: WebView) {
         val json = dayRoutes.json ?: return
-        // The page parses the text itself, so it travels as one JavaScript string.
-        val text = JSONObject.quote(json).replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+        val text = jsText(json)
         evalBridgeRetry(
             webView,
             "dayroutes",

@@ -91,7 +91,7 @@ struct Resort3DView: View {
             },
             onRequestOpenExplore: {
                 viewModel.activeResortSession = nil
-                viewModel.selectedTab = .explore
+                viewModel.openPlanner()
             },
             onRequestOpenPortal: {
                 viewModel.activeResortSession = nil
@@ -142,8 +142,17 @@ struct Resort3DView: View {
             onOpenAr: {
                 viewModel.showArPeakFinder = true
             },
+            onStayPicked: { json in
+                viewModel.lodgingPicked(json: json)
+            },
+            onStayChanged: { id, json in
+                viewModel.ownStayChanged(resortId: id, json: json)
+            },
             onDayRoutesChanged: { json in
                 viewModel.dayRouteStore.save(json)
+            },
+            onSkied: { json in
+                viewModel.skied(json: json)
             }
             // onChromeReady: WebViewPool tracks it; this screen observes pool.resortChromeReady.
         )

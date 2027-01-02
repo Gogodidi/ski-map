@@ -29,6 +29,42 @@ struct WebHostCallbacks {
     var onChromeReady: (Bool) -> Void = { _ in }
     /// The planned routes, or the one being skied, changed on the map page.
     var onDayRoutesChanged: (String) -> Void = { _ in }
+    /// A day as JSON after something was filled in by hand, nil when they are done with it.
+    var onSkied: (String?) -> Void = { _ in }
+}
+
+/// What the map page does first after it opens.
+enum MapRequest: Equatable {
+    /// Show the route being skied.
+    case dayRoute
+    /// Start a new route.
+    case dayPlanner
+    /// Show this route, which need not be one of the saved ones.
+    case route(json: String)
+    /// Show where someone skied. See `SkiedView`.
+    case skied(json: String)
+    /// Choose a place to stay; the answer comes through `onStayPicked`. With `save` it also becomes
+    /// the stay saved on this phone.
+    case pickStay(save: Bool)
+
+    var script: String {
+        switch self {
+        case .dayRoute: return Self.call("openDayRoute", "")
+        case .dayPlanner: return Self.call("openDayPlanner", "")
+        case .pickStay(let save): return Self.call("pickStay", "\(save)")
+        case .route(let json): return Self.call("showDayRoute", Self.text(json))
+        case .skied(let json): return Self.call("showSkied", Self.text(json))
+        }
+    }
+
+    /// The page parses the text itself, so it travels as one JavaScript string.
+    private static func text(_ json: String) -> String {
+        (try? JSONEncoder().encode(json)).flatMap { String(data: $0, encoding: .utf8) } ?? "\"\""
+    }
+
+    private static func call(_ name: String, _ argument: String) -> String {
+        "(function(){var b=window.SkiResortBridge;if(!b||!b.\(name))return false;b.\(name)(\(argument));return true;})()"
+    }
 }
 
 /// Native panels that the resort page must keep clear of (bridge v2 `window.skiResortApp`).
@@ -85,7 +121,9 @@ final class WebViewBridgeHandler: NSObject, WKScriptMessageHandler {
             onStayPicked: function(json) { post('onStayPicked', { json: String(json || '') }); },
             onStayChanged: function(resortId, json) { post('onStayChanged', { resortId: String(resortId || ''), json: String(json || '') }); },
             onChromeReady: function(ready) { post('onChromeReady', { ready: ready === true }); },
-            onDayRoutesChanged: function(json) { post('onDayRoutesChanged', { json: String(json || '') }); }
+            onDayRoutesChanged: function(json) { post('onDayRoutesChanged', { json: String(json || '') }); },
+            onSkiedChanged: function(json) { post('onSkiedChanged', { json: String(json || '') }); },
+            onSkiedClosed: function() { post('onSkiedClosed'); }
           };
         })();
         """
@@ -150,6 +188,10 @@ final class WebViewBridgeHandler: NSObject, WKScriptMessageHandler {
             self.callbacks.onChromeReady((body["ready"] as? Bool) ?? false)
         case "onDayRoutesChanged":
             self.callbacks.onDayRoutesChanged(body["json"] as? String ?? "")
+        case "onSkiedChanged":
+            self.callbacks.onSkied(body["json"] as? String ?? "")
+        case "onSkiedClosed":
+            self.callbacks.onSkied(nil)
         default:
             break
         }
@@ -165,12 +207,6 @@ final class WebViewBridgeHandler: NSObject, WKScriptMessageHandler {
             return
         }
         webView.evaluateJavaScript("window.SkiResortBridge && window.SkiResortBridge.setUserLocation(\(json));", completionHandler: nil)
-    }
-
-    /// Opens the page to choose a place to stay. The answer comes through `onStayPicked`.
-    /// With `save` the place also becomes the stay saved on this phone.
-    static func pickStay(save: Bool = false, in webView: WKWebView) {
-        webView.evaluateJavaScript("window.SkiResortBridge && window.SkiResortBridge.pickStay && window.SkiResortBridge.pickStay(\(save));", completionHandler: nil)
     }
 
     /// Marks where the members of a ski trip stay. An empty list brings back the stay saved on this phone.
@@ -261,10 +297,8 @@ final class WebViewBridgeHandler: NSObject, WKScriptMessageHandler {
     }
 
     /// True in `done` when the page took the request.
-    static func openDayRoute(in webView: WKWebView, done: @escaping (Bool) -> Void) {
-        webView.evaluateJavaScript(
-            "(function(){var b=window.SkiResortBridge;if(!b||!b.openDayRoute)return false;b.openDayRoute();return true;})()"
-        ) { result, _ in done((result as? Bool) == true) }
+    static func send(_ request: MapRequest, to webView: WKWebView, done: @escaping (Bool) -> Void) {
+        webView.evaluateJavaScript(request.script) { result, _ in done((result as? Bool) == true) }
     }
 
     static func setPlanInteractionMode(_ mode: PlanInteractionMode, to webView: WKWebView) {

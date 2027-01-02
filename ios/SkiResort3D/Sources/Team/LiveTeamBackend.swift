@@ -89,6 +89,9 @@ final class LiveTeamBackend: ObservableObject {
         }
     }
 
+    /// The id of the current team. A ski trip with the same id shares positions through it.
+    var teamId: String? { membership?.code }
+
     var isLeader: Bool {
         members.contains { $0.id == myId && $0.isLeader }
     }
@@ -167,6 +170,32 @@ final class LiveTeamBackend: ObservableObject {
         }
     }
 
+    /// Uses the people of a ski trip as the team. Nothing is shared until the person turns that on.
+    func enterTrip(_ trip: TeamMembership, inviteCode: String, name: String) -> Bool {
+        guard !isBusy else { return false }
+        if let membership {
+            if membership.code != trip.code { notice = .alreadyInTeam }
+            return membership.code == trip.code
+        }
+        membership = trip
+        storage.membership = trip
+        storage.inviteCode = inviteCode
+        setRemoving(false)
+        profileChanged = false
+        myId = trip.memberId
+        activeRoom = TeamRoom(inviteCode: inviteCode, name: name)
+        startLoop()
+        poke()
+        return true
+    }
+
+    /// Stops sharing with the people of a ski trip and stays in the trip.
+    /// - Returns: false without a connection: sharing has stopped, but my last position may still be there.
+    @discardableResult
+    func exitTrip() async -> Bool {
+        await end { try await self.api.deleteMyPosition($0) }
+    }
+
     func setSharing(_ on: Bool) {
         guard membership != nil, on != isSharing else { return }
         isSharing = on
@@ -199,19 +228,27 @@ final class LiveTeamBackend: ObservableObject {
 
     /// Leaves only once the service has confirmed it. Without a connection sharing still stops at once.
     func leaveRoom() async {
-        guard let membership, !isBusy else { return }
+        await end { try await self.api.leave($0) }
+    }
+
+    @discardableResult
+    private func end(_ request: (TeamMembership) async throws -> Void) async -> Bool {
+        guard let membership, !isBusy else { return false }
         isBusy = true
         defer { isBusy = false }
         setSharing(false)
         await stopLoop()
         do {
-            try await api.leave(membership)
+            try await request(membership)
             clear()
+            return true
         } catch TeamApiError.notMember {
             clear()
+            return true
         } catch {
             notice = .offline
             startLoop()
+            return false
         }
     }
 
