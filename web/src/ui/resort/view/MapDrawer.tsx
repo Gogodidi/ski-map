@@ -457,10 +457,14 @@ export function DrawerHome({
   const elevationM = forecast.geo?.elevations[forecast.elevation];
   const hasLift = lastLift.bases.length > 0;
   const minutes = lastLift.status.remainingMinutes;
-  const left =
-    minutes <= 0
-      ? m.lastLift.closedNow
-      : format(m.dock.left, {
+  const estimated = lastLift.closing?.kind === 'estimate';
+  const left = lastLift.status.stopped
+    ? m.lastLift.notRunning
+    : minutes <= 0
+      ? estimated
+        ? m.lastLift.closedMaybe
+        : m.lastLift.closedNow
+      : format(estimated ? m.dock.leftAbout : m.dock.left, {
           time:
             minutes >= 60
               ? `${Math.floor(minutes / 60)}h${String(minutes % 60).padStart(2, '0')}`
@@ -519,7 +523,7 @@ export function DrawerHome({
         </button>
         <button type="button" className="md-tile" disabled={!hasLift} onClick={onLastLift}>
           <b className="md-tile-value is-warn">
-            {hasLift ? formatMinutesHHmm(lastLift.config.closingMinutes) : '—'}
+            {hasLift ? formatMinutesHHmm(lastLift.closing.minutes) : '—'}
           </b>
           <span className={cx('md-tile-label', hasLift && 'is-warn')}>
             {hasLift ? left : m.dock.lastLift}

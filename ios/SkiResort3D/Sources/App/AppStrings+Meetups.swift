@@ -94,9 +94,9 @@ extension AppStrings {
     }
 
     var meetNotDeliveredWhy: String {
-        t("還沒收到的人，可能是手機沒有網路。假期成員要先在假期頁按「\(tripLocationUse)」，才會收到邀請。",
-          "届いていない人は、電波がないのかもしれません。旅行のメンバーは、旅行の画面で「\(tripLocationUse)」を押すまで届きません。",
-          "Anyone it has not reached may be offline. Trip members only get invitations after they tap \"\(tripLocationUse)\" on the trip page.")
+        t("還沒收到的人，可能是手機沒有網路，或 App 關著：這時可能已經看到通知，但要打開 App 才會顯示收到。假期成員要先在假期頁按「\(tripLocationUse)」，才會收到邀請。",
+          "届いていない人は、電波がないか、アプリを閉じているのかもしれません。通知を見ていても、アプリを開くまでは「届いた」と出ないことがあります。旅行のメンバーは、旅行の画面で「\(tripLocationUse)」を押すまで届きません。",
+          "Anyone it has not reached may be offline or have the app closed. They may have seen the notification, but it only counts as delivered once they open the app. Trip members only get invitations after they tap \"\(tripLocationUse)\" on the trip page.")
     }
 
     func meetStatus(_ person: Meetup.Person, of meetup: Meetup) -> String {

@@ -1,14 +1,18 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  closingTimeFor,
   computeLastLiftStatus,
   extractReturnBaseCandidates,
   extractStartPointCandidates,
   findNearestStartCandidate,
   formatMinutesHHmm,
   parseHHmmToMinutes,
+  savedClosingMinutes,
+  type LiftHours,
   type ResortRunLike,
 } from '../../src/planner/lastLift.ts';
+import { I18nProvider } from '../../src/ui/i18n.tsx';
 import { MESSAGES } from '../../src/ui/locales.ts';
 import {
   LastLiftPanel,
@@ -127,11 +131,39 @@ describe('lastLift math', () => {
   });
 });
 
+describe('closing time', () => {
+  const open = (closesAt?: number): LiftHours => ({ status: 'open', closesAt });
+
+  it('uses the first lift to close among those on the way', () => {
+    const hours = { a: open(990), b: open(935), other: open(900) };
+    expect(closingTimeFor(['a', 'b'], hours, null)).toMatchObject({ minutes: 935, kind: 'official', first: { id: 'b' } });
+  });
+
+  it('is an estimate, never later than 16:00, while one lift has no hours', () => {
+    expect(closingTimeFor(['a', 'b'], { a: open(990) }, null)).toMatchObject({ minutes: 960, kind: 'estimate' });
+    expect(closingTimeFor(['a', 'b'], { a: open(915) }, null)).toMatchObject({ minutes: 915, kind: 'estimate' });
+    expect(closingTimeFor([], {}, null)).toMatchObject({ minutes: 960, kind: 'estimate' });
+  });
+
+  it('tells a lift that is stopped now from one that is done for the day', () => {
+    expect(closingTimeFor(['a'], { a: { status: 'closed', closesAt: 990 } }, null).stoppedId).toBe('a');
+    expect(closingTimeFor(['a'], { a: { status: 'closed', closesAt: 990, over: true } }, null).stoppedId).toBeNull();
+  });
+
+  it('takes a saved 16:00 from older versions for the default that it was', () => {
+    expect(savedClosingMinutes({ closingMinutes: 960 })).toBeNull();
+    expect(savedClosingMinutes({ closingMinutes: 1230 })).toBe(1230);
+    expect(savedClosingMinutes({ closingMinutes: 960, closingChosen: true })).toBe(960);
+  });
+});
+
 function LastLiftHarness({
   viewer,
   onConvert,
+  hours,
 }: {
   viewer: LastLiftViewerLike;
+  hours?: Record<string, LiftHours>;
   onConvert: (title: string, steps: unknown[]) => void;
 }) {
   const ctrl = useLastLift({
@@ -139,6 +171,7 @@ function LastLiftHarness({
     resortName: '白馬八方尾根',
     viewer,
     ready: true,
+    hours,
     onConvertToNavigation: onConvert,
   });
   return (
@@ -146,7 +179,9 @@ function LastLiftHarness({
       <button type="button" onClick={ctrl.toggleOpen}>
         open-last-lift
       </button>
-      <LastLiftPanel controller={ctrl} m={MESSAGES['zh-TW'].resort3d.lastLift} />
+      <I18nProvider locale="zh-TW" messages={MESSAGES['zh-TW']}>
+        <LastLiftPanel controller={ctrl} m={MESSAGES['zh-TW'].resort3d.lastLift} />
+      </I18nProvider>
     </div>
   );
 }
@@ -218,5 +253,51 @@ describe('LastLiftPanel UI & i18n', () => {
       expect.objectContaining({ fromAt: 'end', toAt: 'start' }),
     );
     expect(screen.getAllByText(/10 min/).length).toBeGreaterThanOrEqual(2);
+  });
+
+  describe('at 16:05', () => {
+    const m = MESSAGES['zh-TW'].resort3d.lastLift;
+    const viewer: LastLiftViewerLike = {
+      runs: () => SAMPLE_RUNS,
+      planRoute: () => ({ steps: [{ kind: 'lift', id: 'lift-grat' }], durationS: 300 }),
+    };
+    const open = (hours?: Record<string, LiftHours>) => {
+      render(<LastLiftHarness viewer={viewer} onConvert={vi.fn()} hours={hours} />);
+      fireEvent.click(screen.getByText('open-last-lift'));
+      return screen.getByRole('status').textContent ?? '';
+    };
+    beforeEach(() => {
+      vi.useFakeTimers({ now: new Date('2027-01-02T16:05:00+09:00') });
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it('counts down to the published time and names the lift', () => {
+      const hero = open({ 'lift-grat': { status: 'open', closesAt: 990 } });
+      expect(hero).toContain('25 min');
+      expect(hero).toContain('16:30');
+      expect(hero).not.toContain(m.closedNow);
+      expect(screen.getByText('官網公布：Grat Quad 今天 16:30 關。')).toBeTruthy();
+    });
+
+    it('does not claim that lifts have closed when nobody published a time', () => {
+      open();
+      expect(screen.getByText(m.closedMaybe)).toBeTruthy();
+      expect(screen.queryByText(m.closedNow)).toBeNull();
+      expect(screen.getByText(/16:00 是估計的/)).toBeTruthy();
+    });
+
+    it('shows no time left for a lift that is not running', () => {
+      const hero = open({ 'lift-grat': { status: 'closed', closesAt: 990 } });
+      expect(hero).toContain(m.notRunning);
+      expect(hero).not.toContain('25 min');
+    });
+
+    it('warns when the lift closes before the time that someone set', () => {
+      open({ 'lift-grat': { status: 'open', closesAt: 990 } });
+      fireEvent.click(screen.getByRole('button', { name: '17:00' }));
+      expect(screen.getByText(/比你設定的早/)).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: m.closingAuto }));
+      expect(screen.queryByText(/比你設定的早/)).toBeNull();
+    });
   });
 });
