@@ -96,6 +96,16 @@ final class ResortSortTests: XCTestCase {
         XCTAssertEqual(ResortSortStore(defaults: defaults).mode, .region)
     }
 
+    func testDistanceDropsDecimalsFromTenUp() {
+        XCTAssertEqual(ResortFormat.distance(km: 0.85, units: .metric), "850 m")
+        XCTAssertEqual(ResortFormat.distance(km: 1, units: .metric), "1.0 km")
+        XCTAssertEqual(ResortFormat.distance(km: 9.44, units: .metric), "9.4 km")
+        XCTAssertEqual(ResortFormat.distance(km: 9.97, units: .metric), "10 km")
+        XCTAssertEqual(ResortFormat.distance(km: 9191.2, units: .metric), "9191 km")
+        XCTAssertEqual(ResortFormat.distance(km: 9191.2, units: .imperial), "5711 mi")
+        XCTAssertEqual(ResortFormat.distance(km: 0.2, units: .imperial), "656 ft")
+    }
+
     /// Android saves the same names.
     func testRawValuesMatchAndroid() {
         XCTAssertEqual(

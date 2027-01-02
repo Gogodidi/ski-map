@@ -92,6 +92,8 @@ struct ResortsListView: View {
                         .listRowSeparator(.hidden)
                 }
             }
+            // A new order is a new list, so it starts at the top.
+            .id(sort.mode)
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
             .scrollDismissesKeyboard(.immediately)
@@ -219,6 +221,7 @@ struct ResortsListView: View {
                     }
                 }
                 .buttonStyle(.borderless)
+                .foregroundColor(GS.Color.accent)
                 .frame(minHeight: GS.Size.tapMin)
             }
         }
@@ -272,7 +275,7 @@ struct ResortsListView: View {
     }
 
     private func formatDistance(km: Double) -> String {
-        UnitFormatter.formatDistance(km * 1000, units: viewModel.settingsStore.settings.unitSystem)
+        ResortFormat.distance(km: km, units: viewModel.settingsStore.settings.unitSystem)
     }
 
     private func packState(for resortId: String, availability: ResortPackAvailability) -> ResortPackState {
