@@ -7,7 +7,6 @@ enum TripSheet: Identifiable, Equatable {
     case invitation(TripInvitation)
     case invite(String)
     case day(String, CalendarDay)
-    case profile
 
     var id: String {
         switch self {
@@ -17,7 +16,6 @@ enum TripSheet: Identifiable, Equatable {
         case .invitation(let invitation): return "invitation \(invitation.code)"
         case .invite(let id): return "invite \(id)"
         case .day(let id, let day): return "day \(id) \(day.text)"
-        case .profile: return "profile"
         }
     }
 }
@@ -30,8 +28,6 @@ struct TripsView: View {
     @State private var sheet: TripSheet?
     /// Runs once the open sheet has closed: two can't be on screen at once.
     @State private var next: (() -> Void)?
-    /// What the person wanted to do when it turned out that they have no name yet.
-    @State private var afterProfile: (() -> Void)?
 
     var body: some View {
         NavigationStack(path: $model.path) {
@@ -81,7 +77,7 @@ struct TripsView: View {
         switch shown {
         case .create:
             TripForm(trip: nil, suggestedResortId: viewModel.resortSortStore.recentIds.first ?? viewModel.tripResortId) { name, dates in
-                close { withProfile { model.create(name: name, dates: dates) { sheet = .invite($0) } } }
+                close { model.create(name: name, dates: dates) { sheet = .invite($0) } }
             }
         case .edit(let id):
             TripForm(trip: model.trip(id), suggestedResortId: nil) { name, dates in
@@ -90,15 +86,18 @@ struct TripsView: View {
         case .code:
             TripCodeView { code in close { viewModel.useInviteCode(code, agreed: true) } }
         case .invitation(let invitation):
-            TripInvitationView(invitation: invitation) { close { withProfile { model.join(code: invitation.code) } } }
+            TripInvitationView(invitation: invitation) {
+                close {
+                    model.invitation = nil
+                    model.join(code: invitation.code)
+                }
+            }
         case .invite(let id):
             if let trip = model.trip(id) { TripInviteView(trip: trip) }
         case .day(let id, let day):
             if let trip = model.trip(id) {
                 TripDayForm(model: model, trip: trip, date: day) { pick in close { viewModel.pickLodging(pick) } }
             }
-        case .profile:
-            TeamProfileSheet(backend: viewModel.teamBackend, strings: viewModel.strings)
         }
     }
 
@@ -111,19 +110,7 @@ struct TripsView: View {
         if model.invitation != nil, next == nil { model.invitation = nil }
         let action = next
         next = nil
-        if let action { return action() }
-        guard let waiting = afterProfile else { return }
-        afterProfile = nil
-        // Closed without a name: then nothing happens.
-        if !viewModel.teamBackend.profile.trimmedName.isEmpty { waiting() }
-    }
-
-    /// The others need to know who is who.
-    private func withProfile(_ action: @escaping () -> Void) {
-        model.invitation = nil
-        guard viewModel.teamBackend.profile.trimmedName.isEmpty else { return action() }
-        afterProfile = action
-        sheet = .profile
+        action?()
     }
 
     private func showInvitation(_ invitation: TripInvitation?) {

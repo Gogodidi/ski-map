@@ -97,13 +97,17 @@ enum TeamPhoto {
     /// Square, small, and redrawn: the original's metadata, such as where it was taken, is not kept.
     static func prepare(_ data: Data) -> Data? {
         guard let image = UIImage(data: data), image.size.width > 0, image.size.height > 0 else { return nil }
+        return draw(image, on: .white)
+    }
+
+    static func draw(_ image: UIImage, on background: UIColor) -> Data? {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true
         let scale = side / min(image.size.width, image.size.height)
         let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
         let square = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { context in
-            UIColor.white.setFill()
+            background.setFill()
             context.fill(CGRect(x: 0, y: 0, width: side, height: side))
             image.draw(in: CGRect(x: (side - size.width) / 2, y: (side - size.height) / 2, width: size.width, height: size.height))
         }

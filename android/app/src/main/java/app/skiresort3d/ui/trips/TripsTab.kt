@@ -30,16 +30,12 @@ import androidx.lifecycle.repeatOnLifecycle
 import app.skiresort3d.data.db.TrackEntity
 import app.skiresort3d.data.model.ResortItem
 import app.skiresort3d.data.model.UnitSystem
-import app.skiresort3d.data.team.TeamProfile
 import app.skiresort3d.data.team.TeamQrHelper
 import app.skiresort3d.data.trips.SavedTrip
 import app.skiresort3d.data.trips.TripPlace
 import app.skiresort3d.data.trips.TripRoute
 import app.skiresort3d.data.trips.TripSnapshot
 import app.skiresort3d.data.trips.inOrder
-import app.skiresort3d.ui.i18n.AppStrings
-import app.skiresort3d.ui.team.ProfileDialog
-import app.skiresort3d.ui.team.TeamStrings
 import app.skiresort3d.ui.theme.AlpineIce
 import app.skiresort3d.ui.theme.AlpineInk
 import app.skiresort3d.ui.theme.AlpineMuted
@@ -100,15 +96,11 @@ fun TripsTab(
     resorts: List<ResortItem>,
     suggestedResortId: String?,
     tracks: List<TrackEntity>,
-    profile: TeamProfile,
     /** The team that positions are shared with. */
     teamId: String?,
     unitSystem: UnitSystem,
     localeCode: String,
-    strings: AppStrings,
-    teamStrings: TeamStrings,
     t: TripStrings,
-    onSaveProfile: (TeamProfile) -> Unit,
     onUseCode: (String) -> Unit,
     onOpenMap: (String) -> Unit,
     onPickLodging: (LodgingPick) -> Unit,
@@ -141,17 +133,6 @@ fun TripsTab(
     var inviting by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf(false) }
     var editingDay by rememberSaveable { mutableStateOf<String?>(null) }
-    var editingProfile by rememberSaveable { mutableStateOf(false) }
-    // What the person wanted to do when it turned out that they have no name yet.
-    var afterProfile by remember { mutableStateOf<(() -> Unit)?>(null) }
-    val withProfile: (() -> Unit) -> Unit = { action ->
-        if (profile.name.isBlank()) {
-            afterProfile = action
-            editingProfile = true
-        } else {
-            action()
-        }
-    }
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
@@ -257,10 +238,8 @@ fun TripsTab(
     if (creating) {
         TripForm(null, resorts, suggestedResortId, today, localeCode, t, { creating = false }) { name, dates ->
             creating = false
-            withProfile {
-                // The next step is always to get the others in.
-                viewModel.create(name, dates) { inviting = true }
-            }
+            // The next step is always to get the others in.
+            viewModel.create(name, dates) { inviting = true }
         }
     }
     if (joining) {
@@ -283,27 +262,10 @@ fun TripsTab(
             },
         )
     }
-    invitation?.takeIf { !editingProfile }?.let { invited ->
+    invitation?.let { invited ->
         InvitationDialog(invited, resortsById[invited.invite.trip?.resort], localeCode, t, viewModel::dismissInvitation) {
             viewModel.dismissInvitation()
-            withProfile { viewModel.join(invited.code) }
+            viewModel.join(invited.code)
         }
-    }
-    if (editingProfile) {
-        ProfileDialog(
-            profile = profile,
-            strings = strings,
-            t = teamStrings,
-            onDismiss = {
-                editingProfile = false
-                afterProfile = null
-            },
-            onSave = {
-                editingProfile = false
-                onSaveProfile(it)
-                afterProfile?.invoke()
-                afterProfile = null
-            },
-        )
     }
 }

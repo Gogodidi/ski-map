@@ -71,6 +71,9 @@ final class MainViewModel: ObservableObject {
     @Published var alreadyImportedTitle: String?
     @Published var showReliveMediaPicker = false
     @Published var showTeamProfile = false
+    /// Name and avatar are asked for before anything else, once. The rest of the app opens after it.
+    @Published private(set) var profileSetupOpen: Bool
+    private var urlAfterSetup: URL?
     @Published var showLocationDenied = false
     /// A recording was not started, because it would stay empty.
     @Published var showRecordingLocationDenied = false
@@ -140,6 +143,7 @@ final class MainViewModel: ObservableObject {
         let team = teamBackend ?? LiveTeamBackend()
         self.teamBackend = team
         self.trips = trips ?? TripsModel(team: team)
+        self.profileSetupOpen = team.profile.trimmedName.isEmpty || !team.profile.hasAvatar
         self.catalog = packRepository.loadCatalog()
         self.remoteManifest = packDownloadManager.getCachedManifest()
 
@@ -278,6 +282,10 @@ final class MainViewModel: ObservableObject {
 
     func handleIncomingURL(_ url: URL) {
         guard url.scheme == "skiresort3d" else { return }
+        if profileSetupOpen {
+            urlAfterSetup = url
+            return
+        }
         let isInvite = url.host == "join"
         if whatsNew != nil || (isInvite && (activeResortSession != nil || showSettings)) {
             // Nothing can be presented while the notes, or what covers the tabs, are still closing.
@@ -745,6 +753,15 @@ final class MainViewModel: ObservableObject {
                 await teamBackend.joinRoom(code: code)
             }
         }
+    }
+
+    func finishProfileSetup(_ profile: TeamProfile) {
+        teamBackend.saveProfile(profile)
+        profileSetupOpen = false
+        guard let url = urlAfterSetup else { return }
+        urlAfterSetup = nil
+        // The tabs must be on screen before they can show an invitation or a map.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { self.handleIncomingURL(url) }
     }
 
     func saveTeamProfile(_ profile: TeamProfile) {
