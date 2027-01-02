@@ -1,5 +1,6 @@
 package app.skiresort3d.ui.team
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -14,11 +15,9 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -52,6 +51,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -69,8 +69,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import app.skiresort3d.data.team.AvatarLibrary
 import app.skiresort3d.data.team.TeamAvatar
 import app.skiresort3d.data.team.TeamPhoto
@@ -78,6 +76,7 @@ import app.skiresort3d.data.team.TeamProfile
 import app.skiresort3d.data.team.TeamRules
 import app.skiresort3d.data.team.withPicture
 import app.skiresort3d.ui.common.DoneKeyboardOptions
+import app.skiresort3d.ui.common.FullScreenPage
 import app.skiresort3d.ui.common.dismissKeyboardOnTouch
 import app.skiresort3d.ui.common.doneKeyboardActions
 import app.skiresort3d.ui.common.keyboardField
@@ -87,6 +86,7 @@ import app.skiresort3d.ui.theme.AlpineIce
 import app.skiresort3d.ui.theme.AlpineInk
 import app.skiresort3d.ui.theme.AlpineMuted
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -137,7 +137,8 @@ fun ProfileDialog(
     onSave: (TeamProfile) -> Unit,
 ) {
     var draft by rememberDraft(profile)
-    Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    FullScreenPage {
+        BackHandler(onBack = onDismiss)
         EditorPage {
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onDismiss) { Text(cancelLabel, fontSize = 15.sp) }
@@ -163,9 +164,7 @@ private fun EditorPage(content: @Composable androidx.compose.foundation.layout.C
                 .widthIn(max = 640.dp)
                 .fillMaxSize()
                 .dismissKeyboardOnTouch()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .imePadding(),
+                .safeDrawingPadding(),
             content = content,
         )
     }
@@ -191,10 +190,12 @@ private fun AvatarEditor(
         else library.categories.firstOrNull { it.id == categoryId }?.pictures.orEmpty()
     }
     val grid = rememberLazyGridState()
-    LaunchedEffect(categoryId, query) { grid.scrollToItem(0) }
-
     // On a low screen or with very large text, the top part would leave no room for the pictures
     val headerScrolls = LocalConfiguration.current.screenHeightDp < 620 || LocalDensity.current.fontScale > 1.5f
+    LaunchedEffect(headerScrolls) {
+        // To the first picture. Where the search field scrolls too, it must stay in view while the person types
+        snapshotFlow { categoryId to query }.drop(1).collect { grid.scrollToItem(if (headerScrolls) 1 else 0) }
+    }
     val header: @Composable () -> Unit = {
         Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             // While searching, the keyboard needs the room
@@ -247,7 +248,8 @@ private fun AvatarEditor(
             modifier = Modifier.weight(1f).fillMaxWidth(),
         ) {
             if (headerScrolls) {
-                item(key = "header", span = { GridItemSpan(maxLineSpan) }) { Column { header(); filters() } }
+                item(key = "header", span = { GridItemSpan(maxLineSpan) }) { header() }
+                item(key = "filters", span = { GridItemSpan(maxLineSpan) }) { filters() }
             }
             items(shown, key = { it }) { id ->
                 val selected = draft.picture == id

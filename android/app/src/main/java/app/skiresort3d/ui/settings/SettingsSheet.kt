@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import app.skiresort3d.data.repository.versionLabel
 import app.skiresort3d.BuildConfig
 import app.skiresort3d.data.geo.GeoUtils
 import app.skiresort3d.data.model.AppLocale
@@ -296,7 +297,7 @@ fun SettingsSheet(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                        text = "v${versionLabel(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)}",
                         fontSize = 12.sp,
                         color = AlpineMuted,
                     )

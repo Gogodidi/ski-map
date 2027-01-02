@@ -125,7 +125,7 @@ final class MainViewModel: ObservableObject {
     ) {
         // First, before this launch writes anything: an existing manifest means the app ran before.
         self.wasUpdated = WhatsNewHistory.recordLaunch(
-            version: AppUpdateManager.currentVersionName,
+            release: AppUpdateManager.currentRelease,
             hasEarlierData: FileManager.default.fileExists(
                 atPath: packRepository.appSupportURL.appendingPathComponent("packs_manifest.json").path
             )

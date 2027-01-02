@@ -291,6 +291,7 @@ button.dr-row-main {
   font-weight: 550;
 }
 
+.dr-now-text em,
 .dr-next em {
   margin-left: 8px;
   color: var(--gs-color-warning);
