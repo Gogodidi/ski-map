@@ -85,6 +85,10 @@ def main() -> None:
         sys.exit("Publish together with the iPhone build: pass --ios-ready once it is on TestFlight.")
     base = find(r"^updateBaseUrl=(https://\S+?)/?$", ANDROID / "gradle.properties")
     notes = json.loads((ANDROID / f"release-notes/{version}.json").read_text(encoding="utf-8"))
+    # The owner wants a picture with every version, so a release without one stops here
+    cards = [ANDROID / f"release-cards/{version}{suffix}.png" for suffix in ("", "-dark")]
+    if missing := [c.name for c in cards if not c.is_file()]:
+        sys.exit(f"Missing in release-cards/: {', '.join(missing)}")
     if signer_sha256(a.apk, a.apksigner) != SIGNER_SHA256:
         sys.exit("Signed with another key: installed apps could not update.")
 
@@ -104,6 +108,8 @@ def main() -> None:
     upload(a.apk, apk_name, "application/vnd.android.package-archive", "public, max-age=31536000, immutable", overwrite=False)
     for f in sorted((ANDROID / "site").iterdir()):
         upload(f, f.name, TYPES[f.suffix], "no-cache")
+    for c in cards:
+        upload(c, f"whats-new-{c.name}", TYPES[c.suffix], "no-cache")
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "app_version.json"
         path.write_text(json.dumps(feed, ensure_ascii=False, indent=2), encoding="utf-8")
