@@ -42,6 +42,7 @@ import app.skiresort3d.data.db.TrackPointEntity
 import app.skiresort3d.data.model.UnitSystem
 import app.skiresort3d.data.tracking.RideAnalysis
 import app.skiresort3d.data.tracking.RideLeg
+import app.skiresort3d.data.tracking.TrackStatsCalculator
 import app.skiresort3d.ui.i18n.RideStrings
 import app.skiresort3d.ui.theme.AlpineInk
 import app.skiresort3d.ui.theme.AlpineMuted
@@ -256,20 +257,9 @@ private fun speedColor(share: Double): Color {
     return androidx.compose.ui.graphics.lerp(SpeedRamp[i], SpeedRamp[i + 1], (pos - i).toFloat())
 }
 
-/** Reported speed, or distance over time where the phone gave none; median of three against spikes. */
 private fun smoothedSpeeds(points: List<TrackPointEntity>, idx: IntArray): List<Double> {
-    val raw = idx.indices.map { k ->
-        val p = points[idx[k]]
-        p.speedMps?.takeIf { it.isFinite() }?.times(3.6) ?: run {
-            val q = points[idx[(k - 1).coerceAtLeast(0)]]
-            val sec = (p.timestampMs - q.timestampMs) / 1000.0
-            val m = hypot((p.lat - q.lat) * 111_195.0, (p.lon - q.lon) * 111_195.0 * cos(Math.toRadians(p.lat)))
-            if (sec > 0) m / sec * 3.6 else 0.0
-        }
-    }
-    return raw.indices.map { i ->
-        if (i == 0 || i == raw.size - 1) raw[i] else listOf(raw[i - 1], raw[i], raw[i + 1]).sorted()[1]
-    }
+    val speeds = TrackStatsCalculator.speedsMps(points)
+    return idx.map { speeds[it] * 3.6 }
 }
 
 internal enum class RunMetric { ELEVATION, SPEED }

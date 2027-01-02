@@ -77,6 +77,35 @@ struct ReplayMediaPayload: Codable, Equatable {
     let kind: String
 }
 
+/// The numbers on the record page, so that the replay shows the same ones.
+struct ReplaySummaryPayload: Codable, Equatable {
+    struct Run: Codable, Equatable {
+        let startMs: Int64
+        let endMs: Int64
+        let dropM: Double
+    }
+
+    let distanceM: Double
+    let dropM: Double
+    let maxSpeedKmh: Double
+    let runs: [Run]
+
+    /// The whole day, or only `run`.
+    static func of(track: TrackRecord, analysis: RideAnalysis?, run: RideLeg?) -> ReplaySummaryPayload? {
+        func payload(_ distance: Double, _ drop: Double, _ speed: Double, _ runs: [RideLeg]) -> ReplaySummaryPayload {
+            ReplaySummaryPayload(
+                distanceM: distance, dropM: drop, maxSpeedKmh: speed,
+                runs: runs.map { Run(startMs: $0.startTimeMs, endMs: $0.endTimeMs, dropM: $0.dropM) }
+            )
+        }
+        if let run { return payload(run.distanceM, run.dropM, run.maxSpeedKmh, [run]) }
+        if track.activityType == "hike" {
+            return payload(track.totalDistanceM, track.hikeDescentM, track.maxSpeedKmh, [])
+        }
+        return analysis.map { payload(track.totalDistanceM, track.skiVerticalDropM, track.maxSpeedKmh, $0.runs) }
+    }
+}
+
 /// Matches 3d_ski_resort_map_web/src/core/androidBridge.ts `ride-replay-v1`.
 struct ReplayTrackPayload: Codable, Equatable {
     let contract: String
@@ -85,11 +114,13 @@ struct ReplayTrackPayload: Codable, Equatable {
     let points: [[Double]] // [epochMs, lat, lon] strictly increasing timestamps
     let segments: [ReplaySegmentPayload]
     let media: [ReplayMediaPayload]
+    var summary: ReplaySummaryPayload?
 
     static func build(
         track: TrackRecord,
         points: [TrackPoint],
-        segments: [TrackSegment]
+        segments: [TrackSegment],
+        summary: ReplaySummaryPayload? = nil
     ) -> ReplayTrackPayload {
         var strictlyIncreasingPoints: [[Double]] = []
         strictlyIncreasingPoints.reserveCapacity(points.count)
@@ -117,7 +148,8 @@ struct ReplayTrackPayload: Codable, Equatable {
             resortSlugs: track.resortId.map { [$0] } ?? [],
             points: strictlyIncreasingPoints,
             segments: replaySegments,
-            media: []
+            media: [],
+            summary: summary
         )
     }
 }

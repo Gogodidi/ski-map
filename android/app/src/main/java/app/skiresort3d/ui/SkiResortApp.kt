@@ -872,6 +872,7 @@ fun SkiResortApp(
                 onReplay3d = { replay(null) },
                 onOpenRun = { recordsViewModel.openRun(it) },
                 modifier = Modifier.fillMaxSize(),
+                resortName = state.catalog?.resorts?.firstOrNull { it.id == detail.track.resortId }?.displayName(localeCode),
             )
             val analysis = detail.analysis
             val run = analysis?.runs?.firstOrNull { it.runNumber == detail.openRun }

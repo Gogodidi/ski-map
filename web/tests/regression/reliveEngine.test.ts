@@ -67,6 +67,42 @@ describe('reliveEngine', () => {
     expect(applyPrivacyMask(shortPts, 200)).toHaveLength(shortPts.length);
   });
 
+  it('shows the totals of the record page, and counts only the runs', () => {
+    const raw = makeSkiRunPoints();
+    const start = raw[30].timeMs;
+    const end = raw[raw.length - 1].timeMs;
+    const summary = {
+      distanceM: 2000,
+      dropM: 211,
+      maxSpeedKmh: 48.5,
+      runs: [{ startMs: start, endMs: end, dropM: 211 }],
+    };
+    const track = processReliveTrack(raw, { activityMode: 'ski', summary });
+    expect(track.stats).toMatchObject({ totalDistanceM: 2000, totalDescentM: 211, maxSpeedKmh: 48.5, runCount: 1 });
+    const last = track.points[track.points.length - 1];
+    expect(last.elevationLossM).toBeCloseTo(211, 0);
+    expect(last.distM).toBeCloseTo(2000, 0);
+    const inRun = track.points.filter((p) => p.timeMs > start);
+    expect(Math.max(...inRun.map((p) => p.speedKmh))).toBeLessThanOrEqual(48.5);
+    expect(track.points.filter((p) => p.timeMs < start - 20_000).every((p) => p.elevationLossM === 0)).toBe(true);
+    expect(track.highlights.find((h) => h.kind === 'top_speed')).toMatchObject({ value: 48.5 });
+    expect(track.highlights.find((h) => h.kind === 'top_speed')!.trackTimeMs).toBeGreaterThan(start);
+    expect(track.highlights.find((h) => h.kind === 'best_run')).toMatchObject({ value: 211 });
+  });
+
+  it('does not ski across a place where GPS was lost', () => {
+    const t0 = Date.UTC(2026, 1, 10, 9, 0, 0);
+    const row = (lat: number, ele: number, fromMs: number) =>
+      Array.from({ length: 60 }, (_, i) => ({ lat: lat - i * 0.0001, lon: 6.8, ele: ele - i * 2, timeMs: fromMs + i * 1000 }));
+    // 60 s at 40 km/h, 93 s without GPS, and back 2.5 km away and 300 m lower.
+    const raw = [...row(45.6, 2500, t0), ...row(45.57, 2080, t0 + 59_000 + 93_000)];
+    const { stats, points } = processReliveTrack(raw, { activityMode: 'ski' });
+    expect(stats.maxSpeedKmh).toBeLessThan(50);
+    expect(stats.totalDescentM).toBeLessThan(250);
+    expect(stats.totalDistanceM).toBeLessThan(1400);
+    expect(points.every((p) => p.speedKmh < 50)).toBe(true);
+  });
+
   it('processReliveTrack detects lift/run segments, ascent/descent, and highlights', () => {
     const raw = makeSkiRunPoints();
     const track = processReliveTrack(raw, {

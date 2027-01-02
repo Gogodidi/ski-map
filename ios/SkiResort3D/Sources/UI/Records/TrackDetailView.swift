@@ -164,6 +164,13 @@ private struct TrackDetailContent: View {
                 .font(GS.Font.subhead)
                 .foregroundColor(GS.Color.text2)
                 .fixedSize(horizontal: false, vertical: true)
+            if let resort = viewModel.catalog.resorts.first(where: { $0.id == track.resortId })?.localizedName(for: lang),
+               !track.title.contains(resort) {
+                Label(resort, systemImage: "mountain.2")
+                    .font(GS.Font.subhead)
+                    .foregroundColor(GS.Color.text2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             GSChip(
                 text: isHike ? s.hikeMode : s.skiMode,
                 systemImage: isHike ? "figure.hiking" : "figure.skiing.downhill",

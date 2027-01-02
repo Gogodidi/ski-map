@@ -623,7 +623,10 @@ final class MainViewModel: ObservableObject {
             segments = []
         }
         guard !points.isEmpty else { return }
-        let payload = ReplayTrackPayload.build(track: track, points: points, segments: segments)
+        let payload = ReplayTrackPayload.build(
+            track: track, points: points, segments: segments,
+            summary: .of(track: track, analysis: dayAnalysis?.trackId == trackId ? dayAnalysis?.analysis : nil, run: run)
+        )
 
         let targetResortId: String? = track.resortId ?? GeoUtils.findNearestResort(
             lat: points[0].lat,

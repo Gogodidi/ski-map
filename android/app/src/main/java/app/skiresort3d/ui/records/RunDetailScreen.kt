@@ -3,6 +3,7 @@ package app.skiresort3d.ui.records
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -179,5 +180,14 @@ private fun PisteList(run: RideLeg, unitSystem: UnitSystem, rides: RideStrings) 
                 Text(formatDist(piste.distanceM, unitSystem), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AlpineInk)
             }
         }
+        if (run.otherDistanceM >= MIN_LISTED_M) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.size(12.dp).border(1.5.dp, AlpineMuted, CircleShape))
+                Text(rides.otherGround, fontSize = 14.sp, color = AlpineInk, modifier = Modifier.weight(1f))
+                Text(formatDist(run.otherDistanceM, unitSystem), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AlpineInk)
+            }
+        }
     }
 }
+
+private const val MIN_LISTED_M = 50.0

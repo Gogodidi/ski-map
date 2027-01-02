@@ -18,6 +18,7 @@ import app.skiresort3d.data.repository.PackRepository
 import app.skiresort3d.data.repository.TrackRepository
 import app.skiresort3d.data.tracking.ComputedTrackStats
 import app.skiresort3d.data.tracking.ReplayJsonBuilder
+import app.skiresort3d.data.tracking.ReplaySummary
 import app.skiresort3d.data.tracking.RideAnalysis
 import app.skiresort3d.data.tracking.RideLeg
 import app.skiresort3d.service.ActiveRecordingState
@@ -198,7 +199,10 @@ class RecordsViewModel(application: Application) : AndroidViewModel(application)
     fun buildReplaySession(detail: TrackDetailState, run: RideLeg? = null, runTitle: String? = null): ReplaySession? {
         val points = if (run == null) detail.points else detail.points.subList(run.startIndex, run.endIndex + 1)
         val segments = if (run == null) detail.segments else emptyList()
-        val json = ReplayJsonBuilder.buildJson(detail.track, points, segments) ?: return null
+        val json = ReplayJsonBuilder.buildJson(
+            detail.track, points, segments,
+            summary = ReplaySummary.of(detail.track, detail.analysis, run),
+        ) ?: return null
         val useThreeJs = detail.track.activityType == "ski" &&
             !detail.track.resortId.isNullOrBlank() &&
             packRepo.isPackBundled(detail.track.resortId)

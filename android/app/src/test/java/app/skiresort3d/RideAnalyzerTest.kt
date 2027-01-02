@@ -3,7 +3,9 @@ package app.skiresort3d
 import app.skiresort3d.data.db.TrackEntity
 import app.skiresort3d.data.db.TrackPointEntity
 import app.skiresort3d.data.geo.ResortDemGrid
+import app.skiresort3d.data.io.TrackFileImporter
 import app.skiresort3d.data.tracking.ReplayJsonBuilder
+import app.skiresort3d.data.tracking.ReplaySummary
 import app.skiresort3d.data.tracking.ResortTrailIndex
 import app.skiresort3d.data.tracking.RideAnalysis
 import app.skiresort3d.data.tracking.RideLeg
@@ -111,5 +113,50 @@ class RideAnalyzerTest {
         val replayed = json.getJSONArray("points")
         assertEquals(run.startTimeMs, replayed.getJSONArray(0).getLong(0))
         assertEquals(run.endTimeMs, replayed.getJSONArray(replayed.length() - 1).getLong(0))
+    }
+
+    /** GPS was lost for 93 s after run 2 and came back 2.5 km away; runs 1 and 2 follow the same line. */
+    @Test
+    fun aJumpAfterLostGpsIsNotPartOfTheRun() {
+        val bytes = javaClass.classLoader!!.getResource("les-arcs-gap-day.gpx")!!.readBytes()
+        val pts = TrackFileImporter.parse(bytes, "les-arcs-gap-day.gpx", "gap").points
+        val result = TrackStatsCalculator.compute(track, pts, dem, trails)
+        val (first, second) = result.analysis!!.runs
+        assertEquals(first.dropM, second.dropM, 5.0)
+        assertEquals(first.distanceM, second.distanceM, 50.0)
+        assertEquals(first.maxSpeedKmh, second.maxSpeedKmh, 3.0)
+    }
+
+    @Test
+    fun aRunEndsWhereGpsIsLostAndComesBackFarAway() {
+        val run = analysis().runs[0]
+        val middle = run.startIndex + (run.endIndex - run.startIndex) / 3
+        // 61 seconds in the middle of run 1 are missing.
+        val lost = points.filterIndexed { i, p ->
+            i <= middle || p.timestampMs - points[middle].timestampMs > 60_000 || i > run.endIndex
+        }
+        val parts = analysis(lost).runs.filter { it.startTimeMs < run.endTimeMs }
+        assertEquals(2, parts.size)
+        assertEquals(points[middle].timestampMs, parts[0].endTimeMs)
+        assertTrue(parts.sumOf { it.dropM } < run.dropM - 30)
+        assertTrue(parts.sumOf { it.distanceM } < run.distanceM - 200)
+    }
+
+    @Test
+    fun theReplayGetsTheNumbersOfTheRecordPage() {
+        val result = TrackStatsCalculator.compute(track, points, dem, trails)
+        fun summary(run: RideLeg?) = JSONObject(
+            ReplayJsonBuilder.buildJson(
+                track, points, emptyList(), summary = ReplaySummary.of(result.updatedTrack, result.analysis, run),
+            )!!,
+        ).getJSONObject("summary")
+        val day = summary(null)
+        assertEquals(result.updatedTrack.skiVerticalDropM, day.getDouble("dropM"), 0.01)
+        assertEquals(result.updatedTrack.maxSpeedKmh, day.getDouble("maxSpeedKmh"), 0.01)
+        assertEquals(result.updatedTrack.totalDistanceM, day.getDouble("distanceM"), 0.01)
+        assertEquals(result.analysis!!.runs.size, day.getJSONArray("runs").length())
+        val run = result.analysis!!.runs[1]
+        assertEquals(run.dropM, summary(run).getDouble("dropM"), 0.01)
+        assertEquals(run.startTimeMs, summary(run).getJSONArray("runs").getJSONObject(0).getLong("startMs"))
     }
 }
