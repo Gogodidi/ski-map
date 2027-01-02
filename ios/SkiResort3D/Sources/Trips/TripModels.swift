@@ -140,6 +140,8 @@ struct TripSnapshot: Codable, Equatable {
         var photo = ""
         var stay: TripPlace?
         var stays: [String: TripPlace] = [:]
+        /// By date. nil: does not take part in the leaderboard.
+        var scores: [String: DayScore]?
 
         func stay(on day: CalendarDay) -> TripPlace? { stays[day.text] ?? stay }
     }
@@ -171,6 +173,7 @@ extension TripSnapshot.Member {
         photo = try c.value(.photo, or: "")
         stay = try c.decodeIfPresent(TripPlace.self, forKey: .stay)
         stays = try c.value(.stays, or: [:])
+        scores = try c.decodeIfPresent([String: DayScore].self, forKey: .scores)
     }
 }
 

@@ -5,6 +5,7 @@ import { cleanText, fail, inRange } from './common.js';
  * any team. Being in a trip never shares a position by itself.
  *   a_team        tripResort, tripStart, tripEnd
  *   b_<memberId>  lodging: where this member stays (JSON)
+ *                 scores: runs and vertical of each day (JSON), only while this member takes part in the leaderboard
  *   e_<date>      what the group plans for one day
  */
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -13,6 +14,8 @@ const MAX_AHEAD_MS = 3 * 366 * DAY_MS;
 const KEEP_AFTER_MS = 90 * DAY_MS;
 const MAX_ROUTE_BYTES = 8 * 1024;
 const MAX_STOPS = 60;
+const MAX_RUNS = 500;
+const MAX_DROP_M = 50_000;
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Midnight UTC of a real calendar date, or NaN. */
@@ -55,6 +58,24 @@ function parseLodging(body) {
     if (parsed) days[date] = parsed;
   }
   return { stay: parsePlace(body?.stay), days };
+}
+
+/** Totals of each day and nothing else: no times, no places, no speed. What was filled in by hand stays apart. */
+function parseScores(body) {
+  const entries = Object.entries(body?.days ?? {});
+  if (entries.length > MAX_DAYS) fail(400, 'bad_scores');
+  const days = {};
+  for (const [date, day] of entries) {
+    if (Number.isNaN(dayTime(date))) fail(400, 'bad_dates');
+    const number = (key, max) => (inRange(day?.[key], 0, max) ? Math.round(day[key]) : fail(400, 'bad_scores'));
+    days[date] = {
+      runs: number('runs', MAX_RUNS),
+      drop: number('drop', MAX_DROP_M),
+      addedRuns: number('addedRuns', MAX_RUNS),
+      addedDrop: number('addedDrop', MAX_DROP_M),
+    };
+  }
+  return days;
 }
 
 /** Only what other phones need to rebuild the route from their own map. Start and end are someone's lodging, so they stay out. */
@@ -105,6 +126,10 @@ export function createTrips(store, team) {
     }
     const out = team.view(ctx.state, ctx.id, now);
     const lodging = new Map(ctx.state.members.map((m) => [m.rowKey.slice(2), parsed(m.lodging)]));
+    const inTrip = ([date]) => date >= trip.start && date <= trip.end;
+    const scores = new Map(
+      ctx.state.members.filter((m) => m.scores).map((m) => [m.rowKey.slice(2), Object.fromEntries(Object.entries(parsed(m.scores)).filter(inTrip))]),
+    );
     return {
       ...out,
       trip: { ...trip, days },
@@ -112,6 +137,8 @@ export function createTrips(store, team) {
         ...member,
         stay: lodging.get(member.id)?.stay ?? null,
         stays: lodging.get(member.id)?.days ?? {},
+        // null: does not take part in the leaderboard
+        scores: scores.get(member.id) ?? null,
       })),
     };
   }
@@ -136,15 +163,42 @@ export function createTrips(store, team) {
     return { status: 200, json: await view(ctx, now) };
   }
 
+  /**
+   * `join` starts taking part. Without it only someone who takes part is updated, so that an update
+   * still on its way in does not bring back what its owner has just taken down.
+   */
+  async function saveScores(ctx, body, now) {
+    const code = ctx.state.team.partitionKey;
+    const scores = JSON.stringify(parseScores(body));
+    let { me } = ctx;
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      if (!me.scores && body?.join !== true) return { status: 200, json: await view(ctx, now) };
+      if (await store.merge({ partitionKey: code, rowKey: me.rowKey, scores }, me.etag)) {
+        ctx.me.scores = scores;
+        return { status: 200, json: await view(ctx, now) };
+      }
+      me = await store.get(code, me.rowKey);
+      if (!me) fail(401, 'not_member');
+      ctx.me.scores = me.scores;
+    }
+    return fail(503, 'try_again');
+  }
+
   return {
     async route(what, req, body, code, now) {
       const date = DAY.exec(what)?.[1];
-      if (!date && !['GET trip', 'PUT trip', 'PUT me/lodging'].includes(what)) return null;
+      if (!date && !['GET trip', 'PUT trip', 'PUT me/lodging', 'PUT me/scores', 'DELETE me/scores'].includes(what)) return null;
       const ctx = await team.auth(req, code);
       if (!ctx.state.team.tripResort) fail(404, 'not_a_trip');
       if (date) return what.startsWith('PUT') ? saveDay(ctx, date, body, now) : fail(404, 'not_found');
       if (what === 'GET trip') {
         if (now - (ctx.me.seenAt ?? 0) > DAY_MS) await store.merge({ partitionKey: code, rowKey: ctx.me.rowKey, seenAt: now });
+        return { status: 200, json: await view(ctx, now) };
+      }
+      if (what === 'PUT me/scores') return saveScores(ctx, body, now);
+      if (what === 'DELETE me/scores') {
+        if (!(await store.merge({ partitionKey: code, rowKey: ctx.me.rowKey, scores: '' }))) fail(401, 'not_member');
+        ctx.me.scores = '';
         return { status: 200, json: await view(ctx, now) };
       }
       if (what === 'PUT trip') {

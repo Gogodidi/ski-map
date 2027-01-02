@@ -651,7 +651,10 @@ fun SkiResortApp(
             }
         }
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { TeamLink.refresh() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        TeamLink.refresh()
+        tripsViewModel.sendScores()
+    }
 
     val meetupActions = MeetupActions(
         pickPlace = { resort ->

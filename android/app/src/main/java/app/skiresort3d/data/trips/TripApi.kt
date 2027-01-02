@@ -27,6 +27,9 @@ interface TripApi {
     suspend fun change(t: SavedTrip, name: String, trip: TripSnapshot.Trip): TripSnapshot
     suspend fun saveDay(t: SavedTrip, date: String, day: TripDay): TripSnapshot
     suspend fun saveLodging(t: SavedTrip, stay: TripPlace?, days: Map<String, TripPlace>): TripSnapshot
+    /** @param join starts taking part in the leaderboard; otherwise only someone who takes part is updated. */
+    suspend fun saveScores(t: SavedTrip, days: Map<String, DayScore>, join: Boolean): TripSnapshot
+    suspend fun deleteScores(t: SavedTrip): TripSnapshot
     suspend fun updateProfile(t: SavedTrip, profile: TeamProfile)
     suspend fun leave(t: SavedTrip)
     suspend fun delete(t: SavedTrip)
@@ -65,6 +68,24 @@ class TripApiClient(private val baseUrl: String) : TripApi {
             put("stay", stay?.let { json.encodeToJsonElement(TripPlace.serializer(), it) } ?: JsonNull)
             putJsonObject("days") { days.forEach { (date, place) -> put(date, json.encodeToJsonElement(TripPlace.serializer(), place)) } }
         }
+
+    override suspend fun saveScores(t: SavedTrip, days: Map<String, DayScore>, join: Boolean) =
+        snapshot("PUT", "teams/${t.id}/me/scores", t.token) {
+            if (join) put("join", true)
+            putJsonObject("days") {
+                days.forEach { (date, day) ->
+                    // Written out one by one: the serializer leaves out zeros.
+                    putJsonObject(date) {
+                        put("runs", day.runs)
+                        put("drop", day.drop)
+                        put("addedRuns", day.addedRuns)
+                        put("addedDrop", day.addedDrop)
+                    }
+                }
+            }
+        }
+
+    override suspend fun deleteScores(t: SavedTrip) = call("DELETE", "teams/${t.id}/me/scores", t.token, null, TripSnapshot.serializer())
 
     override suspend fun updateProfile(t: SavedTrip, profile: TeamProfile) {
         send("PUT", "teams/${t.id}/me", t.token, buildJsonObject { put("profile", profileJson(profile)) })

@@ -1109,6 +1109,51 @@
      "Places come from public maps, so some are missing or slightly off."
     ]
    }
+  },
+  "leaderboard": {
+   "art": "leaderboard",
+   "zh-TW": {
+    "title": "朋友排行榜",
+    "what": "和同團的朋友比單日或整趟假期的落差和趟數。不比速度。",
+    "how": [
+     "按「參加排行榜」，你的成績才會出現。",
+     "切換「整趟假期」或「單日」，再選比落差或趟數。",
+     "不想比了，按「不參加了」，你的成績會從排行榜刪除。"
+    ],
+    "know": [
+     "同團的人只看得到你每天的趟數和落差，看不到路線、時間和速度。",
+     "排名只算手機記錄的部分。自己補上的另外列出，不算進名次。",
+     "結束紀錄後才會更新；沒有網路時，連上後打開 App 就會補傳。"
+    ]
+   },
+   "ja": {
+    "title": "友だちランキング",
+    "what": "旅行のメンバーと、1日または旅行全体の標高差と本数を比べます。スピードは比べません。",
+    "how": [
+     "「ランキングに参加」を押すと、あなたの記録が表示されます。",
+     "「旅行全体」か「1日」、「標高差」か「本数」を切り替えられます。",
+     "やめるときは「参加をやめる」を押すと、あなたの記録がランキングから削除されます。"
+    ],
+    "know": [
+     "メンバーに見えるのは、毎日の本数と標高差だけです。ルート・時刻・スピードは見えません。",
+     "順位はスマホで記録した分だけで決まります。手動で追加した分は別に表示され、順位には入りません。",
+     "記録を終了すると更新されます。圏外のときは、つながってからアプリを開くと送信されます。"
+    ]
+   },
+   "en": {
+    "title": "Friends leaderboard",
+    "what": "Compare vertical and runs with the people on your trip, for one day or the whole trip. Speed is not compared.",
+    "how": [
+     "Tap \"Join the leaderboard\" to show your results.",
+     "Switch between the whole trip and one day, and between vertical and runs.",
+     "To stop, tap \"Stop taking part\". Your results are removed from the leaderboard."
+    ],
+    "know": [
+     "The others only see your runs and vertical for each day, never your route, times or speed.",
+     "Only what the phone recorded counts for the ranking. Runs you added yourself are listed separately.",
+     "It updates after you end a recording. Without a connection, it is sent when you open the app online."
+    ]
+   }
   }
  }
 }

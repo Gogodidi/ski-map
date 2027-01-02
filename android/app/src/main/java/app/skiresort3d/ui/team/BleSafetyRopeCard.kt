@@ -96,3 +96,93 @@ fun BleSafetyRopeCard(
                 )
                 Text(s.title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AlpineInk, modifier = Modifier.weight(1f))
                 HelpButton("rope-android", strings.localeCode)
+                Text(
+                    text = if (!rope.isActive) s.off else if (rope.bluetoothOff) s.bluetoothOff else s.searching,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (!rope.isActive) AlpineMuted else if (rope.bluetoothOff) SosRed else OfflineGreen,
+                )
+            }
+            Text(s.automatic, fontSize = 13.sp, lineHeight = 19.sp, color = AlpineMuted)
+
+            if (!allowed) {
+                Text(s.needsPermission, fontSize = 13.sp, lineHeight = 19.sp, color = Warning)
+                Button(
+                    onClick = { askPermission.launch(BleSafetyRopeBridge.requiredPermissions()) },
+                    colors = ButtonDefaults.buttonColors(containerColor = AlpineBlue),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) { Text(s.allow, fontWeight = FontWeight.Bold) }
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth().toggleable(alertsWhenLost, role = Role.Switch) { TeamLink.setAlertsWhenLost(context, it) },
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(s.lostSwitch, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AlpineInk)
+                    Text(s.lostSwitchBody, fontSize = 13.sp, lineHeight = 19.sp, color = AlpineMuted)
+                }
+                Switch(checked = alertsWhenLost, onCheckedChange = null)
+            }
+
+            if (sharing && rope.isActive) {
+                if (rope.listenOnly) Text(s.listenOnly, fontSize = 13.sp, lineHeight = 19.sp, color = Warning)
+                OutlinedButton(
+                    onClick = { BleSafetyRopeService.setWaitForMe(context, !rope.waitForMe) },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text(
+                        text = if (rope.waitForMe) s.waitOn else s.wait,
+                        fontWeight = FontWeight.Bold,
+                        color = if (rope.waitForMe) Warning else AlpineInk,
+                    )
+                }
+                if (rope.peers.isEmpty()) {
+                    Text(s.noPeers, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AlpineInk)
+                    Text(s.noPeersHint, fontSize = 13.sp, lineHeight = 19.sp, color = AlpineMuted)
+                }
+                rope.peers.forEachIndexed { index, peer ->
+                    if (index > 0) HorizontalDivider(color = AlpineBorder)
+                    PeerRow(peer, team, userLocation, unitSystem, s)
+                }
+            }
+            s.limits.forEach { Text("• $it", fontSize = 13.sp, lineHeight = 19.sp, color = AlpineMuted) }
+        }
+    }
+}
+
+@Composable
+private fun PeerRow(peer: RopePeer, team: TeamInfo, userLocation: UserLocation?, unitSystem: UnitSystem, s: RopeStrings) {
+    val name = team.members.firstOrNull { it.slot == peer.slot }?.displayName ?: "#${peer.slot}"
+    // A position older than this says too little about where a skier is now.
+    val position = peer.position?.takeIf { peer.lastSeenMs - it.atMs < 120_000L }
+    val distance = if (position != null && userLocation != null) {
+        GeoUtils.formatDistance(
+            GeoUtils.haversineDistanceKm(userLocation.lat, userLocation.lon, position.lat, position.lon),
+            unitSystem,
+        )
+    } else {
+        null
+    }
+    val (band, color) = when (peer.band) {
+        RopeDistanceBand.NEAR -> s.near to OfflineGreen
+        RopeDistanceBand.MID -> s.mid to Warning
+        RopeDistanceBand.FAR -> s.far to Warning
+        RopeDistanceBand.LOST -> s.lost to SosRed
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(name, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AlpineInk)
+            if (peer.isSos) Text("SOS", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = SosRed)
+            else if (peer.isWaitForMe) Text(s.wait, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Warning)
+        }
+        Text(listOfNotNull(distance, band).joinToString(" · "), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = color)
+    }
+}

@@ -23,6 +23,9 @@ struct TripDetailView: View {
                                onMap: { viewModel.openResort(id: trip.resortId, from: "list") },
                                onInvite: { show(.invite(trip.id)) })
                     total(records, strings: s)
+                    if trip.hasLeaderboard {
+                        LeaderboardPanel(model: model, trip: trip, today: today, units: viewModel.settingsStore.settings.unitSystem, strings: s)
+                    }
                     TripPeople(model: model, trip: trip)
                     ForEach(trip.dates) { date in
                         TripDayCard(model: model, trip: trip, date: date, record: records[date], today: today) { show(.day(trip.id, date)) }
@@ -83,7 +86,7 @@ struct TripDetailView: View {
                 TripSkiedLine(text: s.tripSkiedAll, added: added, units: units, strings: s) {
                     viewModel.showSkied(trip, on: nil, tracks: tracks)
                 }
-                Text(s.tripOnlyOnPhone).font(GS.Font.footnote).foregroundColor(GS.Color.text2)
+                Text(trip.takesPart ? s.rankOnlyTotals : s.tripOnlyOnPhone).font(GS.Font.footnote).foregroundColor(GS.Color.text2)
             }
         }
     }

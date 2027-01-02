@@ -94,6 +94,8 @@ internal interface TripActions {
     fun openTrack(track: TrackEntity)
     fun shareLocation()
     fun removeMember(member: TripSnapshot.Member)
+    fun joinLeaderboard()
+    fun leaveLeaderboard()
     fun leave(delete: Boolean)
 }
 
@@ -135,8 +137,8 @@ internal fun TripScreen(
                 TripMenu(trip, t, actions)
             },
         )
-        // During the trip, today is what people come for. The header, the people and a total stand above the days.
-        val todayAt = trip.dates.indexOf(today).let { if (it < 1) 0 else it + 2 + (if (hasTotal) 1 else 0) }
+        // During the trip, today is what people come for. The header, the people, a total and the leaderboard stand above the days.
+        val todayAt = trip.dates.indexOf(today).let { if (it < 1) 0 else it + 2 + (if (hasTotal) 1 else 0) + (if (trip.hasLeaderboard) 1 else 0) }
         LazyColumn(
             state = rememberLazyListState(initialFirstVisibleItemIndex = todayAt),
             modifier = Modifier.fillMaxSize(),
@@ -149,8 +151,11 @@ internal fun TripScreen(
                 TripPanel(t.total) {
                     if (records.isNotEmpty()) Stats(DayRecord(records.values.flatMap { it.tracks }), unitSystem, t)
                     Skied(t.skiedTrip, filled.values, unitSystem, t) { actions.showSkied(null, records.values) }
-                    Text(t.onlyOnPhone, fontSize = 13.sp, color = AlpineMuted)
+                    Text(if (trip.me?.scores != null) t.onlyTotalsShared else t.onlyOnPhone, fontSize = 13.sp, color = AlpineMuted)
                 }
+            }
+            if (trip.hasLeaderboard) item(key = "leaderboard") {
+                LeaderboardPanel(trip, photos, today, busy, unitSystem, localeCode, t, actions::joinLeaderboard, actions::leaveLeaderboard)
             }
             item(key = "people") { People(trip, photos, busy, t, actions) }
             items(trip.dates, key = { it.toString() }) { date ->

@@ -30,10 +30,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -89,6 +93,7 @@ class TripsViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 if (store.refresh().isNotEmpty()) gone()
                 _offline.value = false
+                sendScoresNow()
                 loadPhotos()
             } catch (e: TeamApiException) {
                 _offline.value = true
@@ -192,6 +197,33 @@ class TripsViewModel(application: Application) : AndroidViewModel(application) {
     val added: StateFlow<Map<String, AddedDay>> = addedDays.days
 
     fun skiedChanged(resortId: String, json: String) = addedDays.changed(resortId, json)
+
+    private val finishedTracks = SkiResortDatabase.getInstance(application).trackDao().observeFinishedTracks()
+
+    init {
+        viewModelScope.launch {
+            // After a recording or a filled in run, and once at the start.
+            combine(finishedTracks, added) { _, _ -> }.collectLatest {
+                delay(2_000L)
+                sendScoresNow()
+            }
+        }
+    }
+
+    fun joinLeaderboard(trip: SavedTrip) = run { store.joinLeaderboard(trip.id, scoresOf(trip, finishedTracks.first(), added.value)) }
+
+    fun leaveLeaderboard(id: String) = run { store.leaveLeaderboard(id) }
+
+    /** What was recorded without a signal goes out when the app is opened again. */
+    fun sendScores() {
+        viewModelScope.launch { sendScoresNow() }
+    }
+
+    private suspend fun sendScoresNow() {
+        if (trips.value.none { it.me?.scores != null }) return
+        val tracks = finishedTracks.first()
+        store.sendScores { scoresOf(it, tracks, added.value) }
+    }
 
     /** @param date null for the whole trip */
     internal fun showSkied(trip: SavedTrip, date: LocalDate?, title: String, records: Collection<DayRecord>, onReady: (String) -> Unit) {

@@ -26,7 +26,10 @@ struct SkiResort3DApp: App {
                 .task { await viewModel.watchSessionManager.checkReminder(strings: viewModel.strings) }
                 .onChange(of: scenePhase) { phase in
                     if phase != .inactive { viewModel.teamBackend.setForeground(phase == .active) }
-                    if phase == .active { Task { await viewModel.watchSessionManager.checkReminder(strings: viewModel.strings) } }
+                    if phase == .active {
+                        Task { await viewModel.watchSessionManager.checkReminder(strings: viewModel.strings) }
+                        Task { await viewModel.trips.sendScores() }
+                    }
                 }
         }
     }

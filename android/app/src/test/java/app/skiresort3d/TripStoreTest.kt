@@ -5,6 +5,9 @@ import app.skiresort3d.data.team.TeamApiException
 import app.skiresort3d.data.team.TeamProblem
 import app.skiresort3d.data.team.TeamProfile
 import app.skiresort3d.data.team.TeamRules
+import app.skiresort3d.data.trips.AddedDay
+import app.skiresort3d.data.trips.AddedDays
+import app.skiresort3d.data.trips.DayScore
 import app.skiresort3d.data.trips.SavedTrip
 import app.skiresort3d.data.trips.TripApi
 import app.skiresort3d.data.trips.TripDay
@@ -15,7 +18,10 @@ import app.skiresort3d.data.trips.TripSnapshot
 import app.skiresort3d.data.trips.TripStorage
 import app.skiresort3d.data.trips.TripStore
 import app.skiresort3d.data.trips.inOrder
+import app.skiresort3d.ui.trips.RankBy
 import app.skiresort3d.ui.trips.recordsByDay
+import app.skiresort3d.ui.trips.scoresOf
+import app.skiresort3d.ui.trips.standings
 import app.skiresort3d.ui.trips.staysForMap
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -37,6 +43,7 @@ class TripStoreTest {
         var days = mutableMapOf<String, TripDay>()
         var stay: TripPlace? = null
         var stays = mapOf<String, TripPlace>()
+        var scores: Map<String, DayScore>? = null
         var dates = TripSnapshot.Trip("paradiski", "2027-02-13", "2027-02-20")
 
         private fun call(name: String) {
@@ -50,7 +57,7 @@ class TripStoreTest {
             team = TripSnapshot.Team("TRIP22", "ABC234", "Les Arcs", "bo"),
             trip = dates.copy(days = if (withDays) days.toMap() else emptyMap()),
             members = listOf(
-                TripSnapshot.Member("ann", "Ann", "#0284c7", stay = stay, stays = stays),
+                TripSnapshot.Member("ann", "Ann", "#0284c7", stay = stay, stays = stays, scores = scores),
                 TripSnapshot.Member("bo", "Bo", "#7c3aed", stay = TripPlace(name = "Bo's hotel", lat = 45.6, lon = 6.8)),
             ),
         )
@@ -71,6 +78,11 @@ class TripStoreTest {
             stays = days
             snapshot()
         }
+        override suspend fun saveScores(t: SavedTrip, days: Map<String, DayScore>, join: Boolean) = call("scores").let {
+            if (join || scores != null) scores = days
+            snapshot()
+        }
+        override suspend fun deleteScores(t: SavedTrip) = call("no scores").let { scores = null; snapshot() }
         override suspend fun updateProfile(t: SavedTrip, profile: TeamProfile) = call("profile ${profile.name}")
         override suspend fun leave(t: SavedTrip) = call("leave")
         override suspend fun delete(t: SavedTrip) = call("delete")
@@ -195,6 +207,61 @@ class TripStoreTest {
         val record = days.values.single()
         assertEquals(listOf("early", "late"), record.tracks.map { it.id })
         assertEquals(7, record.runs)
+    }
+
+    @Test
+    fun totalsAreOnlySentByThoseWhoTakePartAndOnlyWhenTheyChange() = runTest {
+        val store = store()
+        val id = store.join("ABC234")
+        val day = mapOf("2027-02-14" to DayScore(5, 2100))
+        store.sendScores { day }
+        assertFalse("scores" in api.calls)
+        store.joinLeaderboard(id, day)
+        store.sendScores { day }
+        assertEquals(1, api.calls.count { it == "scores" })
+        val more = day + ("2027-02-15" to DayScore(3, 900))
+        api.fail = TeamProblem.OFFLINE
+        store.sendScores { more }
+        assertEquals(day, store.trip(id)!!.me!!.scores)
+        api.fail = null
+        store.sendScores { more }
+        assertEquals(more, store.trip(id)!!.me!!.scores)
+        store.leaveLeaderboard(id)
+        val before = api.calls.size
+        store.sendScores { more }
+        assertEquals(before, api.calls.size)
+        assertNull(store.trip(id)!!.me!!.scores)
+    }
+
+    @Test
+    fun whatWasFilledInIsListedApartFromWhatWasRecorded() = runTest {
+        val store = store()
+        val trip = store.trip(store.join("ABC234"))!!
+        val noon = LocalDate.parse("2027-02-14").atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val track = TrackEntity("t", "t", "ski", "recorded", isFinished = true, startedAtMs = noon, skiRunCount = 4, skiVerticalDropM = 1499.6, maxSpeedKmh = 80.0)
+        val added = listOf("2027-02-14", "2027-02-16").associate { AddedDays.key("paradiski", it) to AddedDay(it, runs = 2, dropM = 500.0) }
+        assertEquals(
+            mapOf("2027-02-14" to DayScore(4, 1500, 2, 500), "2027-02-16" to DayScore(0, 0, 2, 500)),
+            scoresOf(trip, listOf(track), added),
+        )
+    }
+
+    @Test
+    fun thePlaceCountsWhatWasRecordedAndTiesShareIt() = runTest {
+        val base = store().let { it.trip(it.join("ABC234"))!! }
+        fun member(id: String, vararg days: Pair<String, DayScore>) = TripSnapshot.Member(id, id, "", scores = mapOf(*days))
+        val members = listOf(
+            member("ann", "2027-02-14" to DayScore(5, 2000), "2027-02-15" to DayScore(1, 300)),
+            member("bo", "2027-02-14" to DayScore(8, 2000, 9, 9000)),
+            member("cy", "2027-02-14" to DayScore(2, 400)),
+            member("di", "2027-02-14" to DayScore(0, 0, 3, 700)),
+            TripSnapshot.Member("ed", "ed", ""),
+        )
+        val trip = base.copy(snapshot = base.snapshot.copy(members = members))
+        fun places(date: String?, by: RankBy) = standings(trip, date?.let(LocalDate::parse), by).map { it.member.id to it.place }
+        assertEquals(listOf("ann" to 1, "bo" to 1, "cy" to 3, "di" to null), places("2027-02-14", RankBy.DROP))
+        assertEquals(listOf("ann" to 1, "bo" to 2, "cy" to 3, "di" to null), places(null, RankBy.DROP))
+        assertEquals(listOf("bo", "ann", "cy", "di"), places(null, RankBy.RUNS).map { it.first })
     }
 
     @Test

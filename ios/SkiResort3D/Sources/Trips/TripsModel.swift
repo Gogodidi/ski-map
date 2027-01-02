@@ -39,6 +39,9 @@ final class TripsModel: ObservableObject {
     /// Runs filled in by hand, by `AddedDay.key`.
     @Published private(set) var added: [String: AddedDay] = [:]
 
+    /// Recordings on this phone. nil until they are read, so that nothing is taken for a day without skiing.
+    private var tracks: [TrackRecord]?
+
     private let team: LiveTeamBackend
     private let photoApi: TeamApi
     private let storage: TripStorage
@@ -69,6 +72,7 @@ final class TripsModel: ObservableObject {
         do {
             if try await !store.refresh().isEmpty { gone() }
             isOffline = false
+            await sendScores()
             await loadPhotos()
         } catch {
             if !Task.isCancelled { isOffline = true }
@@ -121,6 +125,28 @@ final class TripsModel: ObservableObject {
         run { try await self.store.saveLodging(id, place: place, date: date) }
     }
 
+    func joinLeaderboard(_ id: String) {
+        run {
+            guard let trip = self.store.trip(id) else { return }
+            try await self.store.joinLeaderboard(id, days: trip.scores(tracks: self.tracks ?? [], added: self.added))
+        }
+    }
+
+    func leaveLeaderboard(_ id: String) {
+        run { try await self.store.leaveLeaderboard(id) }
+    }
+
+    func tracksChanged(_ tracks: [TrackRecord]) {
+        self.tracks = tracks
+        Task { await sendScores() }
+    }
+
+    /// Also when the app comes to the front: what was recorded without a signal goes out then.
+    func sendScores() async {
+        guard let tracks, store.trips.contains(where: \.takesPart) else { return }
+        await store.sendScores { $0.scores(tracks: tracks, added: self.added) }
+    }
+
     func removeMember(_ id: String, memberId: String) {
         run { try await self.store.removeMember(id, memberId: memberId) }
     }
@@ -145,6 +171,7 @@ final class TripsModel: ObservableObject {
         guard let day = AddedDay(json: json), let date = CalendarDay(day.date) else { return }
         added[AddedDay.key(resortId, date)] = day.stops.isEmpty ? nil : day
         storage.added = try? JSONEncoder().encode(added)
+        Task { await sendScores() }
     }
 
     /// What was filled in on these days of a trip.

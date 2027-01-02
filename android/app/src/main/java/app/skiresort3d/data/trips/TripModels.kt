@@ -58,6 +58,19 @@ data class TripDay(
     val rev: Int = 0,
 )
 
+/** The totals of one day on the leaderboard, vertical in metres. What was filled in by hand stays apart. */
+@Serializable
+data class DayScore(val runs: Int = 0, val drop: Int = 0, val addedRuns: Int = 0, val addedDrop: Int = 0) {
+    operator fun plus(other: DayScore) =
+        DayScore(runs + other.runs, drop + other.drop, addedRuns + other.addedRuns, addedDrop + other.addedDrop)
+
+    companion object {
+        /** The service takes no more than this for a day. */
+        const val MAX_RUNS = 500
+        const val MAX_DROP_M = 50_000
+    }
+}
+
 /** What the service in `/server` knows about a trip. */
 @Serializable
 data class TripSnapshot(
@@ -83,6 +96,8 @@ data class TripSnapshot(
         val photo: String = "",
         val stay: TripPlace? = null,
         val stays: Map<String, TripPlace> = emptyMap(),
+        /** By date. null: does not take part in the leaderboard. */
+        val scores: Map<String, DayScore>? = null,
     ) {
         fun stayOn(date: LocalDate): TripPlace? = stays[date.toString()] ?: stay
     }

@@ -635,6 +635,7 @@ final class MainViewModel: ObservableObject {
 
     func loadTracks() async {
         savedTracks = await database.fetchTracks()
+        trips.tracksChanged(savedTracks)
     }
 
     func fetchTrackPoints(trackId: String) async -> [TrackPoint] {

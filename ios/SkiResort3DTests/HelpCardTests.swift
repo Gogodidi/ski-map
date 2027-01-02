@@ -3,7 +3,7 @@ import XCTest
 
 final class HelpCardTests: XCTestCase {
     private let topics = [
-        "safe-return-ios", "resorts", "recording", "routes", "day", "run", "sos", "ar", "team", "rope-ios", "ski-plan", "gps",
+        "safe-return-ios", "resorts", "recording", "routes", "day", "run", "sos", "ar", "team", "rope-ios", "ski-plan", "gps", "leaderboard",
     ]
 
     func testEveryButtonHasACardInEveryLanguage() throws {

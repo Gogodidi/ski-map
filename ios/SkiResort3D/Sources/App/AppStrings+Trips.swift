@@ -114,6 +114,32 @@ extension AppStrings {
         t("已有 \(count) 人加入", "\(count)人が参加中", count == 1 ? "1 person is in" : "\(count) people are in")
     }
 
+    // The leaderboard
+    var rankTitle: String { t("朋友排行榜", "ランキング", "Leaderboard") }
+    var rankTrip: String { t("整趟假期", "旅行全体", "Whole trip") }
+    var rankDay: String { t("單日", "1日", "One day") }
+    var rankDrop: String { t("落差", "標高差", "Vertical") }
+    var rankNone: String { t("還沒有紀錄", "記録なし", "Nothing yet") }
+    var rankNobody: String { t("還沒有人參加。", "まだ誰も参加していません。", "Nobody has joined yet.") }
+    var rankDayBefore: String { t("前一天", "前の日", "Day before") }
+    var rankDayAfter: String { t("後一天", "次の日", "Day after") }
+    var rankIntro: String { t("參加後，同團的人會看到你每天的趟數和落差，看不到路線、時間和速度。隨時可以不參加。", "参加すると、毎日の本数と標高差がメンバーに表示されます。ルート・時刻・スピードは表示されません。いつでもやめられます。", "If you join, the others see your runs and vertical for each day. They don't see your route, times or speed. You can stop at any time.") }
+    var rankJoin: String { t("參加排行榜", "ランキングに参加", "Join the leaderboard") }
+    var rankSharing: String { t("你已參加，同團的人看得到你每天的趟數和落差。名次只算手機記錄的部分，結束紀錄後更新。", "参加中です。毎日の本数と標高差がメンバーに表示されます。順位はスマホで記録した分だけで決まり、記録を終了すると更新されます。", "You take part. The others see your runs and vertical for each day. Only what the phone recorded counts, and it updates after you end a recording.") }
+    var rankLeave: String { t("不參加了", "参加をやめる", "Stop taking part") }
+    var rankLeaveConfirm: String { t("不參加排行榜？你的成績會從排行榜刪除，手機上的滑行紀錄會保留。", "ランキングへの参加をやめますか？あなたの記録がランキングから削除されます。スマホの滑走記録は残ります。", "Stop taking part? Your results are removed from the leaderboard. Your recordings stay on this phone.") }
+    var rankOnlyTotals: String { t("滑行紀錄只存在這支手機。同團的人只看得到排行榜上每天的趟數和落差。", "滑走記録はこのスマホにだけ保存されます。メンバーに見えるのは、ランキングの毎日の本数と標高差だけです。", "Your recordings stay on this phone. The others only see your runs and vertical for each day on the leaderboard.") }
+    func rankRuns(_ n: Int) -> String { t("\(n) 趟", "\(n)本", n == 1 ? "1 run" : "\(n) runs") }
+    func rankPlace(_ n: Int) -> String { t("第 \(n) 名", "\(n)位", "Place \(n)") }
+    func rankNotIn(_ n: Int) -> String {
+        t("還有 \(n) 人沒有參加", "ほか\(n)人は参加していません", n == 1 ? "1 person is not taking part" : "\(n) people are not taking part")
+    }
+    func rankAdded(runs: Int, drop: String) -> String {
+        t("自己補上 \(runs) 趟 · \(drop)",
+          "手動で追加 \(runs)本 · \(drop)",
+          "Added by hand: \(runs) \(runs == 1 ? "run" : "runs") · \(drop)")
+    }
+
     func tripProblem(_ error: TeamApiError) -> String {
         switch error {
         case .offline:

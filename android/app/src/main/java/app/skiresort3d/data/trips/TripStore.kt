@@ -107,6 +107,24 @@ class TripStore(
         else api.saveLodging(it, me.stay, if (place == null) me.stays - date else me.stays + (date to place))
     }
 
+    suspend fun joinLeaderboard(id: String, days: Map<String, DayScore>) = update(id) { api.saveScores(it, days, join = true) }
+
+    suspend fun leaveLeaderboard(id: String) = update(id) { api.deleteScores(it) }
+
+    /** Sends this phone's totals where they changed and the person takes part. What fails is sent the next time. */
+    suspend fun sendScores(daysOf: (SavedTrip) -> Map<String, DayScore>) = calls.withLock {
+        for (trip in _trips.value) {
+            val sent = trip.me?.scores ?: continue
+            val days = daysOf(trip)
+            if (days == sent) continue
+            try {
+                put(trip, api.saveScores(trip, days, join = false))
+            } catch (_: TeamApiException) {
+                // A trip that is gone is dropped by the next refresh, which also tells the person.
+            }
+        }
+    }
+
     suspend fun removeMember(id: String, memberId: String) = update(id) {
         api.removeMember(it, memberId)
         api.get(it)

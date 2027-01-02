@@ -205,6 +205,8 @@ fun TripsTab(
                     if (teamId == trip.id) onOpenTeam() else viewModel.shareLocationWith(trip, onOpenTeam)
                 }
                 override fun removeMember(member: TripSnapshot.Member) { viewModel.removeMember(trip.id, member.id) }
+                override fun joinLeaderboard() = viewModel.joinLeaderboard(trip)
+                override fun leaveLeaderboard() = viewModel.leaveLeaderboard(trip.id)
                 override fun leave(delete: Boolean) { viewModel.leave(trip.id, delete) }
             },
             modifier = modifier,

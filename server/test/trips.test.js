@@ -88,6 +88,43 @@ test('the group plans each day, and nobody overwrites what they have not seen', 
   }
 });
 
+test('the leaderboard shows the totals of those who take part, until they stop', async () => {
+  const a = await create();
+  const b = await join(a.team.code, 'Mei');
+  const path = `teams/${a.team.id}`;
+  const scoresOf = async (who) => (await call('GET', `${path}/trip`, a.token)).json.members.find((m) => m.id === who.me).scores;
+  const day = { runs: 12, drop: 5400, addedRuns: 2, addedDrop: 600 };
+  const days = { '2027-02-14': day };
+  // An update alone never makes anyone take part.
+  assert.equal((await call('PUT', `${path}/me/scores`, b.token, { days })).status, 200);
+  assert.equal(await scoresOf(b), null);
+  // Anything besides the totals is dropped, and days outside the trip are not shown.
+  await call('PUT', `${path}/me/scores`, b.token, { join: true, days: { '2027-02-14': { ...day, drop: 5400.4, maxSpeed: 90, lat: 45 }, '2027-03-01': day } });
+  assert.deepEqual(await scoresOf(b), days);
+  assert.equal(await scoresOf(a), null);
+  const more = { '2027-02-14': day, '2027-02-15': { ...day, runs: 3 } };
+  assert.deepEqual((await call('PUT', `${path}/me/scores`, b.token, { days: more })).json.members[1].scores, more);
+  // Positions, a stop and a new name leave them alone, and a sync does not carry them.
+  const synced = await call('POST', `${path}/sync`, b.token, { location: { lat: 45, lon: 6, ageMs: 0 } });
+  assert.equal(synced.text.includes('5400'), false);
+  await call('DELETE', `${path}/me/location`, b.token);
+  await call('PUT', `${path}/me`, b.token, { profile: { name: 'Mei 2' } });
+  assert.deepEqual(await scoresOf(b), more);
+  // Stopping wins over an update that arrives late.
+  assert.equal((await call('DELETE', `${path}/me/scores`, b.token)).status, 200);
+  await call('PUT', `${path}/me/scores`, b.token, { days: more });
+  assert.equal(await scoresOf(b), null);
+  // Someone without a day yet takes part too.
+  await call('PUT', `${path}/me/scores`, a.token, { join: true, days: {} });
+  assert.deepEqual(await scoresOf(a), {});
+  for (const bad of [{ ...day, runs: -1 }, { ...day, drop: '5' }, { runs: 1 }, null]) {
+    assert.equal((await call('PUT', `${path}/me/scores`, a.token, { join: true, days: { '2027-02-14': bad } })).status, 400);
+  }
+  assert.equal((await call('PUT', `${path}/me/scores`, a.token, { days: { '2027-02-30': day } })).status, 400);
+  const plain = (await call('POST', 'teams', null, { name: 'x', profile: { name: 'E' } })).json;
+  assert.equal((await call('PUT', `teams/${plain.team.id}/me/scores`, plain.token, { join: true, days })).status, 404);
+});
+
 test('only the captain changes resort and dates; days outside come back when the dates do', async () => {
   const a = await create();
   const b = await join(a.team.code, 'Mei');

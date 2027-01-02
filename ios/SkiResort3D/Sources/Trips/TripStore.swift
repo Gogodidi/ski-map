@@ -154,6 +154,27 @@ final class TripStore: ObservableObject {
         }
     }
 
+    func joinLeaderboard(_ id: String, days: [String: DayScore]) async throws {
+        try await update(id) { try await self.api.saveScores($0, days: days, join: true) }
+    }
+
+    func leaveLeaderboard(_ id: String) async throws {
+        try await update(id) { try await self.api.deleteScores($0) }
+    }
+
+    /// Sends this phone's totals where they changed and the person takes part. What fails is sent the next time.
+    func sendScores(_ daysOf: @escaping @MainActor (SavedTrip) -> [String: DayScore]) async {
+        try? await oneAtATime {
+            for trip in self.trips {
+                guard let sent = trip.me?.scores else { continue }
+                let days = daysOf(trip)
+                // A trip that is gone is dropped by the next refresh, which also tells the person.
+                guard days != sent, let answer = try? await self.api.saveScores(trip, days: days, join: false) else { continue }
+                self.put(answer, for: trip.id)
+            }
+        }
+    }
+
     func removeMember(_ id: String, memberId: String) async throws {
         try await update(id) { trip in
             try await self.api.removeMember(trip, memberId: memberId)
