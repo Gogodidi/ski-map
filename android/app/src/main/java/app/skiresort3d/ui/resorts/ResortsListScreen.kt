@@ -78,7 +78,6 @@ import app.skiresort3d.data.geo.GeoUtils
 import app.skiresort3d.data.model.PrefectureItem
 import app.skiresort3d.data.model.ResortItem
 import app.skiresort3d.data.model.ResortSortMode
-import app.skiresort3d.data.model.SortedResortSection
 import app.skiresort3d.data.model.UnitSystem
 import app.skiresort3d.data.model.sortResorts
 import app.skiresort3d.data.model.verticalDropM
@@ -357,9 +356,7 @@ fun ResortsListScreen(
                             SortHint(sortStrings.locationNeeded, sortStrings.useLocation, onRequestSortLocation)
                         }
                     }
-                    if (sortMode == ResortSortMode.RECENT && !isSearching &&
-                        sections.none { it.kind == SortedResortSection.Kind.RECENT }
-                    ) {
+                    if (sortMode == ResortSortMode.RECENT && !isSearching && state.settings.recentResortIds.isEmpty()) {
                         item(key = "hint") { SortHint(sortStrings.recentEmpty) }
                     }
                     sections.forEach { section ->
