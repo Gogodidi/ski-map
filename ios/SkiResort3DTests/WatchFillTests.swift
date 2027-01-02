@@ -39,6 +39,8 @@ final class WatchFillTests: XCTestCase {
             XCTAssertEqual(out.reduce(0) { $0 + stats($1).skiVerticalDropM }, stats(watch).skiVerticalDropM, accuracy: 30, name)
             XCTAssertEqual(out.reduce(0) { $0 + $1.count }, watch.count, name)
             XCTAssertEqual(out[0].map(\.seq), Array(out[0].indices), name)
+            // What the watch recorded during a pause of the phone is no pause any more.
+            XCTAssertEqual(stats(out[0]).durationSec, stats(watch).durationSec, name)
         }
     }
 

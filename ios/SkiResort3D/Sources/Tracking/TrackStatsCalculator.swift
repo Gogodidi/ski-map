@@ -102,8 +102,7 @@ enum TrackStatsCalculator {
         }
 
         let totalDistM = step3dDist.reduce(0, +)
-        let spanSec = max(0, (points[n - 1].timestampMs - points[0].timestampMs) / 1000)
-        let totalDurationSec = max(Int64(stepDtSec.reduce(0, +)), spanSec)
+        let totalDurationSec = recordedSec(points, from: 0, to: n - 1)
         let validEles = filteredEles.compactMap { $0 }
         let minEle = validEles.min()
         let maxEle = validEles.max()
@@ -175,6 +174,15 @@ enum TrackStatsCalculator {
             out[i] = max(min(a, b), min(max(a, b), c))
         }
         return out
+    }
+
+    /// Time from one point to another without the pauses. Lost GPS and standing still count: the recording ran.
+    static func recordedSec(_ points: [TrackPoint], from start: Int, to end: Int) -> Int64 {
+        var ms: Int64 = 0
+        for i in start..<end where !points[i + 1].isPauseResumeBreak {
+            ms += max(0, points[i + 1].timestampMs - points[i].timestampMs)
+        }
+        return ms / 1000
     }
 
     private static func isBreak(_ points: [TrackPoint], _ i: Int) -> Bool {
@@ -300,19 +308,19 @@ enum TrackStatsCalculator {
         for i in 0..<points.count {
             rawKinds[i] = windowHSpeed[i] >= 0.35 ? "moving" : "rest"
         }
-        let segments = buildSegments(
+        let ranges = mergeRanges(points: points, kinds: rawKinds, minDurationSec: minHikeSegSec)
+        let segments = describe(
             trackId: track.id,
             points: points,
             filteredEles: filteredEles,
-            kinds: rawKinds,
+            ranges: ranges,
             step3dDist: step3dDist,
             stepDtSec: stepDtSec,
-            instantSpeedMps: instantSpeedMps,
-            minDurationSec: minHikeSegSec
+            instantSpeedMps: instantSpeedMps
         )
 
-        let movingSec = segments.filter { $0.kind == "moving" }
-            .reduce(Int64(0)) { $0 + max(0, ($1.endTimeMs - $1.startTimeMs) / 1000) }
+        let movingSec = ranges.filter { $0.kind == "moving" }
+            .reduce(Int64(0)) { $0 + recordedSec(points, from: $1.start, to: $1.end) }
         let avgSpeedKmh = movingSec > 0 ? (totalDistM / Double(movingSec)) * 3.6 : 0
 
         var updated = track
@@ -390,11 +398,9 @@ enum TrackStatsCalculator {
         )
 
         var walkAscent = 0.0
-        var movingSec: Int64 = 0
-        for seg in segments where seg.kind != "idle" {
-            movingSec += max(0, (seg.endTimeMs - seg.startTimeMs) / 1000)
-            if seg.kind == "walk" && seg.eleDeltaM > 0 { walkAscent += seg.eleDeltaM }
-        }
+        for seg in segments where seg.kind == "walk" && seg.eleDeltaM > 0 { walkAscent += seg.eleDeltaM }
+        let movingSec = ranges.filter { $0.kind != "idle" }
+            .reduce(Int64(0)) { $0 + recordedSec(points, from: $1.start, to: $1.end) }
 
         let runs = analysis.runs
         let skiDescentDist = runs.reduce(0) { $0 + $1.distanceM }
@@ -417,27 +423,6 @@ enum TrackStatsCalculator {
         updated.maxEleM = maxEle
         updated.demCorrected = demUsed
         return ComputedTrackStats(updatedTrack: updated, filteredElevations: filteredEles, segments: segments, analysis: analysis)
-    }
-
-    private static func buildSegments(
-        trackId: String,
-        points: [TrackPoint],
-        filteredEles: [Double?],
-        kinds: [String],
-        step3dDist: [Double],
-        stepDtSec: [Double],
-        instantSpeedMps: [Double],
-        minDurationSec: Double
-    ) -> [TrackSegment] {
-        describe(
-            trackId: trackId,
-            points: points,
-            filteredEles: filteredEles,
-            ranges: mergeRanges(points: points, kinds: kinds, minDurationSec: minDurationSec),
-            step3dDist: step3dDist,
-            stepDtSec: stepDtSec,
-            instantSpeedMps: instantSpeedMps
-        )
     }
 
     private static func mergeRanges(

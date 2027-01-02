@@ -67,6 +67,8 @@ class WatchFillTest {
             assertEquals(name, rounds, out.sumOf(::runs))
             assertEquals(name, whole.skiVerticalDropM, out.sumOf { stats(it).skiVerticalDropM }, 30.0)
             assertEquals(name, watch.size, out.sumOf { it.size })
+            // What the watch recorded during a pause of the phone is no pause any more.
+            assertEquals(name, whole.durationSec, stats(out.single()).durationSec)
         }
     }
 
