@@ -69,10 +69,6 @@ struct TeamProfileForm: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var draft: TeamProfile
-    @State private var pickedItem: PhotosPickerItem?
-    @State private var photoFailed = false
-
-    static let emojis = ["⛷️", "🏂", "🎿", "🦊", "🐻", "🐼", "🐧", "🐰", "🐯", "🦁", "🐸", "🦄", "🐺", "🦉", "🐳", "🔥", "⭐️", "🍜"]
 
     init(backend: LiveTeamBackend, strings: AppStrings) {
         self.backend = backend
@@ -82,91 +78,11 @@ struct TeamProfileForm: View {
 
     var body: some View {
         let s = strings
-        Form {
-            Section {
-                VStack(spacing: GS.Space.s12) {
-                    TeamAvatarView(
-                        name: draft.trimmedName,
-                        color: backend.members.first { $0.id == backend.myId }?.color ?? TeamAvatarView.defaultColor,
-                        emoji: draft.emoji,
-                        photo: draft.photo,
-                        size: 96
-                    )
-                    HStack(spacing: GS.Space.s8) {
-                        PhotosPicker(selection: $pickedItem, matching: .images) {
-                            Label(s.teamProfileChoosePhoto, systemImage: "photo")
-                        }
-                        .buttonStyle(GSSecondaryButtonStyle(fullWidth: false))
-                        if draft.photo != nil {
-                            Button(s.teamProfileRemovePhoto) {
-                                draft.photo = nil
-                                pickedItem = nil
-                            }
-                            .buttonStyle(GSSecondaryButtonStyle(fullWidth: false))
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, GS.Space.s8)
-            }
-            .listRowBackground(GS.Color.surface)
-
-            Section {
-                TextField(s.teamProfileNamePlaceholder, text: $draft.name)
-                    .font(GS.Font.body)
-                    .textContentType(.nickname)
-                    .submitLabel(.done)
-                    .frame(minHeight: GS.Size.tapMin)
-                    .onChange(of: draft.name) { value in
-                        if value.count > TeamProfile.maxNameLength {
-                            draft.name = String(value.prefix(TeamProfile.maxNameLength))
-                        }
-                    }
-            } header: {
-                Text(s.teamProfileName)
-                    .font(GS.Font.footnote)
-                    .foregroundColor(GS.Color.text2)
-                    .textCase(nil)
-            }
-            .listRowBackground(GS.Color.surface)
-
-            Section {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: GS.Size.tapMin), spacing: GS.Space.s4)], spacing: GS.Space.s4) {
-                    ForEach(Self.emojis, id: \.self) { emoji in
-                        let selected = draft.photo == nil && draft.emoji == emoji
-                        Button {
-                            draft.emoji = selected ? "" : emoji
-                            draft.photo = nil
-                            pickedItem = nil
-                        } label: {
-                            Text(emoji)
-                                .font(.system(size: 28))
-                                .frame(width: GS.Size.tapMin, height: GS.Size.tapMin)
-                                .background(Circle().fill(selected ? GS.Color.accentSoft : Color.clear))
-                                .overlay(Circle().strokeBorder(selected ? GS.Color.accent : Color.clear, lineWidth: 2))
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(Text(s.a11yPickEmoji(emoji)))
-                        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
-                    }
-                }
-                .padding(.vertical, GS.Space.s4)
-            } header: {
-                Text(s.teamProfileEmoji)
-                    .font(GS.Font.footnote)
-                    .foregroundColor(GS.Color.text2)
-                    .textCase(nil)
-            } footer: {
-                Text(s.teamProfileFooter)
-                    .font(GS.Font.footnote)
-                    .foregroundColor(GS.Color.text2)
-            }
-            .listRowBackground(GS.Color.surface)
-        }
-        .scrollContentBackground(.hidden)
-        .scrollDismissesKeyboard(.interactively)
-        .background(GS.Color.bg.ignoresSafeArea())
+        AvatarEditor(
+            draft: $draft,
+            strings: s,
+            color: backend.members.first { $0.id == backend.myId }?.color ?? TeamAvatarView.defaultColor
+        ) { EmptyView() }
         .navigationTitle(s.teamProfileTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -178,21 +94,264 @@ struct TeamProfileForm: View {
                 .disabled(draft.trimmedName.isEmpty)
             }
         }
+    }
+}
+
+/// The first screen of a new install, and of an update for people who never set a name and avatar.
+struct ProfileSetupView: View {
+    let strings: AppStrings
+    let onDone: (TeamProfile) -> Void
+    @State private var draft: TeamProfile
+
+    init(profile: TeamProfile, strings: AppStrings, onDone: @escaping (TeamProfile) -> Void) {
+        self.strings = strings
+        self.onDone = onDone
+        _draft = State(initialValue: profile)
+    }
+
+    var body: some View {
+        let s = strings
+        AvatarEditor(draft: $draft, strings: s, color: TeamAvatarView.defaultColor) {
+            VStack(alignment: .leading, spacing: GS.Space.s4) {
+                Text(s.profileSetupTitle)
+                    .font(GS.Font.title1)
+                    .foregroundColor(GS.Color.text)
+                    .accessibilityAddTraits(.isHeader)
+                Text(s.profileSetupBody)
+                    .font(.subheadline)
+                    .foregroundColor(GS.Color.text2)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .onAppear {
+            if !draft.hasAvatar, let id = AvatarLibrary.shared.randomPicture() { draft.use(picture: id) }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            Button(s.profileSetupDone) { onDone(draft) }
+                .buttonStyle(GSPrimaryButtonStyle())
+                .disabled(draft.trimmedName.isEmpty)
+                .padding(.horizontal, GS.Size.edge)
+                .padding(.vertical, GS.Space.s8)
+                .frame(maxWidth: GS.Size.contentMaxWidth)
+                .frame(maxWidth: .infinity)
+                .background(GS.Color.surface.ignoresSafeArea(edges: .bottom))
+        }
+    }
+}
+
+/// Avatar and name on top, and below them the picture library with search and categories.
+struct AvatarEditor<Intro: View>: View {
+    @Binding var draft: TeamProfile
+    let strings: AppStrings
+    let color: String
+    let intro: Intro
+
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var categoryId = AvatarLibrary.shared.categories.first?.id ?? ""
+    @State private var query = ""
+    @State private var pickedItem: PhotosPickerItem?
+    @State private var photoFailed = false
+
+    private let library = AvatarLibrary.shared
+
+    init(draft: Binding<TeamProfile>, strings: AppStrings, color: String, @ViewBuilder intro: () -> Intro) {
+        _draft = draft
+        self.strings = strings
+        self.color = color
+        self.intro = intro()
+    }
+
+    /// On a low screen or with very large text, the top part would leave no room for the pictures.
+    private var headerScrolls: Bool { verticalSizeClass == .compact || dynamicTypeSize.isAccessibilitySize }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if !headerScrolls { header }
+            ScrollView {
+                if headerScrolls { header }
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: 60), spacing: GS.Space.s8)],
+                    spacing: GS.Space.s8,
+                    pinnedViews: .sectionHeaders
+                ) {
+                    Section {
+                        ForEach(shown, id: \.self) { id in pictureButton(id) }
+                    } header: {
+                        filters
+                    } footer: {
+                        VStack(alignment: .leading, spacing: GS.Space.s12) {
+                            if shown.isEmpty {
+                                Text(strings.avatarNoResults).font(GS.Font.body).foregroundColor(GS.Color.text)
+                            }
+                            Text(strings.teamProfileFooter).font(GS.Font.footnote).foregroundColor(GS.Color.text2)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, GS.Space.s12)
+                    }
+                }
+                .padding(.horizontal, GS.Size.edge)
+            }
+            .scrollDismissesKeyboard(.immediately)
+        }
+        .frame(maxWidth: GS.Size.contentMaxWidth)
+        .frame(maxWidth: .infinity)
+        .background(GS.Color.bg.ignoresSafeArea())
         .onChange(of: pickedItem) { item in
             guard let item else { return }
             Task {
                 let data = try? await item.loadTransferable(type: Data.self)
                 guard pickedItem == item else { return }
                 if let data, let photo = TeamPhoto.prepare(data) {
-                    draft.photo = photo
+                    draft.use(photo: photo)
                 } else {
                     photoFailed = true
                 }
             }
         }
-        .alert(s.teamProfilePhotoFailed, isPresented: $photoFailed) {
-            Button(s.confirm, role: .cancel) {}
+        .alert(strings.teamProfilePhotoFailed, isPresented: $photoFailed) {
+            Button(strings.confirm, role: .cancel) {}
         }
+    }
+
+    private var shown: [String] {
+        if !query.trimmingCharacters(in: .whitespaces).isEmpty { return library.search(query).map(\.id) }
+        return library.categories.first { $0.id == categoryId }?.pictures ?? []
+    }
+
+    private var header: some View {
+        VStack(spacing: GS.Space.s12) {
+            intro
+            HStack(spacing: GS.Space.s16) {
+                TeamAvatarView(name: draft.trimmedName, color: color, emoji: draft.emoji, photo: draft.photo, size: 88)
+                VStack(alignment: .leading, spacing: GS.Space.s8) {
+                    TextField(strings.teamProfileNamePlaceholder, text: $draft.name)
+                        .font(GS.Font.body)
+                        .textContentType(.nickname)
+                        .submitLabel(.done)
+                        .padding(.horizontal, GS.Space.s12)
+                        .frame(minHeight: GS.Size.tapMin)
+                        .background(RoundedRectangle(cornerRadius: GS.Radius.sm).fill(GS.Color.surface))
+                        .overlay(RoundedRectangle(cornerRadius: GS.Radius.sm).strokeBorder(GS.Color.borderStrong))
+                        .accessibilityLabel(Text(strings.teamProfileName))
+                        .onChange(of: draft.name) { value in
+                            if value.count > TeamProfile.maxNameLength {
+                                draft.name = String(value.prefix(TeamProfile.maxNameLength))
+                            }
+                        }
+                    PhotosPicker(selection: $pickedItem, matching: .images) {
+                        Label(strings.teamProfileChoosePhoto, systemImage: "photo")
+                            .font(GS.Font.subhead)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .foregroundColor(GS.Color.accent)
+                }
+            }
+            if let picture = draft.picture { backgroundRow(picture) }
+        }
+        .padding(.horizontal, GS.Size.edge)
+        .padding(.vertical, GS.Space.s12)
+    }
+
+    private func backgroundRow(_ picture: String) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 0) {
+                ForEach(Array(library.backgrounds.enumerated()), id: \.element) { index, hex in
+                    let selected = draft.pictureBackground == hex
+                    Button { draft.use(picture: picture, background: hex) } label: {
+                        Circle()
+                            .fill(Color(teamHex: hex))
+                            .overlay(Circle().strokeBorder(GS.Color.borderStrong, lineWidth: 1))
+                            .frame(width: 30, height: 30)
+                            .padding(4)
+                            .overlay(Circle().strokeBorder(selected ? GS.Color.accent : .clear, lineWidth: 3))
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(strings.a11yAvatarBackground(index + 1)))
+                    .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+                }
+            }
+        }
+        .accessibilityLabel(Text(strings.avatarBackground))
+    }
+
+    private var filters: some View {
+        VStack(spacing: GS.Space.s8) {
+            HStack(spacing: GS.Space.s8) {
+                Image(systemName: "magnifyingglass").foregroundColor(GS.Color.text2).accessibilityHidden(true)
+                TextField(strings.avatarSearch, text: $query)
+                    .font(GS.Font.body)
+                    .autocorrectionDisabled()
+                    .submitLabel(.search)
+                if !query.isEmpty {
+                    Button { query = "" } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundColor(GS.Color.text2)
+                            .frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel(Text(strings.avatarClearSearch))
+                }
+            }
+            .padding(.leading, GS.Space.s12)
+            .frame(minHeight: 44)
+            .background(RoundedRectangle(cornerRadius: GS.Radius.sm).fill(GS.Color.surface2))
+            if query.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: GS.Space.s8) {
+                        ForEach(library.categories) { category in categoryChip(category) }
+                    }
+                }
+            }
+        }
+        .padding(.vertical, GS.Space.s8)
+        .background(GS.Color.bg)
+    }
+
+    private func categoryChip(_ category: AvatarLibrary.Category) -> some View {
+        let selected = category.id == categoryId
+        return Button { categoryId = category.id } label: {
+            HStack(spacing: GS.Space.s4) {
+                if let id = category.pictures.first, let image = AvatarLibrary.image(id) {
+                    Image(uiImage: image).resizable().frame(width: 28, height: 28).accessibilityHidden(true)
+                }
+                Text(category.title(strings)).font(GS.Font.subhead)
+            }
+            .foregroundColor(selected ? GS.Color.onAccent : GS.Color.text)
+            .padding(.leading, GS.Space.s4)
+            .padding(.trailing, GS.Space.s12)
+            .frame(minHeight: 44)
+            .background(Capsule().fill(selected ? GS.Color.accent : GS.Color.surface))
+            .overlay(Capsule().strokeBorder(selected ? .clear : GS.Color.border))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+    }
+
+    private func pictureButton(_ id: String) -> some View {
+        let selected = draft.picture == id
+        let background = selected ? draft.pictureBackground : nil
+        return Button {
+            draft.use(picture: id)
+            pickedItem = nil
+        } label: {
+            ZStack {
+                Circle().fill(Color(teamHex: background ?? library.suggestedBackground(for: id)))
+                if let image = AvatarLibrary.image(id) {
+                    Image(uiImage: image).resizable().scaledToFit().clipShape(Circle())
+                }
+            }
+            .aspectRatio(1, contentMode: .fit)
+            .padding(4)
+            .overlay(Circle().strokeBorder(selected ? GS.Color.accent : .clear, lineWidth: 3))
+            .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(AvatarLibrary.byId[id]?.name(strings) ?? id))
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 }
 

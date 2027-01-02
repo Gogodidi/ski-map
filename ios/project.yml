@@ -29,6 +29,9 @@ targets:
       - path: SkiResort3D/Resources/WhatsNew
         type: folder
         buildPhase: resources
+      - path: ../avatars/library
+        type: folder
+        buildPhase: resources
       - path: SkiResort3D/Resources/WebAssets
         type: folder
         buildPhase: resources
