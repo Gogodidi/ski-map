@@ -60,7 +60,7 @@ struct ResortsListView: View {
                     }
                 }
 
-                if let hint = sortHint(layout: layout, sort: sort) {
+                if let hint = sortHint(sort: sort) {
                     Section {
                         sortHintRow(hint, strings: s)
                     }
@@ -191,11 +191,10 @@ struct ResortsListView: View {
         .accessibilityValue(Text(s.sortModeName(store.mode)))
     }
 
-    private func sortHint(layout: ResortListLayout, sort: ResortSortContext) -> SortHint? {
+    private func sortHint(sort: ResortSortContext) -> SortHint? {
         switch sort.mode {
         case .recent:
-            let hasRecent = layout.sections.contains { $0.kind == .recent }
-            return hasRecent || !searchText.isEmpty ? nil : .recentEmpty
+            return sort.recentIds.isEmpty && searchText.isEmpty ? .recentEmpty : nil
         case .nearest:
             guard sort.origin == nil else { return nil }
             return locationDenied ? .locationDenied : .locating
