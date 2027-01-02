@@ -2,7 +2,7 @@ import XCTest
 @testable import SkiResort3D
 
 final class ZipAndUpdateTests: XCTestCase {
-    private func buildSingleEntryStoredZip(entryName: String, content: Data) -> Data {
+    static func buildSingleEntryStoredZip(entryName: String, content: Data) -> Data {
         let nameData = Data(entryName.utf8)
         var out = Data()
 
@@ -58,7 +58,7 @@ final class ZipAndUpdateTests: XCTestCase {
     }
 
     func testZipExtractorExtractsStoredFile() throws {
-        let zip = buildSingleEntryStoredZip(entryName: "hello/world.txt", content: Data("niseko".utf8))
+        let zip = Self.buildSingleEntryStoredZip(entryName: "hello/world.txt", content: Data("niseko".utf8))
         let dest = FileManager.default.temporaryDirectory.appendingPathComponent("zip-test-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dest) }
         try ZipExtractor.extract(data: zip, to: dest)
@@ -67,7 +67,7 @@ final class ZipAndUpdateTests: XCTestCase {
     }
 
     func testZipExtractorRejectsZipSlip() {
-        let zip = buildSingleEntryStoredZip(entryName: "../escape.txt", content: Data("bad".utf8))
+        let zip = Self.buildSingleEntryStoredZip(entryName: "../escape.txt", content: Data("bad".utf8))
         let dest = FileManager.default.temporaryDirectory.appendingPathComponent("zip-slip-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dest) }
         XCTAssertThrowsError(try ZipExtractor.extract(data: zip, to: dest))

@@ -1,6 +1,7 @@
 package app.skiresort3d.data.repository
 
 import android.content.Context
+import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -12,10 +13,15 @@ import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.SocketException
+import java.net.SocketTimeoutException
 import java.net.URL
+import java.net.UnknownHostException
 import java.security.MessageDigest
 import java.util.zip.ZipInputStream
+import javax.net.ssl.SSLException
 
 @Serializable
 data class RemotePacksManifest(
@@ -37,7 +43,43 @@ sealed interface PackDownloadStatus {
     data object Idle : PackDownloadStatus
     data class Downloading(val progress: Float, val downloadedBytes: Long, val totalBytes: Long) : PackDownloadStatus
     data object Extracting : PackDownloadStatus
-    data class Error(val message: String) : PackDownloadStatus
+    data class Error(val reason: PackDownloadFailure) : PackDownloadStatus
+}
+
+/** Why a map pack could not be downloaded. The dialog turns it into words in the app's language. */
+enum class PackDownloadFailure { NO_CONNECTION, NOT_AVAILABLE, DAMAGED, NO_SPACE, OTHER }
+
+internal class PackDownloadException(
+    val reason: PackDownloadFailure,
+    message: String,
+    /** True when the stored list of packs may be out of date, so a fresh list can fix it. */
+    val mayBeStale: Boolean = false,
+) : IOException(message)
+
+internal fun packFailureReason(error: Throwable): PackDownloadFailure = when {
+    error is PackDownloadException -> error.reason
+    generateSequence(error) { it.cause }.any { it.message?.contains("ENOSPC") == true } -> PackDownloadFailure.NO_SPACE
+    error is UnknownHostException || error is SocketException || error is SocketTimeoutException ||
+        error is SSLException -> PackDownloadFailure.NO_CONNECTION
+    else -> PackDownloadFailure.OTHER
+}
+
+/**
+ * Runs [attempt] with the stored list of packs. The packs can be uploaded again at any time, which
+ * changes their checksums, so when that may be why it failed, it gets a fresh list and tries once more.
+ */
+internal suspend fun <T> withFreshManifestRetry(
+    stored: RemotePacksManifest?,
+    refresh: suspend () -> RemotePacksManifest,
+    attempt: suspend (RemotePacksManifest) -> T,
+): T {
+    val first = stored ?: refresh()
+    return try {
+        attempt(first)
+    } catch (e: PackDownloadException) {
+        if (!e.mayBeStale) throw e
+        attempt(refresh())
+    }
 }
 
 class PackDownloadManager(
@@ -104,7 +146,7 @@ class PackDownloadManager(
     ): Result<Unit> = withContext(Dispatchers.IO) {
         if (!isValidResortId(resortId)) {
             val err = IllegalArgumentException("Invalid resortId: $resortId")
-            onStatus(PackDownloadStatus.Error(err.message ?: "Invalid resort ID"))
+            onStatus(PackDownloadStatus.Error(PackDownloadFailure.NOT_AVAILABLE))
             return@withContext Result.failure(err)
         }
         val cacheZip = File(context.cacheDir, "${resortId}.zip.part")
@@ -112,76 +154,10 @@ class PackDownloadManager(
         val stagingDir = File(packsDir, ".tmp_$resortId")
         val backupDir = File(packsDir, ".bak_$resortId")
         try {
-            var manifest = getCachedManifest() ?: fetchManifest(forceRefresh = true).getOrThrow()
-            var entry = manifest.packs[resortId]
-            if (entry == null) {
-                manifest = fetchManifest(forceRefresh = true).getOrThrow()
-                entry = manifest.packs[resortId]
-            }
-            entry ?: error("Resort pack '$resortId' not found in remote manifest")
-
-            val downloadUrl = if (manifest.baseUrl.endsWith("/")) {
-                "${manifest.baseUrl}${entry.file}"
-            } else {
-                "${manifest.baseUrl}/${entry.file}"
-            }
-
-            if (cacheZip.exists()) cacheZip.delete()
-
-            onStatus(PackDownloadStatus.Downloading(0f, 0L, entry.sizeBytes))
-            val conn = openConnectionFollowingRedirects(downloadUrl)
-            val digest = MessageDigest.getInstance("SHA-256")
-            try {
-                val code = conn.responseCode
-                if (code !in 200..299) {
-                    error("HTTP $code downloading ${entry.file}")
-                }
-                val totalBytes = conn.contentLengthLong.takeIf { it > 0 } ?: entry.sizeBytes
-                var downloaded = 0L
-                val buffer = ByteArray(64 * 1024)
-                var lastEmitNs = 0L
-                var lastEmitProgress = -1f
-
-                BufferedInputStream(conn.inputStream, 64 * 1024).use { input ->
-                    BufferedOutputStream(FileOutputStream(cacheZip), 64 * 1024).use { output ->
-                        while (true) {
-                            coroutineContext.ensureActive()
-                            val read = input.read(buffer)
-                            if (read <= 0) break
-                            output.write(buffer, 0, read)
-                            digest.update(buffer, 0, read)
-                            downloaded += read
-                            val progress = if (totalBytes > 0) {
-                                (downloaded.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
-                            } else {
-                                0f
-                            }
-                            val nowNs = System.nanoTime()
-                            if (nowNs - lastEmitNs >= 80_000_000L ||
-                                progress - lastEmitProgress >= 0.01f ||
-                                (totalBytes > 0 && downloaded >= totalBytes)
-                            ) {
-                                lastEmitNs = nowNs
-                                lastEmitProgress = progress
-                                onStatus(PackDownloadStatus.Downloading(progress, downloaded, totalBytes))
-                            }
-                        }
-                    }
-                }
-                val finalProgress = if (totalBytes > 0) {
-                    (downloaded.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
-                } else {
-                    1f
-                }
-                onStatus(PackDownloadStatus.Downloading(finalProgress, downloaded, totalBytes))
-            } finally {
-                conn.disconnect()
-            }
-
-            val actualHex = digest.digest().joinToString("") { "%02x".format(it) }
-            if (entry.sha256.isNotBlank() && !actualHex.equals(entry.sha256, ignoreCase = true)) {
-                error("Checksum mismatch for $resortId")
-            }
+            val actualHex = withFreshManifestRetry(
+                stored = getCachedManifest(),
+                refresh = { fetchManifest(forceRefresh = true).getOrThrow() },
+            ) { manifest -> downloadZip(resortId, manifest, cacheZip, onStatus) }
 
             onStatus(PackDownloadStatus.Extracting)
             if (stagingDir.exists()) stagingDir.deleteRecursively()
@@ -247,12 +223,99 @@ class PackDownloadManager(
             onStatus(PackDownloadStatus.Idle)
             throw ce
         } catch (err: Exception) {
-            onStatus(PackDownloadStatus.Error(err.message ?: "Download failed"))
+            Log.w("PackDownload", "Downloading $resortId failed", err)
+            onStatus(PackDownloadStatus.Error(packFailureReason(err)))
             Result.failure(err)
         } finally {
             if (cacheZip.exists()) cacheZip.delete()
             if (stagingDir.exists()) stagingDir.deleteRecursively()
         }
+    }
+
+    /** Downloads the pack of [resortId] into [cacheZip] and returns its SHA-256 once that matches the list. */
+    private suspend fun downloadZip(
+        resortId: String,
+        manifest: RemotePacksManifest,
+        cacheZip: File,
+        onStatus: (PackDownloadStatus) -> Unit,
+    ): String {
+        val entry = manifest.packs[resortId] ?: throw PackDownloadException(
+            PackDownloadFailure.NOT_AVAILABLE,
+            "Resort pack '$resortId' not found in remote manifest",
+            mayBeStale = true,
+        )
+        val downloadUrl = if (manifest.baseUrl.endsWith("/")) {
+            "${manifest.baseUrl}${entry.file}"
+        } else {
+            "${manifest.baseUrl}/${entry.file}"
+        }
+
+        if (cacheZip.exists()) cacheZip.delete()
+
+        onStatus(PackDownloadStatus.Downloading(0f, 0L, entry.sizeBytes))
+        val conn = openConnectionFollowingRedirects(downloadUrl)
+        val digest = MessageDigest.getInstance("SHA-256")
+        try {
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                val missing = code == HttpURLConnection.HTTP_NOT_FOUND || code == HttpURLConnection.HTTP_GONE
+                throw PackDownloadException(
+                    if (missing) PackDownloadFailure.NOT_AVAILABLE else PackDownloadFailure.OTHER,
+                    "HTTP $code downloading ${entry.file}",
+                    mayBeStale = missing,
+                )
+            }
+            val totalBytes = conn.contentLengthLong.takeIf { it > 0 } ?: entry.sizeBytes
+            var downloaded = 0L
+            val buffer = ByteArray(64 * 1024)
+            var lastEmitNs = 0L
+            var lastEmitProgress = -1f
+
+            BufferedInputStream(conn.inputStream, 64 * 1024).use { input ->
+                BufferedOutputStream(FileOutputStream(cacheZip), 64 * 1024).use { output ->
+                    while (true) {
+                        coroutineContext.ensureActive()
+                        val read = input.read(buffer)
+                        if (read <= 0) break
+                        output.write(buffer, 0, read)
+                        digest.update(buffer, 0, read)
+                        downloaded += read
+                        val progress = if (totalBytes > 0) {
+                            (downloaded.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
+                        } else {
+                            0f
+                        }
+                        val nowNs = System.nanoTime()
+                        if (nowNs - lastEmitNs >= 80_000_000L ||
+                            progress - lastEmitProgress >= 0.01f ||
+                            (totalBytes > 0 && downloaded >= totalBytes)
+                        ) {
+                            lastEmitNs = nowNs
+                            lastEmitProgress = progress
+                            onStatus(PackDownloadStatus.Downloading(progress, downloaded, totalBytes))
+                        }
+                    }
+                }
+            }
+            val finalProgress = if (totalBytes > 0) {
+                (downloaded.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
+            } else {
+                1f
+            }
+            onStatus(PackDownloadStatus.Downloading(finalProgress, downloaded, totalBytes))
+        } finally {
+            conn.disconnect()
+        }
+
+        val actualHex = digest.digest().joinToString("") { "%02x".format(it) }
+        if (entry.sha256.isNotBlank() && !actualHex.equals(entry.sha256, ignoreCase = true)) {
+            throw PackDownloadException(
+                PackDownloadFailure.DAMAGED,
+                "Checksum mismatch for $resortId",
+                mayBeStale = true,
+            )
+        }
+        return actualHex
     }
 
     fun getLocalPackSha256(resortId: String): String? {
@@ -313,6 +376,8 @@ class PackDownloadManager(
                 instanceFollowRedirects = false
                 connectTimeout = 15_000
                 readTimeout = 60_000
+                useCaches = false
+                setRequestProperty("Cache-Control", "no-cache")
                 setRequestProperty("User-Agent", "SkiResort3D-Android")
             }
             val code = try {
