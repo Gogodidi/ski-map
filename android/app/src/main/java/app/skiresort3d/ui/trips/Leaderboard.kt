@@ -339,13 +339,14 @@ private fun Comparison(
     t: TripStrings,
     onDismiss: () -> Unit,
 ) {
+    val stacked = hasVeryLargeText()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, fontWeight = FontWeight.Bold, fontSize = 19.sp) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f))
+                    if (!stacked) Box(Modifier.weight(1f))
                     who.forEach { standing ->
                         val member = standing.member
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -360,18 +361,22 @@ private fun Comparison(
                 rows.forEach { row ->
                     val best = who.maxOf { row.value(it.total) }
                     val tied = who.all { row.value(it.total) == best }
-                    Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-                        Text(row.label(oneDay, t), fontSize = 13.sp, color = AlpineMuted, modifier = Modifier.weight(1f))
-                        who.forEach { standing ->
-                            val value = row.value(standing.total)
-                            Text(
-                                if (value > 0) row.text(value, unitSystem, t) else "–",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (value == best && !tied) AlpineBlue else AlpineInk,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.weight(1f),
-                            )
+                    val label = @Composable { modifier: Modifier -> Text(row.label(oneDay, t), fontSize = 13.sp, color = AlpineMuted, modifier = modifier) }
+                    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (stacked) label(Modifier)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (!stacked) label(Modifier.weight(1f))
+                            who.forEach { standing ->
+                                val value = row.value(standing.total)
+                                Text(
+                                    if (value > 0) row.text(value, unitSystem, t) else "–",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (value == best && !tied) AlpineBlue else AlpineInk,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
                         }
                     }
                 }
@@ -417,6 +422,10 @@ private fun Stepper(text: String, before: String, after: String, hasBefore: Bool
 
 private val GainGreen = Color(0xFF15803D)
 
+/** Then a name and a result don't fit beside each other. */
+@Composable
+private fun hasVeryLargeText() = LocalDensity.current.fontScale > 1.5f
+
 @Composable
 private fun Place(
     standing: Standing,
@@ -430,8 +439,7 @@ private fun Place(
     val member = standing.member
     val place = standing.place
     val total = standing.total
-    // With very large text, the name and the result don't fit beside each other.
-    val stacked = LocalDensity.current.fontScale > 1.5f
+    val stacked = hasVeryLargeText()
     val frame = Modifier
         .fillMaxWidth()
         .clip(RoundedCornerShape(12.dp))
