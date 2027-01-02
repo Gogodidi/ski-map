@@ -73,6 +73,10 @@ import app.skiresort3d.data.geo.GeoUtils
 import app.skiresort3d.data.model.RouteWaypoint
 import app.skiresort3d.data.model.UnitSystem
 import app.skiresort3d.data.navigation.NavigationEngine
+import app.skiresort3d.ui.common.DoneKeyboardOptions
+import app.skiresort3d.ui.common.dismissKeyboardOnTouch
+import app.skiresort3d.ui.common.doneKeyboardActions
+import app.skiresort3d.ui.common.keyboardField
 import app.skiresort3d.ui.i18n.AppStrings
 import app.skiresort3d.ui.navigation.SkiPlanDraftState
 import app.skiresort3d.ui.records.formatDist
@@ -375,6 +379,7 @@ fun SkiPlanToolbar(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .dismissKeyboardOnTouch()
                     .padding(horizontal = 16.dp)
                     .padding(bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -396,7 +401,9 @@ fun SkiPlanToolbar(
                     onValueChange = onTitleChange,
                     singleLine = true,
                     label = { Text(strings.planRouteTitleLabel) },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().keyboardField(),
+                    keyboardOptions = DoneKeyboardOptions,
+                    keyboardActions = doneKeyboardActions(),
                 )
                 LazyColumn(
                     modifier = Modifier
@@ -422,14 +429,18 @@ fun SkiPlanToolbar(
                                         onValueChange = { onUpdateWaypoint(idx, it, wp.note) },
                                         singleLine = true,
                                         label = { Text("Name", fontSize = 13.sp) },
-                                        modifier = Modifier.fillMaxWidth(),
+                                        modifier = Modifier.fillMaxWidth().keyboardField(),
+                                        keyboardOptions = DoneKeyboardOptions,
+                                        keyboardActions = doneKeyboardActions(),
                                     )
                                     OutlinedTextField(
                                         value = wp.note,
                                         onValueChange = { onUpdateWaypoint(idx, wp.name, it) },
                                         singleLine = true,
                                         label = { Text("Note", fontSize = 13.sp) },
-                                        modifier = Modifier.fillMaxWidth(),
+                                        modifier = Modifier.fillMaxWidth().keyboardField(),
+                                        keyboardOptions = DoneKeyboardOptions,
+                                        keyboardActions = doneKeyboardActions(),
                                     )
                                 }
                                 IconButton(onClick = { onDeleteWaypoint(idx) }) {

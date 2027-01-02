@@ -51,6 +51,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.skiresort3d.data.safety.WatchSession
 import app.skiresort3d.data.team.TeamQrHelper
+import app.skiresort3d.ui.common.DoneKeyboardOptions
+import app.skiresort3d.ui.common.dismissKeyboardOnTouch
+import app.skiresort3d.ui.common.doneKeyboardActions
+import app.skiresort3d.ui.common.keyboardField
 import app.skiresort3d.ui.i18n.AppStrings
 import app.skiresort3d.ui.theme.AlpineBlue
 import app.skiresort3d.ui.theme.AlpineInk
@@ -117,6 +121,7 @@ fun WatchSessionSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .dismissKeyboardOnTouch()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp),
@@ -176,7 +181,9 @@ fun WatchSessionSheet(
                     onValueChange = { skierName = it.take(32) },
                     label = { Text(strings.watchSkierNameLabel) },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().keyboardField(),
+                    keyboardOptions = DoneKeyboardOptions,
+                    keyboardActions = doneKeyboardActions(),
                 )
 
                 Text(
@@ -220,7 +227,9 @@ fun WatchSessionSheet(
                     label = { Text(strings.watchNoteLabel) },
                     placeholder = { Text(strings.watchNotePlaceholder, fontSize = 12.sp) },
                     maxLines = 2,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().keyboardField(),
+                    keyboardOptions = DoneKeyboardOptions,
+                    keyboardActions = doneKeyboardActions(),
                 )
 
                 if (!errorText.isNullOrBlank()) {

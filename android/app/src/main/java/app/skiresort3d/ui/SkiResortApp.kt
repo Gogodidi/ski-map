@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -491,6 +493,9 @@ fun SkiResortApp(
             val contentMod = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+            // The keyboard covers the page, so pages with text fields shrink to stay above it.
+            val formMod = contentMod.imePadding()
 
             when (activeTab) {
                 AppTab.RESORTS -> ResortsListScreen(
@@ -514,7 +519,7 @@ fun SkiResortApp(
                     },
                     onRequestNearestResort = { requestLocationFlow(true, null) },
                     onOpenSettings = { showSettings = true },
-                    modifier = contentMod,
+                    modifier = formMod,
                 )
 
                 AppTab.EXPLORE -> Box(modifier = contentMod) {
@@ -681,7 +686,7 @@ fun SkiResortApp(
                     onShareMemberGpx = { sess, summary -> teamViewModel.shareMemberGpx(context, sess.title, summary) },
                     onDeleteSession = teamViewModel::deleteCompletedSession,
                     onRopeToast = { msg -> teamViewModel.showMessage(msg) },
-                    modifier = contentMod,
+                    modifier = formMod,
                 )
             }
         }
