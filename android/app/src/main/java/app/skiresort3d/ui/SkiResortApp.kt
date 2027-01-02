@@ -75,6 +75,7 @@ import app.skiresort3d.service.TeamLocationBridge
 import app.skiresort3d.service.TeamLocationService
 import app.skiresort3d.ui.safety.SosSheet
 import app.skiresort3d.ui.safety.WatchSessionSheet
+import app.skiresort3d.ui.safety.watchTimerStringsFor
 import app.skiresort3d.ui.safety.readDeviceBatteryPct
 import kotlinx.coroutines.launch
 import app.skiresort3d.ui.settings.SettingsSheet
@@ -160,6 +161,8 @@ fun SkiResortApp(
 
     val localeCode = state.settings.resolvedLocaleCode()
     val strings = remember(localeCode) { appStringsFor(localeCode) }
+    // Without Firebase nobody can follow along, so no link is offered, also not in the SOS message.
+    val watchTimerStrings = if (watchRepo.isFirebaseAvailable) null else remember(localeCode) { watchTimerStringsFor(localeCode) }
     val teamStrings = remember(localeCode) { teamStringsFor(localeCode) }
     val isLiveTeam = teamUiState.backendMode == TeamBackendMode.AZURE
     val teamProblem by teamViewModel.problem.collectAsStateWithLifecycle()
@@ -1135,8 +1138,8 @@ fun SkiResortApp(
             location = liveLoc,
             localeCode = localeCode,
             strings = strings,
-            activeWatchShareUrl = activeWatchSession?.takeIf { it.isActive }?.let { watchRepo.buildShareUrl(it) },
-            onMarkWatchSos = activeWatchSession?.takeIf { it.isActive }?.let {
+            activeWatchShareUrl = activeWatchSession?.takeIf { it.isActive && watchTimerStrings == null }?.let { watchRepo.buildShareUrl(it) },
+            onMarkWatchSos = activeWatchSession?.takeIf { it.isActive && watchTimerStrings == null }?.let {
                 {
                     appScope.launch {
                         watchRepo.markSos()
@@ -1152,14 +1155,16 @@ fun SkiResortApp(
         val targetResortName = activeResort?.resortName ?: ""
         WatchSessionSheet(
             activeSession = activeWatchSession,
-            shareUrl = activeWatchSession?.let { watchRepo.buildShareUrl(it) },
+            shareUrl = activeWatchSession?.takeIf { watchTimerStrings == null }?.let { watchRepo.buildShareUrl(it) },
+            timerStrings = watchTimerStrings,
             defaultSkierName = teamUiState.user?.displayName ?: "Skier",
             resortName = targetResortName.ifBlank { null },
             isBusy = watchBusy,
             errorText = watchError,
             strings = strings,
             onStartSession = { skierName, expectedReturnAtMs, bufferMinutes, note ->
-                runWithLocationPermission {
+                val whenAllowed: (() -> Unit) -> Unit = if (watchTimerStrings == null) runWithLocationPermission else { start -> start() }
+                whenAllowed {
                     watchBusy = true
                     watchError = null
                     appScope.launch {
@@ -1184,7 +1189,7 @@ fun SkiResortApp(
                         )
                         watchBusy = false
                         res.onSuccess {
-                            if (!TeamLocationBridge.state.value.isSharing) {
+                            if (watchTimerStrings == null && !TeamLocationBridge.state.value.isSharing) {
                                 TeamLocationService.start(
                                     context = context,
                                     teamName = strings.watchActivePill,
@@ -1192,7 +1197,7 @@ fun SkiResortApp(
                                     autoStopMinutes = 0,
                                 )
                             }
-                            snackbarHostState.showSnackbar(strings.watchStartedToast)
+                            snackbarHostState.showSnackbar(watchTimerStrings?.started ?: strings.watchStartedToast)
                         }.onFailure { err ->
                             watchError = err.message ?: "Failed to create watch session"
                         }
@@ -1223,7 +1228,7 @@ fun SkiResortApp(
                         TeamLocationService.stop(context)
                     }
                     showWatchSheet = false
-                    snackbarHostState.showSnackbar(strings.watchSafeReturnedToast)
+                    snackbarHostState.showSnackbar(watchTimerStrings?.finished ?: strings.watchSafeReturnedToast)
                 }
             },
             onDeleteSession = {

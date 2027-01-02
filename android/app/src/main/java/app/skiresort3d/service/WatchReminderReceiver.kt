@@ -147,11 +147,11 @@ class WatchReminderReceiver : BroadcastReceiver() {
 
         val notif = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("留守頁將在 15 分鐘後到達預計收工時間")
+            .setContentTitle("離預計收工時間還有 15 分鐘")
             .setContentText("預計 $timeStr 收工（+${session.bufferMinutes}m 緩衝）。要延長時間或標記已平安下山？")
             .setStyle(
                 NotificationCompat.BigTextStyle()
-                    .bigText("預計 $timeStr 收工（+${session.bufferMinutes}m 緩衝）。若行程延長請點「延長 +1 小時」，已下山請點「我已平安下山」避免家人端跳逾時警示。"),
+                    .bigText("預計 $timeStr 收工（+${session.bufferMinutes}m 緩衝）。若行程延長請點「延長 +1 小時」，已下山請點「我已平安下山」。"),
             )
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
