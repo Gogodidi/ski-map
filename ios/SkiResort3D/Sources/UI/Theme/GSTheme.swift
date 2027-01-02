@@ -259,29 +259,44 @@ extension GS {
     }
 }
 
+/// The one material for what floats over the map: Liquid Glass on iOS 26 and later, a system blur
+/// before that, and the solid overlay color when people turn on Reduce Transparency. The 3D page
+/// does the same in web/src/ui/glass.css. Not for SOS, lists or cards.
+struct GSGlass<S: InsettableShape>: ViewModifier {
+    let shape: S
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if reduceTransparency {
+            framed(content.background(shape.fill(GS.Color.overlay)))
+        } else if #available(iOS 26.0, *) {
+            content.glassEffect(.regular, in: shape)
+        } else {
+            framed(content.background(.regularMaterial, in: shape))
+        }
+    }
+
+    private func framed<V: View>(_ view: V) -> some View {
+        view
+            .overlay(shape.strokeBorder(GS.Color.overlayBorder, lineWidth: 1))
+            .gsShadow(GS.Shadow.overlay)
+    }
+}
+
 extension View {
     func gsShadow(_ style: GS.ShadowStyle) -> some View {
         shadow(color: style.color, radius: style.radius, x: style.x, y: style.y)
     }
 
-    /// Opaque (96 %) panel over the map, with the overlay border and shadow. No blur.
+    /// Glass panel over the map or the camera image. See `GSGlass`.
     func gsOverlaySurface(cornerRadius: CGFloat = GS.Radius.md) -> some View {
-        background(
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .fill(GS.Color.overlay)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .strokeBorder(GS.Color.overlayBorder, lineWidth: 1)
-        )
-        .gsShadow(GS.Shadow.overlay)
+        modifier(GSGlass(shape: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)))
     }
 
     /// Same as `gsOverlaySurface` but capsule-shaped.
     func gsOverlayCapsule() -> some View {
-        background(Capsule().fill(GS.Color.overlay))
-            .overlay(Capsule().strokeBorder(GS.Color.overlayBorder, lineWidth: 1))
-            .gsShadow(GS.Shadow.overlay)
+        modifier(GSGlass(shape: Capsule()))
     }
 
     /// card: surface background with a 1 pt ring.

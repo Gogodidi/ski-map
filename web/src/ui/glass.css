@@ -10,8 +10,6 @@
   --gs-glass-panel: rgba(255, 255, 255, 0.74);
   --gs-glass-tile: rgba(238, 241, 245, 0.66);
   --gs-glass-line: rgba(8, 14, 22, 0.14);
-  --gs-glass-control-blur: blur(12px) saturate(1.8);
-  --gs-glass-panel-blur: blur(24px) saturate(1.8);
   --gs-glass-edge:
     inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 1px 0 0 rgba(255, 255, 255, 0.45),
     inset -1px -1px 0 rgba(255, 255, 255, 0.3), 0 0 0 0.5px rgba(8, 14, 22, 0.18);
@@ -29,42 +27,60 @@
   }
 }
 
+/* The blur is written out in each rule: Safari before 18 ignores var() in the prefixed property. */
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  @media not all and (prefers-reduced-transparency: reduce) {
-    @media not all and (prefers-contrast: more) {
-      html:not([data-glass='off']) .r3d-root .mc-btn:not(.is-active, :active),
-      html:not([data-glass='off']) .r3d-root .gps-locate-btn:not(.is-active, :active),
-      html:not([data-glass='off']) .r3d-root .mc-zoom,
-      html:not([data-glass='off']) .r3d-root .mc-legend-pill:not(:active) {
-        background: var(--gs-glass-control);
-        -webkit-backdrop-filter: var(--gs-glass-control-blur);
-        backdrop-filter: var(--gs-glass-control-blur);
-        box-shadow: var(--gs-glass-edge), var(--gs-shadow-overlay);
-      }
+  html:not([data-glass='off']) .r3d-root .mc-btn:not(.is-active):not(:active),
+  html:not([data-glass='off']) .r3d-root .gps-locate-btn:not(.is-active):not(:active),
+  html:not([data-glass='off']) .r3d-root .mc-zoom,
+  html:not([data-glass='off']) .r3d-root .mc-legend-pill:not(:active) {
+    background: var(--gs-glass-control);
+    -webkit-backdrop-filter: blur(12px) saturate(1.8);
+    backdrop-filter: blur(12px) saturate(1.8);
+    box-shadow: var(--gs-glass-edge), var(--gs-shadow-overlay);
+  }
 
-      html:not([data-glass='off']) .r3d-root .mc-zoom button + button {
-        border-color: var(--gs-glass-line);
-      }
+  html:not([data-glass='off']) .r3d-root .mc-zoom button + button {
+    border-color: var(--gs-glass-line);
+  }
 
-      html:not([data-glass='off']) .r3d-root .mc-legend-card,
-      html:not([data-glass='off']) .r3d-root .md-drawer:not(.is-full) {
-        background: var(--gs-glass-panel);
-        -webkit-backdrop-filter: var(--gs-glass-panel-blur);
-        backdrop-filter: var(--gs-glass-panel-blur);
-        box-shadow: var(--gs-glass-edge), var(--gs-shadow-overlay);
-      }
+  html:not([data-glass='off']) .r3d-root .mc-legend-card,
+  html:not([data-glass='off']) .r3d-root .md-drawer:not(.is-full) {
+    background: var(--gs-glass-panel);
+    -webkit-backdrop-filter: blur(24px) saturate(1.8);
+    backdrop-filter: blur(24px) saturate(1.8);
+    box-shadow: var(--gs-glass-edge), var(--gs-shadow-overlay);
+  }
 
-      html:not([data-glass='off']) .r3d-root .md-drawer:not(.is-full) .md-grabber {
-        background: var(--gs-color-text3);
-      }
+  html:not([data-glass='off']) .r3d-root .md-drawer:not(.is-full) .md-grabber {
+    background: var(--gs-color-text3);
+  }
 
-      html:not([data-glass='off']) .r3d-root .md-drawer:not(.is-full) .md-tile:not(:active) {
-        background: var(--gs-glass-tile);
-      }
+  html:not([data-glass='off']) .r3d-root .md-drawer:not(.is-full) .md-tile:not(:active) {
+    background: var(--gs-glass-tile);
+  }
 
-      html:not([data-glass='off']) .r3d-root .md-drawer:not(.is-full) .md-tool:not(.is-active) {
-        box-shadow: inset 0 0 0 1px var(--gs-glass-line);
-      }
-    }
+  html:not([data-glass='off']) .r3d-root .md-drawer:not(.is-full) .md-tool:not(.is-active) {
+    box-shadow: inset 0 0 0 1px var(--gs-glass-line);
+  }
+}
+
+/* Comes last and repeats the selectors. The two queries stay in one list: a browser that does
+ * not know the first one still follows the second. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root {
+    --gs-glass-control: var(--gs-color-overlay);
+    --gs-glass-panel: var(--gs-color-surface);
+    --gs-glass-tile: var(--gs-color-surface2);
+    --gs-glass-line: var(--gs-color-border);
+  }
+
+  html:not([data-glass='off']) .r3d-root .mc-btn:not(.is-active):not(:active),
+  html:not([data-glass='off']) .r3d-root .gps-locate-btn:not(.is-active):not(:active),
+  html:not([data-glass='off']) .r3d-root .mc-zoom,
+  html:not([data-glass='off']) .r3d-root .mc-legend-pill:not(:active),
+  html:not([data-glass='off']) .r3d-root .mc-legend-card,
+  html:not([data-glass='off']) .r3d-root .md-drawer:not(.is-full) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
