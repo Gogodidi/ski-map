@@ -41,6 +41,13 @@ try {
   }
   assert.equal((await call('DELETE', `${team}/me/location`, a.token)).status, 204);
   assert.equal((await call('POST', `${team}/sync`, b.token, {})).json.members.find((m) => m.id === a.me).location, null);
+  const meetup = `${team}/meetups/${randomBytes(8).toString('hex')}`;
+  const plan = { at: Date.now() + 3_600_000, resort: 'paradiski', place: { name: 'Transarc', lat: 45.57, lon: 6.83 }, invite: [b.me] };
+  assert.equal((await call('PUT', meetup, a.token, plan)).json.meetups[0].people[0].seen, 0);
+  assert.equal((await call('POST', `${meetup}/answer`, b.token, { rev: 1, answer: 'yes' })).status, 200);
+  assert.deepEqual((await call('POST', `${team}/sync`, a.token, {})).json.meetups[0].people, [{ id: b.me, answer: 'yes', seen: 1 }]);
+  assert.equal((await call('DELETE', meetup, b.token)).status, 403);
+  assert.equal((await call('DELETE', meetup, a.token)).json.meetups[0].cancelled, true);
   const after = (await call('DELETE', `${team}/members/${b.me}`, a.token)).json;
   assert.notEqual(after.team.code, a.team.code);
   assert.equal((await call('POST', `teams/${a.team.code}/members`, null, { profile: { name: 'B' } })).status, 404);

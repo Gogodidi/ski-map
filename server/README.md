@@ -38,6 +38,23 @@ A trip is a team with a resort and dates, so joining, leaving, removing and the 
 | `PUT teams/{code}/trip/days/{date}` | Note and route of a day |
 | `PUT teams/{code}/me/lodging` | Where I stay |
 
+## Meeting points
+
+A member picks a place, a time and teammates. Only those people see it; each can accept or decline.
+
+- **Delivery:** there is no push service. A phone gets invitations with its next `sync`, so right away while it records or shows the team, and otherwise when the app next asks. `seen` tells the person who asked which version has reached each phone.
+- **Changes:** only the person who asked can change or cancel. A new time or place raises `rev` and keeps the answers.
+- **Reminders** are set on the phone itself and need no connection.
+- **When it ends:** three hours after the meeting time it is no longer sent, and the hourly clean-up deletes it.
+
+| Call (under `/api`) | Does |
+|---|---|
+| `PUT teams/{code}/meetups/{id}` | Create or change; the phone makes the id, so repeating a call is safe |
+| `DELETE teams/{code}/meetups/{id}` | Cancel |
+| `POST teams/{code}/meetups/{id}/answer` | Accept, decline, or only report what has arrived |
+
+Every team answer carries `meetups`. Older apps ignore it.
+
 ## Page for family
 
 During a safety watch a skier can send family a link. Without the app it shows, on a map, the skier's last position, how old it is, the planned return, and whether they are overdue or asked for help.
