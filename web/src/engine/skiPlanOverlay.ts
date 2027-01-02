@@ -21,6 +21,8 @@ export interface SkiPlanOverlayController {
   setInteractionMode: (mode: SkiPlanInteractionMode) => void;
   /** Taps add route points now, so the map must not also select a run and move the camera. */
   isPlacingPoints: () => boolean;
+  /** The place on the ground under a point of the screen, or null off the detailed map. */
+  pickGround: (clientX: number, clientY: number) => { lat: number; lon: number } | null;
   setPlanWaypoints: (waypoints: BridgePlanWaypoint[]) => void;
   setNavigationOverlay: (nav: BridgeNavOverlay | null) => void;
   setHoverPoint: (pt: { lat: number; lon: number; ele?: number } | null) => void;
@@ -1010,6 +1012,10 @@ export function createSkiPlanOverlay(ctx: SkiPlanOverlayContext): SkiPlanOverlay
       applyInteractionMode(mode);
     },
     isPlacingPoints: () => interactionMode === 'tap',
+    pickGround(clientX, clientY) {
+      const hit = pickTerrain(clientX, clientY);
+      return hit ? toGeo(hit.x, hit.z) : null;
+    },
     setPlanWaypoints(waypoints) {
       // The app echoes our own edits back; taking them as new would wipe the undo history.
       if (JSON.stringify(waypoints) === JSON.stringify(planWaypoints)) return;

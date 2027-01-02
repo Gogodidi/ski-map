@@ -15,6 +15,7 @@ struct Resort3DView: View {
     let session: ActiveResortSession
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// Bottom edge (window y) of the native top area: legacy bar + hint, or the hint alone.
     @State private var topChromeBottom: CGFloat = 0
@@ -76,6 +77,7 @@ struct Resort3DView: View {
         .onAppear { pushSheetMode() }
         .task { await viewModel.webViewPool.monitorResortPage() }
         .onChange(of: bottomPanelVisible) { _ in pushSheetMode() }
+        .onChange(of: reduceTransparency) { viewModel.webViewPool.pushGlass(reduceTransparency: $0) }
         .onDisappear {
             // The pool outlives this screen; do not leave a panel size behind for the next resort.
             viewModel.webViewPool.updateResortLayout(top: 0, bottom: 0, sheet: .auto, legacyContent: 0)
@@ -139,6 +141,9 @@ struct Resort3DView: View {
             },
             onOpenAr: {
                 viewModel.showArPeakFinder = true
+            },
+            onDayRoutesChanged: { json in
+                viewModel.dayRouteStore.save(json)
             }
             // onChromeReady: WebViewPool tracks it; this screen observes pool.resortChromeReady.
         )

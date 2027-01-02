@@ -396,6 +396,13 @@
   border-radius: 9999px;
 }
 
+/* Black runs would vanish on the dark drawer */
+@media (prefers-color-scheme: dark) {
+  .r3d-piste-dot {
+    box-shadow: 0 0 0 1.5px var(--gs-color-text2);
+  }
+}
+
 .r3d-empty-msg {
   margin: 0;
   padding: 16px 0;
@@ -1276,6 +1283,28 @@
   border: 1.5px solid #ffffff;
 }
 
+.ski3d-pill.route-mark {
+  min-width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  justify-content: center;
+  padding: 0 6px;
+  border: 2px solid #ffffff;
+  background: #18334b;
+  color: #ffffff;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ski3d-pill.route-mark.is-now {
+  background: #1d5c99;
+  box-shadow: 0 0 0 3px rgba(29, 92, 153, 0.35), 0 1px 6px rgba(12, 36, 59, 0.3);
+}
+
+.ski3d-pill.route-mark.is-done {
+  background: #8796a5;
+}
+
 .ski3d-pin-parking,
 .ski3d-pin-lodging {
   position: absolute;
@@ -1306,6 +1335,69 @@
 .ski3d-pin-lodging {
   border-radius: 9999px;
   background: #18334b;
+}
+
+.ski3d-pin-lodging span {
+  display: none;
+}
+
+.ski3d-pin-lodging.has-name {
+  width: auto;
+  gap: 4px;
+  padding: 0 8px 0 5px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ski3d-pin-lodging.has-name span {
+  display: inline;
+}
+
+/* While someone taps the ground to mark their stay, only places to stay answer besides the map */
+.ski3d-labels.is-picking .ski3d-pin-parking,
+.ski3d-labels.is-picking .ski3d-pill.spot {
+  pointer-events: none;
+}
+
+.ski3d-pin-stay {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: none;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px 0 7px;
+  border: 2px solid #ffffff;
+  border-radius: 9999px;
+  background: #4b5f73;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(12, 36, 59, 0.4);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.ski3d-pin-stay.is-mine {
+  background: #c2410c;
+}
+
+.ski3d-pin-stay::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 0 0 2px;
+  background: #ffffff;
+  transform: rotate(45deg);
+  z-index: -1;
 }
 
 .ski3d-pin-parking.is-selected,

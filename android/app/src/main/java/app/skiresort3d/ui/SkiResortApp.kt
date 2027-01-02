@@ -113,6 +113,8 @@ import app.skiresort3d.ui.theme.OfflineGreen
 import app.skiresort3d.ui.theme.OfflineGreenBg
 import app.skiresort3d.ui.theme.OnlineBlueBg
 import app.skiresort3d.data.repository.AppUpdateManager
+import app.skiresort3d.data.repository.DayRouteRepository
+import app.skiresort3d.ui.dayroute.TodayRouteBar
 import app.skiresort3d.ui.update.AppUpdateDialog
 import app.skiresort3d.ui.update.AutoUpdatePermissionPrompt
 import app.skiresort3d.ui.update.WhatsNew
@@ -179,6 +181,7 @@ fun SkiResortApp(
     val appScope = rememberCoroutineScope()
 
     val localeCode = state.settings.resolvedLocaleCode()
+    val liveDayRoute by remember(context) { DayRouteRepository.getInstance(context) }.live.collectAsStateWithLifecycle()
     val strings = remember(localeCode) { appStringsFor(localeCode) }
     val familyState by watchRepo.family.collectAsStateWithLifecycle()
     val familyStrings = remember(localeCode) { familyStringsFor(localeCode) }
@@ -602,35 +605,41 @@ fun SkiResortApp(
         Scaffold(
             snackbarHost = { if (activeResort == null && selectedDetail == null) SnackbarHost(hostState = snackbarHostState) },
             bottomBar = {
-                NavigationBar(containerColor = Color.White) {
-                    AppTab.entries.forEach { tab ->
-                        val label = when (tab) {
-                            AppTab.RESORTS -> strings.tabResorts
-                            AppTab.EXPLORE -> strings.tabExplore
-                            AppTab.RECORDS -> strings.tabRecords
-                            AppTab.TEAM -> strings.tabTeam
+                Column {
+                    TodayRouteBar(live = liveDayRoute, localeCode = localeCode) { live ->
+                        webViewPool.openDayRouteOnMap()
+                        openResort(live.resortId, "portal", null)
+                    }
+                    NavigationBar(containerColor = Color.White) {
+                        AppTab.entries.forEach { tab ->
+                            val label = when (tab) {
+                                AppTab.RESORTS -> strings.tabResorts
+                                AppTab.EXPLORE -> strings.tabExplore
+                                AppTab.RECORDS -> strings.tabRecords
+                                AppTab.TEAM -> strings.tabTeam
+                            }
+                            NavigationBarItem(
+                                selected = activeTab == tab,
+                                onClick = { activeTab = tab },
+                                icon = { Icon(tab.icon, contentDescription = label) },
+                                label = {
+                                    Text(
+                                        text = label,
+                                        fontSize = 11.sp,
+                                        fontWeight = if (activeTab == tab) FontWeight.Bold else FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = AlpineBlue,
+                                    selectedTextColor = AlpineBlue,
+                                    unselectedIconColor = AlpineMuted,
+                                    unselectedTextColor = AlpineMuted,
+                                    indicatorColor = AlpineBlue.copy(alpha = 0.12f),
+                                ),
+                            )
                         }
-                        NavigationBarItem(
-                            selected = activeTab == tab,
-                            onClick = { activeTab = tab },
-                            icon = { Icon(tab.icon, contentDescription = label) },
-                            label = {
-                                Text(
-                                    text = label,
-                                    fontSize = 11.sp,
-                                    fontWeight = if (activeTab == tab) FontWeight.Bold else FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = AlpineBlue,
-                                selectedTextColor = AlpineBlue,
-                                unselectedIconColor = AlpineMuted,
-                                unselectedTextColor = AlpineMuted,
-                                indicatorColor = AlpineBlue.copy(alpha = 0.12f),
-                            ),
-                        )
                     }
                 }
             },

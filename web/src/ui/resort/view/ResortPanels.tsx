@@ -52,12 +52,12 @@ export function routeFilterLabel(m: Resort3dMessages, opt: RouteFilter, hasBlueR
 
 export const FooterPortalContext = createContext<HTMLDivElement | null>(null);
 
-function PanelFooterPortal({ children }: { children: ReactNode }) {
+export function PanelFooterPortal({ children }: { children: ReactNode }) {
   const target = useContext(FooterPortalContext);
   return target ? createPortal(children, target) : <>{children}</>;
 }
 
-function EntryMark({ entry }: { entry: CatalogEntry }) {
+export function EntryMark({ entry }: { entry: Pick<CatalogEntry, 'kind' | 'level'> }) {
   if (entry.kind === 'lift') {
     return (
       <Icon
@@ -102,7 +102,7 @@ function TextLinkButton({
   );
 }
 
-function SearchInput({
+export function SearchInput({
   value,
   onChange,
   placeholder,
@@ -1011,16 +1011,30 @@ function resolvePoiNames(poi: ResortPoi, locale: string) {
   };
 }
 
+/** A Latin lift name inside a Chinese or Japanese sentence gets a space on both sides. */
+export function spacedLiftName(name: string, locale: SupportedLocale): string {
+  if (locale === 'en' || (locale as string) === 'ko') return name;
+  return name.replace(/^(?=[A-Za-z0-9])/, ' ').replace(/(?<=[A-Za-z0-9#.])$/, ' ');
+}
+
+/** The name to show for a place, in the reader's language when it has one. */
+export function poiTitle(poi: ResortPoi, locale: SupportedLocale): string | null {
+  return resolvePoiNames(poi, locale).title;
+}
+
 export function PoiCard({
   m,
   locale,
   poi,
   nearestLift,
+  stay,
   onClose,
 }: {
   m: Resort3dMessages;
   locale: SupportedLocale;
   poi: ResortPoi;
+  /** Without an action, `label` tells that this already is the stay. */
+  stay?: { label: string; onChoose?: () => void } | null;
   nearestLift: { name: string; metres: number } | null;
   onClose: () => void;
 }) {
@@ -1033,12 +1047,7 @@ export function PoiCard({
   const lodgingType = isParking ? null : (typeMap[poi.type] ?? null);
   const coords = `${poi.lat},${poi.lon}`;
 
-  const liftDisplay =
-    nearestLift && locale !== 'en' && (locale as string) !== 'ko'
-      ? nearestLift.name
-          .replace(/^(?=[A-Za-z0-9])/, ' ')
-          .replace(/(?<=[A-Za-z0-9#.])$/, ' ')
-      : nearestLift?.name;
+  const liftDisplay = nearestLift && spacedLiftName(nearestLift.name, locale);
 
   const facts = [
     nearestLift &&
@@ -1117,6 +1126,15 @@ export function PoiCard({
         </ul>
       )}
 
+      {stay &&
+        (stay.onChoose ? (
+          <button type="button" className="ll-btn is-primary st-choose" onClick={stay.onChoose}>
+            {stay.label}
+          </button>
+        ) : (
+          <p className="st-chosen">{stay.label}</p>
+        ))}
+
       <div className="r3d-card-links">
         {links.map((link) => (
           <a
@@ -1133,7 +1151,7 @@ export function PoiCard({
       </div>
 
       <p className="r3d-card-note">
-        {isParking ? poiMsg.parkingNote : poiMsg.lodgingNote}
+        {isParking ? poiMsg.parkingNote : poi.id.startsWith('ov/') ? poiMsg.lodgingNoteOverture : poiMsg.lodgingNote}
       </p>
     </section>
   );

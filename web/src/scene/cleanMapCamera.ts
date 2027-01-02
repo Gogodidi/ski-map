@@ -294,13 +294,14 @@ export class CleanMapCamera {
     };
   }
 
-  frameBox(box: THREE.Box3, duration = 0.68): void {
+  /** `back` steps further away, to get a wide box onto an upright phone. */
+  frameBox(box: THREE.Box3, duration = 0.68, back = 1): void {
     const center = new THREE.Vector3();
     const size = new THREE.Vector3();
     box.getCenter(center);
     box.getSize(size);
     const radius = Math.max(260, size.length() * 0.55);
-    const dist = THREE.MathUtils.clamp(radius * 2.15, 420, 9800);
+    const dist = THREE.MathUtils.clamp(radius * 2.15 * back, 420, 9800 * back);
     const pitch = THREE.MathUtils.clamp(this.goal.t, 0.36, 0.85);
     this.panVelX = 0;
     this.panVelZ = 0;

@@ -28,7 +28,7 @@ final class WebChromeBridgeV2Tests: XCTestCase, WKNavigationDelegate {
         context.evaluateScript("var window = {};")
         context.evaluateScript(WebViewBridgeHandler.androidHostShimScript)
         XCTAssertNil(exception)
-        for name in ["onBack", "onOpenAr", "onChromeReady", "onOpenSos", "onOpenSkiPlan"] {
+        for name in ["onBack", "onOpenAr", "onChromeReady", "onStayPicked", "onStayChanged", "onOpenSos", "onOpenSkiPlan"] {
             XCTAssertEqual(context.evaluateScript("typeof window.AndroidHost.\(name)")?.toString(), "function", name)
         }
         // Without webkit.messageHandlers the calls must not throw.
@@ -37,6 +37,21 @@ final class WebChromeBridgeV2Tests: XCTestCase, WKNavigationDelegate {
     }
 
     // MARK: messages → callbacks
+
+    func testStayPickedGivesThePlaceOrNothing() {
+        let bridge = WebViewBridgeHandler()
+        var picked: [String] = []
+        var changed: [String] = []
+        bridge.callbacks = WebHostCallbacks(
+            onStayPicked: { picked.append($0) },
+            onStayChanged: { changed.append($0 + $1) }
+        )
+        bridge.handle(type: "onStayPicked", body: ["type": "onStayPicked", "json": "{\"name\":\"Yama Lodge\"}"])
+        bridge.handle(type: "onStayPicked", body: ["type": "onStayPicked"])
+        bridge.handle(type: "onStayChanged", body: ["type": "onStayChanged", "resortId": "madarao", "json": "{}"])
+        XCTAssertEqual(changed, ["madarao{}"])
+        XCTAssertEqual(picked, ["{\"name\":\"Yama Lodge\"}", ""])
+    }
 
     func testV2MessagesFireCallbacks() {
         let bridge = WebViewBridgeHandler()
