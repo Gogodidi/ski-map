@@ -4,6 +4,9 @@ import android.content.Context
 import app.skiresort3d.BuildConfig
 import app.skiresort3d.data.db.RouteEntity
 import app.skiresort3d.service.TeamLink
+import app.skiresort3d.service.MeetupAlarms
+import app.skiresort3d.service.MeetupNotifier
+import app.skiresort3d.service.TeamPush
 import app.skiresort3d.data.model.RouteWaypoint
 import com.google.firebase.FirebaseApp
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -86,6 +89,9 @@ interface TeamBackend {
     fun setSos(on: Boolean) = Unit
     val sosDelivery: StateFlow<SosDelivery> get() = SOS_SENDING
     fun clearProblem() = Unit
+
+    /** null where the team has no service that can pass them on. */
+    val meetups: MeetupCenter? get() = null
     suspend fun saveProfile(profile: TeamProfile) = Unit
 }
 
@@ -110,6 +116,12 @@ object TeamBackendFactory {
                 azure ?: AzureTeamBackend(
                     api = TeamApiClient(BuildConfig.TEAM_API_URL),
                     storage = DeviceTeamStorage(appContext),
+                    meetups = MeetupCenter(
+                        storage = DeviceMeetupStorage(appContext),
+                        onReminders = { MeetupAlarms.set(appContext, it) },
+                        onNews = { news, state -> MeetupNotifier.tell(appContext, news, state) },
+                        pushAddress = { TeamPush.address(appContext) },
+                    ),
                 ).also {
                     azure = it
                     TeamLink.connect(appContext, it)

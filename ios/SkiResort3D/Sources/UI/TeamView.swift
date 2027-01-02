@@ -33,6 +33,7 @@ struct TeamView: View {
                         onLeave: { confirmLeave = true }
                     )
                     if viewModel.teamBackend.activeRoom != nil {
+                        MeetupCard(center: viewModel.teamBackend.meetups, backend: viewModel.teamBackend, strings: s)
                         BleSafetyRopeCard(
                             manager: viewModel.bleSafetyRope,
                             team: viewModel.teamBackend,

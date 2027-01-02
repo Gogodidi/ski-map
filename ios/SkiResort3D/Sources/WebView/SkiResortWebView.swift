@@ -102,6 +102,7 @@ final class WebViewPool: NSObject, ObservableObject, WKNavigationDelegate {
     /// Set before the map opens: what it then does first.
     var mapRequest: MapRequest?
     private var stays: [BridgeStayPayload] = []
+    private var meetups: [BridgeMeetupPayload] = []
     private var resortLayout = ResortChromeLayout.none
     /// One per web view: only the newest page load may receive the pending state.
     private var bridgeWaitTokens: [ObjectIdentifier: UUID] = [:]
@@ -215,6 +216,12 @@ final class WebViewPool: NSObject, ObservableObject, WKNavigationDelegate {
         guard list != stays else { return }
         stays = list
         if let wv = resortWebView { WebViewBridgeHandler.pushStays(list, to: wv) }
+    }
+
+    func pushMeetups(_ list: [BridgeMeetupPayload]) {
+        guard list != meetups else { return }
+        meetups = list
+        if let wv = resortWebView { WebViewBridgeHandler.pushMeetups(list, to: wv) }
     }
 
     func pushMultiReplay(_ payload: BridgeMultiReplayPayload?) {
@@ -391,6 +398,7 @@ final class WebViewPool: NSObject, ObservableObject, WKNavigationDelegate {
         WebViewBridgeHandler.pushDayRoutes(savedDayRoutes(), to: webView)
         guard webView === resortWebView else { return }
         WebViewBridgeHandler.pushStays(stays, to: webView)
+        WebViewBridgeHandler.pushMeetups(meetups, to: webView)
         sendMapRequest(to: webView)
         if let replay = pendingReplayTrack {
             WebViewBridgeHandler.pushReplayTrack(replay, to: webView)

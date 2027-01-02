@@ -2,7 +2,8 @@ import SwiftUI
 
 @main
 struct SkiResort3DApp: App {
-    @StateObject private var viewModel = MainViewModel()
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @StateObject private var viewModel = MainViewModel(teamBackend: .shared)
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {

@@ -1,12 +1,12 @@
 # Team location service
 
 Lets a ski team see each other's name, avatar and last position in the iPhone and Android apps.
-Azure Functions (Flex Consumption, Node) and one Azure Table. No Firebase, no accounts.
+Azure Functions (Flex Consumption, Node) and one Azure Table. No accounts. Push messages go through Google and Apple, if their keys are set.
 
 - **Who can read a team:** only its members. Joining with the 6-character invite code gives that phone its own random token; the server keeps only the token's hash.
 - **What is kept:** each member's name, avatar and *last* position. There is no track history. A position is deleted when its owner stops sharing or leaves; until the phone can reach the service, teammates still see the last one. After 24 hours it is no longer shown, and an hourly clean-up deletes it. Someone whose phone has not been in touch for 90 days is removed, and a team without members is deleted.
 - **Invite code:** whoever has it can join and see everyone. Removing a member changes the code. Wrong codes are limited to 20 per address in 10 minutes.
-- **Secrets:** none in the apps or in this repository. The Function reads its table with a managed identity.
+- **Secrets:** none in the apps or in this repository. The Function reads its table with a managed identity. The two push keys are only in the Function's settings.
 
 | Call (under `/api`) | Does |
 |---|---|
@@ -43,6 +43,31 @@ A trip is a team with a resort and dates, so joining, leaving, removing and the 
 | `PUT teams/{code}/trip` | Captain: name, resort, dates |
 | `PUT teams/{code}/trip/days/{date}` | Note and route of a day |
 | `PUT teams/{code}/me/lodging` | Where I stay |
+
+## Meeting points
+
+A member picks a place, a time and teammates. Only those people see it; each can accept or decline.
+
+- **Delivery:** a phone gets invitations with its next `sync`, so right away while it records or shows the team. A push message wakes it when the app is closed. `seen` tells the person who asked which version has reached each phone.
+- **Changes:** only the person who asked can change or cancel. A new time or place raises `rev` and keeps the answers.
+- **Reminders** are set on the phone itself and need no connection.
+- **When it ends:** three hours after the meeting time it is no longer sent, and the hourly clean-up deletes it.
+
+| Call (under `/api`) | Does |
+|---|---|
+| `PUT teams/{code}/meetups/{id}` | Create or change; the phone makes the id, so repeating a call is safe |
+| `DELETE teams/{code}/meetups/{id}` | Cancel |
+| `POST teams/{code}/meetups/{id}/answer` | Accept, decline, or only report what has arrived |
+| `PUT teams/{code}/me/push`, `DELETE teams/{code}/me/push` | Where to send this phone's push messages |
+
+Every team answer carries `meetups`. Older apps ignore it.
+
+### Push messages
+
+- **What Google and Apple see:** Android gets only "ask the service", and writes the notification itself. An iPhone notification holds the name of the person and the time, never the place.
+- **Keys:** `./set-push-keys.sh <folder>` stores them in the Function's settings. Without them everything else works; `PUT me/push` then answers `push: false`, and the app says that invitations arrive when it is open.
+- **A phone's push address** is kept with its member and deleted with it, never shown to others, and forgotten when Google or Apple say it is gone.
+- Apple's key is for Production, which is what TestFlight and App Store versions use. Builds put on a phone by Xcode get no push.
 
 ## Page for family
 

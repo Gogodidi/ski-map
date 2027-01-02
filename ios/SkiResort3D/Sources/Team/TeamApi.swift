@@ -85,6 +85,25 @@ struct TeamSnapshot: Decodable, Equatable {
     let share: Int
     let team: Team
     let members: [Member]
+    var meetups: [Meetup] = []
+}
+
+extension TeamSnapshot {
+    private enum CodingKeys: String, CodingKey { case now, me, token, share, team, members, meetups }
+
+    /// A service from before meeting points does not send any.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            now: try c.decode(Int64.self, forKey: .now),
+            me: try c.decode(String.self, forKey: .me),
+            token: try c.decodeIfPresent(String.self, forKey: .token),
+            share: try c.decode(Int.self, forKey: .share),
+            team: try c.decode(Team.self, forKey: .team),
+            members: try c.decode([Member].self, forKey: .members),
+            meetups: try c.decodeIfPresent([Meetup].self, forKey: .meetups) ?? []
+        )
+    }
 }
 
 protocol TeamApi: AnyObject {
@@ -97,6 +116,13 @@ protocol TeamApi: AnyObject {
     func leave(_ membership: TeamMembership) async throws
     func makeLeader(_ membership: TeamMembership, memberId: String) async throws -> TeamSnapshot
     func remove(_ membership: TeamMembership, memberId: String) async throws -> TeamSnapshot
+    func saveMeetup(_ membership: TeamMembership, _ meetup: Meetup) async throws -> TeamSnapshot
+    func cancelMeetup(_ membership: TeamMembership, id: String) async throws -> TeamSnapshot
+    /// Without an `answer` it only says that this version has arrived.
+    func answerMeetup(_ membership: TeamMembership, id: String, rev: Int, answer: String?) async throws -> TeamSnapshot
+    /// - Returns: whether the service can really send push messages to this phone.
+    func registerPush(_ membership: TeamMembership, _ address: PushAddress) async throws -> Bool
+    func removePush(_ membership: TeamMembership) async throws
 }
 
 final class TeamApiClient: TeamApi {
@@ -134,6 +160,9 @@ final class TeamApiClient: TeamApi {
     private struct JoinBody: Encodable { let profile: ProfileBody }
     private struct SyncBody: Encodable { let location: TeamPositionUpload?; let share: Int?; let sos: Bool? }
     private struct MemberBody: Encodable { let memberId: String }
+    private struct MeetupBody: Encodable { let at: Int64; let resort: String; let place: MeetPlace; let invite: [String] }
+    private struct AnswerBody: Encodable { let rev: Int; let answer: String? }
+    private struct PushReply: Decodable { let push: Bool }
 
     func create(teamName: String, profile: TeamProfile) async throws -> TeamSnapshot {
         try await snapshot("POST", "teams", body: CreateBody(name: teamName, profile: ProfileBody(profile)))
@@ -175,6 +204,28 @@ final class TeamApiClient: TeamApi {
     func remove(_ m: TeamMembership, memberId: String) async throws -> TeamSnapshot {
         let data = try await send("DELETE", "teams/\(m.code)/members/\(memberId)", token: m.token, body: nil)
         return try Self.decode(data)
+    }
+
+    func saveMeetup(_ m: TeamMembership, _ meetup: Meetup) async throws -> TeamSnapshot {
+        let body = MeetupBody(at: meetup.at, resort: meetup.resort, place: meetup.place, invite: meetup.people.map(\.id))
+        return try await snapshot("PUT", "teams/\(m.code)/meetups/\(meetup.id)", token: m.token, body: body)
+    }
+
+    func cancelMeetup(_ m: TeamMembership, id: String) async throws -> TeamSnapshot {
+        try Self.decode(try await send("DELETE", "teams/\(m.code)/meetups/\(id)", token: m.token, body: nil))
+    }
+
+    func answerMeetup(_ m: TeamMembership, id: String, rev: Int, answer: String?) async throws -> TeamSnapshot {
+        try await snapshot("POST", "teams/\(m.code)/meetups/\(id)/answer", token: m.token, body: AnswerBody(rev: rev, answer: answer))
+    }
+
+    func registerPush(_ m: TeamMembership, _ address: PushAddress) async throws -> Bool {
+        let data = try await send("PUT", "teams/\(m.code)/me/push", token: m.token, body: try JSONEncoder().encode(address))
+        return (try? JSONDecoder().decode(PushReply.self, from: data))?.push ?? false
+    }
+
+    func removePush(_ m: TeamMembership) async throws {
+        _ = try await send("DELETE", "teams/\(m.code)/me/push", token: m.token, body: nil)
     }
 
     private func snapshot<Body: Encodable>(

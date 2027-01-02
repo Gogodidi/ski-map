@@ -10,6 +10,7 @@ import app.skiresort3d.MainActivity
 import app.skiresort3d.R
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import kotlinx.coroutines.runBlocking
 
 /**
  * Receives FCM notifications for captain route updates (`team_route_updated`)
@@ -17,13 +18,16 @@ import com.google.firebase.messaging.RemoteMessage
  */
 class SkiResortMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
+        // Runs on a thread of its own, and the app may stay awake only as long as this takes.
+        if (message.data["type"] == "team_sync") return runBlocking { TeamPush.fetch(applicationContext) }
         val title = message.notification?.title ?: message.data["title"] ?: "3D Ski Resort Team"
         val body = message.notification?.body ?: message.data["body"] ?: "Team update available"
         showAlert(title, body)
     }
 
     override fun onNewToken(token: String) {
-        // Token refresh hook for future topic subscriptions.
+        TeamPush.setToken(applicationContext, token)
+        TeamSyncWorker.schedule(applicationContext)
     }
 
     private fun showAlert(title: String, body: String) {

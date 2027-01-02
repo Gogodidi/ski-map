@@ -93,13 +93,25 @@ import app.skiresort3d.ui.safety.WatchSessionSheet
 import app.skiresort3d.ui.safety.familyStringsFor
 import app.skiresort3d.ui.safety.readDeviceBatteryPct
 import java.time.LocalDate
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import app.skiresort3d.ui.settings.SettingsSheet
 import app.skiresort3d.ui.team.LiveTeamScreen
 import app.skiresort3d.ui.team.TeamScreen
 import app.skiresort3d.ui.team.teamStringsFor
+import app.skiresort3d.ui.trips.DEFAULT_RESORT_ID
+import app.skiresort3d.ui.team.MeetupActions
+import app.skiresort3d.ui.team.MeetupCard
+import app.skiresort3d.ui.team.MeetupDraft
+import app.skiresort3d.ui.team.MeetupFlow
+import app.skiresort3d.ui.team.MeetupWindows
 import app.skiresort3d.ui.team.TeamViewModel
+import app.skiresort3d.ui.team.flagsJson
+import app.skiresort3d.ui.team.meetupStringsFor
+import app.skiresort3d.ui.webview.MapMeetups
+import app.skiresort3d.data.team.MeetupState
+import app.skiresort3d.service.TeamPush
 import app.skiresort3d.data.team.TeamBackendMode
 import app.skiresort3d.data.team.TeamProblem
 import app.skiresort3d.data.team.TeamQrHelper
@@ -166,6 +178,9 @@ fun SkiResortApp(
     onImportUriHandled: () -> Unit,
     pendingTeamInviteCode: String? = null,
     onTeamInviteHandled: () -> Unit = {},
+    /** From a notification about a meeting point. */
+    pendingMeetupId: String? = null,
+    onMeetupHandled: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -342,6 +357,30 @@ fun SkiResortApp(
     val mapResortId = activeResort?.resortId
     LaunchedEffect(mapResortId, trips, ownStays) {
         webViewPool.setStays(staysForMap(mapResortId, trips, ownStays, LocalDate.now()))
+    }
+
+    val meetupStrings = remember(localeCode) { meetupStringsFor(localeCode) }
+    val meetupFlow = remember { MeetupFlow() }
+    val meetupState by (teamViewModel.meetups?.state ?: remember { MutableStateFlow(MeetupState()) }).collectAsStateWithLifecycle()
+    val meetupRefused by (teamViewModel.meetups?.refused ?: remember { MutableStateFlow(false) }).collectAsStateWithLifecycle()
+    LaunchedEffect(localeCode) {
+        TeamPush.setLanguage(context, localeCode)
+        TeamPush.start(context)
+    }
+    LaunchedEffect(mapResortId, meetupState, meetupStrings) {
+        webViewPool.setMeetups(meetupState.flagsJson(mapResortId, meetupStrings))
+    }
+    LaunchedEffect(meetupRefused) {
+        if (meetupRefused) {
+            snackbarHostState.showSnackbar(meetupStrings.refused, duration = SnackbarDuration.Long)
+            teamViewModel.meetups?.refusedShown()
+        }
+    }
+    LaunchedEffect(pendingMeetupId) {
+        pendingMeetupId?.let {
+            meetupFlow.openId = it
+            onMeetupHandled()
+        }
     }
 
     LaunchedEffect(teamToast) {
@@ -613,6 +652,34 @@ fun SkiResortApp(
         }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { TeamLink.refresh() }
+
+    val meetupActions = MeetupActions(
+        pickPlace = { resort ->
+            val wanted = resort ?: state.userLocation?.let { at ->
+                DemElevationSampler.findContainingResort(at.lat, at.lon, state.catalog?.resorts.orEmpty())?.id
+            } ?: state.settings.recentResortIds.firstOrNull() ?: DEFAULT_RESORT_ID
+            if (activeResort?.resortId == wanted) {
+                webViewPool.pickMeetup()
+            } else {
+                webViewPool.pickMeetupOnMap()
+                openResort(wanted, "portal", null)
+            }
+            // Without the offline map the download question comes first, and nothing opens.
+            meetupFlow.choosingPlace = activeResort != null
+        },
+        send = { draft -> runWithNotifications { meetupFlow.openId = teamViewModel.sendMeetup(draft) } },
+        answer = { id, yes ->
+            // The answer counts either way; the question is only about the reminders.
+            teamViewModel.answerMeetup(id, yes)
+            if (yes) runWithNotifications { }
+        },
+        cancel = teamViewModel::cancelMeetup,
+        edit = { m -> meetupFlow.draft = MeetupDraft(m.id, m.resort, m.place, m.at, m.people.map { it.id }.toSet()) },
+        show = { m ->
+            webViewPool.showPlaceOnMap(m.place.lat, m.place.lon)
+            if (activeResort?.resortId == m.resort) webViewPool.showAsked() else openResort(m.resort, "portal", null)
+        },
+    )
 
     // The 3D map's own locate key asks through the same explanation as the rest of the app
     DisposableEffect(webViewPool) {
@@ -913,6 +980,7 @@ fun SkiResortApp(
                     onDisbandTeam = { teamViewModel.disbandTeam(context) },
                     onMessage = teamViewModel::showMessage,
                     modifier = formMod,
+                    meetups = { MeetupCard(meetupState, teamUiState, meetupStrings, meetupActions) },
                 ) else TeamScreen(
                     uiState = teamUiState,
                     userLocation = liveLoc,
@@ -1160,6 +1228,19 @@ fun SkiResortApp(
                         webViewPool.pickStay(save = it.tripId == null)
                     }
                 },
+                meetups = MapMeetups(
+                    onNew = {
+                        val others = teamUiState.team?.members.orEmpty().any { it.uid != teamUiState.user?.uid }
+                        if (isLiveTeam && others) {
+                            meetupActions.pickPlace(overlay.resortId)
+                        } else {
+                            val why = if (teamUiState.team == null) meetupStrings.needTeam else meetupStrings.needPeople
+                            appScope.launch { snackbarHostState.showSnackbar(why, duration = SnackbarDuration.Long) }
+                        }
+                    },
+                    onPicked = { json -> meetupFlow.placePicked(json, overlay.resortId) },
+                    onTapped = { meetupFlow.openId = it },
+                ),
                 onSkied = { json ->
                     if (json != null) tripsViewModel.skiedChanged(overlay.resortId, json) else activeResort = null
                 },
@@ -1170,6 +1251,7 @@ fun SkiResortApp(
                     webViewPool.setDrawMode(false)
                     webViewPool.clearSkiPlan()
                     lodgingPick = null
+                    meetupFlow.choosingPlace = false
                     activeResort = null
                 },
                 modifier = Modifier.fillMaxSize(),
@@ -1181,6 +1263,8 @@ fun SkiResortApp(
             )
         }
     }
+
+    MeetupWindows(meetupFlow, meetupState, teamUiState, meetupStrings, meetupActions)
 
     if (showLocationDisclosure) {
         AlertDialog(

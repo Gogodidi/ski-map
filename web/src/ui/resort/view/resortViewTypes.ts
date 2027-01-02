@@ -3,11 +3,12 @@ import { useFormat } from '../../i18n.tsx';
 import type { RunLabel } from '../../../scene/runLabels.ts';
 import type { RunStatus } from '../../../data/resortConditions.ts';
 import type { Resort3dMessages } from '../../locales.ts';
+import type { MeetupFlag } from '../../../planner/meetups.ts';
 import type { ChainStop, RouteChain } from '../../../scene/routeChain.ts';
 
 export type PanelTab = 'forecast' | 'lastLift' | 'route' | 'pistes' | 'lifts' | 'plan' | 'day' | 'about';
 /** A panel that takes over the drawer until the person taps Done. */
-export type DrawerPage = 'layers' | 'analysis' | 'heatmap' | 'stay';
+export type DrawerPage = 'layers' | 'analysis' | 'heatmap' | 'stay' | 'meet';
 export type SheetSnap = 'fold' | 'summary' | 'expand';
 export type RouteFilter = 'any' | 'avoidAdvanced' | 'beginner';
 export type EndpointSide = 'from' | 'to';
@@ -219,6 +220,8 @@ export interface Ski3dViewerHandle {
   lodging?: () => ResortPoi[];
   /** Pins that always show: where this person and their friends stay. */
   setStays?: (stays: Array<{ id: string; lat: number; lon: number; label: string; mine: boolean }>) => void;
+  /** Flags of meeting points. A tap on one is sent as 'meetupSelected'. */
+  setMeetups?: (flags: MeetupFlag[]) => void;
   /** While on, a tap on the ground gives its place as 'groundPicked' and selects nothing else. */
   setGroundPick?: (on: boolean) => void;
   /** Moves the camera close to a place, without touching the dot of the phone's own position. */

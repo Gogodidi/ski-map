@@ -569,9 +569,16 @@
 .md-tiles,
 .md-tools {
   display: grid;
-  grid-auto-columns: minmax(0, 1fr);
+  /* Six tools do not fit a phone with readable labels: then the row scrolls and the last one peeks in */
+  grid-auto-columns: minmax(62px, 1fr);
   grid-auto-flow: column;
   gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.md-tools::-webkit-scrollbar {
+  display: none;
 }
 
 .md-tile,

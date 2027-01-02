@@ -44,6 +44,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.ericlin.skimap
         PRODUCT_NAME: SkiResort3D
         INFOPLIST_FILE: SkiResort3D/Info.plist
+        CODE_SIGN_ENTITLEMENTS: SkiResort3D/SkiResort3D.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Automatic
         IPHONEOS_DEPLOYMENT_TARGET: "16.0"

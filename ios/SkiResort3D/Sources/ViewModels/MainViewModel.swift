@@ -102,6 +102,7 @@ final class MainViewModel: ObservableObject {
     let bleSafetyRope: BleSafetyRopeManager
     let teamBackend: LiveTeamBackend
     let trips: TripsModel
+    let meetupFlow = MeetupFlow()
     let reliveExportBridge = ReliveExportBridge()
 
     private var cancellables = Set<AnyCancellable>()
@@ -242,6 +243,32 @@ final class MainViewModel: ObservableObject {
             }
             .store(in: &cancellables)
 
+        Publishers.CombineLatest($activeResortSession, self.teamBackend.meetups.$state)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] session, meetups in
+                self?.webViewPool.pushMeetups(meetups.flags(resort: session?.resort.id))
+            }
+            .store(in: &cancellables)
+
+        // A map that closed without an answer chose nothing.
+        $activeResortSession
+            .filter { $0 == nil }
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self, self.activeResortSession == nil else { return }
+                self.meetupFlow.choosingPlace = false
+            }
+            .store(in: &cancellables)
+
+        ForegroundNotifications.shared.$openedMeetup
+            .compactMap { $0 }
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] id in
+                self?.meetupFlow.openId = id
+                ForegroundNotifications.shared.openedMeetup = nil
+            }
+            .store(in: &cancellables)
+
         // "This trip" in the resort list follows the next trip.
         self.trips.$trips
             .map { $0.next(.today)?.resortId }
@@ -371,6 +398,68 @@ final class MainViewModel: ObservableObject {
     }
 
     func resort(_ id: String?) -> ResortItem? { catalog.resorts.first { $0.id == id } }
+
+    // MARK: - Meeting points
+
+    /// Opens the map to choose where to meet, or asks on the map that is open.
+    func pickMeetupPlace(resort: String? = nil) {
+        let nearest = nearestResort().flatMap { $0.distanceKm < 15 ? $0.resort.id : nil }
+        guard let id = activeResortSession?.resort.id ?? resort ?? nearest ?? tripResortId else { return }
+        if activeResortSession != nil {
+            webViewPool.sendAgain(.pickMeetup)
+        } else {
+            openMap(id, for: .pickMeetup)
+        }
+        // Without the offline map the download question comes first, and nothing opens.
+        meetupFlow.choosingPlace = activeResortSession != nil
+    }
+
+    func newMeetupFromMap(resortId: String) {
+        if teamBackend.activeRoom == nil {
+            meetupFlow.problem = strings.meetNeedTeam
+        } else if !teamBackend.members.contains(where: { $0.id != teamBackend.myId }) {
+            meetupFlow.problem = strings.meetNeedPeople
+        } else {
+            meetupFlow.draft = nil
+            pickMeetupPlace(resort: resortId)
+        }
+    }
+
+    func sendMeetup(_ draft: MeetupDraft) {
+        let center = teamBackend.meetups
+        let invite = Array(draft.invite)
+        if let id = draft.id {
+            center.change(id, at: draft.at, resort: draft.resort, place: draft.place, invite: invite)
+            meetupFlow.openId = id
+        } else {
+            meetupFlow.openId = center.plan(at: draft.at, resort: draft.resort, place: draft.place, invite: invite)
+        }
+        meetupFlow.draft = nil
+        askToRemind()
+    }
+
+    func answerMeetup(_ id: String, yes: Bool) {
+        teamBackend.meetups.answer(id, yes: yes)
+        MeetupNotices.dismiss(id)
+        if yes { askToRemind() }
+    }
+
+    func showMeetup(_ meetup: Meetup) {
+        let request = MapRequest.showPlace(lat: meetup.place.lat, lon: meetup.place.lon)
+        if activeResortSession?.resort.id == meetup.resort {
+            webViewPool.sendAgain(request)
+        } else {
+            openMap(meetup.resort, for: request)
+        }
+    }
+
+    /// iOS turns reminders away until notifications are allowed.
+    private func askToRemind() {
+        Task {
+            _ = await UNUserNotificationCenter.current().askToNotify()
+            teamBackend.meetups.remindAgain()
+        }
+    }
 
     func showRoute(_ route: TripRoute) {
         guard let json = route.json else { return }

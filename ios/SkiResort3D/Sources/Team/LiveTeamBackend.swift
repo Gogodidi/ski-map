@@ -55,6 +55,7 @@ final class LiveTeamBackend: ObservableObject {
     /// A teammate started to call for help.
     var onTeammateSos: ((TeamMember) -> Void)?
 
+    let meetups: MeetupCenter
     private let api: TeamApi
     private let storage: TeamStorage
     private let now: () -> Date
@@ -84,10 +85,12 @@ final class LiveTeamBackend: ObservableObject {
     init(
         api: TeamApi = TeamApiClient(),
         storage: TeamStorage = DeviceTeamStorage(),
+        meetups: MeetupCenter? = nil,
         runsLoop: Bool = true,
         now: @escaping () -> Date = Date.init
     ) {
         self.runsLoop = runsLoop
+        self.meetups = meetups ?? MeetupCenter()
         self.api = api
         self.storage = storage
         self.now = now
@@ -116,6 +119,10 @@ final class LiveTeamBackend: ObservableObject {
                 }
                 members = reported
             }
+        }
+        self.meetups.onWaiting = { [weak self] in
+            self?.startLoop()
+            self?.poke()
         }
     }
 
@@ -229,7 +236,11 @@ final class LiveTeamBackend: ObservableObject {
     /// - Returns: false without a connection: sharing has stopped, but my last position may still be there.
     @discardableResult
     func exitTrip() async -> Bool {
-        await end { try await self.api.deleteMyPosition($0) }
+        await end {
+            try await self.api.deleteMyPosition($0)
+            // This phone stops listening to the trip, so nothing should wake it for that. The position counts more.
+            try? await self.api.removePush($0)
+        }
     }
 
     /// Positions go out while a day is recorded, and stop with a pause or the end.
@@ -407,7 +418,7 @@ final class LiveTeamBackend: ObservableObject {
     // MARK: Sync loop
 
     private var shouldRun: Bool {
-        membership != nil && (isForeground || isSharing || recording != .idle || storage.mustDeletePosition)
+        membership != nil && (isForeground || isSharing || recording != .idle || storage.mustDeletePosition || meetups.hasWaiting)
     }
 
     private func startLoop() {
@@ -420,6 +431,25 @@ final class LiveTeamBackend: ObservableObject {
             }
             // stopLoop() clears this itself when it cancels.
             if !Task.isCancelled { self?.loop = nil }
+        }
+    }
+
+    /// For a push message or an answer given in a notification: one round, also without any screen.
+    func fetch() async {
+        let id = UIApplication.shared.beginBackgroundTask(withName: "team sync")
+        defer { if id != .invalid { UIApplication.shared.endBackgroundTask(id) } }
+        if loop == nil {
+            loop = Task { [weak self] in
+                await self?.syncOnce()
+                guard !Task.isCancelled else { return }
+                self?.loop = nil
+                self?.startLoop()
+            }
+            await loop?.value
+        } else {
+            // It may have asked the service just before the news.
+            poke()
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
         }
     }
 
@@ -492,14 +522,20 @@ final class LiveTeamBackend: ObservableObject {
                 upload = TeamUpload(share: shareNumber, sos: isSos, position: fix.map { position(of: $0) })
                 if let fix { lastSentFixAt = fix.at }
             }
+            let isCurrent = { self.membership == membership }
+            try await meetups.send(api, membership, isCurrent: isCurrent)
+            guard isCurrent() else { return }
             let snapshot = try await api.sync(membership, sent: upload)
-            guard self.membership == membership else { return }
+            guard isCurrent() else { return }
             apply(snapshot)
             if let upload, snapshot.share != upload.share {
                 // Turned away, because it was based on a number from before the last stop. Now there is a new one.
                 lastSentFixAt = nil
                 poke()
             }
+            // Says at once that an invitation has arrived.
+            try await meetups.send(api, membership, isCurrent: isCurrent)
+            guard isCurrent() else { return }
             await loadPhotos(membership)
         } catch TeamApiError.notMember {
             if self.membership == membership { wasRemoved() }
@@ -532,6 +568,7 @@ final class LiveTeamBackend: ObservableObject {
         if storage.inviteCode != snapshot.team.code { storage.inviteCode = snapshot.team.code }
         activeRoom = TeamRoom(inviteCode: snapshot.team.code, name: snapshot.team.name)
         myId = snapshot.me
+        meetups.received(snapshot)
         reported = snapshot.members.map { m in
             let isMine = m.id == snapshot.me
             return TeamMember(
@@ -625,6 +662,7 @@ final class LiveTeamBackend: ObservableObject {
         myId = nil
         members = []
         photos = [:]
+        meetups.clear()
         connection = .connecting
         if wasSharing { onSharingChanged?(false) }
     }
