@@ -7,13 +7,14 @@ struct SosSheet: View {
     var body: some View {
         // Observe the location manager directly so the "no location" line and the message
         // refresh as soon as a fix arrives (MainViewModel does not forward its changes).
-        SosSheetContent(locationManager: viewModel.locationManager)
+        SosSheetContent(locationManager: viewModel.locationManager, family: viewModel.familyWatch)
     }
 }
 
 private struct SosSheetContent: View {
     @EnvironmentObject private var viewModel: MainViewModel
     @ObservedObject var locationManager: LocationRecordingManager
+    @ObservedObject var family: FamilyWatchSharing
     @Environment(\.dismiss) private var dismiss
     @AccessibilityFocusState private var firstContactFocused: Bool
     @State private var copied = false
@@ -45,7 +46,8 @@ private struct SosSheetContent: View {
             batteryPct: batteryPercent,
             // When the position was taken, which rescuers need if it is not fresh
             timestampMs: Int64((loc == nil ? Date() : locationManager.userLocationAt).timeIntervalSince1970 * 1000),
-            localeCode: lang
+            localeCode: lang,
+            watchShareURL: family.url?.absoluteString
         )
         let contacts = ResortEmergencyDirectory.contacts(for: contactsResortId)
 
@@ -124,6 +126,19 @@ private struct SosSheetContent: View {
                             }
                         }
                         .gsCard(cornerRadius: GS.Radius.lg)
+                    }
+
+                    if family.link != nil {
+                        Button {
+                            family.setSos(true)
+                        } label: {
+                            Label(
+                                family.isSos ? s.familySosMarked : s.familyMarkSos,
+                                systemImage: family.isSos ? "checkmark" : "exclamationmark.triangle"
+                            )
+                        }
+                        .buttonStyle(.gsSecondary)
+                        .disabled(family.isSos)
                     }
 
                     // The map has no dedicated safety-watch button, so it is reachable from here.

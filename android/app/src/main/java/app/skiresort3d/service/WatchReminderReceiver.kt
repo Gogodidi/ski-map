@@ -13,6 +13,7 @@ import app.skiresort3d.R
 import app.skiresort3d.data.safety.WatchSession
 import app.skiresort3d.data.safety.WatchSessionRepository
 import app.skiresort3d.data.safety.WatchSessionUtils
+import app.skiresort3d.ui.safety.familyStringsFor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -25,6 +26,8 @@ import java.util.Locale
 object WatchReminderScheduler {
     private const val REQUEST_CODE_REMINDER = 5101
     private const val REQUEST_CODE_REMINDER_IDLE = 5106
+    private const val REQUEST_CODE_DUE = 5107
+    private const val REQUEST_CODE_DUE_IDLE = 5108
 
     /** The shortest window Android allows without the exact-alarm permission. */
     private const val REMINDER_WINDOW_MS = 10 * 60_000L
@@ -35,31 +38,34 @@ object WatchReminderScheduler {
             nowMs = nowMs,
         )
         cancel(context)
-        if (triggerAtMs == null) return
 
         val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-        fun reminder(requestCode: Int) =
-            buildReminderPendingIntent(context, requestCode, session.token, session.expectedReturnAtMs)
         // On its own, setAndAllowWhileIdle may come up to an hour late, after the planned return. The window
         // keeps the reminder before it; the other alarm is for a phone in deep sleep, where windows wait.
-        runCatching {
-            am.setWindow(AlarmManager.RTC_WAKEUP, triggerAtMs, REMINDER_WINDOW_MS, reminder(REQUEST_CODE_REMINDER))
-        }
-        runCatching {
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, reminder(REQUEST_CODE_REMINDER_IDLE))
+        for ((at, windowCode, idleCode) in listOf(
+            Triple(triggerAtMs, REQUEST_CODE_REMINDER, REQUEST_CODE_REMINDER_IDLE),
+            Triple(session.expectedReturnAtMs, REQUEST_CODE_DUE, REQUEST_CODE_DUE_IDLE),
+        )) {
+            if (at == null || at <= nowMs) continue
+            fun reminder(requestCode: Int) =
+                buildReminderPendingIntent(context, requestCode, session.token, session.expectedReturnAtMs)
+            runCatching { am.setWindow(AlarmManager.RTC_WAKEUP, at, REMINDER_WINDOW_MS, reminder(windowCode)) }
+            runCatching { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, reminder(idleCode)) }
         }
     }
 
-    /** Whichever alarm comes first shows the reminder, and the other one is dropped. */
-    fun cancelAlarms(context: Context) {
+    /** Whichever alarm comes first shows the reminder, and the other one is dropped. [dueToo]: also those at the planned return. */
+    fun cancelAlarms(context: Context, dueToo: Boolean) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-        for (requestCode in listOf(REQUEST_CODE_REMINDER, REQUEST_CODE_REMINDER_IDLE)) {
+        val codes = listOf(REQUEST_CODE_REMINDER, REQUEST_CODE_REMINDER_IDLE) +
+            if (dueToo) listOf(REQUEST_CODE_DUE, REQUEST_CODE_DUE_IDLE) else emptyList()
+        for (requestCode in codes) {
             runCatching { am.cancel(buildReminderPendingIntent(context, requestCode, "", 0L)) }
         }
     }
 
     fun cancel(context: Context) {
-        cancelAlarms(context)
+        cancelAlarms(context, dueToo = true)
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
         runCatching { nm?.cancel(WatchReminderReceiver.NOTIF_REMINDER_ID) }
     }
@@ -85,7 +91,7 @@ object WatchReminderScheduler {
 }
 
 /**
- * Fires 15 minutes before the Watch Session's expected return time so the skier
+ * Fires 15 minutes before the Watch Session's expected return time, and again at that time, so the skier
  * can extend (+1h) or mark safely returned directly from the notification shade.
  */
 class WatchReminderReceiver : BroadcastReceiver() {
@@ -95,11 +101,24 @@ class WatchReminderReceiver : BroadcastReceiver() {
         val repo = WatchSessionRepository.getInstance(appCtx)
 
         when (action) {
+            // Alarms and the location service do not survive a restart, and a cold phone can switch itself off.
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> {
+                val active = repo.activeSession.value ?: return
+                if (!active.isSos && System.currentTimeMillis() - active.expectedReturnAtMs > WatchSessionRepository.KEEP_MS) {
+                    // Forgotten days ago. Its link has expired too.
+                    repo.end(safe = false)
+                    return
+                }
+                WatchReminderScheduler.schedule(appCtx, active)
+                if (active.expectedReturnAtMs <= System.currentTimeMillis()) showReminderNotification(appCtx, active)
+                TeamLocationService.familyStalled(appCtx)
+            }
+
             ACTION_SHOW_REMINDER -> {
                 val token = intent.getStringExtra(EXTRA_TOKEN).orEmpty()
                 val active = repo.activeSession.value ?: return
                 if (!active.isActive || (token.isNotBlank() && active.token != token)) return
-                WatchReminderScheduler.cancelAlarms(appCtx)
+                WatchReminderScheduler.cancelAlarms(appCtx, dueToo = System.currentTimeMillis() >= active.expectedReturnAtMs)
                 showReminderNotification(appCtx, active)
             }
 
@@ -109,6 +128,8 @@ class WatchReminderReceiver : BroadcastReceiver() {
                     try {
                         withTimeoutOrNull(8_000L) {
                             repo.extendExpectedReturn(60)
+                            if (repo.isSharing) TeamLocationService.watchChanged(appCtx)
+                            repo.sync()
                         }
                         dismissNotification(appCtx)
                     } finally {
@@ -118,11 +139,13 @@ class WatchReminderReceiver : BroadcastReceiver() {
             }
 
             ACTION_SAFE_RETURN -> {
+                repo.end(safe = true)
+                TeamLocationService.watchChanged(appCtx)
                 val pendingResult = goAsync()
                 CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
                     try {
                         withTimeoutOrNull(8_000L) {
-                            repo.markSafeReturned()
+                            repo.finishEndings()
                         }
                         dismissNotification(appCtx)
                     } finally {
@@ -135,10 +158,11 @@ class WatchReminderReceiver : BroadcastReceiver() {
 
     private fun showReminderNotification(context: Context, session: WatchSession) {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        val strings = familyStringsFor(session.localeCode).reminder
         nm.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ID,
-                "Watch Session Return Reminder",
+                strings.channel,
                 NotificationManager.IMPORTANCE_HIGH,
             ),
         )
@@ -167,18 +191,15 @@ class WatchReminderReceiver : BroadcastReceiver() {
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(
                 WatchSessionUtils.minutesUntil(session.expectedReturnAtMs, System.currentTimeMillis())
-                    .let { if (it > 0) "離預計收工時間還有 $it 分鐘" else "已到預計收工時間" },
+                    .let { if (it > 0) strings.soon(it) else strings.due },
             )
-            .setContentText("預計 $timeStr 收工（+${session.bufferMinutes}m 緩衝）。要延長時間或標記已平安下山？")
-            .setStyle(
-                NotificationCompat.BigTextStyle()
-                    .bigText("預計 $timeStr 收工（+${session.bufferMinutes}m 緩衝）。若行程延長請點「延長 +1 小時」，已下山請點「我已平安下山」。"),
-            )
+            .setContentText(strings.body(timeStr))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(strings.body(timeStr)))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(openIntent)
-            .addAction(0, "延長 +1 小時", extendIntent)
-            .addAction(0, "我已平安下山", safeIntent)
+            .addAction(0, strings.extend, extendIntent)
+            .addAction(0, strings.safe, safeIntent)
             .build()
 
         runCatching { nm.notify(NOTIF_REMINDER_ID, notif) }

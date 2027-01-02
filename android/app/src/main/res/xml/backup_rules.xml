@@ -3,4 +3,5 @@
     <exclude domain="file" path="packs" />
     <exclude domain="file" path="packs_manifest.json" />
     <exclude domain="sharedpref" path="team_v1.xml" />
+    <exclude domain="sharedpref" path="ski_resort_watch_session.xml" />
 </full-backup-content>

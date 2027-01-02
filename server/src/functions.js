@@ -32,7 +32,7 @@ app.http('api', {
         header: (name) => request.headers.get(name),
         text: (max) => readText(request, max),
       });
-      if (res.bytes) return { status: res.status, body: res.bytes, headers: { ...headers, 'Content-Type': res.type } };
+      if (res.bytes) return { status: res.status, body: res.bytes, headers: { ...headers, ...res.headers, 'Content-Type': res.type } };
       return { status: res.status, jsonBody: res.json, headers };
     } catch (e) {
       // Name and status only: request details could hold positions or tokens.
