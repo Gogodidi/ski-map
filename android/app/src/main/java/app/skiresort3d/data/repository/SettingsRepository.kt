@@ -13,6 +13,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import app.skiresort3d.data.model.AppLocale
 import app.skiresort3d.data.model.AppSettings
 import app.skiresort3d.data.model.RecentResorts
+import app.skiresort3d.data.model.RecordingActivity
 import app.skiresort3d.data.model.ResortSortMode
 import app.skiresort3d.data.model.UnitSystem
 import kotlinx.coroutines.flow.Flow
@@ -36,6 +37,7 @@ class SettingsRepository(
         val LAST_UPDATE_CHECK_AT_MS = longPreferencesKey("last_update_check_at_ms")
         val RESORT_SORT = stringPreferencesKey("resort_sort")
         val RECENT_RESORT_IDS = stringPreferencesKey("recent_resort_ids")
+        val RECORDING_ACTIVITY = stringPreferencesKey("recording_activity")
     }
 
     val settingsFlow: Flow<AppSettings> = context.settingsDataStore.data.map { prefs ->
@@ -50,6 +52,7 @@ class SettingsRepository(
             lastUpdateCheckAtMs = prefs[Keys.LAST_UPDATE_CHECK_AT_MS] ?: 0L,
             resortSort = ResortSortMode.fromStorage(prefs[Keys.RESORT_SORT]),
             recentResortIds = RecentResorts.decode(prefs[Keys.RECENT_RESORT_IDS]),
+            recordingActivity = RecordingActivity.fromStorage(prefs[Keys.RECORDING_ACTIVITY]),
         )
     }
 
@@ -104,6 +107,12 @@ class SettingsRepository(
     suspend fun setResortSort(mode: ResortSortMode) {
         context.settingsDataStore.edit { prefs ->
             prefs[Keys.RESORT_SORT] = mode.storageValue
+        }
+    }
+
+    suspend fun setRecordingActivity(activity: String) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.RECORDING_ACTIVITY] = RecordingActivity.fromStorage(activity)
         }
     }
 

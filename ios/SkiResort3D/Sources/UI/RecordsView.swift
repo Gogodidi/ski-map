@@ -7,7 +7,8 @@ import UniformTypeIdentifiers
 /// navigated by `TrackRecord.id` (the model is not Hashable).
 struct RecordsView: View {
     @EnvironmentObject private var viewModel: MainViewModel
-    @State private var selectedActivity: RecordingActivityType = .ski
+    /// Kept between launches, so the card opens on the last choice.
+    @AppStorage("recording_activity") private var selectedActivity: RecordingActivityType = .ski
     @State private var showFileImporter = false
     @State private var path: [String] = []
     @State private var pendingRouteDelete: RouteRecord?
