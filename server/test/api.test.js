@@ -292,6 +292,7 @@ test('a team holds 20 people, also when they join at once, and guessing codes is
   assert.ok(size <= 20 && size >= 2, `size ${size}`);
   for (let i = size; i < 20; i += 1) assert.equal((await join(a.team.code, { name: 'more' })).status, 201);
   assert.equal((await join(a.team.code, { name: 'late' })).status, 409);
-  const guesses = await Promise.all(Array.from({ length: 200 }, () => join('ZZZZZ2', { name: 'x' })));
+  // 100, because macOS turns away more than 128 connections opened in the same moment.
+  const guesses = await Promise.all(Array.from({ length: 100 }, () => join('ZZZZZ2', { name: 'x' })));
   assert.equal(guesses.filter((r) => r.status === 404).length, 20, 'also when they are sent all at once');
 });
