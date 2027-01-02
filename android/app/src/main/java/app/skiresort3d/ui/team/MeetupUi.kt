@@ -169,6 +169,10 @@ fun MeetupWindows(
             from = state.nameOf(invitation.by, t),
             t = t,
             onAnswer = { yes -> actions.answer(invitation.id, yes) },
+            onShow = {
+                flow.putOff += invitation.id
+                actions.show(invitation)
+            },
             onLater = { flow.putOff += invitation.id },
         )
     }
@@ -186,7 +190,7 @@ class MeetupActions(
 )
 
 @Composable
-internal fun InvitationDialog(m: Meetup, from: String, t: MeetupStrings, onAnswer: (Boolean) -> Unit, onLater: () -> Unit) {
+internal fun InvitationDialog(m: Meetup, from: String, t: MeetupStrings, onAnswer: (Boolean) -> Unit, onShow: () -> Unit, onLater: () -> Unit) {
     AlertDialog(
         onDismissRequest = onLater,
         icon = { Icon(Icons.Rounded.Flag, contentDescription = null, tint = MeetupPurple) },
@@ -200,6 +204,7 @@ internal fun InvitationDialog(m: Meetup, from: String, t: MeetupStrings, onAnswe
         confirmButton = {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 AnswerButtons(null, t, onAnswer)
+                TextButton(onClick = onShow, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(t.showOnMap) }
                 TextButton(onClick = onLater, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(t.later) }
             }
         },
