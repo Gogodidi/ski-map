@@ -187,6 +187,10 @@ test('the page says when a position is not live and when someone is overdue', ()
   assert.deepEqual([-1, 0, 29, 30].map((m) => readWatch(at(0, { dueAt: now - m * 60_000 }), now).kind), ['active', 'late', 'late', 'overdue']);
   assert.equal(readWatch(at(0, { status: 'sos' }), now).kind, 'sos');
   assert.equal(readWatch(null, now).kind, 'none');
+  // Overdue only on the service's word, not because this page has been offline since.
+  const due = at(0, { dueAt: now - 31 * 60_000 });
+  assert.deepEqual([0, 60, 600, 3600].map((s) => readWatch(due, now, now - s * 1000).kind), ['overdue', 'overdue', 'unsure', 'unsure']);
+  assert.equal(readWatch(at(0, { dueAt: now - 120 * 60_000 }), now, now - 600_000).kind, 'overdue');
   const keys = Object.keys(all.en).sort();
   for (const text of Object.values(all)) assert.deepEqual(Object.keys(text).sort(), keys);
 });

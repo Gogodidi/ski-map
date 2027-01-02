@@ -27,11 +27,13 @@ import kotlin.concurrent.thread
 
 class FamilyWatchTest {
     private var now = 1_800_000_000_000L
+    private var clockOff = 0L
     private val minute = 60_000L
 
     private class MemoryStorage : WatchStorage {
         override var session: WatchSession? = null
         override var endings: List<WatchEnding> = emptyList()
+        override var positionAtMs: Long? = null
     }
 
     private class FakeApi : FamilyWatchApi {
@@ -44,7 +46,7 @@ class FamilyWatchTest {
             sent += update
         }
 
-        override suspend fun end(link: FamilyLink, safe: Boolean) {
+        override suspend fun end(link: FamilyLink, safe: Boolean, name: String) {
             problem?.let { throw FamilyWatchException(it) }
             ended += link to safe
         }
@@ -61,7 +63,7 @@ class FamilyWatchTest {
     private val api = FakeApi()
     private val reminders = NoReminders()
     private fun repository(api: FamilyWatchApi? = this.api) =
-        WatchSessionRepository(storage, api, "https://x.test/api", reminders, { 71 }, { "Europe/Paris" }, { now })
+        WatchSessionRepository(storage, api, "https://x.test/api", reminders, { 71 }, { "Europe/Paris" }, { now + clockOff }, { now })
 
     private fun WatchSessionRepository.begin(share: Boolean = true) =
         startSession("Mei", "Les Arcs", now + 240 * minute, 30, "Arc 2000", share)
@@ -130,6 +132,51 @@ class FamilyWatchTest {
     }
 
     @Test
+    fun anOldPositionDoesNotLookNewWhenTheClockIsSetBack() = runTest {
+        val repo = repository()
+        repo.begin()
+        repo.updateLocation(fix(45.57))
+        repo.sync()
+        now += minute
+        clockOff = -60 * minute
+        repo.sync()
+        assertEquals(minute + 2_000, api.sent.last().locationAgeMs)
+        now += minute
+        repo.updateLocation(fix(45.6).run { copy(updatedAtMs = updatedAtMs + clockOff) })
+        repo.sync()
+        assertEquals(45.6 to 2_000L, api.sent.last().run { location!!.lat to locationAgeMs })
+    }
+
+    @Test
+    fun afterARestartItStillKnowsWhatFamilySees() = runTest {
+        val repo = repository()
+        repo.begin()
+        repo.updateLocation(fix())
+        repo.sync()
+        val seen = repo.family.value.positionAtMs
+        now += minute
+        val restarted = repository()
+        assertEquals(seen, restarted.family.value.positionAtMs)
+        restarted.sync()
+        assertEquals(seen, restarted.family.value.positionAtMs)
+    }
+
+    @Test
+    fun aPlanFamilyCannotSeeYetIsReported() = runTest {
+        val repo = repository()
+        repo.begin()
+        repo.sync()
+        api.problem = Problem.OFFLINE
+        now += minute
+        repo.sync()
+        assertFalse(repo.family.value.planUnsent)
+        repo.extendExpectedReturn(60)
+        now += minute
+        repo.sync()
+        assertTrue(repo.family.value.planUnsent)
+    }
+
+    @Test
     fun aPositionFromBeforeSharingIsNotSent() = runTest {
         val repo = repository()
         repo.begin(share = false)
@@ -192,7 +239,7 @@ class FamilyWatchTest {
         // The app was closed in between.
         api.problem = null
         val later = repository()
-        assertTrue(later.family.value.removing)
+        assertTrue(later.family.value.run { removing && safeUntold })
         assertTrue(later.finishEndings())
         assertEquals(listOf(link to true), api.ended)
         assertFalse(later.family.value.removing)
@@ -268,13 +315,13 @@ class FamilyWatchTest {
             val update = FamilyWatchUpdate("Mei", "", "Europe/Paris", 1000, 30, false, null, fix(), 2000)
             runBlocking {
                 client.send(link, update)
-                client.end(link, safe = true)
+                client.end(link, safe = true, name = "Mei")
             }
             assertTrue(requests[0].startsWith("PUT /api/watch/${link.id} Bearer owner {"))
             val body = JSONObject(requests[0].substringAfter("owner "))
             assertEquals(1000, body.getInt("dueInMs"))
             assertEquals(2000, body.getJSONObject("location").getInt("ageMs"))
-            assertEquals("POST /api/watch/${link.id}/end Bearer owner {\"safe\":true}", requests[1])
+            assertEquals("POST /api/watch/${link.id}/end Bearer owner {\"safe\":true,\"name\":\"Mei\"}", requests[1])
             // A lift's Wi-Fi sign-in page is no answer from the service.
             for ((reply, problem) in listOf(
                 (410 to """{"error":"watch_ended"}""") to Problem.ENDED,

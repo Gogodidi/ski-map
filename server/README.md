@@ -25,7 +25,7 @@ During a safety watch a skier can send family a link. Without the app it shows, 
 
 - **The link:** `/api/family#<key>`. The phone makes the key itself (128 random bits). It comes after `#`, so browsers never send it in an address; the page passes it on in a header. The table holds only its hash. Whoever has the link can look, nothing else: sending and ending need a second secret that stays on the phone.
 - **What is kept:** the name, note, planned return, battery level and *last* position. No route. An older position never replaces a newer one.
-- **When it ends:** the position is deleted at once when the skier ends the watch or stops sharing, or as soon as the phone has a connection again. Otherwise the link stops 24 hours after the planned return, because the last position helps a search, and the hourly clean-up deletes the row. After "back safely" the page says just that, for 24 hours.
+- **When it ends:** the position is deleted at once when the skier ends the watch or stops sharing, or as soon as the phone has a connection again. Otherwise the link stops 24 hours after the planned return, because the last position helps a search, and the hourly clean-up deletes the row. After "back safely" the page says just that, for 24 hours. While someone is asking for help, the 24 hours count from their phone's last contact.
 - **Never shown as live:** the page always gives the age of the position, and draws it hollow and grey after 10 minutes.
 - **Maps:** the page uses only its own files. `build-maps.mjs` makes them from `web/`; `deploy.sh` and `npm run dev` need them in `family/maps`.
 

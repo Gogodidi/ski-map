@@ -70,7 +70,7 @@ object SosMessageBuilder {
                 }
                 if (batText != null) appendLine("バッテリー: $batText")
                 appendLine("時刻: $timeText")
-                if (!watchShareUrl.isNullOrBlank()) append("リアルタイム見守り: $watchShareUrl")
+                if (!watchShareUrl.isNullOrBlank()) append("最後の位置を見る: $watchShareUrl")
             }.trimEnd()
 
             "en" -> buildString {
@@ -87,7 +87,7 @@ object SosMessageBuilder {
                 }
                 if (batText != null) appendLine("Battery: $batText")
                 appendLine("Time: $timeText")
-                if (!watchShareUrl.isNullOrBlank()) append("Live watch link: $watchShareUrl")
+                if (!watchShareUrl.isNullOrBlank()) append("See last position: $watchShareUrl")
             }.trimEnd()
 
             else -> buildString {
@@ -104,7 +104,7 @@ object SosMessageBuilder {
                 }
                 if (batText != null) appendLine("電量：$batText")
                 appendLine("時間：$timeText")
-                if (!watchShareUrl.isNullOrBlank()) append("即時留守連結：$watchShareUrl")
+                if (!watchShareUrl.isNullOrBlank()) append("看最後位置：$watchShareUrl")
             }.trimEnd()
         }
     }

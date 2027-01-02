@@ -13,6 +13,7 @@ import app.skiresort3d.R
 import app.skiresort3d.data.safety.WatchSession
 import app.skiresort3d.data.safety.WatchSessionRepository
 import app.skiresort3d.data.safety.WatchSessionUtils
+import app.skiresort3d.ui.safety.familyStringsFor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -24,6 +25,7 @@ import java.util.Locale
 
 object WatchReminderScheduler {
     private const val REQUEST_CODE_REMINDER = 5101
+    private const val REQUEST_CODE_DUE = 5106
 
     fun schedule(context: Context, session: WatchSession, nowMs: Long = System.currentTimeMillis()) {
         val triggerAtMs = WatchSessionUtils.computeReminderTriggerMs(
@@ -31,25 +33,27 @@ object WatchReminderScheduler {
             nowMs = nowMs,
         )
         cancel(context)
-        if (triggerAtMs == null) return
 
         val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-        val pi = buildReminderPendingIntent(context, session.token, session.expectedReturnAtMs)
-        runCatching {
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, pi)
+        for ((code, at) in listOf(REQUEST_CODE_REMINDER to triggerAtMs, REQUEST_CODE_DUE to session.expectedReturnAtMs)) {
+            if (at == null || at <= nowMs) continue
+            val pi = buildReminderPendingIntent(context, code, session.token, session.expectedReturnAtMs)
+            runCatching { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi) }
         }
     }
 
     fun cancel(context: Context) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-        val pi = buildReminderPendingIntent(context, "", 0L)
-        runCatching { am.cancel(pi) }
+        for (code in listOf(REQUEST_CODE_REMINDER, REQUEST_CODE_DUE)) {
+            runCatching { am.cancel(buildReminderPendingIntent(context, code, "", 0L)) }
+        }
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
         runCatching { nm?.cancel(WatchReminderReceiver.NOTIF_REMINDER_ID) }
     }
 
     private fun buildReminderPendingIntent(
         context: Context,
+        requestCode: Int,
         token: String,
         expectedReturnAtMs: Long,
     ): PendingIntent {
@@ -60,7 +64,7 @@ object WatchReminderScheduler {
         }
         return PendingIntent.getBroadcast(
             context,
-            REQUEST_CODE_REMINDER,
+            requestCode,
             intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
@@ -68,7 +72,7 @@ object WatchReminderScheduler {
 }
 
 /**
- * Fires 15 minutes before the Watch Session's expected return time so the skier
+ * Fires 15 minutes before the Watch Session's expected return time, and again at that time, so the skier
  * can extend (+1h) or mark safely returned directly from the notification shade.
  */
 class WatchReminderReceiver : BroadcastReceiver() {
@@ -78,6 +82,14 @@ class WatchReminderReceiver : BroadcastReceiver() {
         val repo = WatchSessionRepository.getInstance(appCtx)
 
         when (action) {
+            // Alarms and the location service do not survive a restart, and a cold phone can switch itself off.
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> {
+                val active = repo.activeSession.value ?: return
+                WatchReminderScheduler.schedule(appCtx, active)
+                if (active.expectedReturnAtMs <= System.currentTimeMillis()) showReminderNotification(appCtx, active)
+                TeamLocationService.familyStalled(appCtx)
+            }
+
             ACTION_SHOW_REMINDER -> {
                 val token = intent.getStringExtra(EXTRA_TOKEN).orEmpty()
                 val active = repo.activeSession.value ?: return
@@ -91,6 +103,7 @@ class WatchReminderReceiver : BroadcastReceiver() {
                     try {
                         withTimeoutOrNull(8_000L) {
                             repo.extendExpectedReturn(60)
+                            if (repo.isSharing) TeamLocationService.watchChanged(appCtx)
                             repo.sync()
                         }
                         dismissNotification(appCtx)
@@ -120,10 +133,11 @@ class WatchReminderReceiver : BroadcastReceiver() {
 
     private fun showReminderNotification(context: Context, session: WatchSession) {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        val strings = familyStringsFor(session.localeCode).reminder
         nm.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ID,
-                "Watch Session Return Reminder",
+                strings.channel,
                 NotificationManager.IMPORTANCE_HIGH,
             ),
         )
@@ -150,17 +164,14 @@ class WatchReminderReceiver : BroadcastReceiver() {
 
         val notif = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("離預計收工時間還有 15 分鐘")
-            .setContentText("預計 $timeStr 收工（+${session.bufferMinutes}m 緩衝）。要延長時間或標記已平安下山？")
-            .setStyle(
-                NotificationCompat.BigTextStyle()
-                    .bigText("預計 $timeStr 收工（+${session.bufferMinutes}m 緩衝）。若行程延長請點「延長 +1 小時」，已下山請點「我已平安下山」。"),
-            )
+            .setContentTitle(if (System.currentTimeMillis() < session.expectedReturnAtMs) strings.soon else strings.due)
+            .setContentText(strings.body(timeStr))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(strings.body(timeStr)))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(openIntent)
-            .addAction(0, "延長 +1 小時", extendIntent)
-            .addAction(0, "我已平安下山", safeIntent)
+            .addAction(0, strings.extend, extendIntent)
+            .addAction(0, strings.safe, safeIntent)
             .build()
 
         runCatching { nm.notify(NOTIF_REMINDER_ID, notif) }

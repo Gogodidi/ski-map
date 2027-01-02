@@ -20,6 +20,7 @@ let readAt = 0;
 let failing = false;
 let maps = null;
 let shown = null; // { id, data } of the map on screen
+let patrol = []; // Ski patrol numbers where the skier is
 let lastHtml = '';
 
 const map = createMap($('map'), { dark: () => matchMedia('(prefers-color-scheme: dark)').matches, lang, onMove: () => {} });
@@ -45,26 +46,50 @@ const bothClocks = (at) => {
   return theirs === mine ? { main: theirs, other: '' } : { main: theirs, mine, other: `${t.theirTime} · ${t.yourTime(mine)}` };
 };
 
-async function loadMap(position) {
+/** AbortSignal.timeout would be shorter, but iOS 15 does not have it. */
+async function get(url, options) {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), 20_000);
   try {
-    maps ??= await (await fetch('family/maps/index.json')).json();
+    const res = await fetch(url, { ...options, signal: abort.signal });
+    return { res, body: await res.json() };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function getFile(name) {
+  const { res, body } = await get(`family/maps/${name}`);
+  if (!res.ok) throw new Error(String(res.status));
+  return body;
+}
+
+let loadingMap = false;
+async function loadMap(position) {
+  if (loadingMap) return;
+  loadingMap = true;
+  try {
+    maps ??= await getFile('index.json');
     const found = pickMap(maps, position);
+    // Phone numbers do not wait for the map.
+    patrol = found?.patrol ?? [];
+    render();
     if ((found?.id ?? null) === (shown?.id ?? null)) return;
-    if (!found) {
-      shown = null;
-      map.setMap(null, null);
-      return;
-    }
-    const data = await (await fetch(`family/maps/${found.id}.json`)).json();
-    shown = { id: found.id, data, patrol: found.patrol };
+    shown = null;
+    map.setMap(null, null);
+    if (!found) return;
+    const data = await getFile(`${found.id}.json`);
+    shown = { id: found.id, data };
     map.setMap(data, null);
     const image = new Image();
     image.src = `family/maps/${found.id}.png`;
-    await image.decode();
-    if (shown.id === found.id) map.setMap(data, image);
+    image.onload = () => shown?.id === found.id && map.setMap(data, image);
   } catch {
     // The position still shows, on a plain background. Tried again with the next answer.
+  } finally {
+    loadingMap = false;
   }
+  render();
 }
 
 function place(position) {
@@ -75,7 +100,7 @@ function place(position) {
 
 function render() {
   const now = Date.now() + offset;
-  const s = readWatch(watch, now);
+  const s = readWatch(watch, now, readAt);
   const name = esc(watch?.name ?? '');
   const spot = s.age == null ? null : watch.location;
   document.body.classList.toggle('no-map', !spot);
@@ -92,9 +117,9 @@ function render() {
     parts.push(`<h1${urgent ? ' class="bad"' : ''}>${t[`${s.kind}Title`](name)}</h1>`);
     const where = spot && place(spot);
     if (where) parts.push(`<p class="where">${esc(where)}</p>`);
-    if (failing) parts.push(`<div class="box"><strong>${t.offline(clock(readAt))}</strong></div>`);
+    if (s.kind === 'unsure') parts.push(`<div class="box"><p>${t.unsureBody(name)}</p></div>`);
+    if (!s.current) parts.push(`<div class="box"><strong>${t.offline(clock(readAt))}</strong></div>`);
     if (urgent) {
-      const patrol = shown?.patrol ?? [];
       const help = !spot ? t.helpNoFix(name) : patrol.length ? t.helpBody(name) : t.helpNoPatrol(name);
       parts.push(`<div class="box bad"><p>${help}</p>`);
       if (patrol.length) {
@@ -106,7 +131,7 @@ function render() {
     }
     if (s.fix === 'none') parts.push(`<div class="box"><strong>${t.noFix}</strong><p>${t.noFixBody}</p></div>`);
     if (s.fix === 'stale') {
-      parts.push(`<div class="box"><strong>${t.staleTitle(ago(s.age))}</strong><p>${s.inTouch ? t.staleGps : t.staleBody}</p></div>`);
+      parts.push(`<div class="box"><strong>${t.staleTitle(ago(s.age))}</strong>${s.current ? `<p>${s.inTouch ? t.staleGps : t.staleBody}</p>` : ''}</div>`);
     }
     if (s.fix === 'aging') parts.push(`<div class="box"><strong>${t.agingTitle(ago(s.age))}</strong></div>`);
 
@@ -161,8 +186,7 @@ async function refresh() {
   let ended = false;
   try {
     const sent = Date.now();
-    const res = await fetch('watch', { headers: { Authorization: `Bearer ${key}` }, cache: 'no-store', signal: AbortSignal.timeout(20_000) });
-    const body = await res.json();
+    const { res, body } = await get('watch', { headers: { Authorization: `Bearer ${key}` }, cache: 'no-store' });
     if (res.ok) {
       // Halfway through the call is when the service looked at its clock.
       offset = body.now - (sent + Date.now()) / 2;
@@ -177,9 +201,9 @@ async function refresh() {
     failing = true;
   }
   render();
-  if (watch?.location) await loadMap(watch.location);
-  render();
+  clearTimeout(timer);
   if (!ended && !document.hidden) timer = setTimeout(refresh, failing ? 10_000 : POLL_MS);
+  if (watch?.location) loadMap(watch.location);
 }
 document.addEventListener('visibilitychange', () => (document.hidden ? clearTimeout(timer) : refresh()));
 addEventListener('online', refresh);

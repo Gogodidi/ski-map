@@ -1,6 +1,7 @@
 package app.skiresort3d.data.safety
 
 import android.content.Context
+import android.os.SystemClock
 import app.skiresort3d.BuildConfig
 import app.skiresort3d.service.WatchReminderScheduler
 import app.skiresort3d.ui.safety.readDeviceBatteryPct
@@ -17,6 +18,9 @@ import java.util.TimeZone
 interface WatchStorage {
     var session: WatchSession?
     var endings: List<WatchEnding>
+
+    /** When the phone was at the position family sees. */
+    var positionAtMs: Long?
 }
 
 /** Left out of backups (see res/xml): a restored phone must not act for this one. */
@@ -32,6 +36,10 @@ class DeviceWatchStorage(context: Context) : WatchStorage {
         get() = read<List<WatchEnding>>(ENDINGS).orEmpty()
         set(value) = write(ENDINGS, value.takeIf { it.isNotEmpty() }?.let { json.encodeToString(it) })
 
+    override var positionAtMs: Long?
+        get() = prefs.getLong(POSITION_AT, 0).takeIf { it > 0 }
+        set(value) = prefs.edit().putLong(POSITION_AT, value ?: 0).apply()
+
     private inline fun <reified T> read(key: String): T? =
         prefs.getString(key, null)?.let { runCatching { json.decodeFromString<T>(it) }.getOrNull() }
 
@@ -39,6 +47,7 @@ class DeviceWatchStorage(context: Context) : WatchStorage {
 
     private companion object {
         const val SESSION = "active_watch_session_json"
+        const val POSITION_AT = "watch_position_at_ms"
         const val ENDINGS = "watch_endings_json"
     }
 }
@@ -52,6 +61,12 @@ data class FamilySendState(
     val failing: Boolean = false,
     /** A link was turned off here, but the service has not confirmed it yet. */
     val removing: Boolean = false,
+    /** One of those links still has to tell family that the skier is back safely. */
+    val safeUntold: Boolean = false,
+    /** The planned return or SOS changed, and family does not see that yet. */
+    val planUnsent: Boolean = false,
+    /** The system stopped the updates. They go on once the app is opened. */
+    val stalled: Boolean = false,
     /** The service says the link no longer works, though it was not turned off here. */
     val ended: Boolean = false,
 )
@@ -70,6 +85,8 @@ class WatchSessionRepository(
     private val batteryPct: () -> Int? = { null },
     private val timeZone: () -> String = { TimeZone.getDefault().id },
     private val now: () -> Long = System::currentTimeMillis,
+    /** Never jumps, unlike [now]: a corrected clock must not make an old position look new. */
+    private val uptime: () -> Long = now,
 ) {
     interface Reminders {
         fun schedule(session: WatchSession)
@@ -82,13 +99,22 @@ class WatchSessionRepository(
     private val _activeSession = MutableStateFlow(storage.session)
     val activeSession: StateFlow<WatchSession?> = _activeSession.asStateFlow()
 
-    private val _family = MutableStateFlow(FamilySendState(removing = storage.endings.isNotEmpty()))
+    private val _family = MutableStateFlow(
+        FamilySendState(
+            positionAtMs = storage.positionAtMs.takeIf { storage.session?.family != null },
+            removing = storage.endings.isNotEmpty(),
+            safeUntold = storage.endings.any { it.safe },
+        ),
+    )
     val family: StateFlow<FamilySendState> = _family.asStateFlow()
 
     private val sending = Mutex()
     private val ending = Mutex()
 
-    @Volatile private var lastFix: WatchLastLocation? = null
+    private class Fix(val location: WatchLastLocation, val atUptime: Long)
+
+    @Volatile private var lastFix: Fix? = null
+    private var sentFix = false
     private var triedAtMs = 0L
 
     /** The state at the last answer: anything else is news and goes out at once. */
@@ -143,7 +169,9 @@ class WatchSessionRepository(
         sentSession = null
         triedAtMs = 0
         lastFix = null
-        _family.update { FamilySendState(removing = it.removing) }
+        sentFix = false
+        storage.positionAtMs = null
+        _family.update { FamilySendState(removing = it.removing, safeUntold = it.safeUntold) }
         return FamilyLink.create()
     }
 
@@ -175,10 +203,12 @@ class WatchSessionRepository(
     /** Written down before the session forgets its link, so that the position is deleted whatever happens next. */
     @Synchronized
     private fun queueEnding(safe: Boolean) {
-        val link = _activeSession.value?.family ?: return
-        storage.endings += WatchEnding(link, safe, now())
+        val session = _activeSession.value ?: return
+        val link = session.family ?: return
+        storage.endings += WatchEnding(link, safe, now(), session.skierName)
         lastFix = null
-        _family.value = FamilySendState(removing = true)
+        storage.positionAtMs = null
+        _family.value = FamilySendState(removing = true, safeUntold = storage.endings.any { it.safe })
         reminders.finishEndingsLater()
     }
 
@@ -187,15 +217,16 @@ class WatchSessionRepository(
         for (item in storage.endings) {
             // By then the service has deleted it on its own.
             val done = now() - item.sinceMs > ENDING_TTL_MS || try {
-                api?.end(item.family, item.safe)
+                api?.end(item.family, item.safe, item.name)
                 true
             } catch (e: FamilyWatchException) {
                 e.problem == FamilyWatchException.Problem.ENDED
             }
             if (done) synchronized(this) { storage.endings = storage.endings.filter { it.family != item.family } }
         }
-        val done = storage.endings.isEmpty()
-        _family.update { it.copy(removing = !done) }
+        val left = storage.endings
+        val done = left.isEmpty()
+        _family.update { it.copy(removing = !done, safeUntold = left.any { item -> item.safe }) }
         done
     }
 
@@ -211,8 +242,14 @@ class WatchSessionRepository(
     /** Keeps the fix for the next upload. Positions from before sharing began, such as at the hotel, are not sent. */
     fun updateLocation(location: WatchLastLocation) {
         if (!isSharing || now() - location.updatedAtMs > MAX_FIRST_FIX_AGE_MS) return
-        if ((lastFix?.updatedAtMs ?: 0L) < location.updatedAtMs) lastFix = location
+        val last = lastFix
+        if (last?.location?.updatedAtMs == location.updatedAtMs) return
+        val at = uptime() - (now() - location.updatedAtMs).coerceAtLeast(0)
+        if (last == null || last.atUptime < at) lastFix = Fix(location, at)
     }
+
+    /** The service that sends positions runs, or could not be started. */
+    fun setStalled(stalled: Boolean) = _family.update { it.copy(stalled = stalled && isSharing) }
 
     /**
      * Sends what family should see, if it is time: every minute, and at once when the plan changed or the
@@ -220,17 +257,18 @@ class WatchSessionRepository(
      */
     suspend fun sync() {
         val api = api ?: return
-        if (storage.endings.isNotEmpty()) finishEndings()
+        if (storage.endings.isNotEmpty() && !ending.isLocked) finishEndings()
         sending.withLock {
             val session = _activeSession.value ?: return
             val link = session.family ?: return
-            if (now() - session.expectedReturnAtMs >= KEEP_MS) {
+            // Not while asking for help: the service keeps that visible for as long as this phone gets through.
+            if (!session.isSos && now() - session.expectedReturnAtMs >= KEEP_MS) {
                 stopSharing()
                 return
             }
             val fix = lastFix
             val state = _family.value
-            val news = session != sentSession || (fix != null && state.positionAtMs == null)
+            val news = session != sentSession || (fix != null && !sentFix)
             val waited = now() - triedAtMs
             if (waited in 0 until (if (news || state.failing) RETRY_MS else SEND_EVERY_MS) && triedAtMs != 0L) return
             triedAtMs = now()
@@ -245,18 +283,23 @@ class WatchSessionRepository(
                         graceMinutes = session.bufferMinutes,
                         sos = session.isSos,
                         batteryPct = batteryPct(),
-                        location = fix,
-                        locationAgeMs = fix?.let { (now() - it.updatedAtMs).coerceIn(0, KEEP_MS) } ?: 0,
+                        location = fix?.location,
+                        locationAgeMs = fix?.let { (uptime() - it.atUptime).coerceIn(0, KEEP_MS) } ?: 0,
                     ),
                 )
                 if (_activeSession.value?.family != link) return
                 sentSession = session
-                _family.update { it.copy(sentAtMs = now(), positionAtMs = fix?.updatedAtMs, failing = false) }
+                if (fix != null) {
+                    sentFix = true
+                    storage.positionAtMs = fix.location.updatedAtMs
+                }
+                // Without a new position family still sees the one before.
+                _family.update { it.copy(sentAtMs = now(), positionAtMs = storage.positionAtMs, failing = false, planUnsent = false) }
             } catch (e: FamilyWatchException) {
                 if (_activeSession.value?.family != link) return
                 val ended = e.problem == FamilyWatchException.Problem.ENDED
                 if (ended) change { it.copy(family = null) }
-                _family.update { it.copy(failing = true, ended = ended) }
+                _family.update { it.copy(failing = true, ended = ended, planUnsent = !ended && sentSession != null && session != sentSession) }
             }
         }
     }
@@ -286,6 +329,7 @@ class WatchSessionRepository(
                         override fun finishEndingsLater() = WatchEndingWorker.schedule(appContext)
                     },
                     batteryPct = { readDeviceBatteryPct(appContext) },
+                    uptime = SystemClock::elapsedRealtime,
                 ).also { instance = it }
             }
         }

@@ -46,15 +46,18 @@ const POSITION_FIELDS = ['lat', 'lon', 'at', 'ele', 'accuracy'];
 const pick = (row, fields) => Object.fromEntries(fields.filter((f) => row[f] !== undefined).map((f) => [f, row[f]]));
 
 export function createWatches(store) {
-  const creates = new RateLimiter(30, HOUR_MS);
+  // Everyone on a hotel's or a mobile network's address shares this.
+  const creates = new RateLimiter(200, HOUR_MS);
 
   function parse(body, now) {
     const name = cleanText(body?.name, 24);
     if (!name) fail(400, 'name_required');
     // Time left instead of a clock time, so a wrong phone clock does no harm.
-    if (!inRange(body.dueInMs, -KEEP_MS, MAX_AHEAD_MS)) fail(400, 'bad_time');
+    const sos = body.sos === true;
+    // Someone who asked for help stays visible for as long as their phone gets through.
+    if (!inRange(body.dueInMs, sos ? -30 * KEEP_MS : -KEEP_MS, MAX_AHEAD_MS)) fail(400, 'bad_time');
     const row = {
-      status: body.sos === true ? 'sos' : 'active',
+      status: sos ? 'sos' : 'active',
       name,
       note: cleanText(body.note, 200),
       tz: timeZone(body.tz),
@@ -89,7 +92,7 @@ export function createWatches(store) {
       if (old?.endedAt) fail(410, 'watch_ended');
       // The time an upload takes must not make the planned return wobble by a minute.
       if (old && Math.abs(old.dueAt - next.dueAt) < 60_000) next.dueAt = old.dueAt;
-      next.expiresAt = next.dueAt + KEEP_MS;
+      next.expiresAt = (next.status === 'sos' ? Math.max(next.dueAt, now) : next.dueAt) + KEEP_MS;
       // Without a newer position the last one stays, with its own time.
       Object.assign(next, position && !(old?.at > position.at) ? position : pick(old ?? {}, POSITION_FIELDS));
       if (old ? await store.replace(next, old.etag) : await create(req, next, now)) return { status: 200, json: { ok: true } };
@@ -102,13 +105,15 @@ export function createWatches(store) {
     for (let attempt = 0; attempt < 8; attempt += 1) {
       const { row: old, ownerHash } = await own(req, id);
       if (old?.status === 'ended') return { status: 204 };
-      const safe = body?.safe === true && !!old;
+      // The name comes along, for when nothing got through before.
+      const name = old?.name ?? cleanText(body?.name, 24);
+      const safe = body?.safe === true && !!name;
       const next = {
         partitionKey: `w_${id}`, rowKey: ROW_KEY, ownerHash,
         status: safe ? 'safe' : 'ended',
-        endedAt: safe && old.endedAt ? old.endedAt : now,
+        endedAt: safe && old?.endedAt ? old.endedAt : now,
         expiresAt: now + KEEP_MS,
-        ...(safe ? pick(old, ['name', 'tz']) : {}),
+        ...(safe ? { name, tz: old?.tz ?? '' } : {}),
       };
       // Also when the watch never got here: its first upload may still be on the way.
       if (old ? await store.replace(next, old.etag) : await create(req, next, now)) return { status: 204 };

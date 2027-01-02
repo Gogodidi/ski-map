@@ -125,20 +125,20 @@ extension AppStrings {
     var familyName: String { t("你的名字（家人會看到）", "あなたの名前（家族に表示）", "Your name, as family sees it") }
     var familyMakeLink: String { t("建立連結", "リンクを作る", "Make a link") }
     var familyIntro: String {
-        t("家人不用裝 App，就能在地圖上看到你最後的位置和預計收工時間。不會留下路線。結束留守後連結就失效；沒有結束的話，預計收工 24 小時後失效。分享時請讓 App 留在背景，滑掉就會停止更新。",
-          "家族はアプリなしで、地図上の最後の位置と下山予定を見られます。経路は残りません。リンクは終了すると使えなくなり、終了しなくても下山予定の24時間後に切れます。共有中はアプリをバックグラウンドに残してください。上にスワイプして終了すると更新が止まります。",
-          "Without the app, family sees your last position on a map and when you plan to be back. No route is kept. The link stops when you end the watch, or 24 hours after your planned return. Keep the app in the background while sharing: swiping it away stops the updates.")
+        t("家人不用裝 App，就能在地圖上看到你最後的位置和預計收工時間，也會看到你的名字、留言和手機電量。不會留下路線。結束留守後連結就失效；沒有結束的話，預計收工 24 小時後失效。分享時請讓 App 留在背景，滑掉就會停止更新。",
+          "家族はアプリなしで、地図上の最後の位置と下山予定を見られます。名前、メモ、電池残量も表示されます。経路は残りません。リンクは終了すると使えなくなり、終了しなくても下山予定の24時間後に切れます。共有中はアプリをバックグラウンドに残してください。上にスワイプして終了すると更新が止まります。",
+          "Without the app, family sees your last position on a map and when you plan to be back, with your name, note and battery level. No route is kept. The link stops when you end the watch, or 24 hours after your planned return. Keep the app in the background while sharing: swiping it away stops the updates.")
     }
     var familySendLink: String { t("傳送連結", "リンクを送る", "Send link") }
     func familyMessage(_ name: String, _ url: String) -> String {
-        t("在這裡可以看到 \(name) 的位置和預計收工時間：", "\(name)の現在地と下山予定はここで見られます：", "See where \(name) is and when they plan to be back:") + "\n" + url
+        t("在這裡可以看到 \(name) 最後的位置和預計收工時間：", "\(name)の最後の位置と下山予定はここで見られます：", "See where \(name) is and when they plan to be back:") + "\n" + url
     }
     var familyLinkHint: String {
         t("有這個連結的人都看得到你的位置，請只傳給家人。", "リンクを知っている人は誰でも位置を見られます。家族だけに送ってください。", "Anyone with the link can see your position. Send it to family only.")
     }
     var familyStop: String { t("停止分享位置", "位置の共有を止める", "Stop sharing my position") }
     var familyWaitingFirst: String {
-        t("還沒傳出任何資料，連上網路後會自動傳送。", "まだ何も送信していません。電波が届くと送信します。", "Nothing has been sent yet. It goes out once there is a connection.")
+        t("還在等網路，連上後會自動傳送。", "接続を待っています。電波が届くと送信します。", "Waiting for a connection. It is sent once there is one.")
     }
     var familyWaitingGps: String {
         t("連結可以用了，但手機還在定位，家人暫時看不到位置。", "リンクは有効です。測位中のため、位置はまだ家族に見えません。", "The link works. Family can't see a position until this phone has GPS.")
@@ -152,7 +152,17 @@ extension AppStrings {
           "Can't send right now. Family still sees where you were at \(time). It is sent again once there is a connection.")
     }
     var familyRemoving: String {
-        t("已停止分享。這支手機連上網路並開啟 App 時，會刪除最後的位置。", "共有は止まりました。電波が届く場所でアプリを開くと、最後の位置を削除します。", "Sharing has stopped. Your last position is deleted once this phone has a connection with the app open.")
+        t("已停止分享。連上網路後會刪除最後的位置，在那之前請先不要滑掉 App。", "共有は止まりました。電波が届くと最後の位置を削除します。それまでアプリを終了しないでください。", "Sharing has stopped. Your last position is deleted once there is a connection. Don't swipe the app away before that.")
+    }
+    var familySafeUntold: String {
+        t("家人還沒收到你平安下山的消息，連上網路後會自動傳送，在那之前請先不要滑掉 App。時間晚了的話，請直接聯絡他們。",
+          "無事に下山したことは、まだ家族に伝わっていません。電波が届くと送信します。それまでアプリを終了しないでください。遅い時間なら直接連絡してください。",
+          "Family has not been told yet that you are back safely. It is sent once there is a connection, so don't swipe the app away. Call or message them if it is getting late.")
+    }
+    var familyPlanUnsent: String {
+        t("家人還看不到你改的收工時間或求助狀態。時間快到的話，請直接聯絡他們。",
+          "変更した下山予定やSOSは、まだ家族に見えていません。予定の時刻が近い場合は直接連絡してください。",
+          "Family can't see your new return time or SOS yet. Call or message them if the time is close.")
     }
     var familyEnded: String {
         t("連結已經失效。要繼續分享，請建立新的連結。", "リンクは使えなくなりました。続けるには新しいリンクを作ってください。", "The link no longer works. Make a new one to go on.")

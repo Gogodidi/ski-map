@@ -177,9 +177,16 @@ fun SkiResortApp(
     val strings = remember(localeCode) { appStringsFor(localeCode) }
     val familyState by watchRepo.family.collectAsStateWithLifecycle()
     val familyStrings = remember(localeCode) { familyStringsFor(localeCode) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    var watchError by remember { mutableStateOf<String?>(null) }
     // After a restart: family must not keep looking at an old position because the service is gone.
     LaunchedEffect(Unit) {
-        if (watchRepo.isSharing) TeamLocationService.watchChanged(context)
+        if (watchRepo.isSharing && !TeamLocationService.watchChanged(context)) {
+            // Location was switched off for the app: family must not wait for positions that never come.
+            watchRepo.dropLink()
+            watchError = familyStrings.cannotStart
+            appScope.launch { snackbarHostState.showSnackbar(familyStrings.cannotStart) }
+        }
         watchRepo.finishEndings()
     }
     val teamStrings = remember(localeCode) { teamStringsFor(localeCode) }
@@ -187,7 +194,6 @@ fun SkiResortApp(
     val teamProblem by teamViewModel.problem.collectAsStateWithLifecycle()
     val startTeamSharing by teamViewModel.startSharing.collectAsStateWithLifecycle()
     var invitedTeamCode by rememberSaveable { mutableStateOf<String?>(null) }
-    val snackbarHostState = remember { SnackbarHostState() }
 
     var activeTab by remember { mutableStateOf(AppTab.RESORTS) }
     var activeResort by remember { mutableStateOf<ActiveResortOverlay?>(null) }
@@ -202,7 +208,6 @@ fun SkiResortApp(
     var showArPeakFinder by remember { mutableStateOf(false) }
     val arDemSampler = remember(viewModel.packRepository) { DemElevationSampler(viewModel.packRepository) }
     var showWatchSheet by remember { mutableStateOf(false) }
-    var watchError by remember { mutableStateOf<String?>(null) }
     var missingPackOpen by remember { mutableStateOf<PendingResortOpen?>(null) }
     var showLocationDisclosure by remember { mutableStateOf(false) }
     var askNotificationsToo by remember { mutableStateOf(false) }
@@ -1277,9 +1282,11 @@ fun SkiResortApp(
         val endWatch = { safe: Boolean ->
             watchRepo.end(safe)
             TeamLocationService.watchChanged(context)
-            appScope.launch { watchRepo.finishEndings() }
             showWatchSheet = false
-            if (safe) appScope.launch { snackbarHostState.showSnackbar(familyStrings.finished) }
+            appScope.launch {
+                watchRepo.finishEndings()
+                if (safe) snackbarHostState.showSnackbar(if (watchRepo.family.value.safeUntold) familyStrings.safeUntold else familyStrings.finished)
+            }
         }
         WatchSessionSheet(
             activeSession = activeWatchSession,

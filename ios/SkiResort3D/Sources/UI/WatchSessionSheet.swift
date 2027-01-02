@@ -113,7 +113,7 @@ private struct WatchSessionContent: View {
                         Text(s.familyIntro)
                     }
 
-                    if family.isRemoving { notice(s.familyRemoving) }
+                    if family.isRemoving { notice(family.isSafeUntold ? s.familySafeUntold : s.familyRemoving) }
                 }
             }
             .scrollContentBackground(.hidden)
@@ -197,6 +197,13 @@ private struct WatchSessionContent: View {
                 .foregroundColor(isSeen ? GS.Color.success : GS.Color.warning)
                 .fixedSize(horizontal: false, vertical: true)
                 .listRowBackground(GS.Color.surface)
+
+            if family.isPlanUnsent {
+                Text(s.familyPlanUnsent)
+                    .font(GS.Font.subhead)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .listRowBackground(GS.Color.surface)
+            }
 
             VStack(spacing: GS.Space.s8) {
                 if let url = family.url {

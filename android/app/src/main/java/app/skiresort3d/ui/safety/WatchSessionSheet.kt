@@ -159,7 +159,7 @@ fun WatchSessionSheet(
                 }
             }
 
-            if (family.removing) Hint(familyStrings.removing)
+            if (family.safeUntold) Hint(familyStrings.safeUntold) else if (family.removing) Hint(familyStrings.removing)
 
             if (activeSession == null) {
                 // Setup form (30-second flow)
@@ -401,6 +401,7 @@ private fun FamilyLinkPanel(
 
     SectionTitle(familyStrings.linkTitle)
     val status = when {
+        state.stalled -> familyStrings.stalled
         position != null && state.failing -> familyStrings.notSent(position)
         position != null -> familyStrings.seen(position)
         state.sentAtMs != null && !state.failing -> familyStrings.waitingGps
@@ -408,11 +409,12 @@ private fun FamilyLinkPanel(
     }
     Text(
         text = status,
-        color = if (position != null && !state.failing) OfflineGreen else Color(0xFF9A3412),
+        color = if (position != null && !state.failing && !state.stalled) OfflineGreen else Color(0xFF9A3412),
         fontSize = 13.sp,
         lineHeight = 18.sp,
         fontWeight = FontWeight.Bold,
     )
+    if (state.planUnsent) Hint(familyStrings.planUnsent)
     val qr = remember(url) { runCatching { TeamQrHelper.generateQrBitmap(url, 360) }.getOrNull() }
     if (qr != null) {
         Image(

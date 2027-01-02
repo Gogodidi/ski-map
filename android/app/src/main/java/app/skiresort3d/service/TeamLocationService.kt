@@ -179,8 +179,10 @@ class TeamLocationService : Service() {
                 watch.isSharing -> continueForWatch()
                 else -> stopSharingAndSelf()
             }
+            // The system closed the app and now starts the service again.
+            null -> if (watch.isSharing) continueForWatch() else stopSelf()
         }
-        return START_NOT_STICKY
+        return if (watch.isSharing) START_STICKY else START_NOT_STICKY
     }
 
     private fun measuredAt(loc: Location): Long =
@@ -220,6 +222,7 @@ class TeamLocationService : Service() {
     private fun startSharing() {
         if (!hasPermission(this)) {
             TeamLocationBridge.setState(TeamSharingState(isSharing = false))
+            familyStalled(this)
             stopSelf()
             return
         }
@@ -241,10 +244,15 @@ class TeamLocationService : Service() {
         }.isSuccess
         if (!startedForeground) {
             TeamLocationBridge.setState(TeamSharingState(isSharing = false))
+            familyStalled(this)
             stopSelf() // onDestroy tells the team
             return
         }
         acquireWakeLock()
+        if (watch.isSharing) {
+            watch.setStalled(false)
+            (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(NOTIF_STALLED_ID)
+        }
         TeamLocationBridge.setState(
             TeamSharingState(
                 isSharing = true,
@@ -392,6 +400,8 @@ class TeamLocationService : Service() {
     companion object {
         private const val CHANNEL_ID = "team_location_sharing"
         private const val NOTIF_ID = 5001
+        private const val STALLED_CHANNEL_ID = "family_updates_stopped"
+        private const val NOTIF_STALLED_ID = 5002
         private const val WAKE_LOCK_TAG = "app.skiresort3d:TeamLocationWakeLock"
         private const val WAKE_LOCK_TIMEOUT_MS = 12L * 60L * 60L * 1000L
         private const val ACTION_START = "app.skiresort3d.TEAM_LOC_START"
@@ -402,6 +412,37 @@ class TeamLocationService : Service() {
         private const val EXTRA_INTERVAL_SEC = "interval_sec"
         private const val EXTRA_AUTO_STOP_MIN = "auto_stop_min"
         private const val EXTRA_TEAM_NAME = "team_name"
+
+        /**
+         * Tells the skier that family gets no new positions. Family still sees the last one and its age,
+         * but only opening the app gets the updates going again.
+         */
+        fun familyStalled(context: Context) {
+            val watch = WatchSessionRepository.getInstance(context)
+            if (!watch.isSharing) return
+            watch.setStalled(true)
+            val strings = familyStringsFor(watch.activeSession.value?.localeCode.orEmpty())
+            val mgr = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            mgr.createNotificationChannel(
+                NotificationChannel(STALLED_CHANNEL_ID, strings.title, NotificationManager.IMPORTANCE_HIGH),
+            )
+            val open = PendingIntent.getActivity(
+                context,
+                0,
+                Intent(context, MainActivity::class.java),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            val notification = NotificationCompat.Builder(context, STALLED_CHANNEL_ID)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle(strings.title)
+                .setContentText(strings.stalled)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(strings.stalled))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(true)
+                .setContentIntent(open)
+                .build()
+            runCatching { mgr.notify(NOTIF_STALLED_ID, notification) }
+        }
 
         private fun hasPermission(context: Context) =
             listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION).any {

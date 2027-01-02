@@ -144,7 +144,9 @@ export function createMap(canvas, { dark, lang, onMove }) {
     const half = ctx.measureText(spot.label).width / 2 + 9;
     const top = y - Math.min(radius, 60) - 32;
     ctx.beginPath();
-    ctx.roundRect(x - half, top, half * 2, 26, 8);
+    // Older browsers, such as iOS 15, have no rounded ones.
+    if (ctx.roundRect) ctx.roundRect(x - half, top, half * 2, 26, 8);
+    else ctx.rect(x - half, top, half * 2, 26);
     ctx.fillStyle = color;
     ctx.fill();
     ctx.fillStyle = dark() ? '#0b0f14' : '#fff';

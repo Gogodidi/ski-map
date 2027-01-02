@@ -32,8 +32,8 @@ data class FamilyWatchUpdate(
 interface FamilyWatchApi {
     suspend fun send(link: FamilyLink, update: FamilyWatchUpdate)
 
-    /** Deletes the position. [safe] tells family that the skier is back; otherwise the link just stops. */
-    suspend fun end(link: FamilyLink, safe: Boolean)
+    /** Deletes the position. [safe] tells family that [name] is back; otherwise the link just stops. */
+    suspend fun end(link: FamilyLink, safe: Boolean, name: String)
 }
 
 /** Client of the family page's service in `/server`. */
@@ -63,8 +63,12 @@ class FamilyWatchClient(private val baseUrl: String) : FamilyWatchApi {
         callService("$baseUrl/watch/${link.id}", "PUT", link.ownerToken, body, ::failure)
     }
 
-    override suspend fun end(link: FamilyLink, safe: Boolean) {
-        callService("$baseUrl/watch/${link.id}/end", "POST", link.ownerToken, buildJsonObject { put("safe", safe) }, ::failure)
+    override suspend fun end(link: FamilyLink, safe: Boolean, name: String) {
+        val body = buildJsonObject {
+            put("safe", safe)
+            if (safe) put("name", name)
+        }
+        callService("$baseUrl/watch/${link.id}/end", "POST", link.ownerToken, body, ::failure)
     }
 
     private fun failure(code: String?) = FamilyWatchException(

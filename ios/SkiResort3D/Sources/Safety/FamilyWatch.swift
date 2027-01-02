@@ -67,8 +67,8 @@ enum FamilyWatchError: Error, Equatable {
 
 protocol FamilyWatchApi: AnyObject {
     func send(_ link: FamilyLink, _ update: FamilyWatchUpdate) async throws
-    /// Deletes the position. `safe` tells family that the skier is back; otherwise the link just stops.
-    func end(_ link: FamilyLink, safe: Bool) async throws
+    /// Deletes the position. `safe` tells family that `name` is back; otherwise the link just stops.
+    func end(_ link: FamilyLink, safe: Bool, name: String) async throws
 }
 
 /// Client of the family page's service in /server.
@@ -85,8 +85,14 @@ final class FamilyWatchClient: FamilyWatchApi {
         try await call("PUT", "watch/\(link.id)", link, try JSONEncoder().encode(update))
     }
 
-    func end(_ link: FamilyLink, safe: Bool) async throws {
-        try await call("POST", "watch/\(link.id)/end", link, try JSONEncoder().encode(["safe": safe]))
+    private struct EndBody: Encodable {
+        let safe: Bool
+        let name: String?
+    }
+
+    func end(_ link: FamilyLink, safe: Bool, name: String) async throws {
+        let body = try JSONEncoder().encode(EndBody(safe: safe, name: safe ? name : nil))
+        try await call("POST", "watch/\(link.id)/end", link, body)
     }
 
     private func call(_ method: String, _ path: String, _ link: FamilyLink, _ body: Data) async throws {
@@ -111,11 +117,14 @@ struct FamilyWatchState: Codable, Equatable {
         let link: FamilyLink
         let safe: Bool
         let since: Date
+        let name: String
     }
 
     var link: FamilyLink?
     var name = ""
     var sos = false
+    /// When the phone was at the position family sees.
+    var positionAt: Date?
     var endings: [Ending] = []
 }
 
@@ -162,6 +171,8 @@ final class FamilyWatchSharing: ObservableObject {
     static let graceMinutes = 30
     /// As on the service: how long after the planned return the link keeps working.
     static let keep: TimeInterval = 24 * 3600
+    /// How long the app stays awake in the background to turn a link off. After that, the next time it is opened.
+    static let awakeForEndings: TimeInterval = 6 * 3600
     /// Positions from before sharing began, such as at the hotel, are not sent.
     private static let maxFirstFixAge: TimeInterval = 120
 
@@ -173,6 +184,12 @@ final class FamilyWatchSharing: ObservableObject {
     @Published private(set) var isFailing = false
     /// A link was turned off here, but the service has not confirmed it yet.
     @Published private(set) var isRemoving = false
+    /// One of those links still has to tell family that the skier is back safely.
+    @Published private(set) var isSafeUntold = false
+    /// The planned return or SOS changed, and family does not see that yet.
+    @Published private(set) var isPlanUnsent = false
+    /// Something has to reach the service, so the app must keep running with the screen off.
+    @Published private(set) var needsBackground = false
     /// The service says the link no longer works, though it was not turned off here.
     @Published private(set) var hasEnded = false
     @Published private(set) var lacksLocation = false
@@ -192,9 +209,12 @@ final class FamilyWatchSharing: ObservableObject {
     private let api: FamilyWatchApi
     private let storage: FamilyWatchStorage
     private let now: () -> Date
+    /// Never jumps, unlike `now`: a corrected clock must not make an old position look new.
+    private let uptime: () -> TimeInterval
     private let runsLoop: Bool
     private var session: WatchSession?
-    private var lastFix: (location: BridgeLocationPayload, at: Date)?
+    private var lastFix: (location: BridgeLocationPayload, at: Date, uptime: TimeInterval)?
+    private var hasSentFix = false
     private var triedAt: Date?
     /// The plan at the last answer: anything else is news and goes out at once.
     private var sentPlan: Plan?
@@ -208,17 +228,28 @@ final class FamilyWatchSharing: ObservableObject {
         api: FamilyWatchApi = FamilyWatchClient(),
         storage: FamilyWatchStorage = DeviceFamilyWatchStorage(),
         runsLoop: Bool = true,
-        now: @escaping () -> Date = Date.init
+        now: @escaping () -> Date = Date.init,
+        // Goes on while the phone sleeps.
+        uptime: @escaping () -> TimeInterval = { TimeInterval(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)) / 1_000_000_000 }
     ) {
         self.api = api
         self.storage = storage
         self.runsLoop = runsLoop
         self.now = now
+        self.uptime = uptime
         let state = storage.state
         link = state.link
         name = state.name
         isSos = state.sos
-        isRemoving = !state.endings.isEmpty
+        positionAt = state.link == nil ? nil : state.positionAt
+        showEndings()
+    }
+
+    private func showEndings() {
+        let endings = storage.state.endings
+        isRemoving = !endings.isEmpty
+        isSafeUntold = endings.contains { $0.safe }
+        needsBackground = link != nil || endings.contains { now().timeIntervalSince($0.since) < Self.awakeForEndings }
     }
 
     // MARK: Actions
@@ -241,12 +272,15 @@ final class FamilyWatchSharing: ObservableObject {
         sentPlan = nil
         triedAt = nil
         lastFix = nil
+        hasSentFix = false
         isFailing = false
+        isPlanUnsent = false
         hasEnded = false
         lacksLocation = false
         isSos = false
         link = FamilyLink.create()
         save()
+        showEndings()
         run()
     }
 
@@ -255,14 +289,17 @@ final class FamilyWatchSharing: ObservableObject {
         guard let link else { return }
         // Written down together with forgetting the link, so the position is deleted whatever happens next.
         var state = storage.state
-        state.endings.append(.init(link: link, safe: safe, since: now()))
+        state.endings.append(.init(link: link, safe: safe, since: now(), name: name))
         state.link = nil
         state.sos = false
+        state.positionAt = nil
         storage.state = state
         self.link = nil
         isSos = false
         lastFix = nil
-        isRemoving = true
+        positionAt = nil
+        isPlanUnsent = false
+        showEndings()
         stayAwakeForRemoval()
         run()
     }
@@ -284,15 +321,17 @@ final class FamilyWatchSharing: ObservableObject {
         state.link = link
         state.name = name
         state.sos = isSos
+        state.positionAt = positionAt
         storage.state = state
     }
 
     /// - Parameter at: when the phone was there. iOS often starts with a fix it remembers from earlier.
     func updateLocation(_ location: BridgeLocationPayload, at: Date) {
         guard link != nil, location.accuracy != nil, now().timeIntervalSince(at) < Self.maxFirstFixAge else { return }
-        if let lastFix, lastFix.at >= at { return }
+        let measured = uptime() - max(0, now().timeIntervalSince(at))
+        if let lastFix, lastFix.at == at || lastFix.uptime >= measured { return }
         let isFirst = lastFix == nil
-        lastFix = (location, at)
+        lastFix = (location, at, measured)
         if isFirst { run() }
     }
 
@@ -320,14 +359,15 @@ final class FamilyWatchSharing: ObservableObject {
     func syncOnce() async {
         await finishEndings()
         guard let link, let session, !isSending else { return }
-        if now().timeIntervalSince(session.deadline) >= Self.keep {
+        // Not while asking for help: the service keeps that visible for as long as this phone gets through.
+        if !isSos, now().timeIntervalSince(session.deadline) >= Self.keep {
             end(safe: false)
             await finishEndings()
             return
         }
         let plan = Plan(note: session.label, deadline: session.deadline, name: name, sos: isSos)
         let fix = lastFix
-        let isNews = plan != sentPlan || (fix != nil && positionAt == nil)
+        let isNews = plan != sentPlan || (fix != nil && !hasSentFix)
         if let triedAt {
             let waited = now().timeIntervalSince(triedAt)
             // A little less than a full round, or every second round would come just too early.
@@ -349,23 +389,33 @@ final class FamilyWatchSharing: ObservableObject {
                 location: fix.map {
                     .init(
                         lat: $0.location.lat, lon: $0.location.lon, ele: $0.location.ele, accuracy: $0.location.accuracy,
-                        ageMs: Int64(min(max(0, now().timeIntervalSince($0.at)), Self.keep) * 1000)
+                        ageMs: Int64(min(max(0, uptime() - $0.uptime), Self.keep) * 1000)
                     )
                 }
             ))
             guard self.link == link else { return }
             sentPlan = plan
             sentAt = now()
-            positionAt = fix?.at
             isFailing = false
+            isPlanUnsent = false
+            // Without a new position family still sees the one before.
+            if let fix {
+                hasSentFix = true
+                positionAt = fix.at
+                save()
+            }
         } catch {
             guard self.link == link else { return }
             isFailing = true
+            isPlanUnsent = sentPlan != nil && plan != sentPlan
             if error as? FamilyWatchError == .ended {
                 hasEnded = true
                 self.link = nil
                 isSos = false
+                positionAt = nil
+                isPlanUnsent = false
                 save()
+                showEndings()
             }
         }
     }
@@ -377,7 +427,7 @@ final class FamilyWatchSharing: ObservableObject {
         for ending in storage.state.endings {
             do {
                 // After two days the service has deleted it on its own.
-                if now().timeIntervalSince(ending.since) < 2 * Self.keep { try await api.end(ending.link, safe: ending.safe) }
+                if now().timeIntervalSince(ending.since) < 2 * Self.keep { try await api.end(ending.link, safe: ending.safe, name: ending.name) }
             } catch {
                 guard error as? FamilyWatchError == .ended else { continue }
             }
@@ -385,7 +435,7 @@ final class FamilyWatchSharing: ObservableObject {
             state.endings.removeAll { $0.link == ending.link }
             storage.state = state
         }
-        isRemoving = !storage.state.endings.isEmpty
+        showEndings()
         if !isRemoving { endRemovalTask() }
     }
 

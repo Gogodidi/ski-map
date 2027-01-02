@@ -70,7 +70,7 @@ data class WatchSession(
 
 /** A link that must be turned off on the service. Kept until the service has confirmed it. */
 @Serializable
-data class WatchEnding(val family: FamilyLink, val safe: Boolean, val sinceMs: Long)
+data class WatchEnding(val family: FamilyLink, val safe: Boolean, val sinceMs: Long, val name: String = "")
 
 object WatchSessionUtils {
     const val DEFAULT_REMINDER_LEAD_MINUTES = 15

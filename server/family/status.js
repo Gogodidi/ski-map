@@ -4,13 +4,21 @@ const MIN = 60_000;
 /** Phones send about once a minute. After this long without a new one, the position is not live. */
 export const FRESH_MS = 3 * MIN;
 export const STALE_MS = 10 * MIN;
+/** The page asks every half minute. An answer older than this says nothing about now. */
+export const RECENT_MS = 1.5 * MIN;
 
-/** @param now the service's clock, which also dated everything in `watch`. */
-export function readWatch(watch, now) {
+/**
+ * @param now the service's clock, which also dated everything in `watch`.
+ * @param readAt when the service gave that answer.
+ */
+export function readWatch(watch, now, readAt = now) {
   if (!watch) return { kind: 'none' };
   if (watch.status === 'ended' || watch.status === 'safe') return { kind: watch.status };
   const late = now - watch.dueAt;
-  const kind = watch.status === 'sos' ? 'sos' : late >= watch.graceMin * MIN ? 'overdue' : late >= 0 ? 'late' : 'active';
+  const kindAt = (ms) => (watch.status === 'sos' ? 'sos' : ms >= watch.graceMin * MIN ? 'overdue' : ms >= 0 ? 'late' : 'active');
+  const current = now - readAt < RECENT_MS;
+  // Since the last answer they may have checked in or moved the return: no alarm on a guess.
+  const kind = current || kindAt(late) === kindAt(readAt - watch.dueAt) ? kindAt(late) : 'unsure';
   const age = watch.location ? Math.max(0, now - watch.location.at) : null;
   const fix = age === null ? 'none' : age < FRESH_MS ? 'fresh' : age < STALE_MS ? 'aging' : 'stale';
   return {
@@ -18,6 +26,7 @@ export function readWatch(watch, now) {
     late,
     age,
     fix,
+    current,
     /** The phone still gets through, so a missing position means no GPS rather than no signal. */
     inTouch: now - watch.seenAt < FRESH_MS,
   };

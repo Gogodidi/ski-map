@@ -11,7 +11,7 @@ private final class FakeFamilyApi: FamilyWatchApi {
         sent.append(update)
     }
 
-    func end(_ link: FamilyLink, safe: Bool) async throws {
+    func end(_ link: FamilyLink, safe: Bool, name: String) async throws {
         if let error { throw error }
         ended.append((link, safe))
     }
@@ -26,6 +26,7 @@ final class FamilyWatchTests: XCTestCase {
     private var api: FakeFamilyApi!
     private var storage: MemoryFamilyStorage!
     private var clock = Date(timeIntervalSince1970: 1_800_000_000)
+    private var clockOff: TimeInterval = 0
 
     override func setUp() async throws {
         api = FakeFamilyApi()
@@ -33,7 +34,7 @@ final class FamilyWatchTests: XCTestCase {
     }
 
     private func sharing() -> FamilyWatchSharing {
-        FamilyWatchSharing(api: api, storage: storage, runsLoop: false, now: { self.clock })
+        FamilyWatchSharing(api: api, storage: storage, runsLoop: false, now: { self.clock + self.clockOff }, uptime: { self.clock.timeIntervalSince1970 })
     }
 
     private func session(hours: Double = 4, label: String = "Arc 2000") -> WatchSession {
@@ -101,6 +102,33 @@ final class FamilyWatchTests: XCTestCase {
         XCTAssertEqual(api.sent.last?.location?.ageMs, 31_000)
     }
 
+    func testAnOldPositionDoesNotLookNewWhenTheClockIsSetBack() async {
+        let family = started()
+        family.updateLocation(spot(45.57), at: clock)
+        await family.syncOnce()
+        clock += 60
+        clockOff = -3600
+        await family.syncOnce()
+        XCTAssertEqual(api.sent.last?.location?.ageMs, 60_000)
+        clock += 60
+        family.updateLocation(spot(45.6), at: clock + clockOff)
+        await family.syncOnce()
+        XCTAssertEqual(api.sent.last?.location?.lat, 45.6)
+    }
+
+    func testAPlanFamilyCannotSeeYetIsReported() async {
+        let family = started()
+        await family.syncOnce()
+        api.error = .offline
+        clock += 60
+        await family.syncOnce()
+        XCTAssertFalse(family.isPlanUnsent)
+        family.follow(session(hours: 6))
+        clock += 60
+        await family.syncOnce()
+        XCTAssertTrue(family.isPlanUnsent)
+    }
+
     func testAnOldPositionFromBeforeSharingIsNotSent() async {
         let family = started()
         family.updateLocation(spot(45.57), at: clock - 600)
@@ -147,7 +175,9 @@ final class FamilyWatchTests: XCTestCase {
         family.end(safe: true)
         family.follow(nil)
         await family.syncOnce()
-        XCTAssertTrue(family.isRemoving)
+        XCTAssertTrue(family.isRemoving && family.isSafeUntold)
+        // Kept awake until it is through, but not for ever.
+        XCTAssertTrue(family.needsBackground)
         XCTAssertNil(family.link)
 
         // The app was closed in between.
@@ -158,14 +188,17 @@ final class FamilyWatchTests: XCTestCase {
         XCTAssertEqual(api.ended.count, 1)
         XCTAssertEqual(api.ended.first?.link, link)
         XCTAssertEqual(api.ended.first?.safe, true)
-        XCTAssertFalse(later.isRemoving)
+        XCTAssertFalse(later.isRemoving || later.needsBackground)
     }
 
     func testSharingGoesOnAfterARestartButNotWithoutAWatch() async {
         let link = started().link
+        storage.state.positionAt = clock
         let restarted = sharing()
         restarted.follow(session())
         XCTAssertEqual(restarted.link, link)
+        // Family still sees the position from before.
+        XCTAssertEqual(restarted.positionAt, clock)
         await restarted.syncOnce()
         XCTAssertEqual(api.sent.last?.name, "Mei")
 
@@ -212,7 +245,7 @@ final class FamilyWatchTests: XCTestCase {
         let update = FamilyWatchUpdate(name: "Mei", note: "", tz: "Europe/Paris", dueInMs: 1, graceMin: 30, sos: false, battery: nil, location: nil)
 
         try await client.send(link, update)
-        try await client.end(link, safe: true)
+        try await client.end(link, safe: true, name: "Mei")
         XCTAssertEqual(FamilyStubProtocol.seen.map { "\($0.httpMethod!) \($0.url!.path)" }, [
             "PUT /api/watch/\(link.id)", "POST /api/watch/\(link.id)/end",
         ])

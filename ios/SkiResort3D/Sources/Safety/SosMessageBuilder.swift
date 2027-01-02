@@ -62,7 +62,7 @@ enum SosMessageBuilder {
             if let batText { lines.append("バッテリー: \(batText)") }
             lines.append("時刻: \(timeText)")
             if let watchShareURL, !watchShareURL.isEmpty {
-                lines.append("リアルタイム見守り: \(watchShareURL)")
+                lines.append("最後の位置を見る: \(watchShareURL)")
             }
 
         case "en":
@@ -80,7 +80,7 @@ enum SosMessageBuilder {
             if let batText { lines.append("Battery: \(batText)") }
             lines.append("Time: \(timeText)")
             if let watchShareURL, !watchShareURL.isEmpty {
-                lines.append("Live watch link: \(watchShareURL)")
+                lines.append("See last position: \(watchShareURL)")
             }
 
         default:
@@ -98,7 +98,7 @@ enum SosMessageBuilder {
             if let batText { lines.append("電量：\(batText)") }
             lines.append("時間：\(timeText)")
             if let watchShareURL, !watchShareURL.isEmpty {
-                lines.append("即時留守連結：\(watchShareURL)")
+                lines.append("看最後位置：\(watchShareURL)")
             }
         }
         return lines.joined(separator: "\n")

@@ -93,6 +93,8 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
         let needed = recording || isTeamSharing || isFamilySharing
         locationManager.allowsBackgroundLocationUpdates = needed
         locationManager.showsBackgroundLocationIndicator = needed
+        // Also someone who lies still must keep getting new positions, whatever a recording has set.
+        if isFamilySharing { locationManager.distanceFilter = kCLDistanceFilterNone }
     }
 
     func startLocationUpdates() {

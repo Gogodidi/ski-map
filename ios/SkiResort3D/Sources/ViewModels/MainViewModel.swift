@@ -142,8 +142,8 @@ final class MainViewModel: ObservableObject {
             }
             .store(in: &cancellables)
 
-        self.familyWatch.$link
-            .map { $0 != nil }
+        // Also while a link still has to be turned off: otherwise iOS stops the app before there is a connection.
+        self.familyWatch.$needsBackground
             .removeDuplicates()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] sharing in self?.locationManager.setFamilySharing(sharing) }
