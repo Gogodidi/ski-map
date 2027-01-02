@@ -36,7 +36,8 @@ struct ResortsListView: View {
 
         NavigationStack {
             listWithActions(
-                resortList(layout: layout, sort: sort, availability: availability, nearest: nearest, strings: s, lang: lang),
+                resortList(layout: layout, sort: sort, availability: availability, nearest: nearest, strings: s, lang: lang)
+                    .modifier(TabBottomBars()),
                 strings: s,
                 lang: lang
             )
