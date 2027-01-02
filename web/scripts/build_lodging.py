@@ -17,6 +17,7 @@ import json
 import math
 import re
 import unicodedata
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -111,6 +112,20 @@ def lodging_type(row: dict[str, Any]) -> str | None:
     return None
 
 
+def town_points(points: list[tuple[float, float]], lodging: list[tuple[float, float]]) -> set[tuple[int, int]]:
+    """Points that stand for a whole town. Places with only a town in their address all sit there,
+    sometimes kilometres from where they really are. A hotel and its own shops also share a point,
+    so other places count for less than places to stay."""
+    def near(items: list[tuple[float, float]]) -> Counter:
+        # Copies of one point can differ in the last digit, about a metre
+        return Counter((y + dy, x + dx) for y, x in map(cell, items) for dy in (-1, 0, 1) for dx in (-1, 0, 1))
+    return {c for c, n in near(lodging).items() if n >= 4} | {c for c, n in near(points).items() if n >= 8}
+
+
+def cell(point: tuple[float, float]) -> tuple[int, int]:
+    return round(point[0] * 1e5), round(point[1] * 1e5)
+
+
 def plain(name: str) -> str:
     return re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", name).lower())
 
@@ -164,10 +179,16 @@ def main() -> None:
     args = parser.parse_args()
     boxes = pack_boxes()
     rows = []
-    for row in download(args.release, boxes):
+    places = download(args.release, boxes)
+    for row in places:
         kind = lodging_type(row) if (row.get("names") or {}).get("primary") else None
         if kind is not None:
             rows.append({**row, "type": kind})
+    at = lambda row: (row["bbox"]["ymin"], row["bbox"]["xmin"])
+    towns = town_points([at(r) for r in places], [at(r) for r in rows])
+    dropped = [r for r in rows if cell(at(r)) in towns]
+    print("without a position of their own:", len(dropped))
+    rows = [r for r in rows if cell(at(r)) not in towns]
     catalogue = json.loads((WEB / "src/data/resortsCatalog.json").read_text(encoding="utf-8"))["resorts"]
     lines = []
     for resort in catalogue:
