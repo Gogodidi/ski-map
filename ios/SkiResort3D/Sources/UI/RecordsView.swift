@@ -84,6 +84,7 @@ struct RecordsView: View {
             .frame(maxWidth: GS.Size.contentMaxWidth)
             .frame(maxWidth: .infinity)
             .background(GS.Color.bg.ignoresSafeArea())
+            .modifier(TabBottomBars(showsRecording: false))
             .navigationTitle(s.tabRecords)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -101,8 +102,10 @@ struct RecordsView: View {
                 let parts = value.split(separator: "#").map(String.init)
                 if parts.count == 2, let number = Int(parts[1]) {
                     RunDetailView(trackId: parts[0], runNumber: number)
+                        .modifier(TabBottomBars(showsRecording: false))
                 } else {
                     TrackDetailView(trackId: value) { number in path.append("\(value)#\(number)") }
+                        .modifier(TabBottomBars(showsRecording: false))
                 }
             }
             .fileImporter(

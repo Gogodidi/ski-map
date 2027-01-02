@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Adds the "today's route" shortcut under a tab's content, so the map with your position and route
-/// is one tap away from every tab.
+/// Adds the "today's route" shortcut under a screen's content (see `TabBottomBars`), so the map with your
+/// position and route is one tap away from every tab.
 struct TodayRouteInset: ViewModifier {
     @ObservedObject var store: DayRouteStore
     let strings: AppStrings
