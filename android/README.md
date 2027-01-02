@@ -18,7 +18,7 @@ Native **Kotlin + Jetpack Compose** Android companion app (`app.skiresort3d`) fo
   - **Resorts 3D**: Prefecture-grouped list of **81 Japanese ski resorts & BC backcountry zones** (16 prefectures, North to South), one-tap nearest-resort GPS shortcut, and on-demand offline 3D pack download / SHA-256 update / delete management (`PackDownloadManager`, `maps-v1`), plus WebView 3D features: GPU terrain analysis (slope / avalanche 30°+ / aspect / flat-warning / ray-marched solar shadow / `0°C` freezing level), **Last-Lift** return countdown, and **Season Heatmap** / run bagging.
   - **Explore / Plan**: Shared **MapLibre GL JS** Japan-wide terrain map with real-time `contour://` lines, BRouter/ORS trail routing, multi-day itineraries, ECMWF route weather, and explicit **`Enter Offline 3D Resort ▸`** switching.
   - **Records & 3D Replay**: Unified manager for saved ski plans, hiking routes, and recorded/imported GPS tracks (`GPX` / `FIT` / `TCX`) with Room/SQLite persistence, interactive elevation/speed charts (`TrackCharts`), and **3D Replay** fly-through with photo/video clips & `WebCodecs` MP4 + GPX export streamed via `WebMessagePort`.
-  - **Team**: Dual backend — public APKs ship in **Offline Demo Mode (`LocalDemoTeamBackend`)** when `app/google-services.json` is omitted (zero personal Firebase credentials embedded), and automatically switch to **Firebase Live Mode (`FirebaseTeamBackend`)** when you place your own `app/google-services.json` (see [FIREBASE_SETUP.md](FIREBASE_SETUP.md)) for live 5-second location sharing, 6-character invite codes / deep links (`skiresort3d://join/<CODE>`) / QR Code scanner, leader route publishing, and multi-user group recording merged via Firebase Storage.
+  - **Team**: Real teammates on the map through the small Azure service in [`/server`](../server/README.md): create or join with a 6-character code, link (`skiresort3d://join/<CODE>`) or QR code, set your own name and photo or emoji, and share your position with your team only (latest position, deleted when you turn it off). The address is `teamApiUrl` in `gradle.properties`; forks should deploy their own. With it blank the app falls back to Firebase (see [FIREBASE_SETUP.md](FIREBASE_SETUP.md)) or an offline demo, which also have route publishing and group recording.
 - **Dual-Mode GPS Recording & Analytics (`ski` / `hike`)**:
   - Foreground location service (`1 s` standard / `3–5 s` battery-saver) with per-point Room writes.
   - Native Kotlin stats: automatic **ski run / lift / walk / idle** segmentation with pack DEM + barometer elevation fusion, or **hike moving / rest** segmentation with 3 m hysteresis ascent/descent.
@@ -41,7 +41,7 @@ The Gradle build supports `-PpackBundle=<mode>` (`dev` default, `thin` for relea
 # 1. Sync web dist assets in thin mode (on-demand pack downloads from GitHub Releases)
 python scripts/sync_web_assets.py --mode thin
 
-# 2. Build thin signed release APK (builds in Offline/Demo Team mode if app/google-services.json is absent)
+# 2. Build thin signed release APK
 .\gradlew.bat assembleRelease -PpackBundle=thin
 
 # 3. Package offline 3D packs + packs_manifest.json for GitHub Releases
