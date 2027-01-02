@@ -43,8 +43,12 @@ final class AvatarLibraryTests: XCTestCase {
 
     func testSetupIsAskedOnceAndKeepsAnInvitation() async throws {
         let storage = SetupStorage()
+        // Only the service knows that this code is for a plain team, not for a ski trip.
+        let service = FakeTripApi()
+        service.isPlainTeam = true
         func launch() -> MainViewModel {
-            MainViewModel(teamBackend: LiveTeamBackend(storage: storage, runsLoop: false))
+            let team = LiveTeamBackend(storage: storage, runsLoop: false)
+            return MainViewModel(teamBackend: team, trips: TripsModel(team: team, api: service, storage: MemoryTripStorage()))
         }
         let first = launch()
         XCTAssertTrue(first.profileSetupOpen)
