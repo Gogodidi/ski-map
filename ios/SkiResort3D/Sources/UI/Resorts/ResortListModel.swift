@@ -74,17 +74,50 @@ final class ResortPackAvailabilityCache: ObservableObject {
 }
 
 struct ResortListSection: Equatable, Identifiable {
-    let prefecture: PrefectureItem
+    enum Kind: Equatable {
+        case region(PrefectureItem)
+        case recent
+        case others
+        case downloaded
+        case notDownloaded
+        case all
+    }
+
+    let kind: Kind
     let resorts: [ResortItem]
 
-    var id: String { prefecture.id }
+    var id: String {
+        switch kind {
+        case .region(let prefecture): return prefecture.id
+        case .recent: return "sort.recent"
+        case .others: return "sort.others"
+        case .downloaded: return "sort.downloaded"
+        case .notDownloaded: return "sort.notDownloaded"
+        case .all: return "sort.all"
+        }
+    }
+}
+
+/// What the chosen order needs besides the catalog.
+struct ResortSortContext {
+    var mode: ResortSortMode = .region
+    /// Newest first.
+    var recentIds: [String] = []
+    var offlineIds: Set<String> = []
+    /// Where distances are measured from; nil until the location is known.
+    var origin: (lat: Double, lon: Double)?
+    var languageCode: String = "en"
+
+    func distanceKm(to resort: ResortItem) -> Double? {
+        origin.map { GeoUtils.haversineDistanceKm(lat1: $0.lat, lon1: $0.lon, lat2: resort.lat, lon2: resort.lon) }
+    }
 }
 
 /// What the resorts list shows, following NATIVE-SCREENS section 1 (rules 1–4 and 6). Pure; no UI.
 struct ResortListLayout: Equatable {
     /// The "This Trip" card resort, or nil when the card is hidden.
     let tripResort: ResortItem?
-    /// Region sections in catalog order, without the trip resort while the card is shown.
+    /// Region sections in catalog order, or the sections of the chosen order, without the trip resort while the card is shown.
     let sections: [ResortListSection]
     /// Whether the separate "Nearest resort" row is shown.
     let showsNearestRow: Bool
@@ -97,7 +130,8 @@ struct ResortListLayout: Equatable {
         catalog: IOSResortCatalog,
         searchText: String,
         tripResortId: String?,
-        nearest: (id: String, distanceKm: Double)?
+        nearest: (id: String, distanceKm: Double)?,
+        sort: ResortSortContext = ResortSortContext()
     ) -> ResortListLayout {
         let isSearching = !searchText.isEmpty
 
@@ -115,10 +149,14 @@ struct ResortListLayout: Equatable {
             resort.id != trip?.id && resort.matchesSearch(searchText)
         }
         let grouped = Dictionary(grouping: filtered, by: { $0.regionName })
-        let sections = catalog.prefectures.compactMap { pref -> ResortListSection? in
+        let regionSections = catalog.prefectures.compactMap { pref -> ResortListSection? in
             guard let resorts = grouped[pref.regionName], !resorts.isEmpty else { return nil }
-            return ResortListSection(prefecture: pref, resorts: resorts)
+            return ResortListSection(kind: .region(pref), resorts: resorts)
         }
+
+        let sections = sort.mode == .region
+            ? regionSections
+            : sortedSections(regionSections.flatMap(\.resorts), sort: sort)
 
         var showsNearest = false
         var tripDistance: Double?
@@ -126,8 +164,12 @@ struct ResortListLayout: Equatable {
             if let trip, trip.id == nearest.id {
                 tripDistance = nearest.distanceKm
             } else {
-                showsNearest = true
+                // The other orders are one list, where an extra row on top would look like the first result.
+                showsNearest = sort.mode == .region
             }
+        }
+        if let trip, sort.mode == .nearest {
+            tripDistance = sort.distanceKm(to: trip)
         }
 
         return ResortListLayout(
@@ -137,6 +179,56 @@ struct ResortListLayout: Equatable {
             tripDistanceKm: tripDistance,
             missingTripId: missing
         )
+    }
+
+    /// `resorts` is in region order, and ties keep that order. Empty sections are left out.
+    private static func sortedSections(_ resorts: [ResortItem], sort: ResortSortContext) -> [ResortListSection] {
+        let sections: [ResortListSection]
+        switch sort.mode {
+        case .region:
+            sections = [ResortListSection(kind: .all, resorts: resorts)]
+        case .recent:
+            let byId = Dictionary(resorts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            let recentIds = Set(sort.recentIds)
+            sections = [
+                ResortListSection(kind: .recent, resorts: sort.recentIds.compactMap { byId[$0] }),
+                ResortListSection(kind: .others, resorts: resorts.filter { !recentIds.contains($0.id) }),
+            ]
+        case .downloaded:
+            sections = [
+                ResortListSection(kind: .downloaded, resorts: resorts.filter { sort.offlineIds.contains($0.id) }),
+                ResortListSection(kind: .notDownloaded, resorts: resorts.filter { !sort.offlineIds.contains($0.id) }),
+            ]
+        case .nearest:
+            let sorted = sort.origin == nil
+                ? resorts
+                : stableSort(resorts, key: { sort.distanceKm(to: $0) ?? .infinity }, by: <)
+            sections = [ResortListSection(kind: .all, resorts: sorted)]
+        case .name:
+            let locale = Locale(identifier: sort.languageCode)
+            let sorted = stableSort(resorts, key: { $0.localizedName(for: sort.languageCode) }) { a, b in
+                a.compare(b, options: [.caseInsensitive, .numeric], range: nil, locale: locale) == .orderedAscending
+            }
+            sections = [ResortListSection(kind: .all, resorts: sorted)]
+        case .verticalDrop:
+            sections = [ResortListSection(kind: .all, resorts: stableSort(resorts, key: \.verticalDropM, by: >))]
+        }
+        return sections.filter { !$0.resorts.isEmpty }
+    }
+
+    private static func stableSort<Key>(
+        _ resorts: [ResortItem],
+        key: (ResortItem) -> Key,
+        by areInOrder: (Key, Key) -> Bool
+    ) -> [ResortItem] {
+        resorts.enumerated()
+            .map { (offset: $0.offset, key: key($0.element), resort: $0.element) }
+            .sorted { a, b in
+                if areInOrder(a.key, b.key) { return true }
+                if areInOrder(b.key, a.key) { return false }
+                return a.offset < b.offset
+            }
+            .map { $0.resort }
     }
 
     static func == (lhs: ResortListLayout, rhs: ResortListLayout) -> Bool {

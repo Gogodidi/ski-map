@@ -47,6 +47,8 @@ data class AppSettings(
     val keepScreenOnNav: Boolean = true, // Spec §8 default on
     val skippedUpdateVersionCode: Int = 0,
     val lastUpdateCheckAtMs: Long = 0L,
+    val resortSort: ResortSortMode = ResortSortMode.REGION,
+    val recentResortIds: List<String> = emptyList(), // newest first
 ) {
     fun resolvedLocaleCode(): String = locale.resolveLocaleCode()
 }

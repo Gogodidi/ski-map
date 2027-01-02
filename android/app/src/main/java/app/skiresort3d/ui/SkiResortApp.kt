@@ -58,6 +58,7 @@ import app.skiresort3d.data.db.RouteEntity
 import app.skiresort3d.data.geo.DemElevationSampler
 import app.skiresort3d.data.geo.GeoUtils
 import app.skiresort3d.data.model.ResortItem
+import app.skiresort3d.data.model.ResortSortMode
 import app.skiresort3d.ui.ar.ArPeakFinderScreen
 import app.skiresort3d.ui.explore.ExploreScreen
 import app.skiresort3d.ui.i18n.appStringsFor
@@ -358,6 +359,7 @@ fun SkiResortApp(
         if (resort != null && !resort.packBundled && !viewModel.packRepository.isPackBundled(resortId)) {
             missingPackOpen = PendingResortOpen(resort = resort, from = from, replaySession = replay)
         } else {
+            if (resort != null) viewModel.markResortViewed(resortId)
             val name = resort?.displayName(localeCode) ?: resortId
             activeResort = ActiveResortOverlay(
                 resortId = resortId,
@@ -413,6 +415,13 @@ fun SkiResortApp(
         runWithLocationPermission {
             viewModel.locateNearestResort(autoOpenIfClose = autoOpenIfClose, activeResortId = activeResortId)
         }
+    }
+
+    // A saved "nearest" order needs a location again after a restart
+    val needsSortLocation = activeTab == AppTab.RESORTS &&
+        state.settings.resortSort == ResortSortMode.NEAREST && state.userLocation == null
+    LaunchedEffect(needsSortLocation) {
+        if (needsSortLocation) viewModel.locateQuietly()
     }
 
     val launchNavigationForRoute: (RouteEntity) -> Unit = { route ->
@@ -518,6 +527,13 @@ fun SkiResortApp(
                         }
                     },
                     onRequestNearestResort = { requestLocationFlow(true, null) },
+                    onSortChange = { mode ->
+                        viewModel.setResortSort(mode)
+                        if (mode == ResortSortMode.NEAREST && state.userLocation == null) {
+                            requestLocationFlow(false, null)
+                        }
+                    },
+                    onRequestSortLocation = { requestLocationFlow(false, null) },
                     onOpenSettings = { showSettings = true },
                     modifier = formMod,
                 )

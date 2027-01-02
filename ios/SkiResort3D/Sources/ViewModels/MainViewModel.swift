@@ -62,6 +62,7 @@ final class MainViewModel: ObservableObject {
     @Published var shareExportItems: [URL]?
 
     let settingsStore: SettingsStore
+    let resortSortStore: ResortSortStore
     let packRepository: PackRepository
     let packDownloadManager: PackDownloadManager
     let updateManager: AppUpdateManager
@@ -85,10 +86,12 @@ final class MainViewModel: ObservableObject {
 
     init(
         settingsStore: SettingsStore? = nil,
+        resortSortStore: ResortSortStore? = nil,
         packRepository: PackRepository = .shared,
         database: SkiResortDatabase = .shared
     ) {
         self.settingsStore = settingsStore ?? SettingsStore()
+        self.resortSortStore = resortSortStore ?? ResortSortStore()
         self.packRepository = packRepository
         self.packDownloadManager = PackDownloadManager(repository: packRepository)
         self.updateManager = AppUpdateManager()
@@ -104,6 +107,10 @@ final class MainViewModel: ObservableObject {
         recomputeUpdatablePacks()
 
         self.settingsStore.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
+
+        self.resortSortStore.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
 
@@ -219,6 +226,7 @@ final class MainViewModel: ObservableObject {
             }
             webViewPool.pushReplay(replay)
             webViewPool.pushMultiReplay(multiReplay)
+            resortSortStore.markViewed(resort.id)
             activeResortSession = ActiveResortSession(
                 id: resort.id,
                 resort: resort,

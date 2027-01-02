@@ -23,8 +23,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -38,6 +41,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -50,6 +55,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,6 +65,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -66,7 +77,11 @@ import androidx.compose.ui.unit.sp
 import app.skiresort3d.data.geo.GeoUtils
 import app.skiresort3d.data.model.PrefectureItem
 import app.skiresort3d.data.model.ResortItem
+import app.skiresort3d.data.model.ResortSortMode
+import app.skiresort3d.data.model.SortedResortSection
 import app.skiresort3d.data.model.UnitSystem
+import app.skiresort3d.data.model.sortResorts
+import app.skiresort3d.data.model.verticalDropM
 import app.skiresort3d.data.repository.PackDownloadStatus
 import app.skiresort3d.ui.ResortsUiState
 import app.skiresort3d.ui.common.DoneKeyboardOptions
@@ -103,10 +118,22 @@ fun ResortsListScreen(
     onDownloadPack: (String, () -> Unit) -> Unit,
     onDeletePack: (String) -> Unit,
     onRequestNearestResort: () -> Unit,
+    onSortChange: (ResortSortMode) -> Unit,
+    onRequestSortLocation: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val isSearching = state.searchQuery.trim().isNotEmpty()
+    val sortMode = state.settings.resortSort
+    val sortStrings = resortSortStringsFor(localeCode)
+    val listState = rememberLazyListState()
+    var shownSortMode by remember { mutableStateOf(sortMode) }
+    LaunchedEffect(sortMode) {
+        if (shownSortMode != sortMode) {
+            shownSortMode = sortMode
+            listState.scrollToItem(0)
+        }
+    }
     var updatePackResort by remember { mutableStateOf<ResortItem?>(null) }
     var deletePackResort by remember { mutableStateOf<ResortItem?>(null) }
 
@@ -161,7 +188,7 @@ fun ResortsListScreen(
             },
         )
 
-        // Search & Expand/Collapse bar
+        // Search
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -210,30 +237,32 @@ fun ResortsListScreen(
                 keyboardOptions = DoneKeyboardOptions,
                 keyboardActions = doneKeyboardActions(),
             )
+        }
 
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = Color.White,
-                modifier = Modifier
-                    .height(56.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .clickable(enabled = !isSearching, onClick = onToggleExpandAll),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            SortMenu(
+                mode = sortMode,
+                strings = sortStrings,
+                onSelect = onSortChange,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            if (sortMode == ResortSortMode.REGION && !isSearching) {
+                IconButton(onClick = onToggleExpandAll) {
                     Icon(
                         imageVector = if (state.allExpanded) Icons.Rounded.UnfoldLess else Icons.Rounded.UnfoldMore,
                         contentDescription = if (state.allExpanded) strings.collapseAll else strings.expandAll,
-                        tint = if (isSearching) AlpineMuted.copy(alpha = 0.4f) else AlpineBlue,
-                        modifier = Modifier.size(24.dp),
+                        tint = AlpineBlue,
                     )
                 }
             }
         }
-
-        Spacer(modifier = Modifier.height(6.dp))
 
         if (state.filteredGroups.isEmpty()) {
             Box(
@@ -259,6 +288,7 @@ fun ResortsListScreen(
             }
         } else {
             LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -273,36 +303,91 @@ fun ResortsListScreen(
                             localeCode = localeCode,
                             unitSystem = state.settings.unitSystem,
                             strings = strings,
+                            detail = when (sortMode) {
+                                ResortSortMode.NEAREST -> state.distanceByResortId[trip.id]?.let {
+                                    strings.distanceAway(GeoUtils.formatDistance(it, state.settings.unitSystem))
+                                }
+                                ResortSortMode.VERTICAL_DROP ->
+                                    sortStrings.verticalDrop(formatElevation(trip.verticalDropM, state.settings.unitSystem))
+                                else -> null
+                            },
                             onClick = { onOpenResort(trip) },
                         )
                     }
                 }
-                items(
-                    // The trip's resort has its card above, so don't list it twice
-                    items = state.filteredGroups.mapNotNull { group ->
-                        group.copy(resorts = group.resorts.filter { it != trip }).takeIf { it.resorts.isNotEmpty() }
-                    },
-                    key = { it.prefecture.regionName },
-                ) { group ->
-                    val isExpanded = isSearching || group.prefecture.regionName !in state.collapsedPrefectures
-                    PrefectureSection(
-                        prefecture = group.prefecture,
-                        resorts = group.resorts,
+                // The trip's resort has its card above, so don't list it twice
+                val groups = state.filteredGroups.mapNotNull { group ->
+                    group.copy(resorts = group.resorts.filter { it != trip }).takeIf { it.resorts.isNotEmpty() }
+                }
+                if (sortMode == ResortSortMode.REGION) {
+                    items(
+                        items = groups,
+                        key = { it.prefecture.regionName },
+                    ) { group ->
+                        val isExpanded = isSearching || group.prefecture.regionName !in state.collapsedPrefectures
+                        PrefectureSection(
+                            prefecture = group.prefecture,
+                            resorts = group.resorts,
+                            distanceByResortId = state.distanceByResortId,
+                            packSizesBytes = state.packSizesBytes,
+                            downloadedPackIds = state.downloadedPackIds,
+                            updatablePackIds = state.updatablePackIds,
+                            isExpanded = isExpanded,
+                            localeCode = localeCode,
+                            unitSystem = state.settings.unitSystem,
+                            strings = strings,
+                            onToggle = {
+                                if (!isSearching) onTogglePrefecture(group.prefecture.regionName)
+                            },
+                            onResortClick = onOpenResort,
+                            onUpdatePack = { resort -> updatePackResort = resort },
+                            onDeletePack = { resort -> deletePackResort = resort },
+                        )
+                    }
+                } else {
+                    val sections = sortResorts(
+                        groups = groups,
+                        mode = sortMode,
+                        recentIds = state.settings.recentResortIds,
                         distanceByResortId = state.distanceByResortId,
-                        packSizesBytes = state.packSizesBytes,
-                        downloadedPackIds = state.downloadedPackIds,
-                        updatablePackIds = state.updatablePackIds,
-                        isExpanded = isExpanded,
                         localeCode = localeCode,
-                        unitSystem = state.settings.unitSystem,
-                        strings = strings,
-                        onToggle = {
-                            if (!isSearching) onTogglePrefecture(group.prefecture.regionName)
-                        },
-                        onResortClick = onOpenResort,
-                        onUpdatePack = { resort -> updatePackResort = resort },
-                        onDeletePack = { resort -> deletePackResort = resort },
                     )
+                    if (sortMode == ResortSortMode.NEAREST && state.distanceByResortId.isEmpty() && !state.isLocating) {
+                        item(key = "hint") {
+                            SortHint(sortStrings.locationNeeded, sortStrings.useLocation, onRequestSortLocation)
+                        }
+                    }
+                    if (sortMode == ResortSortMode.RECENT && !isSearching &&
+                        sections.none { it.kind == SortedResortSection.Kind.RECENT }
+                    ) {
+                        item(key = "hint") { SortHint(sortStrings.recentEmpty) }
+                    }
+                    sections.forEach { section ->
+                        item(key = "section_${section.kind}") {
+                            SortedSectionHeader(sortStrings.sections.getValue(section.kind), section.resorts.size)
+                        }
+                        items(items = section.resorts, key = { it.resort.id }) { (resort, prefecture) ->
+                            ResortCard(
+                                resort = resort,
+                                prefecture = prefecture,
+                                distanceKm = state.distanceByResortId[resort.id],
+                                verticalDropText = if (sortMode == ResortSortMode.VERTICAL_DROP) {
+                                    sortStrings.verticalDrop(formatElevation(resort.verticalDropM, state.settings.unitSystem))
+                                } else {
+                                    null
+                                },
+                                localeCode = localeCode,
+                                unitSystem = state.settings.unitSystem,
+                                strings = strings,
+                                sizeBytes = state.packSizesBytes[resort.id],
+                                isDownloaded = resort.id in state.downloadedPackIds,
+                                hasUpdate = resort.id in state.updatablePackIds,
+                                onClick = { onOpenResort(resort) },
+                                onUpdatePack = { updatePackResort = resort },
+                                onDeletePack = { deletePackResort = resort },
+                            )
+                        }
+                    }
                 }
                 item(key = "bottom_spacer") {
                     Spacer(modifier = Modifier.height(12.dp))
@@ -375,6 +460,110 @@ fun ResortsListScreen(
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun SortMenu(
+    mode: ResortSortMode,
+    strings: ResortSortStrings,
+    onSelect: (ResortSortMode) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box(modifier = modifier) {
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .clickable(role = Role.Button) { open = true }
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.Sort,
+                contentDescription = strings.sortBy,
+                tint = AlpineBlue,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(
+                text = strings.modes.getValue(mode),
+                color = AlpineBlue,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Icon(
+                imageVector = Icons.Rounded.ExpandMore,
+                contentDescription = null,
+                tint = AlpineBlue,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = Color.White) {
+            ResortSortMode.entries.forEach { option ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = strings.modes.getValue(option),
+                            fontSize = 16.sp,
+                            color = AlpineInk,
+                            fontWeight = if (option == mode) FontWeight.SemiBold else FontWeight.Normal,
+                        )
+                    },
+                    trailingIcon = {
+                        if (option == mode) {
+                            Icon(imageVector = Icons.Rounded.Check, contentDescription = null, tint = AlpineBlue)
+                        }
+                    },
+                    modifier = Modifier.semantics {
+                        role = Role.RadioButton
+                        selected = option == mode
+                    },
+                    onClick = {
+                        open = false
+                        if (option != mode) onSelect(option)
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SortedSectionHeader(title: String, count: Int) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 4.dp)
+            .semantics(mergeDescendants = true) { heading() },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = title,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            color = AlpineInk,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        Text(text = "$count", color = AlpineMuted, fontSize = 15.sp)
+    }
+}
+
+@Composable
+private fun SortHint(text: String, actionLabel: String? = null, onAction: () -> Unit = {}) {
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+        Text(text = text, fontSize = 15.sp, color = AlpineMuted)
+        if (actionLabel != null) {
+            TextButton(onClick = onAction) {
+                Text(text = actionLabel, color = AlpineBlue, fontWeight = FontWeight.SemiBold)
+            }
+        }
     }
 }
 
@@ -469,6 +658,7 @@ private fun TripCard(
     localeCode: String,
     unitSystem: UnitSystem,
     strings: AppStrings,
+    detail: String?,
     onClick: () -> Unit,
 ) {
     Card(
@@ -512,6 +702,7 @@ private fun TripCard(
                 text = buildList {
                     add(formatElevationRange(resort.botEle, resort.topEle, unitSystem))
                     if (resort.packBundled) add(strings.packReadyBadge)
+                    if (detail != null) add(detail)
                 }.joinToString("  ·  "),
                 fontSize = 15.sp,
                 color = AlpineMuted,
@@ -526,6 +717,7 @@ private fun ResortCard(
     resort: ResortItem,
     prefecture: PrefectureItem,
     distanceKm: Double?,
+    verticalDropText: String? = null,
     localeCode: String,
     unitSystem: UnitSystem,
     strings: AppStrings,
@@ -669,7 +861,22 @@ private fun ResortCard(
                             )
                         }
                     }
-                    if (distanceKm != null) {
+                    if (verticalDropText != null) {
+                        Surface(
+                            color = OnlineBlueBg,
+                            shape = RoundedCornerShape(6.dp),
+                        ) {
+                            Text(
+                                text = verticalDropText,
+                                color = AlpineBlue,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
+                    if (distanceKm != null && verticalDropText == null) {
                         Surface(
                             color = OnlineBlueBg,
                             shape = RoundedCornerShape(6.dp),
@@ -713,6 +920,9 @@ private fun ResortCard(
         }
     }
 }
+
+private fun formatElevation(meters: Double, unitSystem: UnitSystem): String =
+    if (unitSystem == UnitSystem.IMPERIAL) "${(meters * 3.28084).roundToInt()} ft" else "${meters.roundToInt()} m"
 
 private fun formatElevationRange(botM: Double, topM: Double, unitSystem: UnitSystem): String {
     return if (unitSystem == UnitSystem.IMPERIAL) {
