@@ -14,7 +14,7 @@ private final class FakeTeamApi: TeamApi {
         if let error { throw error }
         return TeamSnapshot(
             now: 1_060_000, me: "me", token: token,
-            team: .init(code: "ABC234", name: "Les Arcs", captainId: "me"),
+            team: .init(id: "TEAM22", code: "ABC234", name: "Les Arcs", captainId: "me"),
             members: [
                 .init(id: "me", name: "Eric", color: "#0284c7", emoji: "", photo: "", location: myLocation),
                 .init(id: "f", name: "Mei", color: "#7c3aed", emoji: "🦊", photo: "v1", location: friendLocation),
@@ -68,8 +68,9 @@ final class LiveTeamTests: XCTestCase {
         XCTAssertEqual(team.activeRoom?.inviteCode, "ABC234")
         XCTAssertTrue(team.isSharing)
         XCTAssertEqual(storage.membership?.token, "t")
+        XCTAssertEqual(storage.membership?.code, "TEAM22", "the address stays when the invite code changes")
 
-        team.updateMyLocation(here)
+        team.updateMyLocation(here, at: clock)
         clock += 3
         await team.syncOnce()
         XCTAssertEqual(api.uploads.last??.lat, 45.5)
@@ -89,12 +90,13 @@ final class LiveTeamTests: XCTestCase {
     func testStoppingDeletesThePositionEvenWhenOfflineAtFirst() async {
         let team = makeBackend()
         await team.createRoom(name: "")
-        team.updateMyLocation(here)
+        team.updateMyLocation(here, at: clock)
         api.error = .offline
         team.setSharing(false)
         await team.syncOnce()
         XCTAssertEqual(team.connection, .offline)
         XCTAssertTrue(storage.mustDeletePosition)
+        XCTAssertTrue(team.isRemovingPosition)
 
         api.error = nil
         api.calls = []
@@ -103,14 +105,24 @@ final class LiveTeamTests: XCTestCase {
         XCTAssertEqual(Array(api.calls.prefix(2)), ["delete", "sync"])
         XCTAssertNil(api.uploads.last!)
         XCTAssertFalse(storage.mustDeletePosition)
+        XCTAssertFalse(team.isRemovingPosition)
         XCTAssertNil(team.members.first { $0.id == "me" }?.position)
+    }
+
+    func testAnOldOrInvalidFixIsNotSentAsCurrent() async {
+        let team = makeBackend()
+        await team.createRoom(name: "")
+        team.updateMyLocation(here, at: clock - 3600)
+        team.updateMyLocation(BridgeLocationPayload(lat: 1, lon: 1, ele: nil, heading: nil, accuracy: nil), at: clock)
+        await team.syncOnce()
+        XCTAssertNil(api.uploads.last!)
     }
 
     func testSharingTurnsItselfOff() async {
         let team = makeBackend()
         await team.createRoom(name: "")
         clock += TimeInterval(LiveTeamBackend.sharingHours * 3600 + 1)
-        team.updateMyLocation(here)
+        team.updateMyLocation(here, at: clock)
         api.calls = []
         await team.syncOnce()
         XCTAssertFalse(team.isSharing)
@@ -199,7 +211,7 @@ final class LiveTeamTests: XCTestCase {
 
     func testRequestsMatchTheService() async throws {
         StubProtocol.replies = [
-            (201, #"{"now":5,"me":"0123456789abcdef","token":"tok","team":{"code":"ABC234","name":"L","captainId":"0123456789abcdef"},"members":[{"id":"0123456789abcdef","name":"E","color":"#0284c7","emoji":"","photo":"","location":null}]}"#),
+            (201, ##"{"now":5,"me":"0123456789abcdef","token":"tok","team":{"id":"ABC234","code":"ABC234","name":"L","captainId":"0123456789abcdef"},"members":[{"id":"0123456789abcdef","name":"E","color":"#0284c7","emoji":"","photo":"","location":null}]}"##),
             (401, #"{"error":"not_member"}"#),
             (401, "<html>Sign in to Wi-Fi</html>"),
         ]

@@ -18,8 +18,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Keeps one team in step with the service in `/server`: sends this phone's position while sharing is on
- * and reads everyone's. All calls about the current team hold [calls], so a position can never arrive
- * after the request that deletes it.
+ * and reads everyone's. All calls about the current team hold [calls]. The service turns away a position
+ * that is still on its way in when sharing stops.
  *
  * One instance lives as long as the process (see [TeamBackendFactory]): sharing goes on in the
  * foreground service after the screen that started it is gone.
@@ -28,7 +28,8 @@ class AzureTeamBackend(
     private val api: TeamApi,
     private val storage: TeamStorage,
     private val clock: () -> Long = System::currentTimeMillis,
-    private val onSharingStopped: () -> Unit = {},
+    /** The location service can end: my position is deleted, or `false` if that has to wait for a connection. */
+    private val onSharingStopped: (deleted: Boolean) -> Unit = {},
     /** false in tests, which step through [syncOnce] themselves. */
     runsLoop: Boolean = true,
 ) : TeamBackend {
@@ -42,6 +43,7 @@ class AzureTeamBackend(
     @Volatile private var lastFix: LiveMemberLocation? = null
     @Volatile private var lastSentAtMs = 0L
     @Volatile private var profileChanged = false
+    @Volatile private var stopPending = false
     private val photos = mutableMapOf<String, ByteArray>()
     private val photoFailedAt = mutableMapOf<String, Long>()
 
@@ -59,6 +61,8 @@ class AzureTeamBackend(
     override val connection: StateFlow<TeamConnection> = _connection.asStateFlow()
     private val _sharing = MutableStateFlow(false)
     override val sharingWithTeam: StateFlow<Boolean> = _sharing.asStateFlow()
+    private val _removing = MutableStateFlow(storage.positionSent)
+    override val removingPosition: StateFlow<Boolean> = _removing.asStateFlow()
     private val _problem = MutableStateFlow<TeamProblem?>(null)
     override val problem: StateFlow<TeamProblem?> = _problem.asStateFlow()
 
@@ -90,7 +94,7 @@ class AzureTeamBackend(
     }
 
     private fun shouldRun() = membership != null &&
-        (_sharing.value || storage.positionSent || profileChanged || _liveLocations.subscriptionCount.value > 0)
+        (_sharing.value || stopPending || storage.positionSent || profileChanged || _liveLocations.subscriptionCount.value > 0)
 
     private fun poke() {
         wake.trySend(Unit)
@@ -132,10 +136,10 @@ class AzureTeamBackend(
         try {
             val snapshot = request()
             val token = snapshot.token ?: return failed(TeamProblem.FAILED)
-            val new = TeamMembership(snapshot.team.code, snapshot.me, token)
+            val new = TeamMembership(snapshot.team.id, snapshot.me, token)
             membership = new
             storage.membership = new
-            storage.positionSent = false
+            setPositionSent(false)
             profileChanged = false
             refreshUser()
             apply(snapshot)
@@ -198,9 +202,10 @@ class AzureTeamBackend(
         lastFix = null
         lastSentAtMs = 0L
         _sharing.value = next
+        _removing.value = !next && storage.positionSent
         if (!next) {
             dropMyPosition()
-            onSharingStopped()
+            stopPending = true
         }
         poke()
     }
@@ -214,7 +219,22 @@ class AzureTeamBackend(
     }
 
     /** The foreground service has stopped, by the switch, its notification or its time limit. */
-    override suspend fun clearMyLiveLocation() = setSharingWithTeam(false)
+    override suspend fun clearMyLiveLocation() {
+        setSharingWithTeam(false)
+        if (membership != null) syncOnce()
+    }
+
+    private fun setPositionSent(sent: Boolean) {
+        storage.positionSent = sent
+        _removing.value = sent && !_sharing.value
+    }
+
+    /** The location service keeps the app awake until the position is deleted, or that has failed once. */
+    private fun sharingEnded() {
+        if (!stopPending || _sharing.value) return
+        stopPending = false
+        onSharingStopped(!storage.positionSent)
+    }
 
     private fun dropMyPosition() {
         val me = membership?.memberId ?: return
@@ -227,8 +247,9 @@ class AzureTeamBackend(
         try {
             if (!_sharing.value && storage.positionSent) {
                 api.deleteMyPosition(m)
-                storage.positionSent = false
+                setPositionSent(false)
             }
+            sharingEnded()
             if (profileChanged) {
                 val sent = _profile.value
                 val snapshot = api.updateProfile(m, sent)
@@ -238,7 +259,7 @@ class AzureTeamBackend(
             val fix = lastFix?.takeIf {
                 _sharing.value && it.updatedAtMs != lastSentAtMs && clock() - it.updatedAtMs < MAX_FIX_AGE_MS
             }
-            if (fix != null) storage.positionSent = true
+            if (fix != null) setPositionSent(true)
             val snapshot = api.sync(m, fix, if (fix == null) 0L else (clock() - fix.updatedAtMs).coerceAtLeast(0L))
             if (fix != null) lastSentAtMs = fix.updatedAtMs
             apply(snapshot)
@@ -249,6 +270,7 @@ class AzureTeamBackend(
                 _problem.value = TeamProblem.NOT_MEMBER
             } else {
                 _connection.value = TeamConnection.OFFLINE
+                sharingEnded()
             }
         }
     }
@@ -258,7 +280,7 @@ class AzureTeamBackend(
         _connection.value = TeamConnection.ONLINE
         val captain = snapshot.team.captainId
         _currentTeam.value = TeamInfo(
-            id = snapshot.team.code,
+            id = snapshot.team.id,
             name = snapshot.team.name,
             inviteCode = snapshot.team.code,
             captainUid = captain,
@@ -311,7 +333,8 @@ class AzureTeamBackend(
         setSharingWithTeam(false)
         membership = null
         storage.membership = null
-        storage.positionSent = false
+        setPositionSent(false)
+        sharingEnded()
         profileChanged = false
         _currentTeam.value = null
         _liveLocations.value = emptyList()

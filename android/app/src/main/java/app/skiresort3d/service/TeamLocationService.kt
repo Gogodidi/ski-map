@@ -11,6 +11,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.location.Location
 import android.os.Build
 import android.os.IBinder
 import android.os.Looper
@@ -103,7 +104,7 @@ class TeamLocationService : Service() {
         override fun onLocationResult(result: LocationResult) {
             if (isStopping) return
             val loc = result.lastLocation ?: return
-            val nowMs = System.currentTimeMillis()
+            val nowMs = measuredAt(loc)
             val watchRepo = WatchSessionRepository.getInstance(applicationContext)
             if (watchRepo.activeSession.value?.isActive == true) {
                 val watchLoc = WatchLastLocation(
@@ -163,6 +164,9 @@ class TeamLocationService : Service() {
         }
         return START_NOT_STICKY
     }
+
+    private fun measuredAt(loc: Location): Long =
+        System.currentTimeMillis() - (SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos) / 1_000_000L
 
     private fun watchActive() =
         WatchSessionRepository.getInstance(applicationContext).activeSession.value?.isActive == true
@@ -246,8 +250,7 @@ class TeamLocationService : Service() {
                                 headingDeg = if (loc.hasBearing()) loc.bearing else null,
                                 speedMps = if (loc.hasSpeed()) loc.speed else null,
                                 // The last known fix can be hours old.
-                                updatedAtMs = System.currentTimeMillis() -
-                                    (SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos) / 1_000_000L,
+                                updatedAtMs = measuredAt(loc),
                             ),
                         )
                     }
@@ -418,7 +421,6 @@ class TeamLocationService : Service() {
 
         /** Ends the service, unless a safety watch still needs it. */
         fun teamSharingStopped(context: Context) {
-            if (!TeamLocationBridge.state.value.isSharing) return
             val intent = Intent(context, TeamLocationService::class.java).apply { action = ACTION_TEAM_STOPPED }
             runCatching { context.startService(intent) }
         }

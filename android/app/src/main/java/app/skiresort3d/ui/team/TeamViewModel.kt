@@ -71,6 +71,7 @@ data class TeamUiState(
     val connection: TeamConnection = TeamConnection.ONLINE,
     /** The location service can also run for a safety watch alone, without the team seeing anything. */
     val isSharingWithTeam: Boolean = false,
+    val isRemovingPosition: Boolean = false,
 ) {
     val isCaptain: Boolean get() = user != null && team?.captainUid == user.uid
 }
@@ -118,15 +119,20 @@ class TeamViewModel(application: Application) : AndroidViewModel(application) {
             isSharingWithTeam = share.isSharing,
         )
     }.combine(
-        combine(backend.profile, backend.avatars, backend.connection, backend.sharingWithTeam) { profile, avatars, connection, sharing ->
-            Quad(profile, avatars, connection, sharing)
-        },
-    ) { state, (profile, avatars, connection, sharing) ->
+        combine(
+            backend.profile,
+            backend.avatars,
+            backend.connection,
+            combine(backend.sharingWithTeam, backend.removingPosition) { sharing, removing -> sharing to removing },
+        ) { profile, avatars, connection, sharing -> Quad(profile, avatars, connection, sharing) },
+    ) { state, (profile, avatars, connection, share) ->
+        val (sharing, removing) = share
         state.copy(
             profile = profile,
             avatars = avatars,
             connection = connection,
             isSharingWithTeam = sharing ?: state.isSharingWithTeam,
+            isRemovingPosition = removing,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TeamUiState(backendMode = backend.backendMode))
 

@@ -63,6 +63,8 @@ interface TeamBackend {
     val profile: StateFlow<TeamProfile> get() = NO_PROFILE
     val avatars: StateFlow<Map<String, TeamAvatar>> get() = NO_AVATARS
     val connection: StateFlow<TeamConnection> get() = ONLINE
+    /** Sharing is off, but the service has not confirmed yet that my last position is gone. */
+    val removingPosition: StateFlow<Boolean> get() = NOT_REMOVING
     val problem: StateFlow<TeamProblem?> get() = NO_PROBLEM
 
     /** null when sharing is simply whether the location service runs. */
@@ -77,6 +79,7 @@ enum class TeamConnection { CONNECTING, ONLINE, OFFLINE }
 private val NO_PROFILE = MutableStateFlow(TeamProfile())
 private val NO_AVATARS = MutableStateFlow(emptyMap<String, TeamAvatar>())
 private val ONLINE = MutableStateFlow(TeamConnection.ONLINE)
+private val NOT_REMOVING = MutableStateFlow(false)
 private val NO_PROBLEM = MutableStateFlow<TeamProblem?>(null)
 private val SAME_AS_SERVICE = MutableStateFlow<Boolean?>(null)
 
@@ -91,7 +94,10 @@ object TeamBackendFactory {
                     api = TeamApiClient(BuildConfig.TEAM_API_URL),
                     storage = DeviceTeamStorage(appContext),
                     // Also when this phone was removed from the team while the app was in the background.
-                    onSharingStopped = { TeamLocationService.teamSharingStopped(appContext) },
+                    onSharingStopped = { deleted ->
+                        TeamLocationService.teamSharingStopped(appContext)
+                        if (!deleted) TeamPositionRemovalWorker.schedule(appContext)
+                    },
                 ).also { azure = it }
             }
         }

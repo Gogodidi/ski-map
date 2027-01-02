@@ -122,6 +122,15 @@ final class MainViewModel: ObservableObject {
             self?.locationManager.setTeamSharing(on)
         }
 
+        // The switch must not say "on" when iOS gives no positions.
+        Publishers.CombineLatest(self.locationManager.$authorizationStatus, self.teamBackend.$isSharing)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] status, sharing in
+                guard let self, sharing, status == .denied || status == .restricted else { return }
+                self.teamBackend.setSharing(false)
+            }
+            .store(in: &cancellables)
+
         Publishers.CombineLatest(self.teamBackend.$members, self.teamBackend.$photos)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
@@ -138,7 +147,7 @@ final class MainViewModel: ObservableObject {
                 self.webViewPool.updateLocation(loc)
                 self.bleSafetyRope.updateLocation(loc)
                 if let loc {
-                    self.teamBackend.updateMyLocation(loc)
+                    self.teamBackend.updateMyLocation(loc, at: self.locationManager.userLocationAt)
                     if self.navigationState.isActive {
                         let next = NavigationEngine.update(state: self.navigationState, location: loc)
                         self.navigationState = next

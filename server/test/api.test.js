@@ -3,11 +3,17 @@ import { spawn } from 'node:child_process';
 import { after, before, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { startDevServer } from '../dev-server.js';
+import { clientKey, createApi } from '../src/api.js';
 
 let azurite;
 let dev;
 let now = 1_800_000_000_000;
-const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(9000, 7)]).toString('base64');
+/** A JPEG header that claims this size, and some bytes. */
+const jpeg = (width, height, bytes = 9000) => Buffer.concat([
+  Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 11, 8, height >> 8, height & 255, width >> 8, width & 255, 1, 1, 17, 0]),
+  Buffer.from([0xff, 0xda, 0, 2]), Buffer.alloc(bytes, 7),
+]).toString('base64');
+const JPEG = jpeg(192, 192);
 const SPOT = { lat: 45.5724, lon: 6.8275, ele: 2100, heading: 90, ageMs: 2000 };
 
 before(async () => {
@@ -112,7 +118,8 @@ test('profile: rename, swap and remove the photo', async () => {
   const bad = async (profile) => (await call('PUT', path, { token: a.token, body: { profile } })).status;
   assert.equal(await bad({ name: ' ' }), 400);
   assert.equal(await bad({ name: 'x', photo: Buffer.from('<svg onload=1>').toString('base64') }), 400);
-  assert.equal(await bad({ name: 'x', photo: Buffer.concat([Buffer.from([255, 216, 255]), Buffer.alloc(50_000)]).toString('base64') }), 413);
+  assert.equal(await bad({ name: 'x', photo: jpeg(192, 192, 50_000) }), 413);
+  assert.equal(await bad({ name: 'x', photo: jpeg(10_000, 10_000) }), 400, 'small file, huge picture');
   assert.equal((await call('PUT', path, { token: a.token, body: '{' })).status, 400);
 });
 
@@ -132,7 +139,7 @@ test('only the captain can remove members, hand over or disband', async () => {
 test('bad positions are refused and an older fix never replaces a newer one', async () => {
   const a = await create();
   const sync = (location) => call('POST', `teams/${a.team.code}/sync`, { token: a.token, body: { location } });
-  for (const bad of [{ lat: 91, lon: 0 }, { lat: '1', lon: 0 }, { lat: 1 }]) assert.equal((await sync(bad)).status, 400);
+  for (const bad of [{ lat: 91, lon: 0 }, { lat: '1', lon: 0 }, { lat: 1 }, { ...SPOT, ageMs: 25 * 3600_000 }, { lat: 1, lon: 1 }]) assert.equal((await sync(bad)).status, 400);
   await sync({ ...SPOT, ageMs: 0 });
   assert.equal((await sync({ lat: 1, lon: 1, ageMs: 60_000 })).json.members[0].location.lat, SPOT.lat);
 });
@@ -151,6 +158,131 @@ test('positions disappear after 24 hours and idle teams after 90 days', async ()
   assert.equal((await sync({})).status, 401);
 });
 
+/** An API whose store waits at one step, so that another request can get in between. */
+function paused(step) {
+  const { store } = dev;
+  const wrapped = Object.create(store);
+  let release;
+  let reached;
+  const arrived = new Promise((r) => { reached = r; });
+  const go = new Promise((r) => { release = r; });
+  let first = true;
+  wrapped[step] = async (...args) => {
+    if (first) {
+      first = false;
+      reached();
+      await go;
+    }
+    return store[step](...args);
+  };
+  const api = createApi(wrapped, { clock: () => now });
+  const handle = (method, path, token, body) => api.handle({
+    method, path, ip: 'x', header: () => `Bearer ${token}`, text: async () => JSON.stringify(body),
+  });
+  return { handle, arrived, release };
+}
+
+test('a position on its way in never survives turning sharing off, leaving or being removed', async () => {
+  for (const end of ['me/location', 'me', 'kick']) {
+    const a = await create();
+    const b = (await join(a.team.code, { name: 'B' })).json;
+    const path = `teams/${a.team.id}`;
+    await call('POST', `${path}/sync`, { token: b.token, body: { location: SPOT } });
+    now += 1000;
+    const slow = paused('replace');
+    const late = slow.handle('POST', `${path}/sync`, b.token, { location: SPOT });
+    await slow.arrived;
+    const ended = end === 'kick'
+      ? await call('DELETE', `${path}/members/${b.me}`, { token: a.token })
+      : await call('DELETE', `${path}/${end}`, { token: b.token });
+    assert.ok(ended.status < 300);
+    slow.release();
+    assert.equal((await late).status, end === 'me/location' ? 200 : 401);
+    const rows = await dev.store.readTeam(a.team.id);
+    assert.equal(rows.some((r) => r.lat !== undefined), false, end);
+  }
+});
+
+test('a new name while a position is on its way in keeps both', async () => {
+  const a = await create();
+  const path = `teams/${a.team.id}`;
+  const slow = paused('replace');
+  const sync = slow.handle('POST', `${path}/sync`, a.token, { location: SPOT });
+  await slow.arrived;
+  await call('PUT', `${path}/me`, { token: a.token, body: { profile: { name: 'Renamed' } } });
+  slow.release();
+  assert.equal((await sync).status, 200);
+  const me = (await call('POST', `${path}/sync`, { token: a.token, body: {} })).json.members[0];
+  assert.deepEqual([me.name, me.location.lat], ['Renamed', SPOT.lat]);
+});
+
+test('removing someone changes the invite code, and everyone else stays', async () => {
+  const a = await create();
+  const b = (await join(a.team.code, { name: 'B' })).json;
+  const c = (await join(a.team.code, { name: 'C' })).json;
+  const path = `teams/${a.team.id}`;
+  const codes = [a.team.code];
+  for (const gone of [b, c]) {
+    const after = (await call('DELETE', `${path}/members/${gone.me}`, { token: a.token })).json;
+    codes.push(after.team.code);
+    for (const old of codes.slice(0, -1)) assert.equal((await join(old, { name: 'again' })).status, 404);
+  }
+  assert.equal(new Set(codes).size, 3);
+  const d = await join(codes[2], { name: 'D' });
+  assert.deepEqual([d.status, d.json.team.id, d.json.members.length], [201, a.team.id, 2]);
+  now += 2 * 3600_000;
+  await call('POST', `${path}/sync`, { token: a.token, body: {} });
+  await dev.api.cleanUp();
+  assert.equal((await join(codes[2], { name: 'E' })).status, 201, 'cleaning up keeps the code in use');
+  assert.equal((await call('DELETE', path, { token: a.token })).status, 204);
+  for (const code of codes) assert.equal((await join(code, { name: 'F' })).status, 404);
+});
+
+test('cleaning up removes what cut-off requests and uninstalled phones leave behind', async () => {
+  const a = await create();
+  const b = (await join(a.team.code, { name: 'B', photo: JPEG })).json;
+  const lost = (await join(a.team.code, { name: 'Never got the answer' })).json;
+  const path = `teams/${a.team.id}`;
+  const sync = (who) => call('POST', `${path}/sync`, { token: who.token, body: {} });
+  await sync(a);
+  await sync(b);
+  await dev.store.put({ partitionKey: a.team.id, rowKey: 'z_0000000000000000', at: now, data: new Uint8Array(3) });
+  now += 2 * 3600_000;
+  await dev.api.cleanUp();
+  assert.equal((await sync(lost)).status, 401);
+  assert.equal(await dev.store.get(a.team.id, 'z_0000000000000000'), null);
+  assert.ok(await dev.store.get(a.team.id, `z_${b.me}`));
+  now += 60 * 24 * 3600_000;
+  await sync(a);
+  now += 40 * 24 * 3600_000;
+  await dev.api.cleanUp();
+  assert.equal((await sync(a)).json.members.length, 1, 'B has not been in touch for 100 days');
+  assert.equal(await dev.store.get(a.team.id, `z_${b.me}`), null);
+});
+
+test('two people leaving at once leave nothing behind', async () => {
+  const a = await create();
+  const b = (await join(a.team.code, { name: 'B', photo: JPEG })).json;
+  await Promise.all([a, b].map((m) => call('DELETE', `teams/${a.team.id}/me`, { token: m.token })));
+  assert.deepEqual(await dev.store.readTeam(a.team.id), []);
+});
+
+test('half an emoji in a name never reaches the others', async () => {
+  const a = await create();
+  const res = await call('PUT', `teams/${a.team.id}/me`, { token: a.token, body: '{"profile":{"name":"A\\ud83d"}}' });
+  assert.ok(res.json.members[0].name.isWellFormed());
+});
+
+test('one person is one address, also on IPv6', () => {
+  assert.equal(clientKey('9.9.9.9, 1.2.3.4:5678'), '1.2.3.4');
+  assert.equal(clientKey('[::ffff:1.2.3.4]:80'), '1.2.3.4');
+  const home = clientKey('[2001:db8:1:2:aaaa::1]:4000');
+  assert.equal(home, '2001:db8:1:2');
+  assert.equal(clientKey('2001:0db8:0001:0002:ffff:1:2:3'), home);
+  assert.notEqual(clientKey('2001:db8:1:3::1'), home);
+  assert.equal(clientKey(null), 'unknown');
+});
+
 test('a team holds 20 people, also when they join at once, and guessing codes is slowed down', async () => {
   const a = await create();
   const results = await Promise.all(Array.from({ length: 24 }, (_, i) => join(a.team.code, { name: `P${i}` })));
@@ -160,7 +292,6 @@ test('a team holds 20 people, also when they join at once, and guessing codes is
   assert.ok(size <= 20 && size >= 2, `size ${size}`);
   for (let i = size; i < 20; i += 1) assert.equal((await join(a.team.code, { name: 'more' })).status, 201);
   assert.equal((await join(a.team.code, { name: 'late' })).status, 409);
-  let last;
-  for (let i = 0; i < 25; i += 1) last = await join('ZZZZZ2', { name: 'x' });
-  assert.equal(last.status, 429);
+  const guesses = await Promise.all(Array.from({ length: 200 }, () => join('ZZZZZ2', { name: 'x' })));
+  assert.equal(guesses.filter((r) => r.status === 404).length, 20, 'also when they are sent all at once');
 });

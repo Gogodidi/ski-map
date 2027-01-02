@@ -12,7 +12,8 @@ export async function startDevServer(port = 0, options = {}) {
   const table = options.table || 'teams';
   const client = TableClient.fromConnectionString(connection, table, { allowInsecureConnection: true });
   await client.createTable();
-  const api = createApi(new TableStore(client), options);
+  const store = new TableStore(client);
+  const api = createApi(store, options);
   const server = createServer(async (req, res) => {
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
@@ -30,7 +31,7 @@ export async function startDevServer(port = 0, options = {}) {
     res.end(out.bytes ?? (out.json ? JSON.stringify(out.json) : undefined));
   });
   await new Promise((resolve) => server.listen(port, '127.0.0.1', resolve));
-  return { server, api, url: `http://127.0.0.1:${server.address().port}/api` };
+  return { server, api, store, url: `http://127.0.0.1:${server.address().port}/api` };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

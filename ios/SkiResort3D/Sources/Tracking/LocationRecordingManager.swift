@@ -14,6 +14,8 @@ enum RecordingState: Equatable {
 final class LocationRecordingManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published private(set) var authorizationStatus: CLAuthorizationStatus = .notDetermined
     @Published private(set) var userLocation: BridgeLocationPayload?
+    /// When `userLocation` was measured.
+    private(set) var userLocationAt = Date.distantPast
     @Published private(set) var recordingState: RecordingState = .idle
     @Published private(set) var activeTrack: TrackRecord?
     @Published private(set) var livePointCount: Int = 0
@@ -236,6 +238,7 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
         Task { @MainActor in
             let ele = latest.verticalAccuracy >= 0 ? latest.altitude : nil
             let acc = latest.horizontalAccuracy >= 0 ? latest.horizontalAccuracy : nil
+            self.userLocationAt = latest.timestamp
             self.userLocation = BridgeLocationPayload(
                 lat: latest.coordinate.latitude,
                 lon: latest.coordinate.longitude,

@@ -87,7 +87,10 @@ object TeamPhoto {
     }
 }
 
-/** This phone's place in a team. The token is the only proof of membership. */
+/**
+ * This phone's place in a team. The token is the only proof of membership.
+ * [code] is the team's address on the service: the invite code can change later, this does not.
+ */
 data class TeamMembership(val code: String, val memberId: String, val token: String)
 
 interface TeamStorage {
