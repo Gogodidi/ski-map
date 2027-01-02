@@ -247,7 +247,7 @@ export interface Ski3dViewerHandle {
   runGroups?: () => string[][];
   planChain?: (
     stops: readonly ChainStop[],
-    opts?: { from?: LatLon | null; onFoot?: boolean; to?: LatLon | null },
+    opts?: { from?: LatLon | null; onFoot?: boolean; to?: LatLon | null; closed?: ReadonlySet<string> },
   ) => RouteChain;
   /** Where someone skied, drawn on the ground until an empty list takes it away. */
   setSkied?: (lines: SkiedLine[], opts?: { frame?: boolean }) => void;

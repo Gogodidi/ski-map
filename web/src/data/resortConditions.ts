@@ -31,6 +31,8 @@ export interface RunCondition {
   status: RunStatus;
   from?: string;
   to?: string;
+  /** Closed because its hours are over, which says nothing about tomorrow. */
+  over?: boolean;
   source: Pick<ConditionSource, 'id' | 'name' | 'url' | 'at'>;
 }
 
@@ -135,7 +137,11 @@ export function sourceIdAt(lat: number, lon: number): string {
   return lat > 45.53 && lon > 6.75 ? 'les-arcs' : 'la-plagne';
 }
 
-function combine(items: ConditionItem[]): Pick<RunCondition, 'status' | 'from' | 'to'> {
+/** "16:20" in France now. Both websites give their hours in local time. */
+const clockInFrance = (now: number): string =>
+  new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
+
+function combine(items: ConditionItem[], clock: string): Pick<RunCondition, 'status' | 'from' | 'to' | 'over'> {
   const has = (s: RunStatus) => items.some((i) => i.status === s);
   const every = (s: RunStatus) => items.every((i) => i.status === s);
   const status: RunStatus = every('open')
@@ -149,7 +155,8 @@ function combine(items: ConditionItem[]): Pick<RunCondition, 'status' | 'from' |
           : 'closed';
   const [{ from, to }] = items;
   const sameHours = Boolean(from && to) && items.every((i) => i.from === from && i.to === to);
-  return sameHours ? { status, from, to } : { status };
+  const over = status === 'closed' && items.every((i) => i.from && i.to && i.from < i.to && i.to <= clock);
+  return { status, ...(sameHours ? { from, to } : {}), ...(over ? { over } : {}) };
 }
 
 /** The status of every named run and lift on the map, by the id of each of its pieces. */
@@ -167,6 +174,7 @@ export function matchConditions(
   }));
   const items = sources.flatMap((source) => source.items.map((item) => ({ item, source, key: nameKey(item.name) })));
 
+  const clock = clockInFrance(now);
   const result: Record<string, RunCondition> = {};
   for (const { label, kind, key, side, color } of keyed) {
     const alias = ALIASES[kind][key];
@@ -185,7 +193,7 @@ export function matchConditions(
     const { id, name, url, at } = source;
     const fresh = at !== null && now - at <= MAX_AGE_MS;
     const condition: RunCondition = {
-      ...(found.length > 0 && fresh ? combine(found.map((i) => i.item)) : { status: 'unknown' as const }),
+      ...(found.length > 0 && fresh ? combine(found.map((i) => i.item), clock) : { status: 'unknown' as const }),
       source: { id, name, url, at },
     };
     for (const pieceId of label.ids) result[pieceId] = condition;
