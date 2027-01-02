@@ -14,6 +14,8 @@ enum RecordingState: Equatable {
 final class LocationRecordingManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published private(set) var authorizationStatus: CLAuthorizationStatus = .notDetermined
     @Published private(set) var userLocation: BridgeLocationPayload?
+    /// When `userLocation` was measured.
+    private(set) var userLocationAt = Date.distantPast
     @Published private(set) var recordingState: RecordingState = .idle
     @Published private(set) var activeTrack: TrackRecord?
     @Published private(set) var livePointCount: Int = 0
@@ -36,6 +38,7 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
     private var pendingBreakFlag = false
     private var recordingTimer: Timer?
     private var seqCounter = 0
+    private var isTeamSharing = false
 
     init(database: SkiResortDatabase = .shared, packRepository: PackRepository = .shared) {
         self.database = database
@@ -74,6 +77,19 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
         }
     }
 
+    /// Keeps location running with the screen off while the user shares it with their team.
+    func setTeamSharing(_ on: Bool) {
+        isTeamSharing = on
+        if on { requestLocationPermission() }
+        updateBackgroundUse(recording: recordingState != .idle)
+    }
+
+    private func updateBackgroundUse(recording: Bool) {
+        let needed = recording || isTeamSharing
+        locationManager.allowsBackgroundLocationUpdates = needed
+        locationManager.showsBackgroundLocationIndicator = needed
+    }
+
     func startLocationUpdates() {
         if authorizationStatus == .authorizedWhenInUse || authorizationStatus == .authorizedAlways {
             locationManager.startUpdatingLocation()
@@ -93,8 +109,7 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
             locationManager.requestAlwaysAuthorization()
         }
         applyPowerMode(powerMode)
-        locationManager.allowsBackgroundLocationUpdates = true
-        locationManager.showsBackgroundLocationIndicator = true
+        updateBackgroundUse(recording: true)
         locationManager.startUpdatingLocation()
 
         if CMAltimeter.isRelativeAltitudeAvailable() {
@@ -184,8 +199,7 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
         recordingTimer = nil
         altimeter.stopRelativeAltitudeUpdates()
         await motion.stop()
-        locationManager.allowsBackgroundLocationUpdates = false
-        locationManager.showsBackgroundLocationIndicator = false
+        updateBackgroundUse(recording: false)
 
         track.endTimeMs = Int64(Date().timeIntervalSince1970 * 1000)
         track.isRecording = false
@@ -235,6 +249,7 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
         Task { @MainActor in
             let ele = latest.verticalAccuracy >= 0 ? latest.altitude : nil
             let acc = latest.horizontalAccuracy >= 0 ? latest.horizontalAccuracy : nil
+            self.userLocationAt = latest.timestamp
             self.userLocation = BridgeLocationPayload(
                 lat: latest.coordinate.latitude,
                 lon: latest.coordinate.longitude,

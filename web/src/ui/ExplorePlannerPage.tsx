@@ -1,3 +1,5 @@
+import { TEAMMATE_AGE_REFRESH_MS, teammateAge } from '../core/teammateAge.ts';
+import { createTeammateAvatar } from '../core/teammateAvatar.ts';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { MountainSnow } from 'lucide-react';
 import * as maplibregl from 'maplibre-gl';
@@ -3208,6 +3210,14 @@ export function ExplorePlannerPage({
     }
   }, [bridgeState.userLocation]);
 
+  const [teammateAgeTick, setTeammateAgeTick] = useState(0);
+  const hasTeammates = bridgeState.teammates.length > 0;
+  useEffect(() => {
+    if (!hasTeammates) return;
+    const timer = window.setInterval(() => setTeammateAgeTick((n) => n + 1), TEAMMATE_AGE_REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, [hasTeammates]);
+
   // Sync teammates separately so 1Hz user GPS ticks never tear down teammate DOM markers
   useEffect(() => {
     const map = mapRef.current;
@@ -3221,18 +3231,14 @@ export function ExplorePlannerPage({
           (!watchPin || !tm.id.startsWith('watch-')),
       )
       .map((tm) => {
-        const ageMs = tm.updatedAt ? Math.max(0, Date.now() - tm.updatedAt) : 0;
-        const stale = ageMs >= 180_000;
-        const ageText = ageMs < 90_000 ? 'Live' : `${Math.max(1, Math.round(ageMs / 60_000))}m`;
+        const { text: ageText, stale } = teammateAge(tm.updatedAt);
         const el = document.createElement('div');
         el.style.cssText =
           'display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:9999px;' +
           'background:rgba(15,23,42,0.88);color:#fff;border:1.5px solid #fff;' +
           'font:700 11px/1.1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;' +
           `box-shadow:0 2px 8px rgba(15,23,42,0.35);white-space:nowrap;opacity:${stale ? '0.68' : '0.96'};`;
-        const dot = document.createElement('span');
-        dot.style.cssText = 'width:8px;height:8px;border-radius:9999px;';
-        dot.style.backgroundColor = tm.color || '#7c3aed';
+        const dot = createTeammateAvatar(tm.color || '#7c3aed', tm.avatar);
         const nameEl = document.createElement('span');
         nameEl.textContent = tm.name;
         const badge = document.createElement('span');
@@ -3246,7 +3252,7 @@ export function ExplorePlannerPage({
           .setLngLat([tm.lon, tm.lat])
           .addTo(map);
       });
-  }, [bridgeState.teammates, watchPin]);
+  }, [bridgeState.teammates, watchPin, teammateAgeTick, locale]);
 
   // Render dedicated live / last-known Watch (留守) pin in Explore Planner
   useEffect(() => {

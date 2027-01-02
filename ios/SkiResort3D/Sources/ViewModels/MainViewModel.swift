@@ -61,6 +61,11 @@ final class MainViewModel: ObservableObject {
     @Published var updateStatusMessage: String?
     @Published var importErrorMessage: String?
     @Published var showReliveMediaPicker = false
+    @Published var showTeamProfile = false
+    @Published var showLocationDenied = false
+    /// An invite code from a link, waiting for the user to agree: joining shares their position.
+    @Published var invitedTeamCode: String?
+    private var pendingTeamEntry: PendingTeamEntry?
     @Published var shareExportItems: [URL]?
 
     /// Notes of this version, while their sheet is shown.
@@ -77,14 +82,11 @@ final class MainViewModel: ObservableObject {
     let webViewPool: WebViewPool
     let watchSessionManager: WatchSessionManager
     let bleSafetyRope: BleSafetyRopeManager
-    let teamBackend: LocalDemoTeamBackend
-    let firebaseTeamClient = FirebaseRestTeamClient()
+    let teamBackend: LiveTeamBackend
     let reliveExportBridge = ReliveExportBridge()
 
     private var cancellables = Set<AnyCancellable>()
     private var downloadTasks: [String: Task<Void, Never>] = [:]
-    private var firebaseSyncTask: Task<Void, Never>?
-    private let myFirebaseUid = "ios-\(UUID().uuidString.prefix(8))"
 
     var strings: AppStrings {
         settingsStore.strings
@@ -94,7 +96,8 @@ final class MainViewModel: ObservableObject {
         settingsStore: SettingsStore? = nil,
         resortSortStore: ResortSortStore? = nil,
         packRepository: PackRepository = .shared,
-        database: SkiResortDatabase = .shared
+        database: SkiResortDatabase = .shared,
+        teamBackend: LiveTeamBackend? = nil
     ) {
         // First, before this launch writes anything: an existing manifest means the app ran before.
         self.wasUpdated = WhatsNewHistory.recordLaunch(
@@ -113,7 +116,7 @@ final class MainViewModel: ObservableObject {
         self.webViewPool = WebViewPool()
         self.watchSessionManager = WatchSessionManager()
         self.bleSafetyRope = BleSafetyRopeManager()
-        self.teamBackend = LocalDemoTeamBackend()
+        self.teamBackend = teamBackend ?? LiveTeamBackend()
         self.catalog = packRepository.loadCatalog()
         self.remoteManifest = packDownloadManager.getCachedManifest()
 
@@ -135,7 +138,20 @@ final class MainViewModel: ObservableObject {
             }
             .store(in: &cancellables)
 
-        self.teamBackend.$members
+        self.teamBackend.onSharingChanged = { [weak self] on in
+            self?.locationManager.setTeamSharing(on)
+        }
+
+        // The switch must not say "on" when iOS gives no positions.
+        Publishers.CombineLatest(self.locationManager.$authorizationStatus, self.teamBackend.$isSharing)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] status, sharing in
+                guard let self, sharing, status == .denied || status == .restricted else { return }
+                self.teamBackend.setSharing(false)
+            }
+            .store(in: &cancellables)
+
+        Publishers.CombineLatest(self.teamBackend.$members, self.teamBackend.$photos)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
                 guard let self else { return }
@@ -151,7 +167,7 @@ final class MainViewModel: ObservableObject {
                 self.webViewPool.updateLocation(loc)
                 self.bleSafetyRope.updateLocation(loc)
                 if let loc {
-                    self.teamBackend.updateMyLocation(loc)
+                    self.teamBackend.updateMyLocation(loc, at: self.locationManager.userLocationAt)
                     if self.navigationState.isActive {
                         let next = NavigationEngine.update(state: self.navigationState, location: loc)
                         self.navigationState = next
@@ -185,7 +201,7 @@ final class MainViewModel: ObservableObject {
         Task {
             // A link that launched the app opens its screen first, and then the notes stay away.
             try? await Task.sleep(nanoseconds: 600_000_000)
-            guard activeResortSession == nil, pendingPackPrompt == nil,
+            guard activeResortSession == nil, pendingPackPrompt == nil, invitedTeamCode == nil, !showTeamProfile,
                   !showSosSheet, !showWatchSheet, !showArPeakFinder, !showSettings, !showUpdateAlert else { return }
             whatsNew = WhatsNewRelease.current
         }
@@ -204,8 +220,8 @@ final class MainViewModel: ObservableObject {
         } else if url.host == "explore" {
             selectedTab = .explore
         } else if url.host == "join", let code = url.pathComponents.dropFirst().first {
-            joinTeam(code: code)
             selectedTab = .team
+            invitedTeamCode = code.uppercased()
         }
     }
 
@@ -502,88 +518,65 @@ final class MainViewModel: ObservableObject {
 
     // MARK: - Team
 
+    /// A team to create or join once the user has a name, or has agreed to join from a link.
+    enum PendingTeamEntry: Equatable {
+        case create(name: String)
+        case join(code: String)
+    }
+
     func createTeam(name: String) {
-        let room = teamBackend.createRoom(name: name, myName: "Me", location: locationManager.userLocation)
-        webViewPool.pushTeammates(teamBackend.buildBridgePayloads())
-        startFirebaseSyncIfConfigured(teamId: room.inviteCode)
+        enterTeam(.create(name: name.trimmingCharacters(in: .whitespacesAndNewlines)))
     }
 
     func joinTeam(code: String) {
         guard !code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        let room = teamBackend.joinRoom(code: code, myName: "Me", location: locationManager.userLocation)
-        webViewPool.pushTeammates(teamBackend.buildBridgePayloads())
-        startFirebaseSyncIfConfigured(teamId: room.inviteCode)
+        enterTeam(.join(code: code))
+    }
+
+    private func enterTeam(_ entry: PendingTeamEntry) {
+        guard teamBackend.activeRoom == nil else {
+            teamBackend.notice = .alreadyInTeam
+            return
+        }
+        // Teammates need to know who is who.
+        guard !teamBackend.profile.trimmedName.isEmpty else {
+            pendingTeamEntry = entry
+            showTeamProfile = true
+            return
+        }
+        pendingTeamEntry = nil
+        Task {
+            switch entry {
+            case .create(let name):
+                let fallback = strings.teamDefaultName(teamBackend.profile.trimmedName)
+                await teamBackend.createRoom(name: name.isEmpty ? fallback : name)
+            case .join(let code):
+                await teamBackend.joinRoom(code: code)
+            }
+        }
+    }
+
+    func saveTeamProfile(_ profile: TeamProfile) {
+        teamBackend.saveProfile(profile)
+    }
+
+    /// Runs after the profile sheet has closed: carries on with what the user was doing, if they gave a name.
+    func teamProfileClosed() {
+        let entry = pendingTeamEntry
+        pendingTeamEntry = nil
+        if let entry, !teamBackend.profile.trimmedName.isEmpty { enterTeam(entry) }
     }
 
     func leaveTeam() {
-        let oldCode = teamBackend.activeRoom?.inviteCode
-        firebaseSyncTask?.cancel()
-        firebaseSyncTask = nil
-        if let code = oldCode {
-            let dbURL = settingsStore.settings.firebaseDatabaseURL
-            let token = settingsStore.settings.firebaseAuthToken
-            if !dbURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                let uid = myFirebaseUid
-                Task {
-                    try? await firebaseTeamClient.deleteMyLocation(baseURL: dbURL, teamId: code, uid: uid, authToken: token)
-                }
-            }
-        }
-        teamBackend.leaveRoom()
-        webViewPool.pushTeammates([])
+        Task { await teamBackend.leaveRoom() }
     }
 
-    private func startFirebaseSyncIfConfigured(teamId: String) {
-        firebaseSyncTask?.cancel()
-        let dbURL = settingsStore.settings.firebaseDatabaseURL.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !dbURL.isEmpty else { return }
-        let authToken = settingsStore.settings.firebaseAuthToken
-        let uid = myFirebaseUid
-        firebaseSyncTask = Task { [weak self] in
-            while !Task.isCancelled {
-                guard let self else { break }
-                if let loc = self.locationManager.userLocation {
-                    let payload = FirebaseLiveLocation(
-                        uid: uid,
-                        displayName: "iOS",
-                        colorHex: "#00B4D8",
-                        lat: loc.lat,
-                        lon: loc.lon,
-                        ele: loc.ele,
-                        headingDeg: loc.heading,
-                        speedMps: nil,
-                        updatedAtMs: Int64(Date().timeIntervalSince1970 * 1000)
-                    )
-                    try? await self.firebaseTeamClient.putMyLocation(baseURL: dbURL, teamId: teamId, location: payload, authToken: authToken)
-                }
-                if let remote = try? await self.firebaseTeamClient.fetchLocations(baseURL: dbURL, teamId: teamId, authToken: authToken) {
-                    let peers = remote.filter { $0.uid != uid }.map { m in
-                        BridgeTeammatePayload(
-                            id: m.uid,
-                            name: m.displayName,
-                            color: m.colorHex,
-                            lat: m.lat,
-                            lon: m.lon,
-                            ele: m.ele,
-                            heading: m.headingDeg,
-                            updatedAt: m.updatedAtMs
-                        )
-                    }
-                    if !peers.isEmpty {
-                        self.webViewPool.pushTeammates(peers)
-                    }
-                }
-                try? await Task.sleep(nanoseconds: 5_000_000_000)
-            }
+    func setTeamSharing(_ on: Bool) {
+        if on && (locationManager.authorizationStatus == .denied || locationManager.authorizationStatus == .restricted) {
+            showLocationDenied = true
+            return
         }
-    }
-
-    func launchTeamMultiReplay() {
-        guard let payload = teamBackend.buildDemoMultiReplay() else { return }
-        let targetResort = activeResortSession?.resort.id ?? nearestResort()?.resort.id ?? catalog.resorts.first?.id
-        if let rid = targetResort {
-            openResort(id: rid, from: "multi-replay", multiReplay: payload)
-        }
+        teamBackend.setSharing(on)
     }
 
     // MARK: - Recording & Replay

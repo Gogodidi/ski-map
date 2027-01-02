@@ -44,9 +44,9 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Ski Map accesses your photo library when attaching media to Relive video projects.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Ski Map uses background GPS to continue recording your ski runs and hiking tracks while the screen is locked.</string>
+	<string>Ski Map uses background GPS to keep recording your runs, and to keep your team up to date while you share your location, when the screen is locked.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Ski Map uses your location to show your position on 3D ski resort maps, find the nearest resort, sort resorts by distance, and record tracks.</string>
+	<string>Ski Map uses your location to show your position on 3D ski resort maps, find the nearest resort, sort resorts by distance, record tracks, and share your position with your team when you turn that on.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>Ski Map uses the barometer to improve elevation and vertical drop, and the movement of your phone to count your turns, while you record.</string>
 	<key>UIApplicationSceneManifest</key>

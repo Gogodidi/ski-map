@@ -1,0 +1,560 @@
+import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/;
+const ID_RE = /^[a-f0-9]{16}$/;
+const COLORS = ['#0284c7', '#7c3aed', '#e11d48', '#d97706', '#059669', '#0891b2', '#4f46e5', '#c026d3'];
+
+export const MAX_MEMBERS = 20;
+export const LOCATION_TTL_MS = 24 * 60 * 60 * 1000;
+export const TEAM_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_BODY_BYTES = 80 * 1024;
+const MAX_PHOTO_BYTES = 48 * 1024;
+const MAX_PHOTO_SIDE = 512;
+const LOCATION_FIELDS = ['lat', 'lon', 'ele', 'heading', 'speed', 'accuracy', 'at'];
+
+class ApiError extends Error {
+  constructor(status, code) {
+    super(code);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+const fail = (status, code) => {
+  throw new ApiError(status, code);
+};
+const sha256 = (text) => createHash('sha256').update(text).digest('hex');
+const newId = () => randomBytes(8).toString('hex');
+const newCode = () => Array.from({ length: 6 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
+
+/** Trims, drops control and bidi-override characters, and cuts on a whole visible character. */
+function cleanText(value, max) {
+  if (typeof value !== 'string') return '';
+  // toWellFormed: half an emoji would make the whole team's reply unreadable on an iPhone.
+  const text = value.toWellFormed().replace(/[\p{Cc}\u202a-\u202e\u2066-\u2069]/gu, ' ').replace(/\s+/g, ' ').trim();
+  const limit = Math.max(32, max * 4);
+  let out = '';
+  for (const { segment } of [...new Intl.Segmenter().segment(text)].slice(0, max)) {
+    if (out.length + segment.length > limit) break;
+    out += segment;
+  }
+  return out;
+}
+
+function parseProfile(body) {
+  const name = cleanText(body?.name, 24);
+  if (!name) fail(400, 'name_required');
+  const emoji = cleanText(body?.emoji, 1);
+  return { name, emoji };
+}
+
+/** Width and height from a JPEG's header, or null when it isn't a plain JPEG. */
+function jpegSize(bytes) {
+  if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
+  let size = null;
+  let at = 2;
+  while (at + 4 <= bytes.length && bytes[at] === 0xff) {
+    const marker = bytes[at + 1];
+    const length = bytes.readUInt16BE(at + 2);
+    if (marker === 0xda) return size;
+    if (length < 2) return null;
+    const frame = marker === 0xc0 || marker === 0xc2;
+    // Only what phone cameras and encoders write. Anything else could make a decoder read it differently.
+    if (!frame && !(marker >= 0xe0 && marker <= 0xef) && ![0xc4, 0xdb, 0xdd, 0xfe].includes(marker)) return null;
+    if (frame) {
+      if (size || at + 9 > bytes.length) return null;
+      size = { height: bytes.readUInt16BE(at + 5), width: bytes.readUInt16BE(at + 7) };
+    }
+    at += 2 + length;
+  }
+  return null;
+}
+
+function parsePhoto(value) {
+  if (typeof value !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(value)) fail(400, 'bad_photo');
+  const bytes = Buffer.from(value, 'base64');
+  if (bytes.length > MAX_PHOTO_BYTES) fail(413, 'photo_too_large');
+  // Every teammate's phone draws it: JPEG only, and small once unpacked.
+  const size = jpegSize(bytes);
+  if (!size || !size.width || !size.height || Math.max(size.width, size.height) > MAX_PHOTO_SIDE) fail(400, 'bad_photo');
+  return bytes;
+}
+
+const inRange = (v, min, max) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
+
+function parseLocation(value, now) {
+  if (!inRange(value?.lat, -90, 90) || !inRange(value?.lon, -180, 180)) fail(400, 'bad_location');
+  const row = { lat: value.lat, lon: value.lon };
+  if (inRange(value.ele, -500, 9000)) row.ele = value.ele;
+  if (inRange(value.heading, 0, 360)) row.heading = value.heading;
+  if (inRange(value.speed, 0, 150)) row.speed = value.speed;
+  if (inRange(value.accuracy, 0, 100000)) row.accuracy = value.accuracy;
+  // Phones send the age of the fix, not a clock time, so a wrong phone clock does no harm.
+  if (!inRange(value.ageMs, 0, LOCATION_TTL_MS)) fail(400, 'bad_location');
+  row.at = now - Math.round(value.ageMs);
+  return row;
+}
+
+/** Counts per address in this instance's memory. Keeps guessing invite codes impractical. */
+class RateLimiter {
+  constructor(max, windowMs) {
+    this.max = max;
+    this.windowMs = windowMs;
+    this.hits = new Map();
+  }
+  entry(key, now) {
+    const e = this.hits.get(key);
+    return e && now - e.start < this.windowMs ? e : null;
+  }
+  /** Counts first, so that guesses sent all at once are counted too. Returns false over the limit. */
+  take(key, now) {
+    let e = this.entry(key, now);
+    if (!e) {
+      // Oldest first. Dropping everything would give every guesser a fresh start.
+      if (this.hits.size >= 50_000) this.hits.delete(this.hits.keys().next().value);
+      e = { start: now, count: 0 };
+      this.hits.delete(key);
+      this.hits.set(key, e);
+    }
+    if (e.count >= this.max) return false;
+    e.count += 1;
+    return true;
+  }
+  giveBack(key, now) {
+    const e = this.entry(key, now);
+    if (e) e.count -= 1;
+  }
+}
+
+/** An address's own limit: an IPv6 user can pick any address in their /64, so that counts as one. */
+export function clientKey(forwardedFor) {
+  // Azure appends the real client address last, so earlier entries cannot be used to dodge limits.
+  const last = (forwardedFor ?? '').split(',').pop().trim();
+  const v4 = /^(?:\[?::ffff:)?(\d+\.\d+\.\d+\.\d+)\]?(?::\d+)?$/i.exec(last);
+  if (v4) return v4[1];
+  const v6 = /^\[?([0-9a-f:]+)\]?(?::\d+)?$/i.exec(last.startsWith('[') ? last.replace(/\]:\d+$/, ']') : last)?.[1];
+  if (!v6?.includes(':')) return 'unknown';
+  const [head, tail] = v6.toLowerCase().split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const groups = tail === undefined ? left : [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right];
+  return groups.slice(0, 4).map((g) => parseInt(g || '0', 16).toString(16)).join(':');
+}
+
+function splitRows(rows) {
+  const out = { team: null, members: [] };
+  for (const row of rows) {
+    if (row.rowKey === 'a_team') out.team = row;
+    else if (row.rowKey.startsWith('b_')) out.members.push(row);
+  }
+  out.members.sort((a, b) => a.joinedAt - b.joinedAt || (a.rowKey < b.rowKey ? -1 : 1));
+  return out;
+}
+
+function withoutPosition(row) {
+  const out = { ...row };
+  for (const field of Object.keys(out)) {
+    if (LOCATION_FIELDS.includes(field) || ['etag', 'timestamp'].includes(field) || field.startsWith('odata.')) delete out[field];
+  }
+  return out;
+}
+
+const memberId = (row) => row.rowKey.slice(2);
+
+/** The captain, or the longest-standing member if the captain's row is gone. */
+function captainId(state) {
+  const ids = state.members.map(memberId);
+  return ids.includes(state.team.captainId) ? state.team.captainId : ids[0];
+}
+
+function view(state, meId, now) {
+  const captain = captainId(state);
+  return {
+    now,
+    me: meId,
+    // Sent back with each position. It changes when sharing stops, which makes later arrivals invalid.
+    share: state.members.find((m) => memberId(m) === meId)?.stops ?? 0,
+    // id is the team's address and never changes; code is the current invite code.
+    team: { id: state.team.partitionKey, code: state.team.code, name: state.team.name, captainId: captain },
+    members: state.members.map((m) => {
+      const id = memberId(m);
+      const fresh = m.at && now - m.at < LOCATION_TTL_MS;
+      return {
+        id,
+        name: m.name,
+        color: m.color,
+        emoji: m.emoji || '',
+        photo: m.photo || '',
+        location: fresh
+          ? {
+              lat: m.lat,
+              lon: m.lon,
+              ele: m.ele ?? null,
+              heading: m.heading ?? null,
+              speed: m.speed ?? null,
+              accuracy: m.accuracy ?? null,
+              at: m.at,
+            }
+          : null,
+      };
+    }),
+  };
+}
+
+export function createApi(store, { clock = Date.now } = {}) {
+  const badCodes = new RateLimiter(20, 10 * 60 * 1000);
+  const creates = new RateLimiter(20, 60 * 60 * 1000);
+
+  async function load(code) {
+    const state = splitRows(await store.readTeam(code));
+    return state.team && !state.team.alias ? state : null;
+  }
+
+  /** The team a person can join with this invite code right now. */
+  async function loadByInvite(code) {
+    const row = await store.get(code, 'a_team');
+    const state = row && (await load(row.alias || code));
+    return state?.team.code === code ? state : null;
+  }
+
+  async function auth(req, code) {
+    const token = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(req.header('authorization') ?? '')?.[1];
+    if (!token) fail(401, 'not_member');
+    const state = await load(code);
+    const hash = Buffer.from(sha256(token), 'hex');
+    const me = state?.members.find((m) => timingSafeEqual(Buffer.from(m.tokenHash, 'hex'), hash));
+    // A deleted team and a removed member look the same from outside.
+    if (!me) fail(401, 'not_member');
+    return { state, me, id: memberId(me) };
+  }
+
+  async function addMember(code, state, profile, photo, now) {
+    const id = newId();
+    const token = randomBytes(32).toString('base64url');
+    const used = new Set(state.members.map((m) => m.color));
+    const row = {
+      partitionKey: code,
+      rowKey: `b_${id}`,
+      name: profile.name,
+      emoji: profile.emoji,
+      color: COLORS.find((c) => !used.has(c)) ?? COLORS[state.members.length % COLORS.length],
+      photo: photo ? sha256(photo).slice(0, 16) : '',
+      tokenHash: sha256(token),
+      joinedAt: Math.max(now, ...state.members.map((m) => m.joinedAt + 1)),
+      seenAt: 0, // Set by the first sync. Without one, the phone never got our answer.
+      stops: 0,
+    };
+    if (photo) await putPhoto(code, id, photo, now);
+    await store.insert(row);
+    state.members.push(row);
+    return { id, token };
+  }
+
+  const putPhoto = (code, id, photo, now) =>
+    store.put({ partitionKey: code, rowKey: `z_${id}`, at: now, data: new Uint8Array(photo) });
+
+  const requireCaptain = ({ state, id }) => {
+    if (captainId(state) !== id) fail(403, 'captain_only');
+  };
+
+  async function removeMember(code, id) {
+    // The member row, which holds the position, goes first: from then on nothing can be added to it.
+    await store.remove(code, `b_${id}`);
+    await store.remove(code, `z_${id}`);
+  }
+
+  async function removeTeam(team) {
+    await store.removeTeam(team.partitionKey);
+    if (team.code !== team.partitionKey) await store.removeTeam(team.code);
+  }
+
+  /** A new invite code for the same team; the old one stops working. */
+  async function changeCode(team, now) {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const code = newCode();
+      if (!(await store.insert({ partitionKey: code, rowKey: 'a_team', alias: team.partitionKey, activeAt: now }))) continue;
+      const old = team.code;
+      await store.merge({ partitionKey: team.partitionKey, rowKey: 'a_team', code });
+      team.code = code;
+      if (old !== team.partitionKey) await store.removeTeam(old);
+      return;
+    }
+    fail(503, 'try_again');
+  }
+
+  async function createTeam(req, body, now) {
+    const profile = parseProfile(body?.profile);
+    const photo = body.profile.photo ? parsePhoto(body.profile.photo) : null;
+    const name = cleanText(body?.name, 32) || 'Ski Team';
+    if (!creates.take(req.ip, now)) fail(429, 'slow_down');
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const code = newCode();
+      const team = { partitionKey: code, rowKey: 'a_team', code, name, captainId: '', activeAt: now };
+      if (!(await store.insert(team))) continue;
+      const state = { team, members: [] };
+      const { id, token } = await addMember(code, state, profile, photo, now);
+      team.captainId = id;
+      await store.merge({ partitionKey: code, rowKey: 'a_team', captainId: id });
+      return { status: 201, json: { ...view(state, id, now), token } };
+    }
+    return fail(503, 'try_again');
+  }
+
+  async function joinTeam(req, body, code, now) {
+    const profile = parseProfile(body?.profile);
+    const photo = body.profile.photo ? parsePhoto(body.profile.photo) : null;
+    if (!badCodes.take(req.ip, now)) fail(429, 'slow_down');
+    const state = await loadByInvite(code);
+    if (!state) fail(404, 'team_not_found');
+    badCodes.giveBack(req.ip, now);
+    if (state.members.length >= MAX_MEMBERS) fail(409, 'team_full');
+    const teamId = state.team.partitionKey;
+    const { id, token } = await addMember(teamId, state, profile, photo, now);
+    // Several people can join in the same moment, so count again with everyone in.
+    const after = await load(teamId);
+    // The code may also have changed meanwhile, to keep someone out.
+    const valid = after?.team.code === code;
+    if (!valid || after.members.length > MAX_MEMBERS) {
+      await removeMember(teamId, id);
+      fail(valid ? 409 : 404, valid ? 'team_full' : 'team_not_found');
+    }
+    return { status: 201, json: { ...view(after, id, now), token } };
+  }
+
+  /**
+   * Writes a position into the member's own row, but only if that row is still as it was when the
+   * request was let in. So a position never outlives a stop, a leave or a removal that came meanwhile.
+   */
+  async function savePosition(code, ctx, position, now) {
+    let { me } = ctx;
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      if (me.at && position.at < me.at) return;
+      const next = { ...withoutPosition(me), ...position, seenAt: now };
+      if (await store.replace(next, me.etag)) {
+        ctx.state.members[ctx.state.members.indexOf(ctx.me)] = next;
+        return;
+      }
+      const latest = await store.get(code, me.rowKey);
+      if (!latest) fail(401, 'not_member');
+      if (latest.stops !== ctx.me.stops) {
+        ctx.state.members[ctx.state.members.indexOf(ctx.me)] = latest;
+        return;
+      }
+      me = latest;
+    }
+    fail(503, 'try_again');
+  }
+
+  /** Turning sharing off: clears the position and turns away any that is still on its way in. */
+  async function stopSharing(code, ctx) {
+    let { me } = ctx;
+    for (let attempt = 0; attempt < 8 && me; attempt += 1) {
+      if (await store.replace({ ...withoutPosition(me), stops: (me.stops ?? 0) + 1 }, me.etag)) return;
+      me = await store.get(code, me.rowKey);
+    }
+    if (me) fail(503, 'try_again');
+  }
+
+  async function sync(req, body, code, now) {
+    const ctx = await auth(req, code);
+    // Without the number the position counts as current; the apps always send it.
+    const current = body?.share === undefined || body.share === (ctx.me.stops ?? 0);
+    if (body?.location && current) await savePosition(code, ctx, parseLocation(body.location, now), now);
+    else if (now - (ctx.me.seenAt ?? 0) > DAY_MS) {
+      await store.merge({ partitionKey: code, rowKey: ctx.me.rowKey, seenAt: now });
+    }
+    return { status: 200, json: view(ctx.state, ctx.id, now) };
+  }
+
+  async function updateMe(req, body, code, now) {
+    const ctx = await auth(req, code);
+    const profile = parseProfile(body?.profile);
+    const change = { name: profile.name, emoji: profile.emoji };
+    // photo: a JPEG replaces it, null removes it, missing keeps it.
+    if (body.profile.photo === null) {
+      change.photo = '';
+    } else if (body.profile.photo !== undefined) {
+      const photo = parsePhoto(body.profile.photo);
+      change.photo = sha256(photo).slice(0, 16);
+      await putPhoto(code, ctx.id, photo, now);
+    }
+    const stillMember = await store.merge({ partitionKey: code, rowKey: `b_${ctx.id}`, ...change });
+    if (!stillMember || change.photo === '') await store.remove(code, `z_${ctx.id}`);
+    if (!stillMember) fail(401, 'not_member');
+    Object.assign(ctx.me, change);
+    return { status: 200, json: view(ctx.state, ctx.id, now) };
+  }
+
+  async function leave(req, code) {
+    const ctx = await auth(req, code);
+    // If this is the captain, the longest-standing member takes over (see captainId).
+    await removeMember(code, ctx.id);
+    // Look again: two people can leave in the same moment.
+    const after = await load(code);
+    if (after && after.members.length === 0) await removeTeam(after.team);
+    return { status: 204 };
+  }
+
+  async function photo(req, code, id) {
+    const ctx = await auth(req, code);
+    if (!ctx.state.members.some((m) => memberId(m) === id)) fail(404, 'no_photo');
+    const row = await store.get(code, `z_${id}`);
+    if (!row) fail(404, 'no_photo');
+    return { status: 200, bytes: Buffer.from(row.data), type: 'image/jpeg' };
+  }
+
+  async function makeCaptain(req, body, code, now) {
+    const ctx = await auth(req, code);
+    requireCaptain(ctx);
+    if (!ctx.state.members.some((m) => memberId(m) === body?.memberId)) fail(404, 'no_member');
+    await store.merge({ partitionKey: code, rowKey: 'a_team', captainId: body.memberId });
+    ctx.state.team.captainId = body.memberId;
+    return { status: 200, json: view(ctx.state, ctx.id, now) };
+  }
+
+  async function kick(req, code, id, now) {
+    const ctx = await auth(req, code);
+    requireCaptain(ctx);
+    if (id === ctx.id) fail(400, 'cannot_remove_self');
+    if (!ctx.state.members.some((m) => memberId(m) === id)) fail(404, 'no_member');
+    // First, so that they can't come straight back with the code they know. If the next step fails,
+    // the captain can simply try again.
+    await changeCode(ctx.state.team, now);
+    await removeMember(code, id);
+    ctx.state.members = ctx.state.members.filter((m) => memberId(m) !== id);
+    return { status: 200, json: view(ctx.state, ctx.id, now) };
+  }
+
+  async function route(req) {
+    const now = clock();
+    const parts = req.path.split('/').filter(Boolean);
+    const method = req.method.toUpperCase();
+    if (parts[0] === 'health' && method === 'GET') return { status: 200, json: { ok: true } };
+    if (parts[0] !== 'teams') fail(404, 'not_found');
+
+    let body = null;
+    if (method === 'POST' || method === 'PUT') {
+      const text = await req.text(MAX_BODY_BYTES);
+      if (text === null || Buffer.byteLength(text) > MAX_BODY_BYTES) fail(413, 'too_large');
+      try {
+        body = JSON.parse(text || '{}');
+      } catch {
+        fail(400, 'bad_json');
+      }
+      if (body === null || typeof body !== 'object') fail(400, 'bad_json');
+    }
+
+    if (parts.length === 1 && method === 'POST') return createTeam(req, body, now);
+    const code = parts[1];
+    if (!CODE_RE.test(code ?? '')) fail(404, 'team_not_found');
+    const what = `${method} ${parts.slice(2).map((p) => (ID_RE.test(p) ? ':id' : p)).join('/')}`;
+    switch (what) {
+      case 'POST members':
+        return joinTeam(req, body, code, now);
+      case 'POST sync':
+        return sync(req, body, code, now);
+      case 'PUT me':
+        return updateMe(req, body, code, now);
+      case 'DELETE me':
+        return leave(req, code);
+      case 'DELETE me/location': {
+        await stopSharing(code, await auth(req, code));
+        return { status: 204 };
+      }
+      case 'POST captain':
+        return makeCaptain(req, body, code, now);
+      case 'GET members/:id/photo':
+        return photo(req, code, parts[3]);
+      case 'DELETE members/:id':
+        return kick(req, code, parts[3], now);
+      case 'DELETE ': {
+        const ctx = await auth(req, code);
+        requireCaptain(ctx);
+        await removeTeam(ctx.state.team);
+        return { status: 204 };
+      }
+      default:
+        return fail(404, 'not_found');
+    }
+  }
+
+  return {
+    async handle(req) {
+      try {
+        return await route(req);
+      } catch (e) {
+        if (e instanceof ApiError) return { status: e.status, json: { error: e.code } };
+        throw e;
+      }
+    },
+
+    /**
+     * Deletes positions after 24 hours, members whose phone has not been in touch for 90 days, teams
+     * without members, and anything left behind by a request that was cut off. One failure does not
+     * stop the rest: everything is tried, then the run is reported as failed.
+     */
+    async cleanUp() {
+      const now = clock();
+      const teams = new Map();
+      const aliases = [];
+      const members = new Map();
+      const photos = [];
+      const jobs = [];
+      const gone = (row) => (row.seenAt ? now - row.seenAt >= TEAM_TTL_MS : now - row.joinedAt >= 7 * DAY_MS);
+      for await (const row of store.all()) {
+        const code = row.partitionKey;
+        if (row.rowKey === 'a_team') {
+          if (row.alias) aliases.push(row);
+          else teams.set(code, row);
+        } else if (row.rowKey.startsWith('b_')) {
+          // Also when they are about to go: someone who has just been in touch keeps their photo.
+          members.set(code, (members.get(code) ?? new Set()).add(memberId(row)));
+          if (gone(row)) {
+            // Checked again and deleted by etag: someone who has just been in touch stays.
+            jobs.push(async () => {
+              const latest = await store.get(code, row.rowKey);
+              if (!latest || !gone(latest)) return;
+              if (await store.remove(code, row.rowKey, latest.etag)) await store.remove(code, `z_${memberId(row)}`);
+            });
+          } else if (row.at && now - row.at >= LOCATION_TTL_MS) {
+            // Skipped when the phone has just sent a new one.
+            jobs.push(async () => {
+              const latest = await store.get(code, row.rowKey);
+              if (latest?.at && now - latest.at >= LOCATION_TTL_MS) await store.replace(withoutPosition(latest), latest.etag);
+            });
+          }
+        } else if (row.rowKey.startsWith('z_')) photos.push(row);
+        else jobs.push(() => store.remove(code, row.rowKey));
+      }
+      // A day's grace, because a team, a photo or a new code is written just before what it belongs to.
+      const old = (row) => now - (row.at ?? row.activeAt ?? 0) >= DAY_MS;
+      for (const row of photos) {
+        if (old(row) && !members.get(row.partitionKey)?.has(memberId(row))) {
+          jobs.push(() => store.remove(row.partitionKey, row.rowKey));
+        }
+      }
+      for (const [code, team] of teams) {
+        if (old(team)) {
+          jobs.push(async () => {
+            const latest = await load(code);
+            if (latest?.members.length === 0) await removeTeam(latest.team);
+          });
+        }
+      }
+      for (const row of aliases) {
+        if (old(row) && teams.get(row.alias)?.code !== row.partitionKey) jobs.push(() => store.removeTeam(row.partitionKey));
+      }
+      let failed = 0;
+      for (const job of jobs) {
+        try {
+          await job();
+        } catch {
+          failed += 1;
+        }
+      }
+      if (failed) throw new Error(`cleanUp: ${failed} of ${jobs.length} steps failed`);
+    },
+  };
+}

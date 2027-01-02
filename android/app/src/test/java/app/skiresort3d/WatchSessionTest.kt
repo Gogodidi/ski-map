@@ -106,4 +106,12 @@ class WatchSessionTest {
             WatchSessionUtils.computeReminderTriggerMs(now + 10 * 60_000L, now, 15),
         )
     }
+
+    @Test
+    fun minutesUntilReturnRoundUpAndStopAtZero() {
+        val now = 1_000_000_000L
+        assertEquals(15L, WatchSessionUtils.minutesUntil(now + 15 * 60_000L, now))
+        assertEquals(6L, WatchSessionUtils.minutesUntil(now + 5 * 60_000L + 1, now))
+        assertEquals(0L, WatchSessionUtils.minutesUntil(now - 60_000L, now))
+    }
 }

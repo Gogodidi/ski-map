@@ -29,17 +29,17 @@ final class WatchSessionManager: ObservableObject {
         }
     }
 
-    func startSession(label: String, durationMinutes: Int) {
+    func startSession(label: String, durationMinutes: Int, strings: AppStrings) {
         let now = Date()
         let deadline = now.addingTimeInterval(TimeInterval(max(5, durationMinutes) * 60))
         let session = WatchSession(id: UUID().uuidString, label: label, startedAt: now, deadline: deadline)
         activeSession = session
         save(session)
-        scheduleNotification(for: session)
+        scheduleNotification(for: session, strings: strings)
         startTimer()
     }
 
-    func extendSession(minutes: Int) {
+    func extendSession(minutes: Int, strings: AppStrings) {
         guard let current = activeSession else { return }
         let updated = WatchSession(
             id: current.id,
@@ -49,7 +49,7 @@ final class WatchSessionManager: ObservableObject {
         )
         activeSession = updated
         save(updated)
-        scheduleNotification(for: updated)
+        scheduleNotification(for: updated, strings: strings)
     }
 
     func stopSession() {
@@ -83,14 +83,14 @@ final class WatchSessionManager: ObservableObject {
         }
     }
 
-    private func scheduleNotification(for session: WatchSession) {
+    private func scheduleNotification(for session: WatchSession, strings: AppStrings) {
         let center = UNUserNotificationCenter.current()
         center.requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
             guard granted else { return }
             center.removePendingNotificationRequests(withIdentifiers: [self.notificationId])
             let content = UNMutableNotificationContent()
-            content.title = "Ski Map Watch Reminder"
-            content.body = "Check-in deadline reached for \(session.label). Confirm you are safe or extend your session."
+            content.title = strings.watchReminderTitle
+            content.body = strings.watchReminderBody(session.label)
             content.sound = .default
             let interval = max(5, session.deadline.timeIntervalSinceNow)
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
