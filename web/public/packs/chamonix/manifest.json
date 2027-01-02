@@ -1,0 +1,180 @@
+{
+  "origin": {
+    "lat": 45.945,
+    "lon": 6.8425
+  },
+  "bbox": {
+    "west": 6.69212,
+    "east": 6.99288,
+    "south": 45.84009,
+    "north": 46.04991
+  },
+  "resortSlugs": [
+    "chamonix"
+  ],
+  "packVersion": "2027-01-02.1",
+  "home": {
+    "x": 3449,
+    "y": 1818,
+    "z": -1805,
+    "a": -1.068,
+    "t": 0.48
+  },
+  "skiElevations": {
+    "bot": 1050,
+    "mid": 2000,
+    "top": 3300
+  },
+  "cameraPresets": [
+    {
+      "id": "resort-from-valley",
+      "labelKey": "view.resort-from-valley",
+      "position": [
+        -11566.9,
+        4027.6,
+        6445.1
+      ],
+      "target": [
+        3448.6,
+        1817.5,
+        -1805.4
+      ],
+      "fov": 50,
+      "labels": [
+        "Mont Blanc",
+        "Dôme du Goûter",
+        "Mont Blanc du Tacul"
+      ]
+    },
+    {
+      "id": "peak-from-top",
+      "labelKey": "view.peak-from-top",
+      "position": [
+        3517.6,
+        3887.6,
+        7348.2
+      ],
+      "target": [
+        13755.9,
+        3901.0,
+        -1633.3
+      ],
+      "fov": 50,
+      "labels": [
+        "Aiguille d'Argentière",
+        "Pic Louis Amédée",
+        "Aiguille Blanche de Peuterey - Centrale"
+      ]
+    },
+    {
+      "id": "side-panorama",
+      "labelKey": "view.side-panorama",
+      "position": [
+        -11657.9,
+        4087.6,
+        -9730.5
+      ],
+      "target": [
+        3448.6,
+        1857.5,
+        -1805.4
+      ],
+      "fov": 48,
+      "labels": [
+        "Mont Blanc",
+        "Dôme du Goûter",
+        "Mont Blanc du Tacul",
+        "Aiguille Verte"
+      ]
+    }
+  ],
+  "contract": "ski3d-pack-v1",
+  "terrain": {
+    "heightmap": {
+      "url": "near.bin",
+      "width": 1025,
+      "height": 1025,
+      "encoding": "uint16-dm",
+      "min": 558.5,
+      "max": 4429.3,
+      "radius": 11520
+    },
+    "tiers": {
+      "phone": {
+        "url": "overview.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      },
+      "desktop": {
+        "url": "near.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      }
+    },
+    "backdrop": {
+      "heightmapUrl": "far.bin",
+      "textureUrl": "far.webp",
+      "extent": {
+        "west": 6.3709615594800315,
+        "east": 7.314038440519969,
+        "south": 45.61602298332582,
+        "north": 46.27397701667418
+      },
+      "width": 513,
+      "radius": 36000,
+      "detail": {
+        "url": "peak.bin",
+        "x": 9750,
+        "z": -5750,
+        "size": 8000,
+        "width": 257
+      }
+    }
+  },
+  "layers": {
+    "landmarks": {
+      "url": "landmarks.json"
+    },
+    "buildings": {
+      "url": "buildings.json"
+    },
+    "vegetation": {
+      "url": "vegetation.json"
+    },
+    "pois": {
+      "url": "pois.json"
+    }
+  },
+  "attribution": [
+    {
+      "id": "ign",
+      "labelKey": "credit.ign",
+      "url": "https://geoservices.ign.fr/",
+      "license": "Etalab-2.0"
+    },
+    {
+      "id": "osm",
+      "labelKey": "credit.osm",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL-1.0"
+    },
+    {
+      "id": "wikidata",
+      "labelKey": "credit.wikidata",
+      "url": "https://www.wikidata.org/",
+      "license": "CC0"
+    }
+  ],
+  "sizes": {
+    "phoneBytes": 15480298,
+    "desktopBytes": 15847588
+  }
+}

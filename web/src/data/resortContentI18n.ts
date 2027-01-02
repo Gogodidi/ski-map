@@ -435,7 +435,8 @@ export function getLocalizedViewLabel(
   if (viewId === 'peak-from-top') {
     const m = defaultLabel.match(/^從山頂遠眺(.+)$/);
     if (m) {
-      const peak = PEAK_NAME_I18N[m[1]];
+      // European names are the same in every language
+      const peak = PEAK_NAME_I18N[m[1]] ?? (/^[\p{Script=Latin}]/u.test(m[1]) ? { ja: m[1], en: m[1] } : undefined);
       if (peak) {
         return locale === 'ja'
           ? `山頂から${peak.ja}を望む`

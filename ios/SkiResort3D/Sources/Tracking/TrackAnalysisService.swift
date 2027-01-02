@@ -4,7 +4,17 @@ import Foundation
 enum TrackAnalysisService {
     private static let resortMatchRadiusKm = 4.5
     /// Linked areas are far wider than one resort: Arc 2000 is 8 km from the middle of Paradiski.
-    private static let wideResortRadiusKm = ["paradiski": 13.0]
+    private static let wideResortRadiusKm = [
+        "paradiski": 13.0,
+        "trois-vallees": 18.0,
+        "tignes-val-disere": 12.0,
+        "portes-du-soleil": 17.0,
+        "chamonix": 16.0,
+        "grand-massif": 9.5,
+        "alpe-dhuez": 10.5,
+        "les-2-alpes": 12.0,
+        "serre-chevalier": 9.0
+    ]
 
     /// The resort a recording belongs to, judged by its middle point; the start may be in the valley.
     static func resortId(for points: [TrackPoint], resorts: [ResortItem]) -> String? {

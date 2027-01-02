@@ -202,7 +202,7 @@ The dev server starts at `http://127.0.0.1:5173` (on Windows, you can also run `
 ├── public/
 │   ├── packs/<resort-id>/            # 81 offline 3D packs (573.35 MiB total, all ≤ 10 MiB)
 │   ├── pistes/<slug>.json            # Piste & lift GeoJSON bundles
-│   └── resorts/3d/                   # 81 front-facing 3D overview thumbnails (1280×694 WebP)
+│   └── resorts/3d/                   # 90 front-facing 3D overview thumbnails (1280×694 WebP)
 ├── scripts/
 │   ├── build_resort_pack.py          # GSI DEM + OSM Overpass + 4K AA roads + aerial far-texture pack builder
 │   ├── real_vegetation.py            # Plan C real vegetation pipeline (Meta 1m CHM + Sentinel-2 + GSI)
@@ -232,8 +232,10 @@ pip install numpy scipy opencv-python Pillow rasterio
 # Build a single resort with Plan C real vegetation (Meta CHM + Sentinel-2 + GSI)
 python scripts/build_resort_pack.py --resort joetsu-kokusai --real-veg
 
-# After building Paradiski: a finer forest grid, because the pack is 19 km wide
-python scripts/densify_forest.py paradiski
+# A French area: OpenStreetMap extracts stand in for Overpass, then a finer forest grid, because the packs are wide
+python scripts/osm_extract_to_overpass.py --resort chamonix haute_savoie-latest.osm.pbf valais-latest.osm.pbf valle_aosta-latest.osm.pbf
+python scripts/build_resort_pack.py --resort chamonix --real-veg
+python scripts/densify_forest.py chamonix
 
 # Batch-rebuild all configured packs while preserving front-facing 3D thumbnails
 python scripts/rebuild_all_packs.py --real-veg --skip-thumbs

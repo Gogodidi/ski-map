@@ -12,8 +12,11 @@ import app.skiresort3d.data.model.ResortItem
 import app.skiresort3d.data.model.RouteWaypoint
 import app.skiresort3d.data.navigation.NavigationEngine
 import app.skiresort3d.data.repository.PackDownloadManager
+import app.skiresort3d.data.repository.RemotePackEntry
 import app.skiresort3d.data.repository.RemotePacksManifest
 import app.skiresort3d.data.repository.RouteRepository
+import app.skiresort3d.data.repository.mergePackLists
+import app.skiresort3d.data.repository.urlOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -50,6 +53,26 @@ private class FakeRouteDao : RouteDao {
 }
 
 class PackAndRouteRegressionTest {
+
+    @Test
+    fun frenchAndJapanesePackListsBecomeOne() {
+        fun list(base: String, vararg files: Pair<String, String>) = RemotePacksManifest(
+            baseUrl = base, packs = files.toMap().mapValues { RemotePackEntry(it.value, 1, "aa") },
+        )
+        val japan = list("https://japan.test/", "rusutsu" to "rusutsu.zip")
+        val france = list("https://france.test/", "chamonix" to "chamonix.zip")
+        val both = mergePackLists(japan, france, null)!!
+        assertEquals("https://japan.test/rusutsu.zip", both.urlOf(both.packs.getValue("rusutsu")))
+        assertEquals("https://france.test/chamonix.zip", both.urlOf(both.packs.getValue("chamonix")))
+
+        // One place can't be reached: what is stored from it stays
+        assertEquals(both, mergePackLists(japan, null, both))
+        val withoutJapan = mergePackLists(null, france, both)!!
+        assertEquals(both, withoutJapan)
+        val firstTime = mergePackLists(null, france, null)!!
+        assertEquals("https://france.test/chamonix.zip", firstTime.urlOf(firstTime.packs.getValue("chamonix")))
+        assertNull(mergePackLists(null, null, both))
+    }
 
     @Test
     fun packResortIdValidationAndManifestDeserializationWork() {

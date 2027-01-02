@@ -6,7 +6,7 @@ OpenStreetMap comes first: .osm.pbf extracts from https://download.openstreetmap
 in what they serve, the phone or the website where OpenStreetMap has none.
 
     pip install osmium pyarrow fsspec aiohttp requests
-    python scripts/build_dining.py --release 2026-12-16.0 *.osm.pbf
+    python scripts/build_dining.py --release 2026-12-16.0 --extracts *.osm.pbf
 
 A place gets "ski", the metres to the nearest downhill piste, when someone on skis can reach it:
 it stands beside a piste, or beside a lift that a piste leads to. After a change to the piste files
@@ -309,14 +309,16 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--release", help="Overture release, for example 2026-12-16.0")
     parser.add_argument("--ski-only", action="store_true", help="only work out again what can be reached on skis")
-    parser.add_argument("extracts", nargs="*")
+    parser.add_argument("--only", nargs="+", default=[], help="resorts to work out again; the others keep what they have")
+    parser.add_argument("--extracts", nargs="+", default=[])
     args = parser.parse_args()
     if args.ski_only:
         write(json.loads(OUT.read_text(encoding="utf-8")))
         return
     if not args.release or not args.extracts:
         parser.error("--release and the .osm.pbf extracts are needed")
-    boxes = pack_boxes()
+    every = pack_boxes()
+    boxes = {k: box for k, box in every.items() if not args.only or k in args.only}
     with ProcessPoolExecutor(4) as pool:
         osm = [row for rows in pool.map(osm_places, [(p, boxes) for p in args.extracts]) for row in rows]
     overture = download(args.release, boxes, ("phones",))
@@ -337,7 +339,8 @@ def main() -> None:
         totals.update(t for r in rows for t in r.get("t", []))
         found[resort] = rows
     print(totals.most_common())
-    write(found)
+    stored = json.loads(OUT.read_text(encoding="utf-8")) if args.only else {}
+    write({k: found[k] if k in found else stored.get(k, []) for k in every})
 
 
 if __name__ == "__main__":

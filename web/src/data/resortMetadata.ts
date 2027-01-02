@@ -15,23 +15,26 @@ export interface PrefectureMeta {
  */
 export const PREFECTURE_LIST: readonly PrefectureMeta[] = [
   { regionName: '法國薩瓦', jaName: 'フランス・サヴォワ', enName: 'Savoie, France', areaGroup: '法國', jaAreaGroup: 'フランス', enAreaGroup: 'France', order: 0 },
-  { regionName: '北海道', jaName: '北海道', enName: 'Hokkaido', areaGroup: '北海道', jaAreaGroup: '北海道', enAreaGroup: 'Hokkaido', order: 1 },
-  { regionName: '青森縣', jaName: '青森県', enName: 'Aomori', areaGroup: '東北', jaAreaGroup: '東北', enAreaGroup: 'Tohoku', order: 2 },
-  { regionName: '岩手縣', jaName: '岩手県', enName: 'Iwate', areaGroup: '東北', jaAreaGroup: '東北', enAreaGroup: 'Tohoku', order: 3 },
-  { regionName: '秋田縣', jaName: '秋田県', enName: 'Akita', areaGroup: '東北', jaAreaGroup: '東北', enAreaGroup: 'Tohoku', order: 4 },
-  { regionName: '宮城縣', jaName: '宮城県', enName: 'Miyagi', areaGroup: '東北', jaAreaGroup: '東北', enAreaGroup: 'Tohoku', order: 5 },
-  { regionName: '山形縣', jaName: '山形県', enName: 'Yamagata', areaGroup: '東北', jaAreaGroup: '東北', enAreaGroup: 'Tohoku', order: 6 },
-  { regionName: '福島縣', jaName: '福島県', enName: 'Fukushima', areaGroup: '東北', jaAreaGroup: '東北', enAreaGroup: 'Tohoku', order: 7 },
-  { regionName: '栃木縣', jaName: '栃木県', enName: 'Tochigi', areaGroup: '關東甲信越', jaAreaGroup: '関東甲信越', enAreaGroup: 'Kanto-Koshinetsu', order: 8 },
-  { regionName: '群馬縣', jaName: '群馬県', enName: 'Gunma', areaGroup: '關東甲信越', jaAreaGroup: '関東甲信越', enAreaGroup: 'Kanto-Koshinetsu', order: 9 },
-  { regionName: '新潟縣', jaName: '新潟県', enName: 'Niigata', areaGroup: '關東甲信越', jaAreaGroup: '関東甲信越', enAreaGroup: 'Kanto-Koshinetsu', order: 10 },
-  { regionName: '長野縣', jaName: '長野県', enName: 'Nagano', areaGroup: '關東甲信越', jaAreaGroup: '関東甲信越', enAreaGroup: 'Kanto-Koshinetsu', order: 11 },
-  { regionName: '富山縣', jaName: '富山県', enName: 'Toyama', areaGroup: '中部', jaAreaGroup: '中部', enAreaGroup: 'Chubu', order: 12 },
-  { regionName: '靜岡縣', jaName: '静岡県', enName: 'Shizuoka', areaGroup: '中部', jaAreaGroup: '中部', enAreaGroup: 'Chubu', order: 13 },
-  { regionName: '岐阜縣', jaName: '岐阜県', enName: 'Gifu', areaGroup: '中部', jaAreaGroup: '中部', enAreaGroup: 'Chubu', order: 14 },
-  { regionName: '滋賀縣', jaName: '滋賀県', enName: 'Shiga', areaGroup: '關西', jaAreaGroup: '関西', enAreaGroup: 'Kansai', order: 15 },
-  { regionName: '兵庫縣', jaName: '兵庫県', enName: 'Hyogo', areaGroup: '關西', jaAreaGroup: '関西', enAreaGroup: 'Kansai', order: 16 },
-  { regionName: '鳥取縣', jaName: '鳥取県', enName: 'Tottori', areaGroup: '中國', jaAreaGroup: '中国', enAreaGroup: 'Chugoku', order: 17 },
+  { regionName: '法國上薩瓦', jaName: 'フランス・オート＝サヴォワ', enName: 'Haute-Savoie, France', areaGroup: '法國', jaAreaGroup: 'フランス', enAreaGroup: 'France', order: 1 },
+  { regionName: '法國伊澤爾', jaName: 'フランス・イゼール', enName: 'Isère, France', areaGroup: '法國', jaAreaGroup: 'フランス', enAreaGroup: 'France', order: 2 },
+  { regionName: '法國上阿爾卑斯', jaName: 'フランス・オート＝ザルプ', enName: 'Hautes-Alpes, France', areaGroup: '法國', jaAreaGroup: 'フランス', enAreaGroup: 'France', order: 3 },
+  { regionName: '北海道', jaName: '北海道', enName: 'Hokkaido', areaGroup: '北海道', jaAreaGroup: '北海道', enAreaGroup: 'Hokkaido', order: 4 },
+  { regionName: '青森縣', jaName: '青森県', enName: 'Aomori', areaGroup: '東北', jaAreaGroup: '東北', enAreaGroup: 'Tohoku', order: 5 },
+  { regionName: '岩手縣', jaName: '岩手県', enName: 'Iwate', areaGroup: '東北', jaAreaGroup: '東北', enAreaGroup: 'Tohoku', order: 6 },
+  { regionName: '秋田縣', jaName: '秋田県', enName: 'Akita', areaGroup: '東北', jaAreaGroup: '東北', enAreaGroup: 'Tohoku', order: 7 },
+  { regionName: '宮城縣', jaName: '宮城県', enName: 'Miyagi', areaGroup: '東北', jaAreaGroup: '東北', enAreaGroup: 'Tohoku', order: 8 },
+  { regionName: '山形縣', jaName: '山形県', enName: 'Yamagata', areaGroup: '東北', jaAreaGroup: '東北', enAreaGroup: 'Tohoku', order: 9 },
+  { regionName: '福島縣', jaName: '福島県', enName: 'Fukushima', areaGroup: '東北', jaAreaGroup: '東北', enAreaGroup: 'Tohoku', order: 10 },
+  { regionName: '栃木縣', jaName: '栃木県', enName: 'Tochigi', areaGroup: '關東甲信越', jaAreaGroup: '関東甲信越', enAreaGroup: 'Kanto-Koshinetsu', order: 11 },
+  { regionName: '群馬縣', jaName: '群馬県', enName: 'Gunma', areaGroup: '關東甲信越', jaAreaGroup: '関東甲信越', enAreaGroup: 'Kanto-Koshinetsu', order: 12 },
+  { regionName: '新潟縣', jaName: '新潟県', enName: 'Niigata', areaGroup: '關東甲信越', jaAreaGroup: '関東甲信越', enAreaGroup: 'Kanto-Koshinetsu', order: 13 },
+  { regionName: '長野縣', jaName: '長野県', enName: 'Nagano', areaGroup: '關東甲信越', jaAreaGroup: '関東甲信越', enAreaGroup: 'Kanto-Koshinetsu', order: 14 },
+  { regionName: '富山縣', jaName: '富山県', enName: 'Toyama', areaGroup: '中部', jaAreaGroup: '中部', enAreaGroup: 'Chubu', order: 15 },
+  { regionName: '靜岡縣', jaName: '静岡県', enName: 'Shizuoka', areaGroup: '中部', jaAreaGroup: '中部', enAreaGroup: 'Chubu', order: 16 },
+  { regionName: '岐阜縣', jaName: '岐阜県', enName: 'Gifu', areaGroup: '中部', jaAreaGroup: '中部', enAreaGroup: 'Chubu', order: 17 },
+  { regionName: '滋賀縣', jaName: '滋賀県', enName: 'Shiga', areaGroup: '關西', jaAreaGroup: '関西', enAreaGroup: 'Kansai', order: 18 },
+  { regionName: '兵庫縣', jaName: '兵庫県', enName: 'Hyogo', areaGroup: '關西', jaAreaGroup: '関西', enAreaGroup: 'Kansai', order: 19 },
+  { regionName: '鳥取縣', jaName: '鳥取県', enName: 'Tottori', areaGroup: '中國', jaAreaGroup: '中国', enAreaGroup: 'Chugoku', order: 20 },
 ];
 
 const PREFECTURE_MAP = new Map<string, PrefectureMeta>(
@@ -51,6 +54,18 @@ export function getPrefectureMeta(regionName: string): PrefectureMeta {
     }
   );
 }
+
+export const isFrenchRegion = (regionName: string): boolean =>
+  getPrefectureMeta(regionName).areaGroup === '法國';
+
+/** Text for searching: the same with or without accents, apostrophes and hyphens ("val disere"). */
+export const searchKey = (text: string): string =>
+  text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f'’-]/g, '')
+    .normalize('NFC')
+    .trim();
 
 /**
  * Format prefecture heading according to active locale.
@@ -101,6 +116,14 @@ export interface LocalizedResortNames {
 
 export const RESORT_LOCALIZED_NAMES: Record<string, LocalizedResortNames> = {
   paradiski: { ja: 'レ・ザルク／ラ・プラーニュ', en: 'Les Arcs & La Plagne (Paradiski)' },
+  'trois-vallees': { ja: 'レ・トロワ・ヴァレ', en: 'Les 3 Vallées' },
+  'tignes-val-disere': { ja: 'ティーニュ／ヴァル・ディゼール', en: "Tignes & Val d'Isère" },
+  'portes-du-soleil': { ja: 'ポルト・デュ・ソレイユ', en: 'Portes du Soleil' },
+  chamonix: { ja: 'シャモニー・モンブラン', en: 'Chamonix Mont-Blanc' },
+  'grand-massif': { ja: 'グラン・マシフ', en: 'Grand Massif (Flaine)' },
+  'alpe-dhuez': { ja: 'アルプ・デュエズ', en: "Alpe d'Huez" },
+  'les-2-alpes': { ja: 'レ・ドゥー・ザルプ／ラ・グラーヴ', en: 'Les 2 Alpes & La Grave' },
+  'serre-chevalier': { ja: 'セール・シュヴァリエ', en: 'Serre Chevalier' },
   'niseko-united': { ja: 'ニセコユナイテッド', en: 'Niseko United' },
   furano: { ja: '富良野スキー場', en: 'Furano Ski Resort' },
   asahidake: { ja: '大雪山旭岳', en: 'Daisetsuzan Asahidake' },
@@ -237,6 +260,8 @@ export function getLocalizedResortSubtitle(
 ): string | undefined {
   if (locale === 'zh-TW') return defaultSubtitle;
   const meta = getPrefectureMeta(regionName);
+  // Names of regions outside Japan already carry their country
+  if (isFrenchRegion(regionName)) return locale === 'ja' ? meta.jaName : meta.enName;
   if (locale === 'ja') return `日本・${meta.jaName}`;
   return `${meta.enName}, Japan`;
 }
@@ -258,6 +283,28 @@ export const RESORT_WEATHER_FORECASTS: Record<string, readonly WeatherForecastTa
     { slug: 'Les-Arcs', label: 'Les Arcs' },
     { slug: 'La-Plagne', label: 'La Plagne' },
   ],
+  'trois-vallees': [
+    { slug: 'Val-Thorens', label: 'Val Thorens' },
+    { slug: 'Courchevel', label: 'Courchevel' },
+    { slug: 'Les-Menuires', label: 'Les Menuires' },
+  ],
+  'tignes-val-disere': [
+    { slug: 'Tignes', label: 'Tignes' },
+    { slug: 'Val-d-Isere', label: "Val d'Isère" },
+  ],
+  'portes-du-soleil': [
+    { slug: 'Avoriaz', label: 'Avoriaz' },
+    { slug: 'Chatel', label: 'Châtel' },
+    { slug: 'Morzine', label: 'Morzine' },
+  ],
+  chamonix: [{ slug: 'Chamonix' }],
+  'grand-massif': [
+    { slug: 'Flaine', label: 'Flaine' },
+    { slug: 'Samoens', label: 'Samoëns' },
+  ],
+  'alpe-dhuez': [{ slug: 'Alpe-d-Huez' }],
+  'les-2-alpes': [{ slug: 'Les-Deux-Alpes' }],
+  'serre-chevalier': [{ slug: 'Serre-Chevalier' }],
   'niseko-united': [{ slug: 'Niseko' }],
   furano: [{ slug: 'Furano' }],
   asahidake: [{ slug: 'Asahidake' }],

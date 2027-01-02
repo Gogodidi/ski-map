@@ -123,10 +123,10 @@ function patrols() {
   for (const [, id, label, phone] of source.matchAll(/"([a-z0-9-]+)" to \("([^"]+)" to "(\+[\d-]+)"\)/g)) {
     found[id] = [{ label, phone: phone.replaceAll('-', '') }];
   }
-  found.paradiski = [...source.matchAll(/"?(Les Arcs[^"]*|La Plagne)"(?:,\s*patrolPhone =| to) "(\+\d+)"/g)].map(
-    ([, label, phone]) => ({ label, phone }),
-  );
-  if (found.paradiski.length !== 2 || Object.keys(found).length < 20) throw new Error('rescue numbers not found');
+  for (const [, id, list] of source.matchAll(/"([a-z0-9-]+)" to listOf\(([^)]*)\)/g)) {
+    found[id] = [...list.matchAll(/"([^"]+)" to "(\+\d+)"/g)].map(([, label, phone]) => ({ label, phone }));
+  }
+  if (found.paradiski?.length !== 2 || Object.keys(found).length < 20) throw new Error('rescue numbers not found');
   return found;
 }
 

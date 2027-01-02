@@ -4,7 +4,12 @@ import {
   type WatchConnectionState,
   type WatchSessionData,
 } from '../data/watchSessionClient.ts';
+import { isFrenchRegion } from '../data/resortMetadata.ts';
+import catalog from '../data/resortsCatalog.json';
 import type { SupportedLocale } from './locales.ts';
+
+const regionOf = (resortId: string | undefined | null) =>
+  catalog.resorts.find((resort) => resort.id === resortId)?.regionName ?? '';
 
 interface WatchOverlayBannerProps {
   session: WatchSessionData | null;
@@ -263,7 +268,7 @@ export function WatchOverlayBanner({
                 {t.patrol}: {session.patrolPhone}
               </a>
             )}
-            {session.resortId === 'paradiski' ? (
+            {isFrenchRegion(regionOf(session.resortId)) ? (
               <a href="tel:112">{t.dial112}</a>
             ) : (
               <a href="tel:119">{t.dial119}</a>

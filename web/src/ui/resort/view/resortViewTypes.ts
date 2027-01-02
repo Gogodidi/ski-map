@@ -388,7 +388,7 @@ export function formatLength(metres: number): string {
 
 export function classifyLiftGroup(liftType: string): LiftGroup {
   if (liftType === 'chair_lift') return 'chair';
-  if (liftType === 'gondola' || liftType === 'cable_car' || liftType === 'mixed_lift') {
+  if (['gondola', 'cable_car', 'mixed_lift', 'funicular'].includes(liftType)) {
     return 'gondola';
   }
   if (liftType === 'magic_carpet') return 'carpet';

@@ -455,6 +455,8 @@ def build_real_vegetation(
         photo_dark = np.clip((0.34 - luma) / 0.18, 0.0, 1.0)
         photo_cool = np.clip((g_c - r_c + 0.03) / 0.10, 0.0, 1.0)
         photo_conifer_cue = photo_dark * (0.45 + 0.55 * photo_cool)
+        # White: no photo there, as beyond the French border
+        photo_conifer_cue = np.where(rgb_f.min(axis=2) >= 0.98, 0.4, photo_conifer_cue)
     else:
         photo_conifer_cue = np.full((gsize, gsize), 0.4, dtype=np.float32)
 

@@ -536,6 +536,7 @@ export interface Resort3dMessages {
     cable_car: string;
     gondola: string;
     mixed_lift: string;
+    funicular: string;
     chair_lift: string;
     drag_lift: string;
     t_bar: string;
@@ -1053,6 +1054,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         cable_car: '纜車',
         gondola: '纜車',
         mixed_lift: '纜車',
+        funicular: '地面纜車',
         chair_lift: '吊椅',
         drag_lift: '拖牽',
         t_bar: '拖牽',
@@ -1974,6 +1976,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         cable_car: 'ロープウェイ',
         gondola: 'ゴンドラ',
         mixed_lift: 'コンビリフト',
+        funicular: 'ケーブルカー',
         chair_lift: 'リフト',
         drag_lift: 'Tバー / ロープリフト',
         t_bar: 'Tバー',
@@ -2895,6 +2898,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         cable_car: 'Cable Car',
         gondola: 'Gondola',
         mixed_lift: 'Combi Lift',
+        funicular: 'Funicular',
         chair_lift: 'Chairlift',
         drag_lift: 'Surface Lift',
         t_bar: 'T-Bar',

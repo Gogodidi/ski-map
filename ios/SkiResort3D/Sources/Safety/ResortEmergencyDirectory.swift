@@ -42,23 +42,39 @@ enum ResortEmergencyDirectory {
         phone: "112"
     )
 
-    /// Numbers published by the two lift companies; each covers its own side of the Vanoise Express.
-    static let paradiskiContacts: [EmergencyContact] = [
-        EmergencyContact(
-            id: "patrol-les-arcs",
-            labelZh: "Les Arcs / Peisey-Vallandry 雪道救援",
-            labelJa: "レザルク / ペゼ・ヴァランドリ パトロール",
-            labelEn: "Les Arcs / Peisey-Vallandry Ski Patrol",
-            phone: "+33479078566"
-        ),
-        EmergencyContact(
-            id: "patrol-la-plagne",
-            labelZh: "La Plagne 雪道救援",
-            labelJa: "ラ・プラーニュ パトロール",
-            labelEn: "La Plagne Ski Patrol",
-            phone: "+33479096760"
-        ),
-        france112,
+    /// France, and the Swiss side of Portes du Soleil: 112 reaches every rescue service. The further
+    /// numbers are the ones the lift companies publish, each for its own side. Every French resort
+    /// belongs here, also without a number of its own, or it would show the Japanese ones.
+    private static let frenchPatrols: [String: [(area: String, phone: String)]] = [
+        "paradiski": [
+            ("Les Arcs / Peisey-Vallandry", "+33479078566"),
+            ("La Plagne", "+33479096760"),
+        ],
+        "trois-vallees": [
+            ("Courchevel", "+33479089900"),
+            ("Méribel", "+33479086532"),
+            ("Les Menuires / Saint-Martin", "+33479006447"),
+            ("Val Thorens", "+33479000180"),
+        ],
+        "tignes-val-disere": [
+            ("Tignes", "+33479063200"),
+            ("Val d'Isère", "+33479060210"),
+        ],
+        "portes-du-soleil": [
+            ("Avoriaz", "+33450741113"),
+            ("Morzine", "+33450798455"),
+            ("Les Gets", "+33450797222"),
+            ("Châtel", "+33450733599"),
+        ],
+        "chamonix": [],
+        "grand-massif": [
+            ("Flaine", "+33450908058"),
+            ("Les Carroz", "+33450900042"),
+            ("Morillon / Samoëns / Sixt", "+33450344205"),
+        ],
+        "alpe-dhuez": [("Alpe d'Huez", "+33476803738")],
+        "les-2-alpes": [("Les 2 Alpes", "+33476797502")],
+        "serre-chevalier": [("Serre Chevalier", "+33492255565")],
     ]
 
     private static let resortPatrols: [String: EmergencyContact] = [
@@ -93,7 +109,17 @@ enum ResortEmergencyDirectory {
     ]
 
     static func contacts(for resortId: String?) -> [EmergencyContact] {
-        if resortId == "paradiski" { return paradiskiContacts }
+        if let patrols = resortId.flatMap({ frenchPatrols[$0] }) {
+            return patrols.map { patrol in
+                EmergencyContact(
+                    id: "patrol-\(patrol.phone)",
+                    labelZh: "\(patrol.area) 雪道救援",
+                    labelJa: "\(patrol.area) パトロール",
+                    labelEn: "\(patrol.area) Ski Patrol",
+                    phone: patrol.phone
+                )
+            } + [france112]
+        }
         // No resort open and no position: the rider may be in either country, so show both
         guard let resortId else { return [france112] + standardJapanContacts }
         var list = standardJapanContacts

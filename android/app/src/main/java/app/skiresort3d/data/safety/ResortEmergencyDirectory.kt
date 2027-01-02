@@ -15,7 +15,7 @@ data class ResortEmergencyInfo(
 )
 
 /**
- * Curated ski patrol / rescue directory for major Japanese ski resorts and Paradiski (France).
+ * Curated ski patrol / rescue directory for major Japanese ski resorts and the French ones.
  * Japanese resorts always fall back to the national emergency numbers (119 / 110)
  * when no resort-specific patrol phone number is available.
  *
@@ -53,14 +53,41 @@ object ResortEmergencyDirectory {
         "nekoma-mountain" to ("Nekoma Mountain Patrol" to "+81-242-74-5000"),
     )
 
-    /** Numbers published by the two lift companies; each covers its own side of the Vanoise Express. */
-    private val paradiski = ResortEmergencyInfo(
-        resortId = "paradiski",
-        patrolLabel = "Les Arcs / Peisey-Vallandry",
-        patrolPhone = "+33479078566",
-        emergencyPhone = "112",
-        policePhone = null,
-        otherContacts = listOf("La Plagne" to "+33479096760"),
+    /**
+     * France, and the Swiss side of Portes du Soleil: 112 reaches every rescue service. The further
+     * numbers are the ones the lift companies publish, each for its own side. Every French resort
+     * belongs here, also without a number of its own, or it would show the Japanese ones.
+     */
+    private val frenchPatrols: Map<String, List<Pair<String, String>>> = mapOf(
+        "paradiski" to listOf(
+            "Les Arcs / Peisey-Vallandry" to "+33479078566",
+            "La Plagne" to "+33479096760",
+        ),
+        "trois-vallees" to listOf(
+            "Courchevel" to "+33479089900",
+            "Méribel" to "+33479086532",
+            "Les Menuires / Saint-Martin" to "+33479006447",
+            "Val Thorens" to "+33479000180",
+        ),
+        "tignes-val-disere" to listOf(
+            "Tignes" to "+33479063200",
+            "Val d'Isère" to "+33479060210",
+        ),
+        "portes-du-soleil" to listOf(
+            "Avoriaz" to "+33450741113",
+            "Morzine" to "+33450798455",
+            "Les Gets" to "+33450797222",
+            "Châtel" to "+33450733599",
+        ),
+        "chamonix" to emptyList(),
+        "grand-massif" to listOf(
+            "Flaine" to "+33450908058",
+            "Les Carroz" to "+33450900042",
+            "Morillon / Samoëns / Sixt" to "+33450344205",
+        ),
+        "alpe-dhuez" to listOf("Alpe d'Huez" to "+33476803738"),
+        "les-2-alpes" to listOf("Les 2 Alpes" to "+33476797502"),
+        "serre-chevalier" to listOf("Serre Chevalier" to "+33492255565"),
     )
 
     /**
@@ -75,8 +102,18 @@ object ResortEmergencyDirectory {
     private const val NEAR_RESORT_KM = 100.0
 
     fun lookup(resortId: String?): ResortEmergencyInfo {
-        if (resortId?.trim()?.lowercase() == paradiski.resortId) return paradiski
-        val entry = resortId?.trim()?.lowercase()?.let { patrolByResortId[it] }
+        val id = resortId?.trim()?.lowercase()
+        frenchPatrols[id]?.let { patrols ->
+            return ResortEmergencyInfo(
+                resortId = id,
+                patrolLabel = patrols.firstOrNull()?.first,
+                patrolPhone = patrols.firstOrNull()?.second,
+                emergencyPhone = "112",
+                policePhone = null,
+                otherContacts = patrols.drop(1),
+            )
+        }
+        val entry = id?.let { patrolByResortId[it] }
         return ResortEmergencyInfo(
             resortId = resortId,
             patrolLabel = entry?.first,

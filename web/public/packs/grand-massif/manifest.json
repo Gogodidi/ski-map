@@ -1,0 +1,181 @@
+{
+  "origin": {
+    "lat": 46.0295,
+    "lon": 6.7175
+  },
+  "bbox": {
+    "west": 6.62983,
+    "east": 6.80517,
+    "south": 45.96843,
+    "north": 46.09057
+  },
+  "resortSlugs": [
+    "grand-massif"
+  ],
+  "packVersion": "2027-01-02.1",
+  "home": {
+    "x": -1635,
+    "y": 1675,
+    "z": -188,
+    "a": -2.944,
+    "t": 0.48
+  },
+  "skiElevations": {
+    "bot": 1000,
+    "mid": 1750,
+    "top": 2450
+  },
+  "cameraPresets": [
+    {
+      "id": "resort-from-valley",
+      "labelKey": "view.resort-from-valley",
+      "position": [
+        -3396.2,
+        2745.4,
+        -9005.5
+      ],
+      "target": [
+        -1634.6,
+        1674.9,
+        -187.7
+      ],
+      "fov": 50,
+      "labels": [
+        "Mont Blanc",
+        "Mont Buet",
+        "Pointe Percée"
+      ]
+    },
+    {
+      "id": "peak-from-top",
+      "labelKey": "view.peak-from-top",
+      "position": [
+        -1179.3,
+        2605.4,
+        5874.0
+      ],
+      "target": [
+        11413.2,
+        4806.0,
+        21834.3
+      ],
+      "fov": 50,
+      "labels": [
+        "Mont Blanc",
+        "Mont Buet",
+        "Pointe Percée",
+        "Tête Pelouse"
+      ]
+    },
+    {
+      "id": "side-panorama",
+      "labelKey": "view.side-panorama",
+      "position": [
+        4715.3,
+        2805.4,
+        -6499.7
+      ],
+      "target": [
+        -1634.6,
+        1714.9,
+        -187.7
+      ],
+      "fov": 48,
+      "labels": [
+        "Mont Blanc",
+        "Mont Buet",
+        "Pointe Percée",
+        "Tête Pelouse"
+      ]
+    }
+  ],
+  "contract": "ski3d-pack-v1",
+  "terrain": {
+    "heightmap": {
+      "url": "near.bin",
+      "width": 1025,
+      "height": 1025,
+      "encoding": "uint16-dm",
+      "min": 513.4,
+      "max": 2775.6,
+      "radius": 6656
+    },
+    "tiers": {
+      "phone": {
+        "url": "overview.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      },
+      "desktop": {
+        "url": "near.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      }
+    },
+    "backdrop": {
+      "heightmapUrl": "far.bin",
+      "textureUrl": "far.webp",
+      "extent": {
+        "west": 6.245241195018896,
+        "east": 7.189758804981104,
+        "south": 45.70052298332582,
+        "north": 46.35847701667418
+      },
+      "width": 513,
+      "radius": 36000,
+      "detail": {
+        "url": "peak.bin",
+        "x": 7500,
+        "z": 17750,
+        "size": 8000,
+        "width": 257
+      }
+    }
+  },
+  "layers": {
+    "landmarks": {
+      "url": "landmarks.json"
+    },
+    "buildings": {
+      "url": "buildings.json"
+    },
+    "vegetation": {
+      "url": "vegetation.json"
+    },
+    "pois": {
+      "url": "pois.json"
+    }
+  },
+  "attribution": [
+    {
+      "id": "ign",
+      "labelKey": "credit.ign",
+      "url": "https://geoservices.ign.fr/",
+      "license": "Etalab-2.0"
+    },
+    {
+      "id": "osm",
+      "labelKey": "credit.osm",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL-1.0"
+    },
+    {
+      "id": "wikidata",
+      "labelKey": "credit.wikidata",
+      "url": "https://www.wikidata.org/",
+      "license": "CC0"
+    }
+  ],
+  "sizes": {
+    "phoneBytes": 14436388,
+    "desktopBytes": 14781432
+  }
+}

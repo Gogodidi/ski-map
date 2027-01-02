@@ -24,6 +24,21 @@ class ParadiskiTest {
     }
 
     @Test
+    fun everyFrenchResortShows112AndNeverTheJapaneseNumbers() {
+        val french = Json { ignoreUnknownKeys = true }
+            .decodeFromString<AndroidResortCatalog>(File(assets, "catalog/android_resorts_catalog.json").readText())
+            .resorts.filter { it.regionName.startsWith("法國") }
+        assertEquals(9, french.size)
+        for (resort in french) {
+            val info = ResortEmergencyDirectory.lookup(resort.id)
+            assertEquals(resort.id, "112", info.emergencyPhone)
+            assertNull(resort.id, info.policePhone)
+            val patrols = listOfNotNull(info.patrolPhone) + info.otherContacts.map { it.second }
+            assertTrue(resort.id, patrols.all { Regex("\\+33[1-9]\\d{8}").matches(it) })
+        }
+    }
+
+    @Test
     fun emergencyNumbersFollowThePhoneNotTheOpenMap() {
         val resorts = Json { ignoreUnknownKeys = true }
             .decodeFromString<AndroidResortCatalog>(File(assets, "catalog/android_resorts_catalog.json").readText()).resorts

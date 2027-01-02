@@ -6,7 +6,7 @@ Source: .osm.pbf extracts from https://download.openstreetmap.fr/extracts/ (ODbL
 europe/france/rhone_alpes/savoie and asia/japan/{hokkaido,tohoku,kanto,chubu,kansai,chugoku}:
 
     pip install osmium
-    python scripts/build_map_places.py *.osm.pbf
+    python scripts/build_map_places.py --extracts *.osm.pbf
 
 Peaks that a pack already lists in landmarks.json are left out here; the viewer draws both.
 """
@@ -43,6 +43,87 @@ CURATED: dict[str, dict[str, Any]] = {
             "Tignes", {"Val-d'Isère": "Val d'Isère"}, "Courchevel", {"Meribel-les-Allues": "Méribel"}, "La Rosière",
             "Sainte-Foy-Tarentaise", {"Les Avanchers-Valmorel": "Valmorel"}, "Pralognan-la-Vanoise", "Les Saisies", "Arêches",
             "Val Thorens",
+        ],
+    },
+    "trois-vallees": {
+        "village": [
+            {"Courchevel": "Courchevel 1850"}, "Courchevel Moriond", "Courchevel Village", "Courchevel Le Praz",
+            "La Tania", {"Meribel-les-Allues": "Méribel"}, "Méribel-Mottaret", "Méribel Village", "Brides-les-Bains",
+            {"Les Ménuires": "Les Menuires"}, "Val Thorens", "Saint-Martin-de-Belleville", "Orelle", "Bozel",
+            "Saint-Bon-Tarentaise",
+        ],
+        "resort": [
+            "Champagny-en-Vanoise", "Pralognan-la-Vanoise", {"Les Avanchers-Valmorel": "Valmorel"}, "Valloire",
+            "Aussois", {"Plagne Centre": "La Plagne"}, "Valfréjus",
+        ],
+    },
+    "tignes-val-disere": {
+        "village": [
+            {"Val-Claret": "Val Claret"}, {"Tignes": "Tignes le Lac"}, {"le Lavachet": "Le Lavachet"},
+            {"les Boisses": "Les Boisses"}, {"Tignes les Brevières": "Les Brévières"},
+            {"Val-d'Isère": "Val d'Isère"}, "La Daille", "Le Fornet",
+        ],
+        "resort": [
+            {"Arc 2000": "Les Arcs"}, "Sainte-Foy-Tarentaise", "La Rosière", {"Plagne Centre": "La Plagne"},
+            "Champagny-en-Vanoise", "Pralognan-la-Vanoise", "Bonneval-sur-Arc",
+        ],
+    },
+    "portes-du-soleil": {
+        "village": [
+            "Avoriaz", "Morzine", "Les Gets", "Montriond", "Les Lindarets", "Saint-Jean-d'Aulps", "Abondance",
+            "La Chapelle-d'Abondance", "Châtel", "Torgon", "Morgins", "Champoussin", "Les Crosets", "Champéry",
+        ],
+        "resort": [
+            "Flaine", "Samoëns", "Les Carroz", "Morillon", "Bernex", "Thollon-les-Mémises",
+            {"Le Praz de Lys": "Praz de Lys"}, "Habère-Poche",
+        ],
+    },
+    "chamonix": {
+        "village": [
+            "Les Houches", "Les Bossons", {"Chamonix-Mont-Blanc": "Chamonix"}, "Les Praz de Chamonix", "Argentière",
+            "Le Tour", "Vallorcine", "Servoz", "Trient", "Finhaut",
+        ],
+        "resort": [
+            "Flaine", "Courmayeur", "Saint-Gervais-les-Bains", "Megève", "Les Contamines-Montjoie", "Passy",
+            "Combloux", "Le Châtelard",
+        ],
+    },
+    "grand-massif": {
+        "village": [
+            "Flaine", "Les Carroz", "Morillon", "Samoëns", {"Samoens 1600": "Samoëns 1600"}, "Sixt-Fer-à-Cheval",
+            "Magland", "Arâches-la-Frasse",
+        ],
+        "resort": [
+            "Les Gets", "Morzine", "Avoriaz", {"Chamonix-Mont-Blanc": "Chamonix"}, "Megève", "Le Grand-Bornand",
+            "La Clusaz", "Combloux", "Passy",
+        ],
+    },
+    "alpe-dhuez": {
+        "village": [
+            "L'Alpe d'Huez", "Huez", "Vaujany", {"Station d'Oz en Oisans": "Oz-en-Oisans"}, "Auris en Oisans",
+            "Villard-Reculas", "La Garde", "Le Bourg-d'Oisans", "Oz", "Allemond",
+        ],
+        "resort": [
+            "Les Deux Alpes", "La Grave", "Saint-Sorlin-d'Arves", "Chamrousse", "Saint-François-Longchamp",
+            "La Toussuire", "Le Corbier",
+        ],
+    },
+    "les-2-alpes": {
+        "village": [
+            "Les Deux Alpes", "Venosc", "Mont-de-Lans", "Bons", "La Grave", "Mizoën", "Villar-d'Arêne",
+            "Les Terrasses", "Le Freney-d'Oisans",
+        ],
+        "resort": [
+            "L'Alpe d'Huez", "Valloire", "Saint-Sorlin-d'Arves", "Le Monêtier-les-Bains", "La Bérarde", "Vaujany",
+        ],
+    },
+    "serre-chevalier": {
+        "village": [
+            "Briançon", "Chantemerle", "Villeneuve", "Le Bez", "Le Monêtier-les-Bains", "Puy-Saint-Pierre",
+            "Puy-Saint-André", "Saint-Chaffrey", "La Salle-les-Alpes",
+        ],
+        "resort": [
+            "Montgenèvre", "Puy-Saint-Vincent", "La Grave", "Valloire", "Névache", "Vallouise",
         ],
     },
 }
@@ -107,8 +188,9 @@ def positions(geometry: dict[str, Any]) -> list[list[float]]:
 def localized_resort_names() -> dict[str, dict[str, str]]:
     source = (WEB / "src/data/resortMetadata.ts").read_text(encoding="utf-8")
     block = re.search(r"RESORT_LOCALIZED_NAMES[^=]*=\s*\{(.*?)\n\};", source, re.S).group(1)
-    rows = re.finditer(r"(?:'([^']+)'|([\w-]+))\s*:\s*\{\s*ja\s*:\s*'([^']*)'\s*,\s*en\s*:\s*'([^']*)'", block)
-    return {m[1] or m[2]: {"ja": m[3], "en": m[4]} for m in rows}
+    text = r"""(?:'([^']*)'|"([^"]*)")"""
+    rows = re.finditer(rf"(?:'([^']+)'|([\w-]+))\s*:\s*\{{\s*ja\s*:\s*{text}\s*,\s*en\s*:\s*{text}", block)
+    return {m[1] or m[2]: {"ja": m[3] or m[4], "en": m[5] or m[6]} for m in rows}
 
 
 class Picker:
@@ -251,15 +333,18 @@ def build(resort: dict[str, Any], resorts: list[dict[str, Any]], found: list[dic
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("extracts", nargs="+")
+    parser.add_argument("--only", nargs="+", default=[], help="resorts to work out again; the others keep what they have")
+    parser.add_argument("--extracts", nargs="+", required=True)
     args = parser.parse_args()
     found = read_extracts(args.extracts)
     resorts = json.loads((WEB / "src/data/resortsCatalog.json").read_text(encoding="utf-8"))["resorts"]
     locations = json.loads((WEB / "src/data/resortLocations.json").read_text(encoding="utf-8"))
     names = localized_resort_names()
+    stored = json.loads(OUT.read_text(encoding="utf-8")) if args.only else {}
     lines = []
     for resort in resorts:
-        places = build(resort, resorts, found, locations, names)
+        kept = args.only and resort["id"] not in args.only
+        places = stored.get(resort["id"], []) if kept else build(resort, resorts, found, locations, names)
         print(resort["id"], len(places))
         body = ",\n".join("   " + json.dumps(p, ensure_ascii=False, separators=(",", ":")) for p in places)
         lines.append(f'  {json.dumps(resort["id"])}: [\n{body}\n  ]')

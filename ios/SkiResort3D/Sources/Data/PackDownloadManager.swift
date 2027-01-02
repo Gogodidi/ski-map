@@ -23,6 +23,32 @@ struct RemotePackEntry: Codable, Equatable {
     let sha256: String
 }
 
+extension RemotePackEntry {
+    /// True for packs that are not next to the Japanese ones: their entry holds the whole address.
+    var hasOwnAddress: Bool { file.hasPrefix("https://") }
+}
+
+extension RemotePacksManifest {
+    func address(of entry: RemotePackEntry) -> String {
+        if entry.hasOwnAddress { return entry.file }
+        return (baseUrl.hasSuffix("/") ? baseUrl : baseUrl + "/") + entry.file
+    }
+
+    /// One list from the two places that publish packs. When one of them can't be reached, what is
+    /// stored from it stays. Nil when neither answered.
+    static func merged(japan: Self?, france: Self?, stored: Self?) -> Self? {
+        guard let base = japan ?? (france == nil ? nil : stored ?? france) else { return nil }
+        let french = france.map { list in
+            list.packs.mapValues { RemotePackEntry(file: list.address(of: $0), sizeBytes: $0.sizeBytes, sha256: $0.sha256) }
+        } ?? stored?.packs.filter { $0.value.hasOwnAddress } ?? [:]
+        let japanese = japan?.packs ?? stored?.packs.filter { !$0.value.hasOwnAddress } ?? [:]
+        let packs = japanese.merging(french) { $1 }
+        return Self(
+            schemaVersion: base.schemaVersion, tag: base.tag, baseUrl: base.baseUrl, totalPacks: packs.count, packs: packs
+        )
+    }
+}
+
 enum PackDownloadStatus: Equatable {
     case idle
     case downloading(progress: Double, downloadedBytes: Int64, totalBytes: Int64)
@@ -63,6 +89,10 @@ final class PackDownloadManager {
         "https://github.com/cheanlee0321/3d_ski_resort_map_android-releases/releases/download/maps-manifest/packs_manifest.json"
     static let fallbackManifestURL =
         "https://github.com/cheanlee0321/3d_ski_resort_map_android-releases/releases/download/maps-v1/packs_manifest.json"
+
+    /// The French packs, which the original author does not publish.
+    static let franceManifestURL =
+        "https://github.com/Gogodidi/ski-map/releases/download/maps-france-v1/packs_manifest.json"
 
     private static let resortIdPattern = try! NSRegularExpression(pattern: "^[a-z0-9][a-z0-9_-]*$")
 
@@ -113,9 +143,31 @@ final class PackDownloadManager {
             return cached
         }
 
-        let urls = [Self.manifestURL, Self.fallbackManifestURL]
-        var lastError: Error?
+        var japan: RemotePacksManifest?
+        var france: RemotePacksManifest?
+        var firstError: Error?
+        do {
+            japan = try await fetchList([Self.manifestURL, Self.fallbackManifestURL])
+        } catch {
+            firstError = error
+        }
+        do {
+            france = try await fetchList([Self.franceManifestURL])
+        } catch {
+            firstError = firstError ?? error
+        }
 
+        guard let merged = RemotePacksManifest.merged(japan: japan, france: france, stored: getCachedManifest()) else {
+            throw firstError ?? PackDownloadError.invalidRequest("packs_manifest.json")
+        }
+        try? JSONEncoder().encode(merged).write(to: localManifestURL, options: .atomic)
+        lock.withLock { cachedManifest = merged }
+        return merged
+    }
+
+    /// The list at the first of `urls` that answers.
+    private func fetchList(_ urls: [String]) async throws -> RemotePacksManifest {
+        var lastError: Error?
         for urlString in urls {
             guard let url = URL(string: urlString), url.scheme == "https" else { continue }
             do {
@@ -125,17 +177,11 @@ final class PackDownloadManager {
                 if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
                     throw PackDownloadError.http(status: http.statusCode, file: "packs_manifest.json")
                 }
-                let parsed = try JSONDecoder().decode(RemotePacksManifest.self, from: data)
-                try? data.write(to: localManifestURL, options: .atomic)
-                lock.lock()
-                cachedManifest = parsed
-                lock.unlock()
-                return parsed
+                return try JSONDecoder().decode(RemotePacksManifest.self, from: data)
             } catch {
                 lastError = error
             }
         }
-
         throw lastError ?? PackDownloadError.invalidRequest("packs_manifest.json")
     }
 
@@ -218,8 +264,7 @@ final class PackDownloadManager {
         guard let packEntry = manifest.packs[resortId] else {
             throw PackDownloadError.notInManifest(resortId)
         }
-        let base = manifest.baseUrl.hasSuffix("/") ? manifest.baseUrl : manifest.baseUrl + "/"
-        guard let downloadURL = URL(string: base + packEntry.file), downloadURL.scheme == "https" else {
+        guard let downloadURL = URL(string: manifest.address(of: packEntry)), downloadURL.scheme == "https" else {
             throw PackDownloadError.invalidRequest(packEntry.file)
         }
 

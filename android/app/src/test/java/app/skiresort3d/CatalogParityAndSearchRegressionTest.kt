@@ -34,16 +34,16 @@ class CatalogParityAndSearchRegressionTest {
     @Test
     fun androidCatalogMatchesWebCatalogAndHasNoLegacyOrphans() {
         val androidCatalog = loadCatalog()
-        assertEquals(82, androidCatalog.totalResorts)
-        assertEquals(82, androidCatalog.resorts.size)
-        assertEquals(18, androidCatalog.prefectures.size)
+        assertEquals(90, androidCatalog.totalResorts)
+        assertEquals(90, androidCatalog.resorts.size)
+        assertEquals(21, androidCatalog.prefectures.size)
 
         val androidIds = androidCatalog.resorts.map { it.id }.toSet()
-        assertEquals(82, androidIds.size)
+        assertEquals(90, androidIds.size)
         assertTrue(androidIds.contains("yuzawa-snow-link"))
         assertTrue(androidIds.none { it in setOf("akakura", "ishiuchi-maruyama") })
 
-        for (r in androidCatalog.resorts.filter { it.id != "paradiski" }) {
+        for (r in androidCatalog.resorts.filterNot { it.regionName.startsWith("法國") }) {
             assertTrue("${r.id} lat out of Japan range: ${r.lat}", r.lat in 24.0..46.0)
             assertTrue("${r.id} lon out of Japan range: ${r.lon}", r.lon in 122.0..149.0)
         }
@@ -74,8 +74,8 @@ class CatalogParityAndSearchRegressionTest {
         val catalog = loadCatalog()
 
         val all = MainViewModel.buildFilteredGroups(catalog, "")
-        assertEquals(17, all.size)
-        assertEquals(82, all.sumOf { it.resorts.size })
+        assertEquals(20, all.size)
+        assertEquals(90, all.sumOf { it.resorts.size })
 
         assertTrue(MainViewModel.buildFilteredGroups(catalog, "二世谷").flatMap { it.resorts }.any { it.id == "niseko-united" })
         assertTrue(MainViewModel.buildFilteredGroups(catalog, "ニセコ").flatMap { it.resorts }.any { it.id == "niseko-united" })
@@ -85,6 +85,12 @@ class CatalogParityAndSearchRegressionTest {
         assertTrue(MainViewModel.buildFilteredGroups(catalog, "Nagano").isNotEmpty())
         assertTrue(MainViewModel.buildFilteredGroups(catalog, "東北").isNotEmpty())
         assertTrue(MainViewModel.buildFilteredGroups(catalog, "Tohoku").isNotEmpty())
+        for ((typed, id) in listOf(
+            "val disere" to "tignes-val-disere", "VAL D’ISÈRE" to "tignes-val-disere", "meribel" to "trois-vallees",
+            "三峽谷" to "trois-vallees", "霞慕尼" to "chamonix", "alpe d'huez" to "alpe-dhuez",
+        )) {
+            assertEquals(typed, listOf(id), MainViewModel.buildFilteredGroups(catalog, typed).flatMap { it.resorts }.map { it.id })
+        }
 
         val bcExpected = catalog.resorts.filter { it.isBackcountry }.map { it.id }.toSet()
         assertEquals(22, bcExpected.size)

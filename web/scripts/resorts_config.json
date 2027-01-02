@@ -274,6 +274,1341 @@
       }
     },
     {
+      "id": "trois-vallees",
+      "country": "FR",
+      "name": "三峽谷 Les 3 Vallées",
+      "jaName": "レ・トロワ・ヴァレ",
+      "enName": "Les 3 Vallées",
+      "regionName": "法國薩瓦",
+      "subtitle": "Val Thorens・Courchevel・Méribel · 法國薩瓦",
+      "catalogTitle": "Les 3 Vallées 3D 雪場",
+      "aboutResorts": [
+        "Val Thorens / Orelle",
+        "Courchevel / La Tania",
+        "Méribel",
+        "Les Menuires / Saint-Martin"
+      ],
+      "origin": {
+        "lat": 45.3295,
+        "lon": 6.579
+      },
+      "areaIds": [
+        45117869,
+        1422277144
+      ],
+      "nearRadius": 13952.0,
+      "farRadius": 36000.0,
+      "gridSize": 1025,
+      "maxPackMiB": 16,
+      "treelineM": 2200.0,
+      "majorPeaks": [
+        "Mont Blanc",
+        "Aiguille de Péclet",
+        "Cime de Caron",
+        "La Grande Casse",
+        "Grande Casse",
+        "Grand Bec",
+        "Dent du Villard",
+        "Mont Vallon",
+        "Pointe de Thorens"
+      ],
+      "regions": [
+        {
+          "name": "Courchevel 1850",
+          "label": [
+            45.4141,
+            6.63499
+          ],
+          "anchors": [
+            [
+              45.4141,
+              6.63499
+            ]
+          ]
+        },
+        {
+          "name": "Courchevel Moriond",
+          "label": [
+            45.41787,
+            6.65264
+          ],
+          "anchors": [
+            [
+              45.41787,
+              6.65264
+            ]
+          ]
+        },
+        {
+          "name": "Courchevel Village",
+          "label": [
+            45.42216,
+            6.64351
+          ],
+          "anchors": [
+            [
+              45.42216,
+              6.64351
+            ]
+          ]
+        },
+        {
+          "name": "Courchevel Le Praz",
+          "label": [
+            45.43255,
+            6.62196
+          ],
+          "anchors": [
+            [
+              45.43255,
+              6.62196
+            ]
+          ]
+        },
+        {
+          "name": "La Tania",
+          "label": [
+            45.43217,
+            6.5964
+          ],
+          "anchors": [
+            [
+              45.43217,
+              6.5964
+            ]
+          ]
+        },
+        {
+          "name": "Méribel",
+          "label": [
+            45.39906,
+            6.56661
+          ],
+          "anchors": [
+            [
+              45.39906,
+              6.56661
+            ]
+          ]
+        },
+        {
+          "name": "Méribel Village",
+          "label": [
+            45.41647,
+            6.56506
+          ],
+          "anchors": [
+            [
+              45.41647,
+              6.56506
+            ]
+          ]
+        },
+        {
+          "name": "Méribel-Mottaret",
+          "label": [
+            45.37379,
+            6.58096
+          ],
+          "anchors": [
+            [
+              45.37379,
+              6.58096
+            ]
+          ]
+        },
+        {
+          "name": "Brides-les-Bains",
+          "label": [
+            45.45252,
+            6.56678
+          ],
+          "anchors": [
+            [
+              45.45252,
+              6.56678
+            ]
+          ]
+        },
+        {
+          "name": "Saint-Martin-de-Belleville",
+          "label": [
+            45.3798,
+            6.50463
+          ],
+          "anchors": [
+            [
+              45.3798,
+              6.50463
+            ]
+          ]
+        },
+        {
+          "name": "Les Menuires",
+          "label": [
+            45.32427,
+            6.5389
+          ],
+          "anchors": [
+            [
+              45.32427,
+              6.5389
+            ]
+          ]
+        },
+        {
+          "name": "Val Thorens",
+          "label": [
+            45.29791,
+            6.58227
+          ],
+          "anchors": [
+            [
+              45.29791,
+              6.58227
+            ]
+          ]
+        },
+        {
+          "name": "Orelle",
+          "label": [
+            45.21024,
+            6.53474
+          ],
+          "anchors": [
+            [
+              45.21024,
+              6.53474
+            ]
+          ]
+        }
+      ],
+      "skiElevations": {
+        "bot": 1300,
+        "mid": 2100,
+        "top": 3200
+      }
+    },
+    {
+      "id": "tignes-val-disere",
+      "country": "FR",
+      "name": "Tignes・Val d'Isère",
+      "jaName": "ティーニュ／ヴァル・ディゼール",
+      "enName": "Tignes & Val d'Isère",
+      "regionName": "法國薩瓦",
+      "subtitle": "Tignes・Val d'Isère · 法國薩瓦",
+      "catalogTitle": "Tignes・Val d'Isère 3D 雪場",
+      "aboutResorts": [
+        "Tignes",
+        "Val d'Isère"
+      ],
+      "origin": {
+        "lat": 45.457,
+        "lon": 6.9665
+      },
+      "areaIds": [
+        45421423
+      ],
+      "nearRadius": 8704.0,
+      "farRadius": 36000.0,
+      "gridSize": 1025,
+      "maxPackMiB": 16,
+      "treelineM": 2200.0,
+      "majorPeaks": [
+        "Mont Blanc",
+        "La Grande Motte",
+        "Grande Motte",
+        "La Grande Casse",
+        "Grande Casse",
+        "Mont Pourri",
+        "Tsanteleina",
+        "Rocher de Bellevarde",
+        "Pointe du Montet",
+        "Aiguille de la Grande Sassière"
+      ],
+      "regions": [
+        {
+          "name": "Tignes Val Claret",
+          "label": [
+            45.45631,
+            6.89997
+          ],
+          "anchors": [
+            [
+              45.45631,
+              6.89997
+            ]
+          ]
+        },
+        {
+          "name": "Tignes le Lac",
+          "label": [
+            45.46973,
+            6.90759
+          ],
+          "anchors": [
+            [
+              45.46973,
+              6.90759
+            ]
+          ]
+        },
+        {
+          "name": "Le Lavachet",
+          "label": [
+            45.47084,
+            6.91342
+          ],
+          "anchors": [
+            [
+              45.47084,
+              6.91342
+            ]
+          ]
+        },
+        {
+          "name": "Les Boisses",
+          "label": [
+            45.49598,
+            6.92281
+          ],
+          "anchors": [
+            [
+              45.49598,
+              6.92281
+            ]
+          ]
+        },
+        {
+          "name": "Val d'Isère",
+          "label": [
+            45.44956,
+            6.97874
+          ],
+          "anchors": [
+            [
+              45.44956,
+              6.97874
+            ]
+          ]
+        },
+        {
+          "name": "La Daille",
+          "label": [
+            45.46018,
+            6.96493
+          ],
+          "anchors": [
+            [
+              45.46018,
+              6.96493
+            ]
+          ]
+        },
+        {
+          "name": "Le Fornet",
+          "label": [
+            45.45032,
+            7.01106
+          ],
+          "anchors": [
+            [
+              45.45032,
+              7.01106
+            ]
+          ]
+        }
+      ],
+      "skiElevations": {
+        "bot": 1550,
+        "mid": 2500,
+        "top": 3450
+      },
+      "funiculars": [
+        {
+          "name": "Funival",
+          "wayIds": [
+            23139362,
+            30721497
+          ],
+          "durationSeconds": 348
+        },
+        {
+          "name": "Funiculaire Perce-Neige",
+          "wayIds": [
+            30721456
+          ]
+        }
+      ],
+      "extraWayIds": [
+        23140078,
+        30676444,
+        46820982,
+        46821295,
+        216555795,
+        1106804050,
+        1106804076,
+        1390571591,
+        1390571592,
+        1390573923,
+        52876760,
+        148902875,
+        148902881,
+        224967187,
+        256863936,
+        1013289307
+      ]
+    },
+    {
+      "id": "portes-du-soleil",
+      "country": "FR",
+      "name": "Portes du Soleil",
+      "jaName": "ポルト・デュ・ソレイユ",
+      "enName": "Portes du Soleil",
+      "regionName": "法國上薩瓦",
+      "subtitle": "Avoriaz・Morzine・Les Gets・Châtel · 法國上薩瓦",
+      "catalogTitle": "Portes du Soleil 3D 雪場",
+      "aboutResorts": [
+        "Avoriaz",
+        "Morzine / Les Gets",
+        "Châtel / Abondance",
+        "Champéry / Morgins (Switzerland)"
+      ],
+      "origin": {
+        "lat": 46.2215,
+        "lon": 6.716
+      },
+      "areaIds": [
+        19457834,
+        1422098961,
+        20949263,
+        20949264,
+        20949265,
+        601130338,
+        601130399,
+        599366280
+      ],
+      "nearRadius": 12800.0,
+      "farRadius": 36000.0,
+      "gridSize": 1025,
+      "maxPackMiB": 16,
+      "treelineM": 1950.0,
+      "majorPeaks": [
+        "Mont Blanc",
+        "Dents du Midi",
+        "Haute Cime",
+        "Les Hauts-Forts",
+        "Roc d'Enfer",
+        "Pointe de Nantaux",
+        "Mont de Grange",
+        "Cornettes de Bise",
+        "Les Cornettes de Bise"
+      ],
+      "regions": [
+        {
+          "name": "Avoriaz",
+          "label": [
+            46.19254,
+            6.77029
+          ],
+          "anchors": [
+            [
+              46.19254,
+              6.77029
+            ]
+          ]
+        },
+        {
+          "name": "Morzine",
+          "label": [
+            46.17996,
+            6.70911
+          ],
+          "anchors": [
+            [
+              46.17996,
+              6.70911
+            ]
+          ]
+        },
+        {
+          "name": "Les Gets",
+          "label": [
+            46.1551,
+            6.66334
+          ],
+          "anchors": [
+            [
+              46.1551,
+              6.66334
+            ]
+          ]
+        },
+        {
+          "name": "Montriond",
+          "label": [
+            46.19752,
+            6.69471
+          ],
+          "anchors": [
+            [
+              46.19752,
+              6.69471
+            ]
+          ]
+        },
+        {
+          "name": "Les Lindarets",
+          "label": [
+            46.21063,
+            6.77384
+          ],
+          "anchors": [
+            [
+              46.21063,
+              6.77384
+            ]
+          ]
+        },
+        {
+          "name": "Saint-Jean-d'Aulps",
+          "label": [
+            46.23462,
+            6.65487
+          ],
+          "anchors": [
+            [
+              46.23462,
+              6.65487
+            ]
+          ]
+        },
+        {
+          "name": "Abondance",
+          "label": [
+            46.28066,
+            6.71986
+          ],
+          "anchors": [
+            [
+              46.28066,
+              6.71986
+            ]
+          ]
+        },
+        {
+          "name": "La Chapelle-d'Abondance",
+          "label": [
+            46.2957,
+            6.78834
+          ],
+          "anchors": [
+            [
+              46.2957,
+              6.78834
+            ]
+          ]
+        },
+        {
+          "name": "Châtel",
+          "label": [
+            46.2672,
+            6.84127
+          ],
+          "anchors": [
+            [
+              46.2672,
+              6.84127
+            ]
+          ]
+        },
+        {
+          "name": "Torgon",
+          "label": [
+            46.32016,
+            6.87652
+          ],
+          "anchors": [
+            [
+              46.32016,
+              6.87652
+            ]
+          ]
+        },
+        {
+          "name": "Morgins",
+          "label": [
+            46.23766,
+            6.8581
+          ],
+          "anchors": [
+            [
+              46.23766,
+              6.8581
+            ]
+          ]
+        },
+        {
+          "name": "Champoussin",
+          "label": [
+            46.20829,
+            6.86285
+          ],
+          "anchors": [
+            [
+              46.20829,
+              6.86285
+            ]
+          ]
+        },
+        {
+          "name": "Les Crosets",
+          "label": [
+            46.18512,
+            6.83568
+          ],
+          "anchors": [
+            [
+              46.18512,
+              6.83568
+            ]
+          ]
+        },
+        {
+          "name": "Champéry",
+          "label": [
+            46.17568,
+            6.86877
+          ],
+          "anchors": [
+            [
+              46.17568,
+              6.86877
+            ]
+          ]
+        }
+      ],
+      "skiElevations": {
+        "bot": 1000,
+        "mid": 1650,
+        "top": 2400
+      },
+      "extraWayIds": [
+        367575571
+      ]
+    },
+    {
+      "id": "chamonix",
+      "country": "FR",
+      "name": "霞慕尼 Chamonix",
+      "jaName": "シャモニー・モンブラン",
+      "enName": "Chamonix Mont-Blanc",
+      "regionName": "法國上薩瓦",
+      "subtitle": "Brévent・Grands Montets・Balme・Les Houches · 法國上薩瓦",
+      "catalogTitle": "Chamonix Mont-Blanc 3D 雪場",
+      "aboutResorts": [
+        "Brévent / Flégère",
+        "Grands Montets",
+        "Balme / Le Tour / Vallorcine",
+        "Les Houches / Aiguille du Midi"
+      ],
+      "origin": {
+        "lat": 45.945,
+        "lon": 6.8425
+      },
+      "areaIds": [
+        642259707,
+        642247840,
+        642251577,
+        642249053,
+        447819151,
+        5993393,
+        642252996,
+        642256846,
+        642233789,
+        294934330,
+        642270217
+      ],
+      "nearRadius": 11520.0,
+      "farRadius": 36000.0,
+      "gridSize": 1025,
+      "maxPackMiB": 16,
+      "treelineM": 2100.0,
+      "majorPeaks": [
+        "Mont Blanc",
+        "Aiguille du Midi",
+        "Aiguille Verte",
+        "Les Grandes Jorasses",
+        "Grandes Jorasses",
+        "Le Brévent",
+        "Aiguille du Dru",
+        "Les Drus",
+        "Mont Blanc du Tacul",
+        "Aiguille d'Argentière",
+        "Dôme du Goûter"
+      ],
+      "regions": [
+        {
+          "name": "Les Houches",
+          "label": [
+            45.89151,
+            6.79914
+          ],
+          "anchors": [
+            [
+              45.89151,
+              6.79914
+            ]
+          ]
+        },
+        {
+          "name": "Les Bossons",
+          "label": [
+            45.90715,
+            6.84205
+          ],
+          "anchors": [
+            [
+              45.90715,
+              6.84205
+            ]
+          ]
+        },
+        {
+          "name": "Chamonix",
+          "label": [
+            45.9231,
+            6.87
+          ],
+          "anchors": [
+            [
+              45.9231,
+              6.87
+            ]
+          ]
+        },
+        {
+          "name": "Les Praz",
+          "label": [
+            45.94045,
+            6.88659
+          ],
+          "anchors": [
+            [
+              45.94045,
+              6.88659
+            ]
+          ]
+        },
+        {
+          "name": "Argentière",
+          "label": [
+            45.98384,
+            6.92986
+          ],
+          "anchors": [
+            [
+              45.98384,
+              6.92986
+            ]
+          ]
+        },
+        {
+          "name": "Le Tour",
+          "label": [
+            46.00269,
+            6.94593
+          ],
+          "anchors": [
+            [
+              46.00269,
+              6.94593
+            ]
+          ]
+        },
+        {
+          "name": "Vallorcine",
+          "label": [
+            46.03404,
+            6.93249
+          ],
+          "anchors": [
+            [
+              46.03404,
+              6.93249
+            ]
+          ]
+        }
+      ],
+      "skiElevations": {
+        "bot": 1050,
+        "mid": 2000,
+        "top": 3300
+      }
+    },
+    {
+      "id": "grand-massif",
+      "country": "FR",
+      "name": "Grand Massif",
+      "jaName": "グラン・マシフ",
+      "enName": "Grand Massif (Flaine)",
+      "regionName": "法國上薩瓦",
+      "subtitle": "Flaine・Samoëns・Morillon・Les Carroz · 法國上薩瓦",
+      "catalogTitle": "Grand Massif 3D 雪場",
+      "aboutResorts": [
+        "Flaine",
+        "Les Carroz",
+        "Morillon",
+        "Samoëns / Sixt"
+      ],
+      "origin": {
+        "lat": 46.0295,
+        "lon": 6.7175
+      },
+      "areaIds": [
+        13766277,
+        13766276,
+        13766275
+      ],
+      "nearRadius": 6656.0,
+      "farRadius": 36000.0,
+      "gridSize": 1025,
+      "maxPackMiB": 16,
+      "treelineM": 1950.0,
+      "majorPeaks": [
+        "Mont Blanc",
+        "Les Grandes Platières",
+        "Grandes Platières",
+        "Tête Pelouse",
+        "Pointe Percée",
+        "Le Buet",
+        "Mont Buet",
+        "Le Criou"
+      ],
+      "regions": [
+        {
+          "name": "Flaine",
+          "label": [
+            46.00685,
+            6.69037
+          ],
+          "anchors": [
+            [
+              46.00685,
+              6.69037
+            ]
+          ]
+        },
+        {
+          "name": "Les Carroz",
+          "label": [
+            46.02548,
+            6.63839
+          ],
+          "anchors": [
+            [
+              46.02548,
+              6.63839
+            ]
+          ]
+        },
+        {
+          "name": "Morillon",
+          "label": [
+            46.08382,
+            6.67727
+          ],
+          "anchors": [
+            [
+              46.08382,
+              6.67727
+            ]
+          ]
+        },
+        {
+          "name": "Morillon 1100",
+          "label": [
+            46.06615,
+            6.67033
+          ],
+          "anchors": [
+            [
+              46.06615,
+              6.67033
+            ]
+          ]
+        },
+        {
+          "name": "Samoëns",
+          "label": [
+            46.08341,
+            6.72695
+          ],
+          "anchors": [
+            [
+              46.08341,
+              6.72695
+            ]
+          ]
+        },
+        {
+          "name": "Samoëns 1600",
+          "label": [
+            46.0532,
+            6.69819
+          ],
+          "anchors": [
+            [
+              46.0532,
+              6.69819
+            ]
+          ]
+        },
+        {
+          "name": "Sixt-Fer-à-Cheval",
+          "label": [
+            46.05471,
+            6.77537
+          ],
+          "anchors": [
+            [
+              46.05471,
+              6.77537
+            ]
+          ]
+        }
+      ],
+      "skiElevations": {
+        "bot": 1000,
+        "mid": 1750,
+        "top": 2450
+      }
+    },
+    {
+      "id": "alpe-dhuez",
+      "country": "FR",
+      "name": "Alpe d'Huez",
+      "jaName": "アルプ・デュエズ",
+      "enName": "Alpe d'Huez",
+      "regionName": "法國伊澤爾",
+      "subtitle": "Alpe d'Huez・Vaujany・Auris · 法國伊澤爾",
+      "catalogTitle": "Alpe d'Huez 3D 雪場",
+      "aboutResorts": [
+        "Alpe d'Huez",
+        "Vaujany / Oz",
+        "Auris-en-Oisans / Villard-Reculas"
+      ],
+      "origin": {
+        "lat": 45.109,
+        "lon": 6.086
+      },
+      "areaIds": [
+        45438982
+      ],
+      "nearRadius": 7552.0,
+      "farRadius": 36000.0,
+      "gridSize": 1025,
+      "maxPackMiB": 16,
+      "treelineM": 2200.0,
+      "majorPeaks": [
+        "Pic Blanc",
+        "Pic de l'Étendard",
+        "Pic de l'Etendard",
+        "La Meije",
+        "Barre des Écrins",
+        "Barre des Ecrins",
+        "Grandes Rousses",
+        "Grand Pic de Belledonne",
+        "Le Rateau"
+      ],
+      "regions": [
+        {
+          "name": "Alpe d'Huez",
+          "label": [
+            45.0924,
+            6.06994
+          ],
+          "anchors": [
+            [
+              45.0924,
+              6.06994
+            ]
+          ]
+        },
+        {
+          "name": "Huez",
+          "label": [
+            45.08209,
+            6.05964
+          ],
+          "anchors": [
+            [
+              45.08209,
+              6.05964
+            ]
+          ]
+        },
+        {
+          "name": "Vaujany",
+          "label": [
+            45.15764,
+            6.07841
+          ],
+          "anchors": [
+            [
+              45.15764,
+              6.07841
+            ]
+          ]
+        },
+        {
+          "name": "Oz-en-Oisans",
+          "label": [
+            45.14055,
+            6.05162
+          ],
+          "anchors": [
+            [
+              45.14055,
+              6.05162
+            ]
+          ]
+        },
+        {
+          "name": "Auris en Oisans",
+          "label": [
+            45.05435,
+            6.07715
+          ],
+          "anchors": [
+            [
+              45.05435,
+              6.07715
+            ]
+          ]
+        },
+        {
+          "name": "Villard-Reculas",
+          "label": [
+            45.0915,
+            6.03132
+          ],
+          "anchors": [
+            [
+              45.0915,
+              6.03132
+            ]
+          ]
+        },
+        {
+          "name": "La Garde",
+          "label": [
+            45.0692,
+            6.04494
+          ],
+          "anchors": [
+            [
+              45.0692,
+              6.04494
+            ]
+          ]
+        }
+      ],
+      "skiElevations": {
+        "bot": 1250,
+        "mid": 2100,
+        "top": 3300
+      }
+    },
+    {
+      "id": "les-2-alpes",
+      "country": "FR",
+      "name": "Les 2 Alpes・La Grave",
+      "jaName": "レ・ドゥー・ザルプ／ラ・グラーヴ",
+      "enName": "Les 2 Alpes & La Grave",
+      "regionName": "法國伊澤爾",
+      "subtitle": "Les 2 Alpes・La Grave · 法國伊澤爾",
+      "catalogTitle": "Les 2 Alpes・La Grave 3D 雪場",
+      "aboutResorts": [
+        "Les 2 Alpes",
+        "La Grave"
+      ],
+      "origin": {
+        "lat": 45.0145,
+        "lon": 6.207
+      },
+      "areaIds": [
+        45146739,
+        45146740
+      ],
+      "nearRadius": 8704.0,
+      "farRadius": 36000.0,
+      "gridSize": 1025,
+      "maxPackMiB": 16,
+      "treelineM": 2200.0,
+      "majorPeaks": [
+        "La Meije",
+        "Barre des Écrins",
+        "Barre des Ecrins",
+        "Le Rateau",
+        "Râteau",
+        "Pic de la Grave",
+        "Dôme de la Lauze",
+        "Pic Blanc",
+        "Pic de l'Étendard",
+        "La Muzelle",
+        "Roche de la Muzelle"
+      ],
+      "regions": [
+        {
+          "name": "Les Deux Alpes",
+          "label": [
+            45.00999,
+            6.12376
+          ],
+          "anchors": [
+            [
+              45.00999,
+              6.12376
+            ]
+          ]
+        },
+        {
+          "name": "Venosc",
+          "label": [
+            44.99024,
+            6.11596
+          ],
+          "anchors": [
+            [
+              44.99024,
+              6.11596
+            ]
+          ]
+        },
+        {
+          "name": "Mont-de-Lans",
+          "label": [
+            45.0353,
+            6.12965
+          ],
+          "anchors": [
+            [
+              45.0353,
+              6.12965
+            ]
+          ]
+        },
+        {
+          "name": "Bons",
+          "label": [
+            45.03491,
+            6.11547
+          ],
+          "anchors": [
+            [
+              45.03491,
+              6.11547
+            ]
+          ]
+        },
+        {
+          "name": "La Grave",
+          "label": [
+            45.04545,
+            6.30672
+          ],
+          "anchors": [
+            [
+              45.04545,
+              6.30672
+            ]
+          ]
+        }
+      ],
+      "skiElevations": {
+        "bot": 1300,
+        "mid": 2400,
+        "top": 3550
+      },
+      "funiculars": [
+        {
+          "name": "Dôme Express",
+          "wayIds": [
+            23425063
+          ],
+          "durationSeconds": 240
+        }
+      ],
+      "extraWayIds": [
+        30483470,
+        238419025,
+        61326097,
+        61326100,
+        61326110,
+        116804888,
+        116807099,
+        232747088,
+        320332693,
+        320332694,
+        793932324,
+        793932325,
+        793932326,
+        793932327,
+        793932329,
+        793932330,
+        793932331,
+        793932332,
+        793932333,
+        793932335,
+        793932336,
+        793932337,
+        793932338,
+        1026455313,
+        1229604286,
+        1229604287,
+        1233847936,
+        1235243792,
+        1235243794,
+        1353373444,
+        1353373445,
+        1353373446,
+        1353373447,
+        1353373448,
+        1353373450,
+        1353373451,
+        1353373452,
+        1354637871,
+        1354637872,
+        1354638359,
+        1362807468
+      ]
+    },
+    {
+      "id": "serre-chevalier",
+      "country": "FR",
+      "name": "Serre Chevalier",
+      "jaName": "セール・シュヴァリエ",
+      "enName": "Serre Chevalier",
+      "regionName": "法國上阿爾卑斯",
+      "subtitle": "Briançon・Chantemerle・Villeneuve・Le Monêtier · 法國上阿爾卑斯",
+      "catalogTitle": "Serre Chevalier 3D 雪場",
+      "aboutResorts": [
+        "Briançon",
+        "Chantemerle (1350)",
+        "Villeneuve / Le Bez (1400)",
+        "Le Monêtier-les-Bains (1500)"
+      ],
+      "origin": {
+        "lat": 44.932,
+        "lon": 6.558
+      },
+      "areaIds": [
+        599436073
+      ],
+      "nearRadius": 6272.0,
+      "farRadius": 36000.0,
+      "gridSize": 1025,
+      "maxPackMiB": 16,
+      "treelineM": 2400.0,
+      "majorPeaks": [
+        "La Meije",
+        "Barre des Écrins",
+        "Barre des Ecrins",
+        "Mont Pelvoux",
+        "Ailefroide",
+        "Le Prorel",
+        "Pic de l'Yret",
+        "Pic du Galibier",
+        "Montagne des Agneaux"
+      ],
+      "regions": [
+        {
+          "name": "Chantemerle",
+          "label": [
+            44.93253,
+            6.59259
+          ],
+          "anchors": [
+            [
+              44.93253,
+              6.59259
+            ]
+          ]
+        },
+        {
+          "name": "Villeneuve",
+          "label": [
+            44.94796,
+            6.55995
+          ],
+          "anchors": [
+            [
+              44.94796,
+              6.55995
+            ]
+          ]
+        },
+        {
+          "name": "Le Bez",
+          "label": [
+            44.94374,
+            6.55352
+          ],
+          "anchors": [
+            [
+              44.94374,
+              6.55352
+            ]
+          ]
+        },
+        {
+          "name": "Le Monêtier-les-Bains",
+          "label": [
+            44.97609,
+            6.50988
+          ],
+          "anchors": [
+            [
+              44.97609,
+              6.50988
+            ]
+          ]
+        },
+        {
+          "name": "Puy-Saint-Pierre",
+          "label": [
+            44.89295,
+            6.61783
+          ],
+          "anchors": [
+            [
+              44.89295,
+              6.61783
+            ]
+          ]
+        },
+        {
+          "name": "Puy-Saint-André",
+          "label": [
+            44.87855,
+            6.59755
+          ],
+          "anchors": [
+            [
+              44.87855,
+              6.59755
+            ]
+          ]
+        }
+      ],
+      "skiElevations": {
+        "bot": 1250,
+        "mid": 2000,
+        "top": 2800
+      }
+    },
+    {
       "id": "joetsu-kokusai",
       "name": "上越國際",
       "jaName": "上越国際スキー場",

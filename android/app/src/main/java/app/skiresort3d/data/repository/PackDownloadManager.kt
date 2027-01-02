@@ -8,6 +8,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.coroutineContext
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
@@ -38,6 +39,29 @@ data class RemotePackEntry(
     val sizeBytes: Long,
     val sha256: String = "",
 )
+
+/** True for packs that are not next to the Japanese ones: their entry holds the whole address. */
+private val RemotePackEntry.hasOwnAddress: Boolean get() = file.startsWith("https://")
+
+internal fun RemotePacksManifest.urlOf(entry: RemotePackEntry): String =
+    if (entry.hasOwnAddress) entry.file else "${baseUrl.trimEnd('/')}/${entry.file}"
+
+/**
+ * One list from the two places that publish packs. When one of them can't be reached, what is stored
+ * from it stays. Null when neither answered.
+ */
+internal fun mergePackLists(
+    japan: RemotePacksManifest?,
+    france: RemotePacksManifest?,
+    stored: RemotePacksManifest?,
+): RemotePacksManifest? {
+    if (japan == null && france == null) return null
+    val french = france?.let { list -> list.packs.mapValues { (_, e) -> e.copy(file = list.urlOf(e)) } }
+        ?: stored?.packs.orEmpty().filterValues { it.hasOwnAddress }
+    val japanese = japan?.packs ?: stored?.packs.orEmpty().filterValues { !it.hasOwnAddress }
+    val packs = japanese + french
+    return (japan ?: stored ?: france!!).copy(packs = packs, totalPacks = packs.size)
+}
 
 sealed interface PackDownloadStatus {
     data object Idle : PackDownloadStatus
@@ -111,33 +135,32 @@ class PackDownloadManager(
         if (!forceRefresh) {
             cachedManifest?.let { return@withContext Result.success(it) }
         }
-        val urls = listOf(MANIFEST_URL)
-        var lastError: Throwable? = null
-        for (url in urls) {
-            val result = try {
-                val conn = openConnectionFollowingRedirects(url)
-                try {
-                    val code = conn.responseCode
-                    if (code !in 200..299) {
-                        error("HTTP $code fetching packs_manifest.json from $url")
-                    }
-                    val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                    val parsed = json.decodeFromString<RemotePacksManifest>(text)
-                    localManifestFile.writeText(text, Charsets.UTF_8)
-                    cachedManifest = parsed
-                    Result.success(parsed)
-                } finally {
-                    conn.disconnect()
-                }
-            } catch (ce: CancellationException) {
-                throw ce
-            } catch (e: Exception) {
-                Result.failure(e)
-            }
-            if (result.isSuccess) return@withContext result
-            lastError = result.exceptionOrNull()
+        val japan = fetchList(MANIFEST_URL)
+        val france = fetchList(FRANCE_MANIFEST_URL)
+        val merged = mergePackLists(japan.getOrNull(), france.getOrNull(), getCachedManifest())
+            ?: return@withContext Result.failure(
+                japan.exceptionOrNull() ?: IllegalStateException("Failed to fetch packs_manifest.json"),
+            )
+        runCatching { localManifestFile.writeText(json.encodeToString(merged), Charsets.UTF_8) }
+        cachedManifest = merged
+        Result.success(merged)
+    }
+
+    private fun fetchList(url: String): Result<RemotePacksManifest> = try {
+        val conn = openConnectionFollowingRedirects(url)
+        try {
+            val code = conn.responseCode
+            if (code !in 200..299) error("HTTP $code fetching packs_manifest.json from $url")
+            val text = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            Result.success(json.decodeFromString<RemotePacksManifest>(text))
+        } finally {
+            conn.disconnect()
         }
-        Result.failure(lastError ?: IllegalStateException("Failed to fetch packs_manifest.json"))
+    } catch (ce: CancellationException) {
+        throw ce
+    } catch (e: Exception) {
+        Log.w("PackDownload", "No list of packs from $url", e)
+        Result.failure(e)
     }
 
     suspend fun downloadPack(
@@ -244,11 +267,7 @@ class PackDownloadManager(
             "Resort pack '$resortId' not found in remote manifest",
             mayBeStale = true,
         )
-        val downloadUrl = if (manifest.baseUrl.endsWith("/")) {
-            "${manifest.baseUrl}${entry.file}"
-        } else {
-            "${manifest.baseUrl}/${entry.file}"
-        }
+        val downloadUrl = manifest.urlOf(entry)
 
         if (cacheZip.exists()) cacheZip.delete()
 
@@ -411,5 +430,9 @@ class PackDownloadManager(
         const val SHA256_MARKER_FILE = ".sha256"
         const val MANIFEST_URL =
             "https://github.com/cheanlee0321/3d_ski_resort_map_android-releases/releases/download/maps-v1/packs_manifest.json"
+
+        /** The French packs, which the original author does not publish. */
+        const val FRANCE_MANIFEST_URL =
+            "https://github.com/Gogodidi/ski-map/releases/download/maps-france-v1/packs_manifest.json"
     }
 }

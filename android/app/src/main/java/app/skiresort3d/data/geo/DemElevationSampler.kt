@@ -301,7 +301,17 @@ class DemElevationSampler(
         const val RESORT_MATCH_RADIUS_KM = 4.5
 
         /** Linked areas are far wider than one resort: Arc 2000 is 8 km from the middle of Paradiski. */
-        private val WIDE_RESORT_RADIUS_KM = mapOf("paradiski" to 13.0)
+        private val WIDE_RESORT_RADIUS_KM = mapOf(
+            "paradiski" to 13.0,
+            "trois-vallees" to 18.0,
+            "tignes-val-disere" to 12.0,
+            "portes-du-soleil" to 17.0,
+            "chamonix" to 16.0,
+            "grand-massif" to 9.5,
+            "alpe-dhuez" to 10.5,
+            "les-2-alpes" to 12.0,
+            "serre-chevalier" to 9.0,
+        )
 
         fun findContainingResort(
             lat: Double,

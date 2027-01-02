@@ -177,8 +177,10 @@ def build(rows: list[dict[str, Any]], box: tuple[float, float, float, float], pa
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--release", required=True, help="Overture release, for example 2026-12-16.0")
+    parser.add_argument("--only", nargs="+", default=[], help="resorts to work out again; the others keep what they have")
     args = parser.parse_args()
-    boxes = pack_boxes()
+    boxes = {k: box for k, box in pack_boxes().items() if not args.only or k in args.only}
+    stored = json.loads(OUT.read_text(encoding="utf-8")) if args.only else {}
     rows = []
     places = download(args.release, boxes)
     for row in places:
@@ -193,11 +195,15 @@ def main() -> None:
     catalogue = json.loads((WEB / "src/data/resortsCatalog.json").read_text(encoding="utf-8"))["resorts"]
     lines = []
     for resort in catalogue:
-        pois = json.loads((WEB / "public" / resort["props"]["packUrl"].strip("/") / "pois.json").read_text(encoding="utf-8"))
-        found = build(rows, boxes[resort["id"]], pois)
-        print(resort["id"], sum(p["kind"] == "lodging" for p in pois), "+", len(found))
+        rid = resort["id"]
+        if rid in boxes:
+            pois = json.loads((WEB / "public" / resort["props"]["packUrl"].strip("/") / "pois.json").read_text(encoding="utf-8"))
+            found = build(rows, boxes[rid], pois)
+            print(rid, sum(p["kind"] == "lodging" for p in pois), "+", len(found))
+        else:
+            found = stored.get(rid, [])
         body = ",\n".join("   " + json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in found)
-        lines.append(f'  {json.dumps(resort["id"])}: [\n{body}\n  ]' if found else f'  {json.dumps(resort["id"])}: []')
+        lines.append(f'  {json.dumps(rid)}: [\n{body}\n  ]' if found else f'  {json.dumps(rid)}: []')
     OUT.write_text("{\n" + ",\n".join(lines) + "\n}\n", encoding="utf-8")
 
 

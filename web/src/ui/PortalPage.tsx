@@ -11,6 +11,7 @@ import {
   getPrefectureMeta,
   isBackcountryResort,
   RESORT_LOCALIZED_NAMES,
+  searchKey,
 } from '../data/resortMetadata.ts';
 import { haversineMeters } from '../planner/routeMath.ts';
 import { GoogleMyLocationIcon } from './GpsIcon.tsx';
@@ -164,7 +165,7 @@ export function PortalPage({ resorts, onSelectResort }: PortalPageProps) {
       }));
   }, [resorts, locale]);
 
-  const trimmedQuery = query.trim().toLowerCase();
+  const trimmedQuery = searchKey(query);
   const isSearching = trimmedQuery.length > 0;
 
   const visibleGroups = useMemo<PrefectureGroup[]>(() => {
@@ -189,9 +190,8 @@ export function PortalPage({ resorts, onSelectResort }: PortalPageProps) {
           r.aboutResorts.join(' '),
           isBackcountryResort(r.id) ? 'bc backcountry 野雪 バックカントリー' : '',
         ]
-          .join(' ')
-          .toLowerCase();
-        return hay.includes(trimmedQuery);
+          .join(' ');
+        return searchKey(hay).includes(trimmedQuery);
       });
       if (matched.length > 0) {
         out.push({ ...group, resorts: matched });
