@@ -69,6 +69,11 @@ export function createMeetups(store, team) {
     fail(503, 'try_again');
   }
 
+  /** Tells the phones of `to`, leaving out anyone who has said no to what it is about. */
+  const tell = (ctx, code, id, event, row, to) =>
+    team.push.send(code, { from: ctx.id, who: ctx.me.name, to, event, id, at: row.at, until: row.at + MEETUP_KEEP_MS });
+  const notDeclined = (people) => Object.keys(people).filter((p) => people[p].answer !== 'no');
+
   async function answerWith(req, code, now) {
     const ctx = await team.auth(req, code);
     return { status: 200, json: team.view(ctx.state, ctx.id, now) };
@@ -83,27 +88,49 @@ export function createMeetups(store, team) {
       if (ctx.state.meetups.filter((row) => row.expiresAt > now).length >= MAX_PER_TEAM) fail(409, 'too_many_meetups');
       const people = JSON.stringify(Object.fromEntries(invite.map((p) => [p, fresh()])));
       const row = { partitionKey: code, rowKey, by: ctx.id, ...wanted, rev: 1, cancelled: false, people, expiresAt: wanted.at + MEETUP_KEEP_MS };
-      if (await store.insert(row)) return answerWith(req, code, now);
+      if (await store.insert(row)) {
+        await tell(ctx, code, id, 'invite', row, invite);
+        return answerWith(req, code, now);
+      }
     }
+    let news = null;
     await change(code, id, (row, people) => {
       if (row.by !== ctx.id) fail(403, 'not_yours');
       if (row.cancelled) fail(409, 'meetup_cancelled');
+      news = null;
       const moved = Object.keys(wanted).some((key) => row[key] !== wanted[key]);
       const sameInvite = invite.length === Object.keys(people).length && invite.every((p) => Object.hasOwn(people, p));
       if (!moved && sameInvite) return null;
       const next = Object.fromEntries(invite.map((p) => [p, Object.hasOwn(people, p) ? people[p] : fresh()]));
+      news = {
+        at: row.at,
+        added: invite.filter((p) => !Object.hasOwn(people, p)),
+        kept: moved ? notDeclined(people).filter((p) => invite.includes(p)) : [],
+        dropped: notDeclined(people).filter((p) => !invite.includes(p)),
+      };
       return { ...wanted, rev: row.rev + (moved ? 1 : 0), people: JSON.stringify(next), expiresAt: wanted.at + MEETUP_KEEP_MS };
     });
+    if (news) {
+      await Promise.all([
+        tell(ctx, code, id, 'invite', wanted, news.added),
+        tell(ctx, code, id, 'change', wanted, news.kept),
+        // For them it no longer takes place.
+        tell(ctx, code, id, 'cancel', { at: news.at }, news.dropped),
+      ]);
+    }
     return answerWith(req, code, now);
   }
 
   async function cancel(req, code, id, now) {
     const ctx = await team.auth(req, code);
-    await change(code, id, (row) => {
+    let news = null;
+    await change(code, id, (row, people) => {
       if (row.by !== ctx.id) fail(403, 'not_yours');
       // Kept, so that phones without a signal now still hear about it.
-      return row.cancelled ? null : { cancelled: true, rev: row.rev + 1 };
+      news = row.cancelled ? null : { at: row.at, to: notDeclined(people) };
+      return news && { cancelled: true, rev: row.rev + 1 };
     });
+    if (news) await tell(ctx, code, id, 'cancel', news, news.to);
     return answerWith(req, code, now);
   }
 
@@ -112,13 +139,17 @@ export function createMeetups(store, team) {
     const ctx = await team.auth(req, code);
     if (!Number.isInteger(body.rev) || body.rev < 1) fail(400, 'bad_rev');
     if (body.answer !== undefined && !['yes', 'no'].includes(body.answer)) fail(400, 'bad_answer');
+    let news = null;
     await change(code, id, (row, people) => {
+      news = null;
       if (!Object.hasOwn(people, ctx.id)) fail(404, 'no_meetup');
       const old = people[ctx.id];
       const mine = { answer: body.answer ?? old.answer, seen: Math.max(old.seen, Math.min(body.rev, row.rev)) };
       if (mine.answer === old.answer && mine.seen === old.seen) return null;
+      if (mine.answer !== old.answer && !row.cancelled) news = row;
       return { people: JSON.stringify({ ...people, [ctx.id]: mine }) };
     });
+    if (news) await tell(ctx, code, id, body.answer, news, [news.by]);
     return answerWith(req, code, now);
   }
 
