@@ -17,11 +17,17 @@ import app.skiresort3d.data.trips.TripDay
 import app.skiresort3d.data.trips.TripDayChangedException
 import app.skiresort3d.data.trips.TripInvite
 import app.skiresort3d.data.trips.TripPlace
+import app.skiresort3d.data.trips.TripRoute
 import app.skiresort3d.data.trips.TripSnapshot
 import app.skiresort3d.data.trips.TripStore
+import app.skiresort3d.data.trips.savedRoutes
+import app.skiresort3d.data.repository.DayRouteRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -156,6 +162,10 @@ class TripsViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    val routes: StateFlow<List<TripRoute>> = DayRouteRepository.getInstance(application).text
+        .map(::savedRoutes)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     /** The stay saved on this phone for each resort, as the map last told. */
     private val stayPrefs = application.getSharedPreferences("own_stays", Context.MODE_PRIVATE)
     private val _ownStays = MutableStateFlow(
@@ -171,7 +181,9 @@ class TripsViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun lodgingPicked(pick: LodgingPick, json: String) {
-        parsePlace(json)?.let { saveLodging(pick.tripId, it, pick.date) }
+        // Without a trip the map has already saved it as this phone's own stay.
+        val tripId = pick.tripId ?: return
+        parsePlace(json)?.let { saveLodging(tripId, it, pick.date) }
     }
 
     private suspend fun loadPhotos() {

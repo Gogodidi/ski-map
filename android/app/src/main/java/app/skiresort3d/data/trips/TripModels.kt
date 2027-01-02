@@ -1,6 +1,7 @@
 package app.skiresort3d.data.trips
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -29,6 +30,22 @@ data class TripRoute(
     val createdAt: Long = 0L,
     val updatedAt: Long = 0L,
 )
+
+@Serializable
+private data class SavedRoutes(val routes: List<TripRoute> = emptyList())
+
+private val routesJson = Json { ignoreUnknownKeys = true; coerceInputValues = true }
+
+/** The routes that the map page saved on this phone, the latest first. */
+fun savedRoutes(json: String?): List<TripRoute> =
+    json?.let { runCatching { routesJson.decodeFromString(SavedRoutes.serializer(), it).routes }.getOrNull() }.orEmpty()
+        .sortedByDescending { it.updatedAt }
+
+fun TripRoute.toJson(): String = routesJson.encodeToString(TripRoute.serializer(), this)
+
+/** "Transarc → Arpette", or the name that the person gave it. */
+val TripRoute.stopNames: String get() = stops.map { it.name }.filter { it.isNotBlank() }.joinToString(" → ")
+val TripRoute.title: String get() = name.ifBlank { stopNames }
 
 /** What the group plans for one day. */
 @Serializable

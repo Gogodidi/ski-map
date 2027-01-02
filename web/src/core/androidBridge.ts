@@ -1,4 +1,5 @@
 import { setSharedStays, type SharedStay } from '../planner/myStay.ts';
+import { adoptDayRoutes } from '../planner/dayRoute.ts';
 import type { SavedRoute } from '../types/route.ts';
 
 export interface BridgeLocation {
@@ -121,6 +122,14 @@ export interface SkiResortBridgeApi {
    * With `save` the place also becomes the stay saved on this phone.
    */
   pickStay: (save?: boolean) => void;
+  /** The routes the app kept, sent when the page opens. */
+  setDayRoutes: (json: string) => void;
+  /** Opens the route being skied, from the app's own shortcut. */
+  openDayRoute: () => void;
+  /** Starts choosing stops for a new route. */
+  openDayPlanner: () => void;
+  /** Shows one route, such as a friend's, without adding it to the saved ones. */
+  showDayRoute: (json: string) => void;
   loadRouteJson: (json: string | SavedRoute) => void;
   exportRouteJson: () => SavedRoute | null;
   exportRouteGpx: () => string | null;
@@ -140,6 +149,9 @@ export interface BridgeHandlers {
   exportRouteGpx?: () => string | null;
   handleBack?: () => boolean;
   pickStay?: (save: boolean) => void;
+  openDayRoute?: () => void;
+  openDayPlanner?: () => void;
+  showDayRoute?: (json: string) => void;
 }
 
 declare global {
@@ -168,6 +180,8 @@ declare global {
       /** The stay saved on this phone for a resort, sent when its map opens and after each change. */
       onStayChanged?: (resortId: string, json: string) => void;
       onChromeReady?: (ready: boolean) => void;
+      /** Keeps the rider's own routes with the app, and lets it show the one being skied. */
+      onDayRoutesChanged?: (json: string) => void;
     };
   }
 }
@@ -188,6 +202,13 @@ const listeners = new Set<BridgeListener>();
 let activeHandlers: BridgeHandlers = {};
 /** The app asked for a place to stay before the map was ready. */
 let stayPickWaiting: { save: boolean } | null = null;
+/** Asked for before the map was ready. */
+let waitingDayRoute: ((handlers: BridgeHandlers) => void) | null = null;
+
+function whenMapReady(ask: (handlers: BridgeHandlers) => void): void {
+  if (activeHandlers.openDayRoute) ask(activeHandlers);
+  else waitingDayRoute = ask;
+}
 
 function cloneState(): BridgeState {
   return {
@@ -227,6 +248,11 @@ export function registerBridgeHandlers(handlers: BridgeHandlers): () => void {
     const { save } = stayPickWaiting;
     stayPickWaiting = null;
     handlers.pickStay(save);
+  }
+  if (waitingDayRoute && handlers.openDayRoute) {
+    const ask = waitingDayRoute;
+    waitingDayRoute = null;
+    ask(activeHandlers);
   }
   return () => {
     const next: BridgeHandlers = { ...activeHandlers };
@@ -329,6 +355,18 @@ export function ensureSkiResortBridge(): SkiResortBridgeApi {
     pickStay(save = false) {
       if (activeHandlers.pickStay) activeHandlers.pickStay(save === true);
       else stayPickWaiting = { save: save === true };
+    },
+    setDayRoutes(json) {
+      if (typeof json === 'string') adoptDayRoutes(json);
+    },
+    openDayRoute() {
+      whenMapReady((handlers) => handlers.openDayRoute?.());
+    },
+    openDayPlanner() {
+      whenMapReady((handlers) => handlers.openDayPlanner?.());
+    },
+    showDayRoute(json) {
+      if (typeof json === 'string') whenMapReady((handlers) => handlers.showDayRoute?.(json));
     },
     loadRouteJson(json) {
       let parsed: SavedRoute | null = null;

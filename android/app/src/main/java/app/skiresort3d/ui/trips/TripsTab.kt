@@ -50,9 +50,10 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.put
 import java.time.LocalDate
 
-/** Choosing on the map where I stay during a trip; with a date only for that night. */
-data class LodgingPick(val tripId: String, val resortId: String, val date: String?, val mapOpened: Boolean = false)
+/** Choosing on the map where I stay: during a trip, with a date only for that night, or without a trip. */
+data class LodgingPick(val tripId: String?, val resortId: String, val date: String?, val mapOpened: Boolean = false)
 
+private const val DEFAULT_RESORT_ID = "paradiski"
 private val placeJson = Json { ignoreUnknownKeys = true }
 
 internal fun parsePlace(json: String?): TripPlace? =
@@ -111,6 +112,8 @@ fun TripsTab(
     onUseCode: (String) -> Unit,
     onOpenMap: (String) -> Unit,
     onPickLodging: (LodgingPick) -> Unit,
+    onShowRoute: (TripRoute) -> Unit,
+    onNewRoute: (String) -> Unit,
     onOpenTrack: (TrackEntity) -> Unit,
     onOpenTeam: () -> Unit,
     onOpenPlanner: () -> Unit,
@@ -124,6 +127,8 @@ fun TripsTab(
     val offline by viewModel.offline.collectAsStateWithLifecycle()
     val photos by viewModel.photos.collectAsStateWithLifecycle()
     val invitation by viewModel.invitation.collectAsStateWithLifecycle()
+    val ownStays by viewModel.ownStays.collectAsStateWithLifecycle()
+    val routes by viewModel.routes.collectAsStateWithLifecycle()
     val resortsById = remember(resorts) { resorts.associateBy { it.id } }
     val today = LocalDate.now()
     val trip = trips.firstOrNull { it.id == openId }
@@ -156,6 +161,8 @@ fun TripsTab(
     }
 
     if (trip == null) {
+        val next = trips.inOrder(today).firstOrNull { !it.isOver(today) }?.resortId
+        val planResort = resortsById[next ?: suggestedResortId] ?: resortsById[DEFAULT_RESORT_ID]
         TripsScreen(
             trips = trips,
             resorts = resortsById,
@@ -163,11 +170,17 @@ fun TripsTab(
             available = viewModel.available,
             busy = busy,
             today = today,
+            planResort = planResort,
+            ownStay = ownStays[planResort?.id],
+            routes = routes,
             localeCode = localeCode,
             t = t,
             onOpen = { viewModel.open(it.id) },
             onCreate = { creating = true },
             onJoin = { joining = true },
+            onChooseStay = { planResort?.let { onPickLodging(LodgingPick(null, it.id, null)) } },
+            onShowRoute = onShowRoute,
+            onNewRoute = { planResort?.let { onNewRoute(it.id) } },
             onOpenPlanner = onOpenPlanner,
             modifier = modifier,
         )
@@ -193,7 +206,11 @@ fun TripsTab(
                 override fun editDay(date: LocalDate) { editingDay = date.toString() }
                 override fun chooseLodging(date: LocalDate?) = onPickLodging(LodgingPick(trip.id, trip.resortId, date?.toString()))
                 override fun clearLodging(date: LocalDate?) { viewModel.saveLodging(trip.id, null, date?.toString()) }
-                override fun showRoute(route: TripRoute) = onOpenMap(trip.resortId)
+                override fun showRoute(route: TripRoute) {
+                    // It starts and ends where each of us stays.
+                    val stay = trip.me?.stayOn(maxOf(today, trip.start)) ?: ownStays[trip.resortId]
+                    onShowRoute(route.copy(start = stay, end = stay))
+                }
                 override fun openTrack(track: TrackEntity) = onOpenTrack(track)
                 override fun shareLocation() {
                     if (teamId == trip.id) onOpenTeam() else viewModel.shareLocationWith(trip, onOpenTeam)
@@ -214,7 +231,7 @@ fun TripsTab(
             DayDialog(
                 trip = trip,
                 date = date,
-                savedRoutes = emptyList(),
+                savedRoutes = routes.filter { it.resortId == trip.resortId },
                 busy = busy,
                 localeCode = localeCode,
                 t = t,

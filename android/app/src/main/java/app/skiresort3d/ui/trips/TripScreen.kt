@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -64,6 +65,8 @@ import app.skiresort3d.data.model.UnitSystem
 import app.skiresort3d.data.trips.SavedTrip
 import app.skiresort3d.data.trips.TripRoute
 import app.skiresort3d.data.trips.TripSnapshot
+import app.skiresort3d.data.trips.stopNames
+import app.skiresort3d.data.trips.title
 import app.skiresort3d.ui.records.formatDist
 import app.skiresort3d.ui.records.formatEle
 import app.skiresort3d.ui.records.formatSpeed
@@ -124,7 +127,10 @@ fun TripScreen(
                 TripMenu(trip, t, actions)
             },
         )
+        // During the trip, today is what people come for. The header, the people and a total stand above the days.
+        val todayAt = trip.dates.indexOf(today).let { if (it < 1) 0 else it + 2 + (if (records.isEmpty()) 0 else 1) }
         LazyColumn(
+            state = rememberLazyListState(initialFirstVisibleItemIndex = todayAt),
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -206,18 +212,19 @@ private fun Head(trip: SavedTrip, resort: ResortItem?, today: LocalDate, localeC
 
 @Composable
 private fun Stats(record: DayRecord, unitSystem: UnitSystem, t: TripStrings) {
-    Text(
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(
-            t.runs(record.runs),
-            t.down(formatEle(record.dropM, unitSystem)),
-            formatDist(record.distanceM, unitSystem),
-            t.topSpeed(formatSpeed(record.maxSpeedKmh, unitSystem)),
-        ).joinToString("  ·  "),
-        fontSize = 15.sp,
-        lineHeight = 21.sp,
-        fontWeight = FontWeight.SemiBold,
-        color = AlpineInk,
-    )
+            t.runs to record.runs.toString(),
+            t.down to formatEle(record.dropM, unitSystem),
+            t.distance to formatDist(record.distanceM, unitSystem),
+            t.topSpeed to formatSpeed(record.maxSpeedKmh, unitSystem),
+        ).forEach { (label, value) ->
+            Column(Modifier.weight(if (label == t.runs) 0.7f else 1f)) {
+                Text(label, fontSize = 13.sp, color = AlpineMuted, maxLines = 1)
+                Text(value, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AlpineInk)
+            }
+        }
+    }
 }
 
 @Composable
@@ -310,11 +317,10 @@ private fun DayCard(
         if (day.note.isNotEmpty()) DayLine(Icons.AutoMirrored.Rounded.Notes, day.note)
         val route = day.route
         if (route != null) {
-            val stops = route.stops.map { it.name }.filter { it.isNotBlank() }
             DayLine(
                 Icons.Rounded.Route,
-                route.name.ifBlank { stops.joinToString(" → ") },
-                detail = stops.joinToString(" → ").takeIf { route.name.isNotBlank() && it.isNotEmpty() },
+                route.title,
+                detail = route.stopNames.takeIf { route.name.isNotBlank() && it.isNotEmpty() },
                 onClick = { actions.showRoute(route) },
             )
         } else if (date >= today) {
@@ -331,7 +337,7 @@ private fun DayCard(
 }
 
 @Composable
-private fun DayLine(icon: ImageVector, text: String, detail: String? = null, muted: Boolean = false, onClick: (() -> Unit)? = null) {
+internal fun DayLine(icon: ImageVector, text: String, detail: String? = null, muted: Boolean = false, onClick: (() -> Unit)? = null) {
     Row(
         Modifier.fillMaxWidth().then(if (onClick != null) Modifier.heightIn(min = 44.dp).clickable(onClick = onClick) else Modifier),
         verticalAlignment = Alignment.CenterVertically,

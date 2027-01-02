@@ -2,10 +2,12 @@ package app.skiresort3d.ui.trips
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +28,7 @@ import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.DateRangePickerState
 import androidx.compose.material3.DisplayMode
@@ -39,6 +42,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -63,6 +68,8 @@ import app.skiresort3d.data.trips.SavedTrip
 import app.skiresort3d.data.trips.TripDay
 import app.skiresort3d.data.trips.TripRoute
 import app.skiresort3d.data.trips.TripSnapshot
+import app.skiresort3d.data.trips.stopNames
+import app.skiresort3d.data.trips.title
 import app.skiresort3d.ui.common.DoneKeyboardOptions
 import app.skiresort3d.ui.common.doneKeyboardActions
 import app.skiresort3d.ui.theme.AlpineBlue
@@ -135,7 +142,7 @@ fun TripForm(
     var typed by rememberSaveable { mutableStateOf(trip?.name) }
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
     val resortName = resorts.firstOrNull { it.id == resortId }?.displayName(localeCode)
-    val name = typed ?: resortName?.let { t.defaultName(it).take(MAX_NAME) }.orEmpty()
+    val name = typed ?: resortName?.let { t.defaultName(it.substringBefore("（").substringBefore(" (").trim()).take(MAX_NAME) }.orEmpty()
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.imePadding(),
@@ -228,7 +235,7 @@ private fun Long.utcDate() = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).t
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DatesPicker(
+internal fun DatesPicker(
     start: LocalDate?,
     end: LocalDate?,
     today: LocalDate,
@@ -260,7 +267,10 @@ private fun DatesPicker(
     FullPage(t.chooseDates, t, onDismiss, action = {
         TextButton(enabled = first != null && !tooLong, onClick = { onPick(first!!, last!!) }) { Text(t.done, fontWeight = FontWeight.Bold) }
     }) {
-        DateRangePicker(
+        // The calendar names its months in the phone's language, not in the one chosen in the app.
+        val configuration = LocalConfiguration.current
+        val localized = remember(configuration, localeCode) { Configuration(configuration).apply { setLocale(Locale.forLanguageTag(localeCode)) } }
+        CompositionLocalProvider(LocalConfiguration provides localized) { DateRangePicker(
             state = state,
             title = null,
             headline = {
@@ -277,8 +287,9 @@ private fun DatesPicker(
                 )
             },
             showModeToggle = false,
+            colors = DatePickerDefaults.colors(containerColor = AlpineIce),
             modifier = Modifier.fillMaxSize(),
-        )
+        ) }
     }
 }
 
@@ -409,10 +420,10 @@ fun DayDialog(
                 if (author != null && before.rev > 0) Text(t.by(author), fontSize = 13.sp, color = AlpineMuted)
                 Column {
                     Text(t.route, fontSize = 13.sp, color = AlpineMuted)
-                    Text(route?.let { r -> r.name.ifBlank { r.stops.joinToString(" → ") { it.name } } } ?: t.noRoute, fontSize = 16.sp, color = AlpineInk)
-                    Row {
-                        TextButton(onClick = { choosing = !choosing }) { Text(t.chooseRoute, fontWeight = FontWeight.Bold) }
-                        if (route != null) TextButton(onClick = { route = null }) { Text(t.removeRoute) }
+                    Text(route?.title ?: t.noRoute, fontSize = 16.sp, color = AlpineInk)
+                    Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                        TextButton(contentPadding = PaddingValues(0.dp), onClick = { choosing = !choosing }) { Text(t.chooseRoute, fontWeight = FontWeight.Bold) }
+                        if (route != null) TextButton(contentPadding = PaddingValues(0.dp), onClick = { route = null }) { Text(t.removeRoute) }
                     }
                     if (choosing) {
                         if (savedRoutes.isEmpty()) Text(t.noSavedRoutes, fontSize = 13.sp, lineHeight = 19.sp, color = AlpineMuted)
@@ -424,9 +435,8 @@ fun DayDialog(
                                     choosing = false
                                 }.padding(vertical = 10.dp),
                             ) {
-                                val stops = saved.stops.joinToString(" → ") { it.name }
-                                Text(saved.name.ifBlank { stops }, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = AlpineInk)
-                                if (saved.name.isNotBlank()) Text(stops, fontSize = 13.sp, color = AlpineMuted, maxLines = 2)
+                                Text(saved.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = AlpineInk)
+                                if (saved.name.isNotBlank()) Text(saved.stopNames, fontSize = 13.sp, color = AlpineMuted, maxLines = 2)
                             }
                         }
                     }
@@ -434,8 +444,8 @@ fun DayDialog(
                 Column {
                     Text(t.tonight, fontSize = 13.sp, color = AlpineMuted)
                     Text(stay?.name ?: t.noLodging, fontSize = 16.sp, color = AlpineInk)
-                    TextButton(onClick = onLodging, enabled = !busy) { Text(t.otherLodgingTonight, fontWeight = FontWeight.Bold) }
-                    if (other) TextButton(onClick = onClearLodging, enabled = !busy) { Text(t.sameLodging) }
+                    TextButton(contentPadding = PaddingValues(0.dp), onClick = onLodging, enabled = !busy) { Text(t.otherLodgingTonight, fontWeight = FontWeight.Bold) }
+                    if (other) TextButton(contentPadding = PaddingValues(0.dp), onClick = onClearLodging, enabled = !busy) { Text(t.sameLodging) }
                 }
             }
         },

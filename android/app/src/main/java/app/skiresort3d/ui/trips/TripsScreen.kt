@@ -21,7 +21,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Hiking
+import androidx.compose.material.icons.rounded.Hotel
 import androidx.compose.material.icons.rounded.QrCodeScanner
+import androidx.compose.material.icons.rounded.Route
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -45,7 +47,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.skiresort3d.data.model.ResortItem
 import app.skiresort3d.data.trips.SavedTrip
+import app.skiresort3d.data.trips.TripPlace
+import app.skiresort3d.data.trips.TripRoute
 import app.skiresort3d.data.trips.inOrder
+import app.skiresort3d.data.trips.title
 import app.skiresort3d.ui.theme.AlpineBlue
 import app.skiresort3d.ui.theme.AlpineIce
 import app.skiresort3d.ui.theme.AlpineInk
@@ -63,11 +68,18 @@ fun TripsScreen(
     available: Boolean,
     busy: Boolean,
     today: LocalDate,
+    /** Where the person plans without a trip. */
+    planResort: ResortItem?,
+    ownStay: TripPlace?,
+    routes: List<TripRoute>,
     localeCode: String,
     t: TripStrings,
     onOpen: (SavedTrip) -> Unit,
     onCreate: () -> Unit,
     onJoin: () -> Unit,
+    onChooseStay: () -> Unit,
+    onShowRoute: (TripRoute) -> Unit,
+    onNewRoute: () -> Unit,
     onOpenPlanner: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -86,6 +98,19 @@ fun TripsScreen(
         ) {
             items(ahead, key = { it.id }) { trip -> TripCard(trip, resorts[trip.resortId], photos, today, localeCode, t) { onOpen(trip) } }
             if (available) item(key = "new") { NewTripPanel(first = trips.isEmpty(), enabled = !busy, t, onCreate, onJoin) }
+            if (planResort != null) item(key = "plans") {
+                TripPanel(t.myPlans) {
+                    // In a trip, where I stay is part of the trip.
+                    if (ahead.none { it.resortId == planResort.id }) {
+                        DayLine(Icons.Rounded.Hotel, ownStay?.name ?: t.noLodging, detail = t.stayAt(planResort.displayName(localeCode)), onClick = onChooseStay)
+                    }
+                    routes.forEach { route ->
+                        val place = resorts[route.resortId]?.displayName(localeCode)
+                        DayLine(Icons.Rounded.Route, route.title, detail = place, onClick = { onShowRoute(route) })
+                    }
+                    DayLine(Icons.Rounded.Add, t.newRoute, detail = planResort.displayName(localeCode), onClick = onNewRoute)
+                }
+            }
             item(key = "planner") { LinkRow(Icons.Rounded.Hiking, t.planner, t.plannerBody, onOpenPlanner) }
             if (past.isNotEmpty()) {
                 item(key = "past") {
