@@ -1,0 +1,143 @@
+/* Snow today: a row in the half-open drawer, and its tab */
+.snow-row {
+  height: 48px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  border: 0;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.snow-row svg {
+  flex: none;
+}
+
+.snow-row b {
+  overflow: hidden;
+  font-weight: 650;
+  text-overflow: ellipsis;
+}
+
+.snow-row-go {
+  margin-left: auto;
+  color: var(--gs-color-text2);
+}
+
+.snow-level {
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.snow-level.is-low {
+  background: var(--gs-color-surface2);
+  color: var(--gs-color-success);
+}
+
+.snow-level.is-mid {
+  background: var(--gs-color-warning-soft);
+  color: var(--gs-color-warning);
+}
+
+.snow-level.is-high {
+  background: var(--gs-color-danger-soft);
+  color: var(--gs-color-danger);
+}
+
+.snow-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.snow-resort h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.snow-note {
+  margin: 2px 0 0;
+  color: var(--gs-color-text2);
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.snow-old {
+  margin-right: 8px;
+  color: var(--gs-color-warning);
+}
+
+.snow-facts {
+  margin: 8px 0 0;
+}
+
+.snow-facts > div {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--gs-color-border);
+  font-size: 15px;
+}
+
+.snow-facts small {
+  display: block;
+  color: var(--gs-color-text2);
+  font-size: 13px;
+}
+
+.snow-facts dd {
+  flex: none;
+  margin: 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.snow-groomed {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.snow-label {
+  display: block;
+  margin: 12px 0 0;
+  color: var(--gs-color-text2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.snow-cams {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.snow-cams a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 0 14px;
+  border-radius: 99px;
+  background: var(--gs-color-surface2);
+  color: var(--gs-color-text);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.snow-source {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 4px;
+  color: var(--gs-color-accent);
+  font-size: 14px;
+  text-decoration: none;
+}
