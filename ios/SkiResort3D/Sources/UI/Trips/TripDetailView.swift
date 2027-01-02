@@ -15,7 +15,8 @@ struct TripDetailView: View {
         let records = TripDayRecord.byDay(viewModel.savedTracks, trip: trip)
         ScrollViewReader { reader in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: GS.Space.s12) {
+                // Not lazy: that guesses the heights above the day it opens on, and a sheet can't count on a lazy row.
+                VStack(alignment: .leading, spacing: GS.Space.s12) {
                     if model.isOffline {
                         Text(s.tripOfflineView).font(GS.Font.footnote).foregroundColor(GS.Color.text2)
                     }
