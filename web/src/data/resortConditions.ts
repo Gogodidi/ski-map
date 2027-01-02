@@ -1,3 +1,5 @@
+import { DEFAULT_TIME_ZONE } from '../core/timeZone.ts';
+import { sourceIdAt } from './officialStatus.ts';
 import { readSnow, type SnowReport } from './snowReport.ts';
 import type { RunLabel } from '../scene/runLabels.ts';
 import { BLUE_LEVEL } from '../ui/resort/view/resortViewTypes.ts';
@@ -41,8 +43,6 @@ const API = 'https://func-skimap-team.azurewebsites.net/api/conditions';
 export const MAX_AGE_MS = 45 * 60 * 1000;
 export const REFRESH_MS = 5 * 60 * 1000;
 const TIMEOUT_MS = 15_000;
-
-export const hasConditions = (resortId: string | undefined): boolean => resortId === 'paradiski';
 
 const STATUSES: readonly string[] = ['open', 'part', 'soon', 'closed', 'unknown'];
 
@@ -95,8 +95,31 @@ const SAME_WORDS: Record<string, string> = {
   premieres: 'premier',
 };
 
+const KANJI_NUMBERS = '一二三四五六七八九';
+/** Words that one side writes and the other leaves out. A name that is nothing but such a word keeps it. */
+const JAPANESE_EXTRAS = /リフト|コース|ゲレンデ|第|\((?:[ab]線|\d+人乗リ|非圧雪)\)|[ab]線$|[\s・･,.&「」()（）\-‐–—ー〜~_]/g;
+
+/** "第１ペアリフトA線", "第一ペアリフト" and "第1ペア" are the same. */
+function japaneseKey(name: string): string {
+  const text = name
+    .normalize('NFKC')
+    .toLowerCase()
+    // The map writes some lifts with their number in front: 5 温泉第１ペア
+    .replace(/^\d+ (?=\D)/, '')
+    // Hiragana and katakana are the same sounds: からまつ, カラマツ
+    .replace(/[\u3041-\u3096]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60))
+    .replace(/第([一二三四五六七八九])/g, (_, c: string) => `第${KANJI_NUMBERS.indexOf(c) + 1}`)
+    .replace(/i{2,3}$/, (c) => String(c.length))
+    .replace(/クワット|クアッド/g, 'クワッド')
+    .replace(/日陰/g, '日影')
+    .replace(/[ヶケ]/g, 'ヶ')
+    .replace(/[ノ之]/g, 'ノ');
+  return text.replace(JAPANESE_EXTRAS, '') || text;
+}
+
 /** "L'Arpette II" and "ARPETTE 2" are the same: the map and the websites spell names their own way. */
 export function nameKey(name: string): string {
+  if (/[\u3040-\u30ff\u4e00-\u9fff]/.test(name)) return japaneseKey(name);
   return name
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
@@ -108,7 +131,7 @@ export function nameKey(name: string): string {
 }
 
 /** "Arpette 1" to "Arpette 3", or "Levasset haut" and "bas", are parts of one run on the map. */
-const baseKey = (key: string): string => key.replace(/ (\d|haut|bas)$/, '');
+const baseKey = (key: string): string => key.replace(/ (\d|haut|bas)$|[上中下]部$/, '');
 
 /** Names that no rule links: the map's name, then the website's. */
 const ALIASES = {
@@ -132,14 +155,9 @@ function aliases(rows: string[][]): Record<string, string[]> {
 
 const LEVEL_COLOR: Record<string, string> = { 1: 'green', [BLUE_LEVEL]: 'blue', 2: 'red', 3: 'black' };
 
-/** Which website speaks for this place. The Ponturin valley lies between the two ski areas. */
-export function sourceIdAt(lat: number, lon: number): string {
-  return lat > 45.53 && lon > 6.75 ? 'les-arcs' : 'la-plagne';
-}
-
-/** "16:20" in France now. Both websites give their hours in local time. */
-const clockInFrance = (now: number): string =>
-  new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
+/** "16:20" at the resort now. The websites give their hours in local time. */
+const clockAt = (now: number, timeZone: string): string =>
+  new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
 
 function combine(items: ConditionItem[], clock: string): Pick<RunCondition, 'status' | 'from' | 'to' | 'over'> {
   const has = (s: RunStatus) => items.some((i) => i.status === s);
@@ -164,21 +182,24 @@ export function matchConditions(
   labels: ReadonlyArray<Pick<RunLabel, 'ids' | 'kind' | 'name' | 'level'> & { lat: number; lon: number }>,
   sources: readonly ConditionSource[],
   now: number,
+  resortId = 'paradiski',
 ): Record<string, RunCondition> {
+  // Two websites that reuse names share this map; in Japan the map's own resort goes before its neighbours
+  const french = resortId === 'paradiski';
   const keyed = labels.map((label) => ({
     label,
     kind: label.kind === 'lift' ? ('lift' as const) : ('run' as const),
     key: nameKey(label.name),
-    side: sourceIdAt(label.lat, label.lon),
+    side: french ? sourceIdAt(label.lat, label.lon) : sources[0]?.id,
     color: label.kind === 'lift' ? null : (LEVEL_COLOR[label.level] ?? null),
   }));
   const items = sources.flatMap((source) => source.items.map((item) => ({ item, source, key: nameKey(item.name) })));
 
-  const clock = clockInFrance(now);
+  const clock = clockAt(now, french ? 'Europe/Paris' : DEFAULT_TIME_ZONE);
   const result: Record<string, RunCondition> = {};
   for (const { label, kind, key, side, color } of keyed) {
-    const alias = ALIASES[kind][key];
-    const own = items.filter((i) => i.item.kind === kind && (alias || i.source.id === side));
+    const alias = french ? ALIASES[kind][key] : undefined;
+    const own = items.filter((i) => i.item.kind === kind && (alias || !french || i.source.id === side));
     let found = own.filter((i) => (alias ? alias.includes(i.key) : i.key === key));
     if (found.length === 0) found = own.filter((i) => baseKey(i.key) === key);
     if (color && found.some((i) => i.item.color === color)) {
@@ -188,6 +209,7 @@ export function matchConditions(
       const theirs = new Set(found.map((i) => i.item.color));
       if (keyed.some((k) => k.kind === 'run' && k.key === key && k.side === side && k.color && theirs.has(k.color))) found = [];
     }
+    if (!french) found = found.filter((i) => i.source === found[0].source);
     const source = found[0]?.source ?? sources.find((s) => s.id === side);
     if (!source) continue;
     const { id, name, url, at } = source;
