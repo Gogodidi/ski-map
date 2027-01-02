@@ -232,6 +232,21 @@ final class TripStoreTests: XCTestCase {
         XCTAssertTrue(model.trips.isEmpty, "looking does not join")
     }
 
+    func testADayBeingEditedOutlivesTheMap() throws {
+        let team = LiveTeamBackend(api: TeamApiClient(), storage: NoTeamStorage(), runsLoop: false)
+        let model = TripsModel(team: team, api: api, storage: storage)
+        let day = try XCTUnwrap(CalendarDay("2027-02-14")), other = try XCTUnwrap(CalendarDay("2027-02-15"))
+        model.mapClosed()
+        XCTAssertFalse(model.returnsToDay, "nothing was being edited")
+        model.dayDraft = TripDayDraft(tripId: "t", date: day, before: TripDay(rev: 3), note: "Meet 9am", route: nil)
+        model.mapClosed()
+        XCTAssertTrue(model.returnsToDay)
+        XCTAssertEqual(model.draft("t", day)?.note, "Meet 9am")
+        XCTAssertEqual(model.draft("t", day)?.before.rev, 3)
+        XCTAssertNil(model.draft("t", other))
+        XCTAssertNil(model.draft("u", day))
+    }
+
     func testATripBecomesTheTeamWithoutSharingAnything() async throws {
         let id = try await store().join(code: "ABC234")
         let trip = try XCTUnwrap(store().trip(id))
