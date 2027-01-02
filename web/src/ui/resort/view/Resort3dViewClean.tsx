@@ -1467,7 +1467,12 @@ export function Resort3dViewClean({
   };
 
   const flowPage = stayFlow === 'meet' ? 'meet' : 'stay';
+  // What gets picked from a list shows as a card on the map, which a fully open drawer would cover
+  const uncoverMap = () => {
+    if (mobile && sheet === 'expand') setSheet('summary');
+  };
   const openStay = (flow: 'own' | 'app' | 'appAndOwn' | 'meet') => {
+    uncoverMap();
     if (day.view === 'edit') day.actions.cancelEdit();
     setSelectedEntry(null);
     setSelectedSpot(null);
@@ -1506,6 +1511,7 @@ export function Resort3dViewClean({
   }, [stayAbandoned]);
 
   const openDining = () => {
+    uncoverMap();
     setSelectedEntry(null);
     setSelectedSpot(null);
     setSelectedPoi(null);

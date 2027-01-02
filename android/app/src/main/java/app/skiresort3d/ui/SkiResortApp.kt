@@ -864,6 +864,7 @@ fun SkiResortApp(
                     localeCode = localeCode,
                     t = tripStrings,
                     onUseCode = useInviteCode,
+                    mapIsOpen = activeResort != null,
                     onOpenMap = { openResort(it, "portal", null) },
                     onPickLodging = { pick ->
                         openResort(pick.resortId, "portal", null)
