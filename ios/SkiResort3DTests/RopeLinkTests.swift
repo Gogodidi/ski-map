@@ -141,6 +141,16 @@ final class RopeLinkTests: XCTestCase {
         XCTAssertEqual(rope.peers[3]?.proximity, .far, "falls back to the signal strength")
     }
 
+    func testGoodbyeIsOneExtraFlag() {
+        var leaving = packet(slot: 4)
+        let usual = [UInt8](leaving.encode())
+        leaving.isLeaving = true
+        let bytes = [UInt8](leaving.encode())
+        XCTAssertEqual(bytes[9], usual[9] | 0x10)
+        XCTAssertEqual(bytes[..<9], usual[..<9], "older versions read everything else as before")
+        XCTAssertEqual(SafetyRopePacket.decode(leaving.encode()), leaving)
+    }
+
     func testPacketFromAndroidAdvertisement() {
         let sent = packet(slot: 4)
         XCTAssertEqual(SafetyRopePacket.decode(manufacturerData: Data([0x52, 0x53]) + sent.encode()), sent)

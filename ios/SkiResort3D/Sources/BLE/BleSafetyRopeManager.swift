@@ -70,9 +70,11 @@ final class BleSafetyRopeManager: NSObject, ObservableObject {
         latestLocationAt = at
     }
 
+    /// Starting the code that already runs changes nothing. Another code replaces it.
     func start(ropeCode: String, isCaptain: Bool = false, strings: AppStrings) {
         let cleaned = ropeCode.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        guard !cleaned.isEmpty else { return }
+        guard !cleaned.isEmpty, !(isActive && cleaned == self.ropeCode) else { return }
+        if isActive { stop() }
         self.ropeCode = cleaned
         self.memberSlot = isCaptain ? 0 : Int.random(in: 1...15)
         self.stateMachine = SafetyRopeStateMachine(
@@ -111,8 +113,11 @@ final class BleSafetyRopeManager: NSObject, ObservableObject {
         }
     }
 
+    /// Tells the teammates first, so that they get no alert about a lost contact.
     func stop() {
+        guard isActive else { return }
         isActive = false
+        let goodbye = characteristic
         sosAlert = false
         waitForMe = false
         broadcastTimer?.invalidate()
@@ -125,15 +130,29 @@ final class BleSafetyRopeManager: NSObject, ObservableObject {
         phones = [:]
         table.removeAll()
         peripheralManager?.stopAdvertising()
-        // Tells connected iPhones that we left. Otherwise they would see us as connected.
-        if peripheralManager?.state == .poweredOn { peripheralManager?.removeAllServices() }
+        endAwakeTask()
+        sayGoodbye(goodbye)
         characteristic = nil
         readReplies = [:]
         alerts.cancelAll()
-        endAwakeTask()
         peers = []
         stateMachine = nil
         bluetoothStateText = "stopped"
+    }
+
+    private func sayGoodbye(_ char: CBMutableCharacteristic?) {
+        guard let char, let pm = peripheralManager, pm.state == .poweredOn else { return }
+        var packet = buildCurrentPacket()
+        packet.isLeaving = true
+        pm.updateValue(packet.encode(), for: char, onSubscribedCentrals: nil)
+        stayAwakeUntilNextSend()
+        Task {
+            // Removing the service at once could drop the packet that is still on its way.
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+            guard !self.isActive else { return }
+            if pm.state == .poweredOn { pm.removeAllServices() }
+            self.endAwakeTask()
+        }
     }
 
     private func cameToForeground() {
@@ -321,6 +340,13 @@ final class BleSafetyRopeManager: NSObject, ObservableObject {
         calling[packet.memberSlot] = calls ? packet.sosAlert : nil
     }
 
+    private func forget(slot: Int) {
+        stateMachine?.removePeer(slot: slot)
+        peers = stateMachine?.sortedPeers() ?? []
+        alerts.cancelLost(slot: slot)
+        calling[slot] = nil
+    }
+
     private func receive(_ data: Data, from phone: CBPeripheral) {
         let id = phone.identifier
         guard isActive, let link = table.links[id], link.phase == .linked else { return }
@@ -335,11 +361,12 @@ final class BleSafetyRopeManager: NSObject, ObservableObject {
             rest(id, forMs: RopeLinkTable.otherTeamPauseMs)
             return
         }
-        if let unused = table.heard(id, slot: packet.memberSlot, nowMs: nowMs) {
-            stateMachine?.removePeer(slot: unused)
-            alerts.cancelLost(slot: unused)
-            calling[unused] = nil
+        if packet.isLeaving {
+            rest(id, forMs: RopeLinkTable.visitPauseMs)
+            forget(slot: packet.memberSlot)
+            return
         }
+        if let unused = table.heard(id, slot: packet.memberSlot, nowMs: nowMs) { forget(slot: unused) }
         receive(packet, rssi: link.rssi)
         stayAwakeUntilNextSend()
         if table.isOverLimit() { rest(id, forMs: RopeLinkTable.visitPauseMs) }
