@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { after, before, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { startDevServer } from '../dev-server.js';
-import { TEXT, appLink, codeFrom, dates, length } from '../join/text.js';
+import { TEXT, appLink, device, codeFrom, dates, length } from '../join/text.js';
 
 const PORT = 10013;
 const DAY = 24 * 3600_000;
@@ -42,7 +42,7 @@ async function call(method, path, token, body) {
 }
 const TRIP = { resort: 'paradiski', start: '2027-02-13', end: '2027-02-20' };
 const create = async (trip = TRIP) => (await call('POST', 'teams', null, { name: 'Les Arcs 2027', trip, profile: { name: 'Eric' } })).json;
-const join = async (code, name) => (await call('POST', `teams/${code}/members`, null, { profile: { name } })).json;
+const join = async (code, name) => (await call('POST', `teams/${code}/members`, null, { profile: { name }, trip: true })).json;
 const HOTEL = { id: 'way/12', name: 'Hôtel Aiguille Rouge', lat: 45.5724, lon: 6.8275 };
 const ROUTE = {
   id: 'r1', name: 'Morning', resortId: 'paradiski', createdAt: 1, updatedAt: 2,
@@ -162,14 +162,27 @@ test('deleting a trip deletes its days', async () => {
   assert.deepEqual(await dev.store.readDays(a.team.id), []);
 });
 
+test('an app from before trips is turned away instead of joining a trip as a plain team', async () => {
+  const a = await create();
+  const old = await call('POST', `teams/${a.team.code}/members`, null, { profile: { name: 'Old' } });
+  assert.deepEqual([old.status, old.json.error], [409, 'update_app']);
+  assert.equal((await call('GET', `invite/${a.team.code}`)).json.members, 1);
+});
+
 test('the invite page reads the code after #, and works without the app', async () => {
   const page = await fetch(`${dev.url}/join`);
   assert.equal(page.status, 200);
   assert.match(page.headers.get('content-security-policy'), /default-src 'none'/);
   for (const file of ['app.js', 'text.js', 'style.css']) assert.equal((await fetch(`${dev.url}/join/${file}`)).status, 200);
   assert.deepEqual(['#abc234', '#ABC234 ', '#ABC10', '', '#../x'].map(codeFrom), ['ABC234', 'ABC234', null, null, null]);
-  assert.equal(appLink('ABC234', 'iPhone'), 'skiresort3d://join/ABC234');
-  assert.match(appLink('ABC234', 'Linux; Android 15'), /^intent:\/\/join\/ABC234#Intent;scheme=skiresort3d;.*fallback_url=https%3A/);
+  const here = 'https://example.org/api/join';
+  assert.equal(appLink('ABC234', 'iPhone', here), 'skiresort3d://join/ABC234');
+  const android = appLink('ABC234', 'Linux; Android 15', here);
+  assert.match(android, /^intent:\/\/join\/ABC234#Intent;scheme=skiresort3d;package=com\.ericlin\.skimap;/);
+  // Without the app, Android comes back to this page, so that the invitation is still there after installing.
+  assert.equal(decodeURIComponent(/fallback_url=([^;]*);/.exec(android)[1]), `${here}?get#ABC234`);
+  const on = (ua, touch = 0) => device({ userAgent: ua, maxTouchPoints: touch });
+  assert.deepEqual([on('iPhone', 5), on('Linux; Android 15', 5), on('Macintosh', 5), on('Macintosh'), on('Windows NT')], ['iphone', 'android', 'iphone', 'computer', 'computer']);
   assert.equal(length(TRIP), 8);
   assert.match(dates(TRIP, 'en'), /February 13\s–\s20, 2027/);
   const keys = Object.keys(TEXT.zh).sort();

@@ -89,7 +89,7 @@ private const val MAX_TRIP_DAYS = 60
 private const val MAX_NAME = 32
 private const val MAX_NOTE = 200
 
-internal fun tripLink(code: String) = TeamRules.buildTripLink(BuildConfig.TEAM_API_URL, code)
+internal fun tripLink(code: String) = TeamRules.buildInviteLink(BuildConfig.TEAM_API_URL, code)
 
 internal fun shareTrip(context: Context, trip: SavedTrip, localeCode: String, t: TripStrings) {
     val text = t.inviteMessage(trip.name, datesLabel(trip.start, trip.end, localeCode), tripLink(trip.code))
