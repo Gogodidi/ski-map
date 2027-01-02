@@ -1,6 +1,9 @@
 package app.skiresort3d.ui.records
 
 import android.text.format.DateFormat
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.layout.Layout
 import androidx.compose.foundation.layout.heightIn
@@ -164,6 +167,9 @@ fun RecordsScreen(
                 }
             },
             actions = {
+                val importName = if (subTab == 0) strings.importTrackBtn else strings.importRouteGpxBtn
+                // With large text on a small phone the name would push the page title away.
+                val iconOnly = LocalConfiguration.current.let { it.screenWidthDp / it.fontScale } < 300f
                 OutlinedButton(
                     onClick = if (subTab == 0) onImportClick else onImportRouteClick,
                     shape = RoundedCornerShape(999.dp),
@@ -172,15 +178,13 @@ fun RecordsScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.FileUpload,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
+                        contentDescription = importName.takeIf { iconOnly },
+                        modifier = Modifier.size(if (iconOnly) 22.dp else 16.dp),
                     )
-                    Spacer(modifier = Modifier.size(4.dp))
-                    Text(
-                        text = if (subTab == 0) strings.importTrackBtn else strings.importRouteGpxBtn,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
+                    if (!iconOnly) {
+                        Spacer(modifier = Modifier.size(4.dp))
+                        Text(text = importName, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             },
         )
@@ -706,6 +710,7 @@ private fun DayHeader(day: Long, tracks: List<TrackEntity>, unitSystem: UnitSyst
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TrackHistoryCard(
     track: TrackEntity,
@@ -731,46 +736,52 @@ private fun TrackHistoryCard(
             modifier = Modifier.fillMaxWidth().padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            // With large text the time goes below the badges.
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Surface(
-                    color = if (isSki) OnlineBlueBg else OfflineGreenBg,
-                    shape = RoundedCornerShape(6.dp),
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Text(
-                        text = if (isSki) strings.modeSki else strings.modeHike,
-                        color = if (isSki) AlpineBlue else OfflineGreen,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                    )
-                }
-                if (track.demCorrected) {
-                    Surface(color = AlpineIce, shape = RoundedCornerShape(6.dp)) {
+                    Surface(
+                        color = if (isSki) OnlineBlueBg else OfflineGreenBg,
+                        shape = RoundedCornerShape(6.dp),
+                    ) {
                         Text(
-                            text = strings.demCorrectedBadge,
-                            color = AlpineMuted,
+                            text = if (isSki) strings.modeSki else strings.modeHike,
+                            color = if (isSki) AlpineBlue else OfflineGreen,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                         )
                     }
-                }
-                if (track.source == "imported") {
-                    Surface(color = BcOrangeBg, shape = RoundedCornerShape(6.dp)) {
-                        Text(
-                            text = strings.importedBadge,
-                            color = Color(0xFF8A4B00),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                        )
+                    if (track.demCorrected) {
+                        Surface(color = AlpineIce, shape = RoundedCornerShape(6.dp)) {
+                            Text(
+                                text = strings.demCorrectedBadge,
+                                color = AlpineMuted,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
+                    if (track.source == "imported") {
+                        Surface(color = BcOrangeBg, shape = RoundedCornerShape(6.dp)) {
+                            Text(
+                                text = strings.importedBadge,
+                                color = Color(0xFF8A4B00),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            )
+                        }
                     }
                 }
-                Spacer(modifier = Modifier.weight(1f))
-                Text(dateStr, fontSize = 13.sp, color = AlpineMuted)
+                Text(dateStr, fontSize = 13.sp, color = AlpineMuted, softWrap = false)
             }
 
             Text(
@@ -782,7 +793,7 @@ private fun TrackHistoryCard(
                 overflow = TextOverflow.Ellipsis,
             )
 
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(formatDist(track.totalDistanceM, unitSystem), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = AlpineInk)
                 if (isSki) {
                     Text("${rides.runsCount(track.skiRunCount)} · −${formatEle(track.skiVerticalDropM, unitSystem)}", fontSize = 12.sp, color = AlpineMuted)
