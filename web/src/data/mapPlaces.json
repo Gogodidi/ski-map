@@ -37,6 +37,7 @@
    {"kind":"lift","rank":3,"lat":42.84683,"lon":140.67519,"name":"アッパービレッジゴンドラ","en":"Upper Village Gondola"}
   ],
   "furano": [
+   {"kind":"resort","rank":1,"lat":43.333,"lon":142.338,"name":"富良野スキー場","zh":"富良野","en":"Furano Ski Resort"},
    {"kind":"resort","rank":2,"lat":43.411,"lon":142.42026,"name":"中富良野北星スキー場","en":"Nakafurano Hokusei Ski Area"},
    {"kind":"resort","rank":2,"lat":43.46331,"lon":142.481,"name":"上富良野町日の出スキー場","en":"Kamifuranocho Hinode Ski Area"},
    {"kind":"resort","rank":2,"lat":43.15647,"lon":142.54968,"name":"国設南ふらのスキー場","en":"Minami Furano"},
@@ -59,6 +60,7 @@
    {"kind":"lift","rank":3,"lat":43.32658,"lon":142.33994,"name":"富良野ロープウェー","en":"Furano Ropeway"}
   ],
   "rusutsu": [
+   {"kind":"resort","rank":1,"lat":42.7313,"lon":140.9147,"name":"ルスツリゾート","zh":"留壽都","en":"Rusutsu Resort"},
    {"kind":"resort","rank":1,"lat":42.867,"lon":140.67,"name":"ニセコユナイテッド","zh":"二世谷","en":"Niseko United"},
    {"kind":"resort","rank":2,"lat":42.85472,"lon":140.88442,"name":"京極町民スキー場","en":"Kyogoku Chomin Ski Area"},
    {"kind":"resort","rank":2,"lat":42.8468,"lon":141.0946,"name":"中山峠スキー場","en":"Nakayamatoge Ski Area"},
@@ -88,6 +90,7 @@
    {"kind":"lift","rank":3,"lat":42.75091,"lon":140.89116,"name":"ウエストゴンドラ","en":"West Gondola"}
   ],
   "hakuba-happo-one": [
+   {"kind":"resort","rank":1,"lat":36.7,"lon":137.818,"name":"白馬八方尾根","en":"Hakuba Happo-One"},
    {"kind":"resort","rank":1,"lat":36.6717,"lon":137.8249,"name":"白馬五竜＆Hakuba47","zh":"白馬五龍・47","en":"Hakuba Goryu & Hakuba47"},
    {"kind":"resort","rank":1,"lat":36.7596,"lon":137.8463,"name":"つがいけマウンテンリゾート","zh":"白馬栂池","en":"Tsugaike Mountain Resort"},
    {"kind":"resort","rank":1,"lat":36.7253,"lon":137.8454,"name":"白馬岩岳スノーフィールド","zh":"白馬岩岳","en":"Hakuba Iwatake"},
@@ -229,6 +232,7 @@
    {"kind":"lift","rank":3,"lat":36.89416,"lon":138.76717,"name":"みつまたロープウェイ","en":"mitsumata ropeway"}
   ],
   "nozawa-onsen": [
+   {"kind":"resort","rank":1,"lat":36.9167,"lon":138.4688,"name":"野沢温泉スキー場","zh":"野澤溫泉","en":"Nozawa Onsen"},
    {"kind":"resort","rank":1,"lat":36.842,"lon":138.75,"name":"苗場・かぐら・田代","zh":"苗場・神樂・田代","en":"Naeba / Kagura / Tashiro"},
    {"kind":"resort","rank":1,"lat":36.9524,"lon":138.7864,"name":"石打丸山・GALA湯沢・湯沢高原","zh":"石打丸山・GALA 湯澤・湯澤高原","en":"Ishiuchi Maruyama / GALA Yuzawa / Yuzawa Kogen"},
    {"kind":"resort","rank":1,"lat":36.779,"lon":138.471,"name":"竜王スキーパーク","zh":"龍王","en":"Ryuoo Ski Park"},
@@ -335,6 +339,7 @@
    {"kind":"lift","rank":3,"lat":36.68074,"lon":137.82249,"name":"ゴンドラリフトLine8","en":"Gondola Lift Line 8"}
   ],
   "kiroro": [
+   {"kind":"resort","rank":1,"lat":43.0628,"lon":141.0057,"name":"キロロリゾート","zh":"喜樂樂","en":"Kiroro Resort"},
    {"kind":"resort","rank":1,"lat":43.0867,"lon":141.2042,"name":"サッポロテイネ","zh":"札幌手稻","en":"Sapporo Teine"},
    {"kind":"resort","rank":1,"lat":43.0731,"lon":141.07,"name":"札幌国際スキー場","zh":"札幌國際","en":"Sapporo Kokusai"},
    {"kind":"resort","rank":1,"lat":43.1736,"lon":140.97128,"name":"小樽天狗山スキー場","zh":"小樽天狗山","en":"Otaru Tenguyama"},
@@ -362,10 +367,10 @@
    {"kind":"station","rank":2,"lat":43.13352,"lon":141.19214,"name":"ほしみ","en":"Hoshimi"},
    {"kind":"station","rank":2,"lat":43.13234,"lon":141.21097,"name":"星置","en":"Hoshioki"},
    {"kind":"station","rank":2,"lat":43.19673,"lon":140.85594,"name":"蘭島","en":"Ranshima"},
-   {"kind":"lift","rank":3,"lat":43.06307,"lon":141.00551,"name":"キロロゴンドラ","en":"Kiroro Gondola"},
    {"kind":"lift","rank":3,"lat":43.0704,"lon":140.98629,"name":"ゲートウェイエクスプレス","en":"Gateway Express"}
   ],
   "hoshino-tomamu": [
+   {"kind":"resort","rank":1,"lat":43.0715,"lon":142.6165,"name":"星野リゾート トマム","zh":"星野 TOMAMU","en":"Hoshino Resorts Tomamu"},
    {"kind":"resort","rank":1,"lat":43.17606,"lon":142.79575,"name":"サホロリゾートスキー場","zh":"十勝 Sahoro 渡假村","en":"Tokachi Sahoro Resort"},
    {"kind":"resort","rank":2,"lat":43.15647,"lon":142.54968,"name":"国設南ふらのスキー場","en":"Minami Furano"},
    {"kind":"resort","rank":2,"lat":43.09097,"lon":142.82657,"name":"新得山スキー場","en":"Shintokuyama"},
@@ -381,6 +386,7 @@
    {"kind":"lift","rank":3,"lat":43.07224,"lon":142.60826,"name":"雲海テラスゴンドラ","en":"Unkai Gondola"}
   ],
   "zao-onsen": [
+   {"kind":"resort","rank":1,"lat":38.1613,"lon":140.4062,"name":"蔵王温泉スキー場","zh":"藏王溫泉","en":"Zao Onsen"},
    {"kind":"resort","rank":2,"lat":38.12927,"lon":140.48306,"name":"みやぎ蔵王スキー場 すみかわスノーパーク","en":"Miyagi Zao Sumikawasu Snow Park"},
    {"kind":"resort","rank":2,"lat":38.21577,"lon":140.51121,"name":"みやぎ蔵王セントメリースキー場","en":"St. Mary"},
    {"kind":"resort","rank":2,"lat":38.068,"lon":140.50904,"name":"みやぎ蔵王白石スキー場","en":"Miyagi Zao Shiroishi Ski Resort"},
@@ -397,7 +403,6 @@
    {"kind":"village","rank":1,"lat":38.33313,"lon":140.28312,"name":"中山町","en":"Nakayama"},
    {"kind":"village","rank":1,"lat":38.17772,"lon":140.6431,"name":"川崎町","en":"Kawasaki"},
    {"kind":"village","rank":1,"lat":38.09809,"lon":140.65875,"name":"蔵王町","zh":"藏王町","en":"Zao"},
-   {"kind":"village","rank":3,"lat":38.16793,"lon":140.40034,"name":"蔵王温泉","en":"Zao-onsen"},
    {"kind":"village","rank":3,"lat":38.13316,"lon":140.4005,"name":"蔵王"},
    {"kind":"peak","rank":2,"lat":38.11037,"lon":140.35603,"name":"高畠山","ele":764},
    {"kind":"peak","rank":2,"lat":38.1032,"lon":140.39026,"name":"高森山","ele":924},
@@ -415,6 +420,7 @@
    {"kind":"lift","rank":3,"lat":38.17086,"lon":140.40989,"name":"蔵王スカイケーブル","en":"Zao Sky Cable"}
   ],
   "appi-kogen": [
+   {"kind":"resort","rank":1,"lat":39.9874,"lon":140.9634,"name":"安比高原スキー場","zh":"安比高原","en":"Appi Kogen"},
    {"kind":"resort","rank":1,"lat":39.78439,"lon":140.91777,"name":"雫石スキー場","zh":"雫石滑雪場","en":"Shizukuishi Ski Resort"},
    {"kind":"resort","rank":1,"lat":39.76238,"lon":140.77116,"name":"たざわ湖スキー場","zh":"田澤湖滑雪場","en":"Tazawako Ski Resort"},
    {"kind":"resort","rank":2,"lat":39.89712,"lon":140.94372,"name":"八幡平リゾート","en":"Hachimantai Resort Shimokura Ski area"},
@@ -453,6 +459,7 @@
    {"kind":"lift","rank":3,"lat":39.98896,"lon":140.96561,"name":"安比ゴンドラ","en":"Appi Gondola"}
   ],
   "sapporo-teine": [
+   {"kind":"resort","rank":1,"lat":43.0867,"lon":141.2042,"name":"サッポロテイネ","zh":"札幌手稻","en":"Sapporo Teine"},
    {"kind":"resort","rank":1,"lat":43.0628,"lon":141.0057,"name":"キロロリゾート","zh":"喜樂樂","en":"Kiroro Resort"},
    {"kind":"resort","rank":1,"lat":43.0731,"lon":141.07,"name":"札幌国際スキー場","zh":"札幌國際","en":"Sapporo Kokusai"},
    {"kind":"resort","rank":1,"lat":43.1736,"lon":140.97128,"name":"小樽天狗山スキー場","zh":"小樽天狗山","en":"Otaru Tenguyama"},
@@ -489,6 +496,7 @@
    {"kind":"lift","rank":3,"lat":43.08849,"lon":141.20627,"name":"エイトゴンドラ","en":"Eight Gondola"}
   ],
   "tsugaike": [
+   {"kind":"resort","rank":1,"lat":36.7596,"lon":137.8463,"name":"つがいけマウンテンリゾート","zh":"白馬栂池","en":"Tsugaike Mountain Resort"},
    {"kind":"resort","rank":1,"lat":36.7,"lon":137.818,"name":"白馬八方尾根","en":"Hakuba Happo-One"},
    {"kind":"resort","rank":1,"lat":36.6717,"lon":137.8249,"name":"白馬五竜＆Hakuba47","zh":"白馬五龍・47","en":"Hakuba Goryu & Hakuba47"},
    {"kind":"resort","rank":1,"lat":36.7253,"lon":137.8454,"name":"白馬岩岳スノーフィールド","zh":"白馬岩岳","en":"Hakuba Iwatake"},
@@ -531,10 +539,10 @@
    {"kind":"station","rank":2,"lat":36.63694,"lon":137.84136,"name":"南神城","en":"Minami-Kamishiro"},
    {"kind":"station","rank":2,"lat":36.88715,"lon":137.86541,"name":"平岩","en":"Hiraiwa"},
    {"kind":"station","rank":2,"lat":36.73432,"lon":137.65156,"name":"鐘釣","en":"Kanetsuri"},
-   {"kind":"lift","rank":3,"lat":36.7588,"lon":137.84861,"name":"Eve Gondola"},
    {"kind":"lift","rank":3,"lat":36.77047,"lon":137.82605,"name":"栂池ロープウェイ","en":"Tsugaike Ropeway"}
   ],
   "hakuba-iwatake": [
+   {"kind":"resort","rank":1,"lat":36.7253,"lon":137.8454,"name":"白馬岩岳スノーフィールド","zh":"白馬岩岳","en":"Hakuba Iwatake"},
    {"kind":"resort","rank":1,"lat":36.7,"lon":137.818,"name":"白馬八方尾根","en":"Hakuba Happo-One"},
    {"kind":"resort","rank":1,"lat":36.6717,"lon":137.8249,"name":"白馬五竜＆Hakuba47","zh":"白馬五龍・47","en":"Hakuba Goryu & Hakuba47"},
    {"kind":"resort","rank":1,"lat":36.7596,"lon":137.8463,"name":"つがいけマウンテンリゾート","zh":"白馬栂池","en":"Tsugaike Mountain Resort"},
@@ -640,6 +648,7 @@
    {"kind":"lift","rank":3,"lat":36.93951,"lon":138.78505,"name":"ランドー","en":"Landau"}
   ],
   "ryuoo": [
+   {"kind":"resort","rank":1,"lat":36.779,"lon":138.471,"name":"竜王スキーパーク","zh":"龍王","en":"Ryuoo Ski Park"},
    {"kind":"resort","rank":1,"lat":36.842,"lon":138.75,"name":"苗場・かぐら・田代","zh":"苗場・神樂・田代","en":"Naeba / Kagura / Tashiro"},
    {"kind":"resort","rank":1,"lat":36.9167,"lon":138.4688,"name":"野沢温泉スキー場","zh":"野澤溫泉","en":"Nozawa Onsen"},
    {"kind":"resort","rank":1,"lat":36.761,"lon":138.52,"name":"志賀高原（焼額山・奥志賀・中央）","zh":"志賀高原 燒額山・奧志賀・中央區域","en":"Shiga Kogen (Yakebitaiyama / Okushiga / Central)"},
@@ -692,8 +701,7 @@
    {"kind":"station","rank":2,"lat":36.88492,"lon":138.37853,"name":"信濃平","en":"Shinano-Taira"},
    {"kind":"station","rank":2,"lat":36.76906,"lon":138.32364,"name":"替佐","en":"Kaesa"},
    {"kind":"station","rank":2,"lat":36.75375,"lon":138.31945,"name":"上今井","en":"Kamiimai"},
-   {"kind":"station","rank":2,"lat":36.73143,"lon":138.30715,"name":"立ヶ花","en":"Tategahana"},
-   {"kind":"lift","rank":3,"lat":36.77941,"lon":138.47009,"name":"竜王RW","en":"Dragon King RW"}
+   {"kind":"station","rank":2,"lat":36.73143,"lon":138.30715,"name":"立ヶ花","en":"Tategahana"}
   ],
   "shiga-kogen": [
    {"kind":"resort","rank":1,"lat":36.842,"lon":138.75,"name":"苗場・かぐら・田代","zh":"苗場・神樂・田代","en":"Naeba / Kagura / Tashiro"},
@@ -797,6 +805,7 @@
    {"kind":"lift","rank":3,"lat":36.88833,"lon":138.16156,"name":"妙高高原スカイケーブル","en":"Sky Cable"}
   ],
   "madarao": [
+   {"kind":"resort","rank":1,"lat":36.848,"lon":138.28,"name":"斑尾高原スキー場","zh":"斑尾高原","en":"Madarao Mountain Resort"},
    {"kind":"resort","rank":1,"lat":36.9167,"lon":138.4688,"name":"野沢温泉スキー場","zh":"野澤溫泉","en":"Nozawa Onsen"},
    {"kind":"resort","rank":1,"lat":36.779,"lon":138.471,"name":"竜王スキーパーク","zh":"龍王","en":"Ryuoo Ski Park"},
    {"kind":"resort","rank":1,"lat":36.761,"lon":138.52,"name":"志賀高原（焼額山・奥志賀・中央）","zh":"志賀高原 燒額山・奧志賀・中央區域","en":"Shiga Kogen (Yakebitaiyama / Okushiga / Central)"},
@@ -846,6 +855,7 @@
    {"kind":"station","rank":2,"lat":36.76107,"lon":138.39358,"name":"信濃竹原","en":"Shinanotakehara"}
   ],
   "karuizawa-prince": [
+   {"kind":"resort","rank":1,"lat":36.3364,"lon":138.6436,"name":"軽井沢プリンスホテルスキー場","zh":"輕井澤王子","en":"Karuizawa Prince Hotel Ski Resort"},
    {"kind":"resort","rank":2,"lat":36.42115,"lon":138.62684,"name":"プレジデントリゾート軽井沢　軽井沢スノーパーク","en":"Karuizawa Snow Park"},
    {"kind":"resort","rank":2,"lat":36.28749,"lon":138.51339,"name":"パラダ","en":"Saku Ski Garden Parada"},
    {"kind":"resort","rank":2,"lat":36.40851,"lon":138.46372,"name":"高峰マウンテンパークスキー場","en":"Takamine Mountain Park Ski Area"},
@@ -887,6 +897,7 @@
    {"kind":"station","rank":2,"lat":36.23058,"lon":138.47927,"name":"中込","en":"Nakagomi"}
   ],
   "sapporo-kokusai": [
+   {"kind":"resort","rank":1,"lat":43.0731,"lon":141.07,"name":"札幌国際スキー場","zh":"札幌國際","en":"Sapporo Kokusai"},
    {"kind":"resort","rank":1,"lat":43.0628,"lon":141.0057,"name":"キロロリゾート","zh":"喜樂樂","en":"Kiroro Resort"},
    {"kind":"resort","rank":1,"lat":43.0867,"lon":141.2042,"name":"サッポロテイネ","zh":"札幌手稻","en":"Sapporo Teine"},
    {"kind":"resort","rank":1,"lat":43.1736,"lon":140.97128,"name":"小樽天狗山スキー場","zh":"小樽天狗山","en":"Otaru Tenguyama"},
@@ -924,6 +935,7 @@
    {"kind":"lift","rank":3,"lat":43.07031,"lon":141.07121,"name":"スカイキャビン8","en":"Sky Cabin 8"}
   ],
   "shiga-yokoteyama": [
+   {"kind":"resort","rank":1,"lat":36.6757,"lon":138.5131,"name":"志賀高原 横手山・渋峠","zh":"志賀高原 橫手山・澀峠","en":"Shiga Kogen Yokoteyama & Shibutoge"},
    {"kind":"resort","rank":1,"lat":36.842,"lon":138.75,"name":"苗場・かぐら・田代","zh":"苗場・神樂・田代","en":"Naeba / Kagura / Tashiro"},
    {"kind":"resort","rank":1,"lat":36.9167,"lon":138.4688,"name":"野沢温泉スキー場","zh":"野澤溫泉","en":"Nozawa Onsen"},
    {"kind":"resort","rank":1,"lat":36.779,"lon":138.471,"name":"竜王スキーパーク","zh":"龍王","en":"Ryuoo Ski Park"},
@@ -1003,6 +1015,7 @@
    {"kind":"lift","rank":3,"lat":35.99765,"lon":136.86286,"name":"SPゴンドラ"}
   ],
   "inawashiro": [
+   {"kind":"resort","rank":1,"lat":37.5817,"lon":140.0908,"name":"猪苗代スキー場","zh":"豬苗代","en":"Inawashiro Ski Resort"},
    {"kind":"resort","rank":1,"lat":37.60511,"lon":140.03709,"name":"星野リゾート ネコマ マウンテン","zh":"星野 Nekoma Mountain","en":"Nekoma Mountain"},
    {"kind":"resort","rank":2,"lat":37.61113,"lon":140.20458,"name":"猪苗代シャンツェ","en":"Inawashiro Schanze"},
    {"kind":"resort","rank":2,"lat":37.62364,"lon":140.23593,"name":"沼尻スキー場","en":"Numajiri Ski"},
@@ -1019,16 +1032,16 @@
    {"kind":"village","rank":1,"lat":37.56147,"lon":139.82177,"name":"会津坂下町","zh":"會津坂下町","en":"Aizubange"},
    {"kind":"village","rank":2,"lat":37.65582,"lon":139.93769,"name":"北塩原村","zh":"北鹽原村","en":"Kitashiobara"},
    {"kind":"village","rank":2,"lat":37.56576,"lon":139.88694,"name":"湯川村","en":"Yugawa"},
-   {"kind":"village","rank":3,"lat":37.57402,"lon":140.09245,"name":"字葉山"},
-   {"kind":"village","rank":3,"lat":37.58849,"lon":140.09447,"name":"字西赤道"},
-   {"kind":"village","rank":3,"lat":37.58125,"lon":140.09985,"name":"字隕下"},
-   {"kind":"village","rank":3,"lat":37.5777,"lon":140.0823,"name":"字龍ケ馬場"},
+   {"kind":"village","rank":3,"lat":37.57425,"lon":140.09721,"name":"字大沢"},
+   {"kind":"village","rank":3,"lat":37.58171,"lon":140.10187,"name":"字水滴"},
    {"kind":"village","rank":3,"lat":37.59003,"lon":140.12171,"name":"字清水東"},
    {"kind":"village","rank":3,"lat":37.58961,"lon":140.0574,"name":"字磐梯山"},
    {"kind":"village","rank":3,"lat":37.57621,"lon":140.06654,"name":"字天鏡台"},
    {"kind":"village","rank":3,"lat":37.59102,"lon":140.10518,"name":"字入竹小屋"},
+   {"kind":"village","rank":3,"lat":37.57016,"lon":140.0857,"name":"字平次郎沢山"},
    {"kind":"village","rank":3,"lat":37.60025,"lon":140.11583,"name":"字グミ沢原"},
    {"kind":"village","rank":3,"lat":37.57467,"lon":140.10821,"name":"字雛草"},
+   {"kind":"village","rank":3,"lat":37.56517,"lon":140.09454,"name":"字諏訪山"},
    {"kind":"peak","rank":2,"lat":37.59535,"lon":140.08726,"name":"赤埴山","en":"Akahaniyama","ele":1430},
    {"kind":"peak","rank":2,"lat":37.60966,"lon":140.08544,"name":"櫛ヶ峰","ele":1636},
    {"kind":"peak","rank":2,"lat":37.61166,"lon":140.02837,"name":"猫魔ヶ岳","en":"Nekomagatake","ele":1404},
@@ -1097,6 +1110,7 @@
    {"kind":"station","rank":2,"lat":37.13973,"lon":138.76859,"name":"しんざ","en":"Shinza"}
   ],
   "iwappara": [
+   {"kind":"resort","rank":1,"lat":36.94385,"lon":138.84216,"name":"岩原スキー場","zh":"岩原","en":"Iwappara"},
    {"kind":"resort","rank":1,"lat":36.842,"lon":138.75,"name":"苗場・かぐら・田代","zh":"苗場・神樂・田代","en":"Naeba / Kagura / Tashiro"},
    {"kind":"resort","rank":1,"lat":36.9524,"lon":138.7864,"name":"石打丸山・GALA湯沢・湯沢高原","zh":"石打丸山・GALA 湯澤・湯澤高原","en":"Ishiuchi Maruyama / GALA Yuzawa / Yuzawa Kogen"},
    {"kind":"resort","rank":1,"lat":37.0311,"lon":138.7952,"name":"上越国際スキー場","zh":"上越國際","en":"Joetsu Kokusai"},
@@ -1150,6 +1164,7 @@
    {"kind":"station","rank":2,"lat":37.04807,"lon":138.6714,"name":"越後鹿渡","en":"Echigo-Shikawatari"}
   ],
   "aomori-spring": [
+   {"kind":"resort","rank":1,"lat":40.68212,"lon":140.2858,"name":"青森スプリング・スキーリゾート","zh":"青森スプリング","en":"Aomori Spring Ski Resort"},
    {"kind":"resort","rank":2,"lat":40.63372,"lon":140.32808,"name":"岩木山百沢スキー場","en":"Iwakisan Hyakuzawa Ski Resort"},
    {"kind":"resort","rank":2,"lat":40.5739,"lon":140.39114,"name":"そうまロマントピアスキー場","en":"Soma Romantopia Ski Area"},
    {"kind":"resort","rank":2,"lat":40.88205,"lon":140.47854,"name":"嘉瀬スキー場","en":"Kase Ski Area"},
@@ -1180,10 +1195,10 @@
    {"kind":"station","rank":2,"lat":40.7366,"lon":140.43738,"name":"鶴泊","en":"Tsurudomari"},
    {"kind":"station","rank":2,"lat":40.74116,"lon":140.12501,"name":"陸奥柳田","en":"Mutsu-Yanagita"},
    {"kind":"station","rank":2,"lat":40.74581,"lon":140.09555,"name":"北金ヶ沢","en":"Kita-Kanegasawa"},
-   {"kind":"station","rank":2,"lat":40.67516,"lon":140.48063,"name":"林崎","en":"Hayashzaki"},
-   {"kind":"lift","rank":3,"lat":40.68106,"lon":140.28476,"name":"ゴンドラ","en":"The Gondola"}
+   {"kind":"station","rank":2,"lat":40.67516,"lon":140.48063,"name":"林崎","en":"Hayashzaki"}
   ],
   "kamui-ski-links": [
+   {"kind":"resort","rank":1,"lat":43.7009,"lon":142.19903,"name":"カムイスキーリンクス","zh":"神居滑雪場","en":"Kamui Ski Links"},
    {"kind":"resort","rank":1,"lat":43.75845,"lon":142.29921,"name":"サンタプレゼントパーク","zh":"聖誕禮物公園","en":"Santa Present Park"},
    {"kind":"resort","rank":2,"lat":43.74752,"lon":142.33195,"name":"伊ノ沢市民スキー場","en":"Inosawa Citizen Ski Area"},
    {"kind":"resort","rank":2,"lat":43.59026,"lon":142.44378,"name":"美瑛スキー場","en":"Biei Ski Area"},
@@ -1202,7 +1217,6 @@
    {"kind":"village","rank":1,"lat":43.76728,"lon":141.95839,"name":"秩父別町","en":"Chippubetsu"},
    {"kind":"village","rank":1,"lat":43.69629,"lon":142.45157,"name":"東神楽町","zh":"東神樂町","en":"Higashikagura"},
    {"kind":"village","rank":1,"lat":43.80681,"lon":141.93395,"name":"沼田町","en":"Numata"},
-   {"kind":"village","rank":3,"lat":43.70114,"lon":142.19445,"name":"神居町西丘"},
    {"kind":"village","rank":3,"lat":43.70855,"lon":142.22626,"name":"神居町神居古潭"},
    {"kind":"peak","rank":2,"lat":43.68981,"lon":142.21884,"name":"神居山","ele":799},
    {"kind":"station","rank":2,"lat":43.73252,"lon":142.13111,"name":"納内","en":"Osamunai"},
@@ -1212,10 +1226,10 @@
    {"kind":"station","rank":2,"lat":43.70227,"lon":142.38215,"name":"西瑞穂","en":"Nishi-Mizuho"},
    {"kind":"station","rank":2,"lat":43.68222,"lon":142.39356,"name":"西神楽","en":"Nishi-Kagura"},
    {"kind":"station","rank":2,"lat":43.78007,"lon":142.3848,"name":"新旭川","en":"Shin-Asahikawa"},
-   {"kind":"station","rank":2,"lat":43.66919,"lon":142.41458,"name":"西聖和","en":"Nishi-Seiwa"},
-   {"kind":"lift","rank":3,"lat":43.69983,"lon":142.20064,"name":"カムイゴンドラ","en":"Kamui Gondola"}
+   {"kind":"station","rank":2,"lat":43.66919,"lon":142.41458,"name":"西聖和","en":"Nishi-Seiwa"}
   ],
   "santa-present-park": [
+   {"kind":"resort","rank":1,"lat":43.75845,"lon":142.29921,"name":"サンタプレゼントパーク","zh":"聖誕禮物公園","en":"Santa Present Park"},
    {"kind":"resort","rank":1,"lat":43.7009,"lon":142.19903,"name":"カムイスキーリンクス","zh":"神居滑雪場","en":"Kamui Ski Links"},
    {"kind":"resort","rank":2,"lat":43.73046,"lon":142.53978,"name":"キャンモア・スキービレッジ","en":"Canmore Ski Resort"},
    {"kind":"resort","rank":2,"lat":43.83662,"lon":142.53571,"name":"当麻スキー場","en":"Touma Ski Area"},
@@ -1231,10 +1245,10 @@
    {"kind":"village","rank":1,"lat":43.6991,"lon":142.51042,"name":"東川町","en":"Higashikawa"},
    {"kind":"village","rank":1,"lat":43.82816,"lon":142.50833,"name":"当麻町","zh":"當麻町","en":"Tohma"},
    {"kind":"village","rank":1,"lat":43.87566,"lon":142.47724,"name":"比布町","en":"Pippu"},
-   {"kind":"village","rank":3,"lat":43.76218,"lon":142.29933,"name":"台場東四丁目"},
+   {"kind":"village","rank":3,"lat":43.76747,"lon":142.2979,"name":"台場一条六丁目"},
    {"kind":"village","rank":3,"lat":43.76205,"lon":142.31291,"name":"高砂台五丁目"},
-   {"kind":"village","rank":3,"lat":43.77128,"lon":142.30495,"name":"南が丘一丁目"},
-   {"kind":"village","rank":3,"lat":43.76968,"lon":142.29184,"name":"台場二条四丁目"},
+   {"kind":"village","rank":3,"lat":43.77215,"lon":142.30781,"name":"南が丘三丁目"},
+   {"kind":"village","rank":3,"lat":43.76811,"lon":142.2856,"name":"台場一条二丁目"},
    {"kind":"village","rank":3,"lat":43.74242,"lon":142.29774,"name":"神居町富岡"},
    {"kind":"peak","rank":2,"lat":43.79004,"lon":142.29537,"name":"近文山","en":"Mount Chikabumi","ele":223},
    {"kind":"station","rank":2,"lat":43.78933,"lon":142.32556,"name":"近文","en":"Chikabumi"},
@@ -1247,6 +1261,7 @@
    {"kind":"station","rank":2,"lat":43.7766,"lon":142.44104,"name":"東旭川","en":"Higashi-Asahikawa"}
   ],
   "hakuba-norikura": [
+   {"kind":"resort","rank":1,"lat":36.76953,"lon":137.8704,"name":"白馬乗鞍温泉スキー場","zh":"白馬乘鞍溫泉滑雪場","en":"Hakuba Norikura Onsen"},
    {"kind":"resort","rank":1,"lat":36.7,"lon":137.818,"name":"白馬八方尾根","en":"Hakuba Happo-One"},
    {"kind":"resort","rank":1,"lat":36.6717,"lon":137.8249,"name":"白馬五竜＆Hakuba47","zh":"白馬五龍・47","en":"Hakuba Goryu & Hakuba47"},
    {"kind":"resort","rank":1,"lat":36.7596,"lon":137.8463,"name":"つがいけマウンテンリゾート","zh":"白馬栂池","en":"Tsugaike Mountain Resort"},
@@ -1292,6 +1307,7 @@
    {"kind":"station","rank":2,"lat":36.63694,"lon":137.84136,"name":"南神城","en":"Minami-Kamishiro"}
   ],
   "hakuba-cortina": [
+   {"kind":"resort","rank":1,"lat":36.77873,"lon":137.88186,"name":"白馬コルチナスキー場","zh":"白馬 Cortina 滑雪場","en":"Hakuba Cortina"},
    {"kind":"resort","rank":1,"lat":36.7,"lon":137.818,"name":"白馬八方尾根","en":"Hakuba Happo-One"},
    {"kind":"resort","rank":1,"lat":36.6717,"lon":137.8249,"name":"白馬五竜＆Hakuba47","zh":"白馬五龍・47","en":"Hakuba Goryu & Hakuba47"},
    {"kind":"resort","rank":1,"lat":36.7596,"lon":137.8463,"name":"つがいけマウンテンリゾート","zh":"白馬栂池","en":"Tsugaike Mountain Resort"},
@@ -1331,6 +1347,7 @@
    {"kind":"station","rank":2,"lat":36.93794,"lon":137.86004,"name":"小滝","en":"Kotaki"}
   ],
   "kashimayari": [
+   {"kind":"resort","rank":1,"lat":36.60085,"lon":137.82921,"name":"鹿島槍スキー場","zh":"白馬鹿島槍滑雪場","en":"Kashimayari Ski Resort"},
    {"kind":"resort","rank":1,"lat":36.7,"lon":137.818,"name":"白馬八方尾根","en":"Hakuba Happo-One"},
    {"kind":"resort","rank":1,"lat":36.6717,"lon":137.8249,"name":"白馬五竜＆Hakuba47","zh":"白馬五龍・47","en":"Hakuba Goryu & Hakuba47"},
    {"kind":"resort","rank":1,"lat":36.7596,"lon":137.8463,"name":"つがいけマウンテンリゾート","zh":"白馬栂池","en":"Tsugaike Mountain Resort"},
@@ -1371,6 +1388,7 @@
    {"kind":"station","rank":2,"lat":36.64158,"lon":137.69467,"name":"インクライン上部","en":"Incline jobu"}
   ],
   "jigatake": [
+   {"kind":"resort","rank":1,"lat":36.5604,"lon":137.7983,"name":"爺ガ岳スキー場","zh":"爺岳滑雪場","en":"Jiigatake Ski Resort"},
    {"kind":"resort","rank":1,"lat":36.7,"lon":137.818,"name":"白馬八方尾根","en":"Hakuba Happo-One"},
    {"kind":"resort","rank":1,"lat":36.6717,"lon":137.8249,"name":"白馬五竜＆Hakuba47","zh":"白馬五龍・47","en":"Hakuba Goryu & Hakuba47"},
    {"kind":"resort","rank":1,"lat":36.7596,"lon":137.8463,"name":"つがいけマウンテンリゾート","zh":"白馬栂池","en":"Tsugaike Mountain Resort"},
@@ -1402,6 +1420,7 @@
    {"kind":"station","rank":2,"lat":36.44788,"lon":137.85465,"name":"安曇沓掛","en":"Azumi-Kutsukake"}
   ],
   "muikamachi-hakkaisan": [
+   {"kind":"resort","rank":1,"lat":37.11634,"lon":138.98479,"name":"六日町八海山スキー場","zh":"六日町八海山滑雪場","en":"Muikamachi Hakkaisan"},
    {"kind":"resort","rank":1,"lat":36.9524,"lon":138.7864,"name":"石打丸山・GALA湯沢・湯沢高原","zh":"石打丸山・GALA 湯澤・湯澤高原","en":"Ishiuchi Maruyama / GALA Yuzawa / Yuzawa Kogen"},
    {"kind":"resort","rank":1,"lat":37.0311,"lon":138.7952,"name":"上越国際スキー場","zh":"上越國際","en":"Joetsu Kokusai"},
    {"kind":"resort","rank":1,"lat":36.94385,"lon":138.84216,"name":"岩原スキー場","zh":"岩原","en":"Iwappara"},
@@ -1440,6 +1459,7 @@
    {"kind":"lift","rank":3,"lat":37.12255,"lon":138.99,"name":"八海山ロープウェイ","en":"Hakkaisan Ropeway"}
   ],
   "geto-kogen": [
+   {"kind":"resort","rank":1,"lat":39.23837,"lon":140.89665,"name":"夏油高原スキー場","zh":"夏油高原滑雪場","en":"Geto Kogen"},
    {"kind":"resort","rank":2,"lat":39.33983,"lon":140.78652,"name":"町営湯田スキー場","en":"Choei Yuda Ski Area"},
    {"kind":"resort","rank":2,"lat":39.15841,"lon":140.73309,"name":"ジュネス栗駒スキー場","en":"Jeunesse Kurikoma Ski Area"},
    {"kind":"resort","rank":2,"lat":39.39741,"lon":140.77181,"name":"志賀来スキー場","en":"Shigarai Ski Area"},
@@ -1468,10 +1488,10 @@
    {"kind":"station","rank":2,"lat":39.30085,"lon":140.7367,"name":"ゆだ高原","en":"Yuda-Kōgen"},
    {"kind":"station","rank":2,"lat":39.29839,"lon":141.07584,"name":"江釣子","en":"Ezuriko"},
    {"kind":"station","rank":2,"lat":39.27633,"lon":140.69965,"name":"黒沢","en":"Kurosawa"},
-   {"kind":"lift","rank":3,"lat":39.23412,"lon":140.89513,"name":"第一ゴンドラ","en":"No. 1 Gondola"},
-   {"kind":"lift","rank":3,"lat":39.23851,"lon":140.89586,"name":"第二ゴンドラ","en":"No. 2 Gondola"}
+   {"kind":"lift","rank":3,"lat":39.23412,"lon":140.89513,"name":"第一ゴンドラ","en":"No. 1 Gondola"}
   ],
   "shizukuishi": [
+   {"kind":"resort","rank":1,"lat":39.78439,"lon":140.91777,"name":"雫石スキー場","zh":"雫石滑雪場","en":"Shizukuishi Ski Resort"},
    {"kind":"resort","rank":1,"lat":39.9874,"lon":140.9634,"name":"安比高原スキー場","zh":"安比高原","en":"Appi Kogen"},
    {"kind":"resort","rank":1,"lat":39.76238,"lon":140.77116,"name":"たざわ湖スキー場","zh":"田澤湖滑雪場","en":"Tazawako Ski Resort"},
    {"kind":"resort","rank":2,"lat":39.88595,"lon":140.97815,"name":"八幡平リゾート パノラマスキー場","en":"Hachimantai Resort Panorama Ski Are"},
@@ -1500,6 +1520,7 @@
    {"kind":"lift","rank":3,"lat":39.79307,"lon":140.91917,"name":"雫石第二ゴンドラ"}
   ],
   "hakkoda": [
+   {"kind":"resort","rank":1,"lat":40.6805,"lon":140.844,"name":"八甲田スキー場","zh":"八甲田滑雪場","en":"Hakkoda Ski Area"},
    {"kind":"resort","rank":2,"lat":40.73388,"lon":140.7964,"name":"モヤヒルズ","en":"Moya Hills"},
    {"kind":"resort","rank":2,"lat":40.58503,"lon":140.98505,"name":"奥入瀬渓流温泉スキー場","en":"Oirase Keiryu Onsen Ski Area"},
    {"kind":"resort","rank":2,"lat":40.69875,"lon":141.09632,"name":"七戸町営スキー場","en":"Shichinohe Choei Ski Area"},
@@ -1516,6 +1537,7 @@
    {"kind":"lift","rank":3,"lat":40.67971,"lon":140.83812,"name":"八甲田ロープウェー","en":"Hakkoda Ropeway"}
   ],
   "otaru-tenguyama": [
+   {"kind":"resort","rank":1,"lat":43.1736,"lon":140.97128,"name":"小樽天狗山スキー場","zh":"小樽天狗山","en":"Otaru Tenguyama"},
    {"kind":"resort","rank":1,"lat":43.0628,"lon":141.0057,"name":"キロロリゾート","zh":"喜樂樂","en":"Kiroro Resort"},
    {"kind":"resort","rank":1,"lat":43.0867,"lon":141.2042,"name":"サッポロテイネ","zh":"札幌手稻","en":"Sapporo Teine"},
    {"kind":"resort","rank":1,"lat":43.0731,"lon":141.07,"name":"札幌国際スキー場","zh":"札幌國際","en":"Sapporo Kokusai"},
@@ -1528,11 +1550,10 @@
    {"kind":"village","rank":1,"lat":43.19541,"lon":140.78356,"name":"余市町","zh":"餘市町","en":"Yoichi"},
    {"kind":"village","rank":1,"lat":43.15147,"lon":140.76648,"name":"仁木町","en":"Niki"},
    {"kind":"village","rank":2,"lat":43.05823,"lon":140.90294,"name":"赤井川村","en":"Akaigawa"},
-   {"kind":"village","rank":3,"lat":43.18011,"lon":140.9733,"name":"最上","en":"Mogami"},
-   {"kind":"village","rank":3,"lat":43.17538,"lon":140.98404,"name":"松ヶ枝二丁目","en":"Matsugae 2-chome"},
+   {"kind":"village","rank":3,"lat":43.18183,"lon":140.98112,"name":"最上一丁目","en":"Mogami 1-chome"},
    {"kind":"village","rank":3,"lat":43.17065,"lon":140.9589,"name":"天狗山一丁目","en":"Tenguyama 1-chome"},
-   {"kind":"village","rank":3,"lat":43.18761,"lon":140.98083,"name":"緑三丁目","en":"Midori 3-chome"},
-   {"kind":"village","rank":3,"lat":43.18263,"lon":140.99052,"name":"入船五丁目","en":"Irifune 5-chome"},
+   {"kind":"village","rank":3,"lat":43.18665,"lon":140.97146,"name":"緑五丁目","en":"Midori 5-chome"},
+   {"kind":"village","rank":3,"lat":43.16968,"lon":140.98621,"name":"天神一丁目","en":"Tenjin 1-chome"},
    {"kind":"village","rank":3,"lat":43.16166,"lon":140.98377,"name":"天神二丁目","en":"Tenjin 2-chome"},
    {"kind":"peak","rank":2,"lat":43.15653,"lon":140.93434,"name":"於古発山","en":"Mount Okobachi","ele":708},
    {"kind":"peak","rank":2,"lat":43.21526,"lon":140.92908,"name":"樺山","en":"Kabayama","ele":167},
@@ -1540,10 +1561,10 @@
    {"kind":"station","rank":2,"lat":43.18081,"lon":141.02776,"name":"小樽築港","en":"Otaru-Chikkō"},
    {"kind":"station","rank":2,"lat":43.17691,"lon":141.06369,"name":"朝里","en":"Asari"},
    {"kind":"station","rank":2,"lat":43.19673,"lon":140.85594,"name":"蘭島","en":"Ranshima"},
-   {"kind":"station","rank":2,"lat":43.14348,"lon":141.15972,"name":"銭函","en":"Zenibako"},
-   {"kind":"lift","rank":3,"lat":43.17494,"lon":140.97366,"name":"観光ロープウェイ","en":"Sightseeing Ropeway"}
+   {"kind":"station","rank":2,"lat":43.14348,"lon":141.15972,"name":"銭函","en":"Zenibako"}
   ],
   "kandatsu": [
+   {"kind":"resort","rank":1,"lat":36.90325,"lon":138.80977,"name":"神立スノーリゾート","zh":"神立高原滑雪場","en":"Kandatsu Snow Resort"},
    {"kind":"resort","rank":1,"lat":36.842,"lon":138.75,"name":"苗場・かぐら・田代","zh":"苗場・神樂・田代","en":"Naeba / Kagura / Tashiro"},
    {"kind":"resort","rank":1,"lat":36.9167,"lon":138.4688,"name":"野沢温泉スキー場","zh":"野澤溫泉","en":"Nozawa Onsen"},
    {"kind":"resort","rank":1,"lat":36.9524,"lon":138.7864,"name":"石打丸山・GALA湯沢・湯沢高原","zh":"石打丸山・GALA 湯澤・湯澤高原","en":"Ishiuchi Maruyama / GALA Yuzawa / Yuzawa Kogen"},
@@ -1599,6 +1620,7 @@
    {"kind":"station","rank":2,"lat":36.80272,"lon":138.98657,"name":"湯檜曽","en":"Yubiso"}
   ],
   "naspa-ski-garden": [
+   {"kind":"resort","rank":1,"lat":36.92451,"lon":138.80501,"name":"NASPAスキーガーデン","zh":"NASPA 滑雪花園","en":"NASPA Ski Garden"},
    {"kind":"resort","rank":1,"lat":36.842,"lon":138.75,"name":"苗場・かぐら・田代","zh":"苗場・神樂・田代","en":"Naeba / Kagura / Tashiro"},
    {"kind":"resort","rank":1,"lat":36.9167,"lon":138.4688,"name":"野沢温泉スキー場","zh":"野澤溫泉","en":"Nozawa Onsen"},
    {"kind":"resort","rank":1,"lat":36.9524,"lon":138.7864,"name":"石打丸山・GALA湯沢・湯沢高原","zh":"石打丸山・GALA 湯澤・湯澤高原","en":"Ishiuchi Maruyama / GALA Yuzawa / Yuzawa Kogen"},
@@ -1634,10 +1656,10 @@
    {"kind":"village","rank":1,"lat":36.93388,"lon":138.81708,"name":"湯沢町","zh":"湯澤町","en":"Yuzawa"},
    {"kind":"village","rank":1,"lat":37.01431,"lon":138.65245,"name":"津南町","en":"Tsunan"},
    {"kind":"village","rank":2,"lat":36.88175,"lon":138.58615,"name":"栄村","zh":"榮村","en":"Sakae"},
-   {"kind":"village","rank":3,"lat":36.91997,"lon":138.80808,"name":"七谷切"},
+   {"kind":"village","rank":3,"lat":36.92059,"lon":138.81449,"name":"神立","en":"Kandatsu"},
    {"kind":"village","rank":3,"lat":36.93805,"lon":138.80701,"name":"瀧沢"},
-   {"kind":"village","rank":3,"lat":36.92307,"lon":138.82268,"name":"下戸沢"},
    {"kind":"village","rank":3,"lat":36.9124,"lon":138.80001,"name":"芝原"},
+   {"kind":"village","rank":3,"lat":36.92451,"lon":138.82419,"name":"田中"},
    {"kind":"peak","rank":2,"lat":36.92901,"lon":138.78316,"name":"大峰","ele":1172},
    {"kind":"peak","rank":2,"lat":36.94377,"lon":138.76953,"name":"高津倉山","en":"Mt. Takatsukura","ele":1181},
    {"kind":"peak","rank":2,"lat":36.88544,"lon":138.80302,"name":"白板山","ele":1248},
@@ -1645,7 +1667,6 @@
    {"kind":"peak","rank":2,"lat":36.90433,"lon":138.86288,"name":"柄沢山","ele":934},
    {"kind":"pass","rank":3,"lat":36.90846,"lon":138.79073,"name":"芝原峠"},
    {"kind":"hut","rank":3,"lat":36.97935,"lon":138.80188,"name":"アーバンヒル石打"},
-   {"kind":"station","rank":2,"lat":36.92426,"lon":138.83975,"name":"岩原スキー場前","en":"Iwappara-Ski-jo-mae"},
    {"kind":"station","rank":2,"lat":36.87475,"lon":138.8622,"name":"土樽","en":"Tsuchitaru"},
    {"kind":"station","rank":2,"lat":37.02138,"lon":138.8214,"name":"大沢","en":"Osawa"},
    {"kind":"station","rank":2,"lat":37.04156,"lon":138.84843,"name":"塩沢","en":"Shiozawa"},
@@ -1654,6 +1675,7 @@
    {"kind":"station","rank":2,"lat":37.04807,"lon":138.6714,"name":"越後鹿渡","en":"Echigo-Shikawatari"}
   ],
   "nakazato-snow-wood": [
+   {"kind":"resort","rank":1,"lat":36.90408,"lon":138.85348,"name":"中里スノーウッドスキー場","zh":"中里スノーウッド滑雪場","en":"Nakazato Snow Wood"},
    {"kind":"resort","rank":1,"lat":36.842,"lon":138.75,"name":"苗場・かぐら・田代","zh":"苗場・神樂・田代","en":"Naeba / Kagura / Tashiro"},
    {"kind":"resort","rank":1,"lat":36.9524,"lon":138.7864,"name":"石打丸山・GALA湯沢・湯沢高原","zh":"石打丸山・GALA 湯澤・湯澤高原","en":"Ishiuchi Maruyama / GALA Yuzawa / Yuzawa Kogen"},
    {"kind":"resort","rank":1,"lat":37.0311,"lon":138.7952,"name":"上越国際スキー場","zh":"上越國際","en":"Joetsu Kokusai"},
@@ -1688,7 +1710,7 @@
    {"kind":"village","rank":1,"lat":36.93388,"lon":138.81708,"name":"湯沢町","zh":"湯澤町","en":"Yuzawa"},
    {"kind":"village","rank":1,"lat":37.01431,"lon":138.65245,"name":"津南町","en":"Tsunan"},
    {"kind":"village","rank":2,"lat":36.88175,"lon":138.58615,"name":"栄村","zh":"榮村","en":"Sakae"},
-   {"kind":"village","rank":3,"lat":36.90607,"lon":138.84406,"name":"土樽","en":"Tsuchidaru"},
+   {"kind":"village","rank":3,"lat":36.90258,"lon":138.84015,"name":"居尻沢"},
    {"kind":"village","rank":3,"lat":36.9167,"lon":138.85173,"name":"鯨沢"},
    {"kind":"peak","rank":2,"lat":36.90433,"lon":138.86288,"name":"柄沢山","ele":934},
    {"kind":"peak","rank":2,"lat":36.91653,"lon":138.8625,"name":"方丈山","ele":843},
@@ -1699,12 +1721,14 @@
    {"kind":"peak","rank":2,"lat":36.85004,"lon":138.89505,"name":"矢場ノ頭","en":"Yabanoatama","ele":1490},
    {"kind":"peak","rank":2,"lat":36.86707,"lon":138.91964,"name":"武能岳","en":"Mt. Bunou","ele":1760},
    {"kind":"hut","rank":3,"lat":36.87925,"lon":138.92159,"name":"蓬ヒュッテ"},
+   {"kind":"station","rank":2,"lat":36.87475,"lon":138.8622,"name":"土樽","en":"Tsuchitaru"},
    {"kind":"station","rank":2,"lat":37.02138,"lon":138.8214,"name":"大沢","en":"Osawa"},
    {"kind":"station","rank":2,"lat":37.04156,"lon":138.84843,"name":"塩沢","en":"Shiozawa"},
    {"kind":"station","rank":2,"lat":36.80272,"lon":138.98657,"name":"湯檜曽","en":"Yubiso"},
    {"kind":"station","rank":2,"lat":36.77863,"lon":138.96899,"name":"水上","en":"Minakami"}
   ],
   "yuzawa-park": [
+   {"kind":"resort","rank":1,"lat":36.9242,"lon":138.85946,"name":"湯沢パークスキー場","zh":"湯沢パーク滑雪場","en":"Yuzawa Park"},
    {"kind":"resort","rank":1,"lat":36.842,"lon":138.75,"name":"苗場・かぐら・田代","zh":"苗場・神樂・田代","en":"Naeba / Kagura / Tashiro"},
    {"kind":"resort","rank":1,"lat":36.9524,"lon":138.7864,"name":"石打丸山・GALA湯沢・湯沢高原","zh":"石打丸山・GALA 湯澤・湯澤高原","en":"Ishiuchi Maruyama / GALA Yuzawa / Yuzawa Kogen"},
    {"kind":"resort","rank":1,"lat":37.0311,"lon":138.7952,"name":"上越国際スキー場","zh":"上越國際","en":"Joetsu Kokusai"},
@@ -1739,17 +1763,16 @@
    {"kind":"village","rank":1,"lat":37.06557,"lon":138.8761,"name":"南魚沼市","en":"Minamiuonuma"},
    {"kind":"village","rank":1,"lat":36.93388,"lon":138.81708,"name":"湯沢町","zh":"湯澤町","en":"Yuzawa"},
    {"kind":"village","rank":1,"lat":37.01431,"lon":138.65245,"name":"津南町","en":"Tsunan"},
-   {"kind":"village","rank":3,"lat":36.92753,"lon":138.85307,"name":"小坂"},
+   {"kind":"village","rank":3,"lat":36.92864,"lon":138.84912,"name":"土樽","en":"Tsuchidaru"},
    {"kind":"village","rank":3,"lat":36.93041,"lon":138.87039,"name":"岩清水"},
    {"kind":"village","rank":3,"lat":36.9167,"lon":138.85173,"name":"鯨沢"},
-   {"kind":"village","rank":3,"lat":36.92649,"lon":138.84271,"name":"添名"},
    {"kind":"peak","rank":2,"lat":36.91653,"lon":138.8625,"name":"方丈山","ele":843},
    {"kind":"peak","rank":2,"lat":36.90433,"lon":138.86288,"name":"柄沢山","ele":934},
-   {"kind":"station","rank":2,"lat":36.87475,"lon":138.8622,"name":"土樽","en":"Tsuchitaru"},
    {"kind":"station","rank":2,"lat":37.02138,"lon":138.8214,"name":"大沢","en":"Osawa"},
    {"kind":"station","rank":2,"lat":37.04156,"lon":138.84843,"name":"塩沢","en":"Shiozawa"}
   ],
   "maiko": [
+   {"kind":"resort","rank":1,"lat":36.97442,"lon":138.83576,"name":"舞子スノーリゾート","zh":"舞子滑雪渡假村","en":"Maiko Snow Resort"},
    {"kind":"resort","rank":1,"lat":36.842,"lon":138.75,"name":"苗場・かぐら・田代","zh":"苗場・神樂・田代","en":"Naeba / Kagura / Tashiro"},
    {"kind":"resort","rank":1,"lat":36.9524,"lon":138.7864,"name":"石打丸山・GALA湯沢・湯沢高原","zh":"石打丸山・GALA 湯澤・湯澤高原","en":"Ishiuchi Maruyama / GALA Yuzawa / Yuzawa Kogen"},
    {"kind":"resort","rank":1,"lat":37.0311,"lon":138.7952,"name":"上越国際スキー場","zh":"上越國際","en":"Joetsu Kokusai"},
@@ -1805,28 +1828,29 @@
    {"kind":"station","rank":2,"lat":37.09723,"lon":138.72935,"name":"土市","en":"Doichi"}
   ],
   "mount-racey": [
+   {"kind":"resort","rank":1,"lat":43.04634,"lon":141.97957,"name":"マウントレースイスキー場","zh":"Mount Racey 滑雪場","en":"Mount Racey"},
    {"kind":"resort","rank":2,"lat":43.16476,"lon":141.80989,"name":"萩の山市民スキー場","en":"Haginoyama Shimin Ski Area"},
    {"kind":"resort","rank":2,"lat":43.03816,"lon":141.74315,"name":"北長沼スキー場","en":"Kitanaganuma Ski Area"},
    {"kind":"resort","rank":2,"lat":43.24988,"lon":141.97963,"name":"桂沢国設スキー場","en":"Katsurazawa Kokusetsu Ski Area"},
    {"kind":"resort","rank":2,"lat":42.86422,"lon":141.79445,"name":"安平山 スキー場","en":"Anpeizan ski resort"},
    {"kind":"resort","rank":2,"lat":43.31989,"lon":141.94758,"name":"美唄国設スキー場","en":"Bibai Kokusetsu Ski Area"},
-   {"kind":"village","rank":1,"lat":43.05635,"lon":141.97391,"name":"夕張市","en":"Yubari"},
    {"kind":"village","rank":1,"lat":43.24576,"lon":141.87461,"name":"三笠市","en":"Mikasa"},
    {"kind":"village","rank":1,"lat":43.19606,"lon":141.77536,"name":"岩見沢市","zh":"岩見澤市","en":"Iwamizawa"},
    {"kind":"village","rank":1,"lat":42.9995,"lon":141.79061,"name":"由仁町","en":"Yuni"},
    {"kind":"village","rank":1,"lat":43.05629,"lon":141.7843,"name":"栗山町","en":"Kuriyama"},
    {"kind":"village","rank":1,"lat":43.01035,"lon":141.69511,"name":"長沼町","en":"Naganuma"},
-   {"kind":"village","rank":3,"lat":43.04703,"lon":141.9763,"name":"末広二丁目","en":"Suehiro 2-chome"},
-   {"kind":"village","rank":3,"lat":43.04931,"lon":141.96284,"name":"末広一丁目","en":"Suehiro 1-chome"},
-   {"kind":"village","rank":3,"lat":43.04058,"lon":141.96681,"name":"鹿の谷東丘町","en":"Shikanotani-Higashiokacho"},
+   {"kind":"village","rank":3,"lat":43.0538,"lon":141.97036,"name":"本町六丁目","en":"Honcho 6-chome"},
+   {"kind":"village","rank":3,"lat":43.05539,"lon":141.98332,"name":"本町三丁目","en":"Honcho 3-chome"},
+   {"kind":"village","rank":3,"lat":43.04465,"lon":141.95923,"name":"鹿の谷山手町","en":"Shikanotani-Yamatecho"},
    {"kind":"village","rank":3,"lat":43.05013,"lon":142.00235,"name":"社光","en":"Shako"},
+   {"kind":"village","rank":3,"lat":43.0348,"lon":141.97299,"name":"常盤","en":"Tokiwa"},
    {"kind":"station","rank":2,"lat":42.9367,"lon":142.03648,"name":"新夕張","en":"Shin-Yūbari"},
    {"kind":"station","rank":2,"lat":42.91483,"lon":141.89556,"name":"川端","en":"Kawabata"},
    {"kind":"station","rank":2,"lat":42.97574,"lon":141.79406,"name":"古山","en":"Furusan"},
-   {"kind":"station","rank":2,"lat":42.94502,"lon":141.80081,"name":"三川","en":"Mikawa"},
-   {"kind":"lift","rank":3,"lat":43.04807,"lon":141.9795,"name":"Shuttle Gondola 6"}
+   {"kind":"station","rank":2,"lat":42.94502,"lon":141.80081,"name":"三川","en":"Mikawa"}
   ],
   "lotte-arai": [
+   {"kind":"resort","rank":1,"lat":36.98948,"lon":138.15704,"name":"ロッテアライリゾート","zh":"Lotte Arai Resort","en":"Lotte Arai Resort"},
    {"kind":"resort","rank":1,"lat":36.9167,"lon":138.4688,"name":"野沢温泉スキー場","zh":"野澤溫泉","en":"Nozawa Onsen"},
    {"kind":"resort","rank":1,"lat":36.875,"lon":138.145,"name":"妙高高原（杉ノ原・池の平・赤倉）","zh":"妙高高原（杉之原・池之平・赤倉）","en":"Myoko Kogen (Suginohara / Ikenotaira / Akakura)"},
    {"kind":"resort","rank":1,"lat":36.848,"lon":138.28,"name":"斑尾高原スキー場","zh":"斑尾高原","en":"Madarao Mountain Resort"},
@@ -1845,7 +1869,6 @@
    {"kind":"village","rank":1,"lat":37.14788,"lon":138.23595,"name":"上越市","en":"Joetsu"},
    {"kind":"village","rank":1,"lat":36.85176,"lon":138.36544,"name":"飯山市","en":"Iiyama"},
    {"kind":"village","rank":1,"lat":36.80651,"lon":138.20696,"name":"信濃町","en":"Shinano"},
-   {"kind":"village","rank":3,"lat":36.98845,"lon":138.15796,"name":"大字両善寺"},
    {"kind":"village","rank":3,"lat":36.98408,"lon":138.18142,"name":"大字西菅沼新田"},
    {"kind":"peak","rank":2,"lat":37.00938,"lon":138.13768,"name":"粟立山","ele":1194},
    {"kind":"peak","rank":2,"lat":36.97088,"lon":138.13925,"name":"臼山","en":"Mt. Usu","ele":1085},
@@ -1861,6 +1884,7 @@
    {"kind":"lift","rank":3,"lat":36.99079,"lon":138.17008,"name":"新井ゴンドラ","en":"Arai Gondola"}
   ],
   "nekoma-mountain": [
+   {"kind":"resort","rank":1,"lat":37.60511,"lon":140.03709,"name":"星野リゾート ネコマ マウンテン","zh":"星野 Nekoma Mountain","en":"Nekoma Mountain"},
    {"kind":"resort","rank":1,"lat":37.5817,"lon":140.0908,"name":"猪苗代スキー場","zh":"豬苗代","en":"Inawashiro Ski Resort"},
    {"kind":"resort","rank":2,"lat":37.54593,"lon":140.15234,"name":"リステルスキーファンタジア","en":"Listel Ski Fantasia"},
    {"kind":"resort","rank":2,"lat":37.70601,"lon":140.12891,"name":"グランデコスノーリゾート","en":"Grandeco Snow Resort"},
@@ -1901,6 +1925,7 @@
    {"kind":"lift","rank":3,"lat":37.59334,"lon":140.04474,"name":"アルツゴンドラ"}
   ],
   "yuzawa-nakazato": [
+   {"kind":"resort","rank":1,"lat":36.91174,"lon":138.85467,"name":"湯沢中里スノーリゾート","zh":"湯沢中里滑雪渡假村","en":"Yuzawa Nakazato"},
    {"kind":"resort","rank":1,"lat":36.842,"lon":138.75,"name":"苗場・かぐら・田代","zh":"苗場・神樂・田代","en":"Naeba / Kagura / Tashiro"},
    {"kind":"resort","rank":1,"lat":36.9524,"lon":138.7864,"name":"石打丸山・GALA湯沢・湯沢高原","zh":"石打丸山・GALA 湯澤・湯澤高原","en":"Ishiuchi Maruyama / GALA Yuzawa / Yuzawa Kogen"},
    {"kind":"resort","rank":1,"lat":37.0311,"lon":138.7952,"name":"上越国際スキー場","zh":"上越國際","en":"Joetsu Kokusai"},
@@ -1934,7 +1959,6 @@
    {"kind":"village","rank":1,"lat":36.93388,"lon":138.81708,"name":"湯沢町","zh":"湯澤町","en":"Yuzawa"},
    {"kind":"village","rank":1,"lat":37.01431,"lon":138.65245,"name":"津南町","en":"Tsunan"},
    {"kind":"village","rank":2,"lat":36.88175,"lon":138.58615,"name":"栄村","zh":"榮村","en":"Sakae"},
-   {"kind":"village","rank":3,"lat":36.9167,"lon":138.85173,"name":"鯨沢"},
    {"kind":"village","rank":3,"lat":36.90607,"lon":138.84406,"name":"土樽","en":"Tsuchidaru"},
    {"kind":"village","rank":3,"lat":36.92667,"lon":138.84626,"name":"原"},
    {"kind":"village","rank":3,"lat":36.93025,"lon":138.85749,"name":"滝ノ又"},
@@ -1952,6 +1976,7 @@
    {"kind":"station","rank":2,"lat":36.77863,"lon":138.96899,"name":"水上","en":"Minakami"}
   ],
   "hakuba-sanosaka": [
+   {"kind":"resort","rank":1,"lat":36.62299,"lon":137.83652,"name":"白馬さのさかスキー場","zh":"白馬 Sanosaka","en":"Hakuba Sanosaka"},
    {"kind":"resort","rank":1,"lat":36.7,"lon":137.818,"name":"白馬八方尾根","en":"Hakuba Happo-One"},
    {"kind":"resort","rank":1,"lat":36.6717,"lon":137.8249,"name":"白馬五竜＆Hakuba47","zh":"白馬五龍・47","en":"Hakuba Goryu & Hakuba47"},
    {"kind":"resort","rank":1,"lat":36.7596,"lon":137.8463,"name":"つがいけマウンテンリゾート","zh":"白馬栂池","en":"Tsugaike Mountain Resort"},
@@ -1970,7 +1995,6 @@
    {"kind":"village","rank":2,"lat":36.63484,"lon":137.95603,"name":"小川村","en":"Ogawa"},
    {"kind":"village","rank":2,"lat":36.77906,"lon":137.9085,"name":"小谷村","en":"Otari"},
    {"kind":"village","rank":2,"lat":36.44707,"lon":137.94583,"name":"生坂村","en":"Ikusaka"},
-   {"kind":"village","rank":3,"lat":36.61945,"lon":137.8347,"name":"白馬さのさかスキー場"},
    {"kind":"village","rank":3,"lat":36.61314,"lon":137.84412,"name":"エビスマ原"},
    {"kind":"village","rank":3,"lat":36.60948,"lon":137.83373,"name":"青木湖スキー場"},
    {"kind":"village","rank":3,"lat":36.61868,"lon":137.85722,"name":"白浜"},
@@ -1988,6 +2012,7 @@
    {"kind":"station","rank":2,"lat":36.64158,"lon":137.69467,"name":"インクライン上部","en":"Incline jobu"}
   ],
   "kawaba": [
+   {"kind":"resort","rank":1,"lat":36.77781,"lon":139.11532,"name":"川場スキー場","zh":"川場滑雪場","en":"Kawaba Ski Resort"},
    {"kind":"resort","rank":1,"lat":36.94385,"lon":138.84216,"name":"岩原スキー場","zh":"岩原","en":"Iwappara"},
    {"kind":"resort","rank":1,"lat":36.90325,"lon":138.80977,"name":"神立スノーリゾート","zh":"神立高原滑雪場","en":"Kandatsu Snow Resort"},
    {"kind":"resort","rank":1,"lat":36.90408,"lon":138.85348,"name":"中里スノーウッドスキー場","zh":"中里スノーウッド滑雪場","en":"Nakazato Snow Wood"},
@@ -2026,6 +2051,7 @@
    {"kind":"station","rank":2,"lat":36.69316,"lon":138.9776,"name":"上毛高原","en":"Jomo-Kogen"}
   ],
   "marunuma-kogen": [
+   {"kind":"resort","rank":1,"lat":36.81151,"lon":139.34221,"name":"丸沼高原スキー場","zh":"丸沼高原滑雪場","en":"Marunuma Kogen"},
    {"kind":"resort","rank":1,"lat":36.77781,"lon":139.11532,"name":"川場スキー場","zh":"川場滑雪場","en":"Kawaba Ski Resort"},
    {"kind":"resort","rank":1,"lat":36.82229,"lon":139.20955,"name":"ホワイトワールド尾瀬岩鞍","zh":"尾瀬岩鞍滑雪場","en":"White World Oze Iwakura"},
    {"kind":"resort","rank":1,"lat":36.9035,"lon":139.1735,"name":"至仏山（尾瀬）","zh":"至仏山","en":"Mt. Shibutsu (Oze BC)"},
@@ -2049,6 +2075,7 @@
    {"kind":"lift","rank":3,"lat":36.80998,"lon":139.34436,"name":"日光白根山ロープウェイ","en":"Nikkoshiranesan Ropeway"}
   ],
   "hunter-mountain-shiobara": [
+   {"kind":"resort","rank":1,"lat":36.93062,"lon":139.76299,"name":"ハンターマウンテン塩原","zh":"Hunter Mountain 塩原","en":"Hunter Mountain Shiobara"},
    {"kind":"resort","rank":2,"lat":37.11629,"lon":139.63354,"name":"会津高原たかつえスキー場","en":"Aizu Kogen Takatsue Ski Resort"},
    {"kind":"resort","rank":2,"lat":37.17881,"lon":139.62996,"name":"会津高原だいくらスキー場","en":"Aizu Kogen Daikura Ski Resort"},
    {"kind":"village","rank":1,"lat":36.80667,"lon":139.92363,"name":"矢板市","en":"Yaita"},
@@ -2068,10 +2095,10 @@
    {"kind":"station","rank":2,"lat":36.85283,"lon":139.73277,"name":"新藤原","en":"Shinfujiwara"},
    {"kind":"station","rank":2,"lat":37.0139,"lon":139.72753,"name":"上三依塩原温泉口","en":"Kamimiyori-Shiobara-Onsenguchi"},
    {"kind":"station","rank":2,"lat":36.84094,"lon":139.72283,"name":"鬼怒川公園","en":"Kinugawa-Koen"},
-   {"kind":"station","rank":2,"lat":36.82263,"lon":139.7165,"name":"鬼怒川温泉","en":"Kinugawa-onsen"},
-   {"kind":"lift","rank":3,"lat":36.92939,"lon":139.76527,"name":"ゴンドラリフト"}
+   {"kind":"station","rank":2,"lat":36.82263,"lon":139.7165,"name":"鬼怒川温泉","en":"Kinugawa-onsen"}
   ],
   "tazawako": [
+   {"kind":"resort","rank":1,"lat":39.76238,"lon":140.77116,"name":"たざわ湖スキー場","zh":"田澤湖滑雪場","en":"Tazawako Ski Resort"},
    {"kind":"resort","rank":1,"lat":39.9874,"lon":140.9634,"name":"安比高原スキー場","zh":"安比高原","en":"Appi Kogen"},
    {"kind":"resort","rank":1,"lat":39.78439,"lon":140.91777,"name":"雫石スキー場","zh":"雫石滑雪場","en":"Shizukuishi Ski Resort"},
    {"kind":"resort","rank":2,"lat":39.82841,"lon":140.9361,"name":"網張温泉スキー場","en":"Amihari Onsen Ski Resort"},
@@ -2104,6 +2131,7 @@
    {"kind":"station","rank":2,"lat":39.72783,"lon":140.56558,"name":"羽後長戸呂","en":"Ugo-Nagatoro"}
   ],
   "meiho": [
+   {"kind":"resort","rank":1,"lat":35.95117,"lon":137.02967,"name":"めいほうスキー場","zh":"明寶滑雪場","en":"Meiho Ski Resort"},
    {"kind":"resort","rank":1,"lat":35.995,"lon":136.8625,"name":"高鷲スノーパーク＆ダイナランド","zh":"高鷲冰雪公園・Dynaland","en":"Takasu Snow Park & Dynaland"},
    {"kind":"resort","rank":2,"lat":35.97553,"lon":136.94062,"name":"郡上ヴァカンス村スキー場","en":"Gujo Vacances Mura Ski Area"},
    {"kind":"resort","rank":2,"lat":35.95176,"lon":136.93796,"name":"ホワイトピアたかす","en":"WhitePIA Takasu"},
@@ -2125,6 +2153,7 @@
    {"kind":"station","rank":2,"lat":35.87459,"lon":137.2138,"name":"飛驒萩原","en":"Hida-Hagiwara"}
   ],
   "hachikita-hachikogen": [
+   {"kind":"resort","rank":1,"lat":35.39375,"lon":134.53927,"name":"ハチ北・ハチ高原スキー場","zh":"ハチ北・ハチ高原","en":"Hachi Kita & Hachi Kogen"},
    {"kind":"resort","rank":2,"lat":35.46454,"lon":134.51293,"name":"おじろスキー場","en":"Ojiro Ski Resort"},
    {"kind":"resort","rank":2,"lat":35.28504,"lon":134.54153,"name":"ばんしゅう戸倉スキー場","en":"Banshu Tokura Snow Park"},
    {"kind":"resort","rank":2,"lat":35.28198,"lon":134.58877,"name":"若杉高原おおやスキー場","en":"Wakasugi Kogen Oya Ski Area"},
@@ -2147,6 +2176,7 @@
    {"kind":"station","rank":2,"lat":35.36083,"lon":134.35621,"name":"丹比","en":"Tampi"}
   ],
   "sahoro": [
+   {"kind":"resort","rank":1,"lat":43.17606,"lon":142.79575,"name":"サホロリゾートスキー場","zh":"十勝 Sahoro 渡假村","en":"Tokachi Sahoro Resort"},
    {"kind":"resort","rank":1,"lat":43.0715,"lon":142.6165,"name":"星野リゾート トマム","zh":"星野 TOMAMU","en":"Hoshino Resorts Tomamu"},
    {"kind":"resort","rank":2,"lat":43.09097,"lon":142.82657,"name":"新得山スキー場","en":"Shintokuyama"},
    {"kind":"resort","rank":2,"lat":43.09718,"lon":142.96568,"name":"鹿追町運動公園スキー場","en":"Shikaoi-cho Undo Koen Ski Area"},
@@ -2159,10 +2189,10 @@
    {"kind":"village","rank":3,"lat":43.16889,"lon":142.82259,"name":"新内西四線","en":"Niinai Nishi-4-sen"},
    {"kind":"village","rank":3,"lat":43.19508,"lon":142.80105,"name":"新内西八線","en":"Niinai Nishi-8-sen"},
    {"kind":"pass","rank":3,"lat":43.13595,"lon":142.76484,"name":"狩勝峠"},
-   {"kind":"hut","rank":3,"lat":43.17357,"lon":142.77972,"name":"佐幌山荘","en":"sahoro hut"},
-   {"kind":"lift","rank":3,"lat":43.17421,"lon":142.79473,"name":"Sahoro Gondola"}
+   {"kind":"hut","rank":3,"lat":43.17357,"lon":142.77972,"name":"佐幌山荘","en":"sahoro hut"}
   ],
   "gassan": [
+   {"kind":"resort","rank":1,"lat":38.52805,"lon":140.00848,"name":"月山スキー場","zh":"月山滑雪場","en":"Gassan Ski Resort"},
    {"kind":"resort","rank":2,"lat":38.56885,"lon":139.94783,"name":"湯殿山スキー場"},
    {"kind":"resort","rank":2,"lat":38.43828,"lon":140.12636,"name":"西川町民スキー場","en":"Nishikawa Chomin Ski Area"},
    {"kind":"resort","rank":2,"lat":38.64981,"lon":139.91417,"name":"たらのきだいスキー場"},
@@ -2179,6 +2209,7 @@
    {"kind":"hut","rank":3,"lat":38.54742,"lon":140.02694,"name":"月山頂上小屋","en":"Gassan Chojo Goya"}
   ],
   "okuibuki": [
+   {"kind":"resort","rank":1,"lat":35.51865,"lon":136.39273,"name":"グランスノー奥伊吹","en":"Gransnow Okuibuki"},
    {"kind":"resort","rank":2,"lat":35.54644,"lon":136.2199,"name":"赤子山スキー場 スノーパル","en":"Akoyama Skijo Snowpal"},
    {"kind":"resort","rank":2,"lat":35.53528,"lon":136.09008,"name":"Ohana Resort"},
    {"kind":"resort","rank":2,"lat":35.69692,"lon":136.15434,"name":"余呉高原スキー場","en":"Yogo Kogen Resort"},
@@ -2204,6 +2235,7 @@
    {"kind":"station","rank":2,"lat":35.35918,"lon":136.37401,"name":"近江長岡","en":"Ōmi-Nagaoka"}
   ],
   "oze-iwakura": [
+   {"kind":"resort","rank":1,"lat":36.82229,"lon":139.20955,"name":"ホワイトワールド尾瀬岩鞍","zh":"尾瀬岩鞍滑雪場","en":"White World Oze Iwakura"},
    {"kind":"resort","rank":1,"lat":36.77781,"lon":139.11532,"name":"川場スキー場","zh":"川場滑雪場","en":"Kawaba Ski Resort"},
    {"kind":"resort","rank":1,"lat":36.81151,"lon":139.34221,"name":"丸沼高原スキー場","zh":"丸沼高原滑雪場","en":"Marunuma Kogen"},
    {"kind":"resort","rank":1,"lat":36.82544,"lon":138.95369,"name":"谷川岳天神平スキー場","zh":"谷川岳天神平 (Mt.T)","en":"Tanigawadake Tenjindaira (Mt.T)"},
@@ -2226,10 +2258,10 @@
    {"kind":"peak","rank":2,"lat":36.84131,"lon":139.1982,"name":"西山","ele":1898},
    {"kind":"peak","rank":2,"lat":36.82984,"lon":139.1571,"name":"牛首山","en":"Mount Ushikubi","ele":1638},
    {"kind":"peak","rank":2,"lat":36.78996,"lon":139.14628,"name":"前武尊","en":"Mount Mae-Hotaka","ele":2040},
-   {"kind":"peak","rank":2,"lat":36.77458,"lon":139.27627,"name":"沼上山","ele":1541},
-   {"kind":"lift","rank":3,"lat":36.8229,"lon":139.21039,"name":"岩鞍ゴンドラスーパーウェイ"}
+   {"kind":"peak","rank":2,"lat":36.77458,"lon":139.27627,"name":"沼上山","ele":1541}
   ],
   "sugadaira-kogen": [
+   {"kind":"resort","rank":1,"lat":36.53541,"lon":138.33364,"name":"菅平高原スノーリゾート","zh":"菅平高原滑雪場","en":"Sugadaira Kogen Snow Resort"},
    {"kind":"resort","rank":1,"lat":36.779,"lon":138.471,"name":"竜王スキーパーク","zh":"龍王","en":"Ryuoo Ski Park"},
    {"kind":"resort","rank":1,"lat":36.761,"lon":138.52,"name":"志賀高原（焼額山・奥志賀・中央）","zh":"志賀高原 燒額山・奧志賀・中央區域","en":"Shiga Kogen (Yakebitaiyama / Okushiga / Central)"},
    {"kind":"resort","rank":1,"lat":36.6757,"lon":138.5131,"name":"志賀高原 横手山・渋峠","zh":"志賀高原 橫手山・澀峠","en":"Shiga Kogen Yokoteyama & Shibutoge"},
@@ -2259,8 +2291,8 @@
    {"kind":"village","rank":1,"lat":36.4617,"lon":138.17964,"name":"坂城町","en":"Sakaki"},
    {"kind":"village","rank":1,"lat":36.69773,"lon":138.31239,"name":"小布施町","en":"Obuse"},
    {"kind":"village","rank":1,"lat":36.74459,"lon":138.41266,"name":"山ノ内町","zh":"山之內町","en":"Yamanouchi"},
-   {"kind":"village","rank":3,"lat":36.52874,"lon":138.33785,"name":"東組"},
    {"kind":"village","rank":3,"lat":36.53133,"lon":138.32467,"name":"中組"},
+   {"kind":"village","rank":3,"lat":36.52353,"lon":138.33082,"name":"菅平高原","en":"Sugadairakogen"},
    {"kind":"village","rank":3,"lat":36.53619,"lon":138.3129,"name":"西組"},
    {"kind":"village","rank":3,"lat":36.52754,"lon":138.3561,"name":"白樺台"},
    {"kind":"peak","rank":2,"lat":36.51243,"lon":138.30553,"name":"大松山","ele":1649},
@@ -2279,6 +2311,7 @@
    {"kind":"station","rank":2,"lat":36.49221,"lon":138.15309,"name":"戸倉","en":"Togura"}
   ],
   "tanigawadake-tenjindaira": [
+   {"kind":"resort","rank":1,"lat":36.82544,"lon":138.95369,"name":"谷川岳天神平スキー場","zh":"谷川岳天神平 (Mt.T)","en":"Tanigawadake Tenjindaira (Mt.T)"},
    {"kind":"resort","rank":1,"lat":36.842,"lon":138.75,"name":"苗場・かぐら・田代","zh":"苗場・神樂・田代","en":"Naeba / Kagura / Tashiro"},
    {"kind":"resort","rank":1,"lat":36.9524,"lon":138.7864,"name":"石打丸山・GALA湯沢・湯沢高原","zh":"石打丸山・GALA 湯澤・湯澤高原","en":"Ishiuchi Maruyama / GALA Yuzawa / Yuzawa Kogen"},
    {"kind":"resort","rank":1,"lat":37.0311,"lon":138.7952,"name":"上越国際スキー場","zh":"上越國際","en":"Joetsu Kokusai"},
@@ -2323,15 +2356,14 @@
    {"kind":"peak","rank":2,"lat":36.85004,"lon":138.89505,"name":"矢場ノ頭","en":"Yabanoatama","ele":1490},
    {"kind":"hut","rank":3,"lat":36.87925,"lon":138.92159,"name":"蓬ヒュッテ"},
    {"kind":"station","rank":2,"lat":36.80272,"lon":138.98657,"name":"湯檜曽","en":"Yubiso"},
-   {"kind":"station","rank":2,"lat":36.83042,"lon":138.96469,"name":"土合","en":"Doai"},
    {"kind":"station","rank":2,"lat":36.77863,"lon":138.96899,"name":"水上","en":"Minakami"},
    {"kind":"station","rank":2,"lat":36.87475,"lon":138.8622,"name":"土樽","en":"Tsuchitaru"},
    {"kind":"station","rank":2,"lat":36.73545,"lon":138.98455,"name":"上牧","en":"Kamimoku"},
    {"kind":"station","rank":2,"lat":36.92426,"lon":138.83975,"name":"岩原スキー場前","en":"Iwappara-Ski-jo-mae"},
-   {"kind":"station","rank":2,"lat":36.69316,"lon":138.9776,"name":"上毛高原","en":"Jomo-Kogen"},
-   {"kind":"lift","rank":3,"lat":36.82469,"lon":138.95415,"name":"谷川岳ロープウェイ","en":"Tanigawadake Ropeway"}
+   {"kind":"station","rank":2,"lat":36.69316,"lon":138.9776,"name":"上毛高原","en":"Jomo-Kogen"}
   ],
   "charmant-hiuchi": [
+   {"kind":"resort","rank":1,"lat":36.99825,"lon":138.06939,"name":"シャルマン火打スキー場","zh":"シャルマン火打","en":"Charmant Hiuchi"},
    {"kind":"resort","rank":1,"lat":36.875,"lon":138.145,"name":"妙高高原（杉ノ原・池の平・赤倉）","zh":"妙高高原（杉之原・池之平・赤倉）","en":"Myoko Kogen (Suginohara / Ikenotaira / Akakura)"},
    {"kind":"resort","rank":1,"lat":36.848,"lon":138.28,"name":"斑尾高原スキー場","zh":"斑尾高原","en":"Madarao Mountain Resort"},
    {"kind":"resort","rank":1,"lat":36.76953,"lon":137.8704,"name":"白馬乗鞍温泉スキー場","zh":"白馬乘鞍溫泉滑雪場","en":"Hakuba Norikura Onsen"},
@@ -2354,6 +2386,7 @@
    {"kind":"station","rank":2,"lat":37.05658,"lon":137.9063,"name":"梶屋敷","en":"Kajiyashiki"}
   ],
   "kurodake": [
+   {"kind":"resort","rank":1,"lat":43.70642,"lon":142.93274,"name":"大雪山層雲峡黒岳スキー場","zh":"大雪山黑岳滑雪場","en":"Daisetsuzan Sounkyo Kurodake"},
    {"kind":"resort","rank":1,"lat":43.66,"lon":142.826,"name":"大雪山旭岳","en":"Daisetsuzan Asahidake"},
    {"kind":"resort","rank":2,"lat":43.852,"lon":142.78023,"name":"上川町営中山スキー場","en":"Kamikawa Choei Nakayama Ski Area"},
    {"kind":"resort","rank":2,"lat":43.73046,"lon":142.53978,"name":"キャンモア・スキービレッジ","en":"Canmore Ski Resort"},
@@ -2633,6 +2666,7 @@
    {"kind":"station","rank":2,"lat":37.80544,"lon":140.44281,"name":"平野","en":"Hirano"}
   ],
   "mt-shibutsu": [
+   {"kind":"resort","rank":1,"lat":36.9035,"lon":139.1735,"name":"至仏山（尾瀬）","zh":"至仏山","en":"Mt. Shibutsu (Oze BC)"},
    {"kind":"resort","rank":1,"lat":36.94385,"lon":138.84216,"name":"岩原スキー場","zh":"岩原","en":"Iwappara"},
    {"kind":"resort","rank":1,"lat":37.11634,"lon":138.98479,"name":"六日町八海山スキー場","zh":"六日町八海山滑雪場","en":"Muikamachi Hakkaisan"},
    {"kind":"resort","rank":1,"lat":36.90408,"lon":138.85348,"name":"中里スノーウッドスキー場","zh":"中里スノーウッド滑雪場","en":"Nakazato Snow Wood"},

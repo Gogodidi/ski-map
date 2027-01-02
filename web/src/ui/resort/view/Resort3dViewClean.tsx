@@ -152,6 +152,9 @@ function readSafeArea(probe: HTMLElement | null) {
   return { top: parseFloat(style.paddingTop) || 0, bottom: parseFloat(style.paddingBottom) || 0 };
 }
 
+/** Buttons that float over the map. */
+const MAP_BUTTONS = '.mc-back, .mc-sos, .mc-btn, .mc-zoom, .mc-legend-pill, .mc-legend-card, .ski3d-attr-btn';
+
 const NAMES_OFF_KEY = 'skiresort:names-off';
 
 /** Names show unless this person turned them off in the layers page. */
@@ -836,6 +839,28 @@ export function Resort3dViewClean({
     embedded,
     safeArea.top,
   ]);
+
+  const statusBarBottom = Math.max(hostChrome.top, safeArea.top);
+  useEffect(() => {
+    viewer?.setNameCovers?.(() => {
+      const root = rootRef.current;
+      const map = root?.querySelector('.ski3d-labels')?.getBoundingClientRect();
+      if (!root || !map) return [];
+      const covers = [...root.querySelectorAll(MAP_BUTTONS)]
+        .map((el) => el.getBoundingClientRect())
+        .filter((box) => box.width > 0 && box.height > 0)
+        .map((box) => ({
+          left: box.left - map.left - 4,
+          top: box.top - map.top,
+          right: box.right - map.left + 4,
+          bottom: box.bottom - map.top,
+        }));
+      if (statusBarBottom > 0) {
+        covers.push({ left: 0, top: 0, right: map.width, bottom: statusBarBottom });
+      }
+      return covers;
+    });
+  }, [viewer, statusBarBottom]);
 
   const computeRoute = useCallback(
     (
