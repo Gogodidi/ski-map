@@ -23,6 +23,7 @@ targets:
     deploymentTarget: "16.0"
     sources:
       - path: SkiResort3D/Sources
+      - path: Shared
       - path: SkiResort3D/Resources/Assets.xcassets
       - path: SkiResort3D/Resources/PrivacyInfo.xcprivacy
         buildPhase: resources
@@ -65,9 +66,35 @@ targets:
       - sdk: UserNotifications.framework
       - sdk: PhotosUI.framework
       - sdk: Charts.framework
+      # Not on iOS 16.0, where the app still has to start.
+      - sdk: ActivityKit.framework
+        weak: true
+      - target: SkiMapLive
     scheme:
       testTargets:
         - SkiResort3DTests
+
+  # The running recording on the lock screen. It only draws; the app does everything else.
+  SkiMapLive:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "16.2"
+    sources:
+      - path: SkiMapLive
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ericlin.skimap.live
+        PRODUCT_NAME: SkiMapLive
+        INFOPLIST_FILE: SkiMapLive/Info.plist
+        CODE_SIGN_STYLE: Automatic
+        IPHONEOS_DEPLOYMENT_TARGET: "16.2"
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SWIFT_STRICT_CONCURRENCY: minimal
+    dependencies:
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+      - sdk: ActivityKit.framework
 
   SkiResort3DTests:
     type: bundle.unit-test

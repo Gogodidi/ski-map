@@ -4,6 +4,7 @@ package app.skiresort3d.ui.i18n
 data class RideStrings(
     val runsTitle: String,
     val runName: (Int) -> String,
+    val runs: String,
     val runsCount: (Int) -> String,
     val dayDrop: (String) -> String,
     val dayTopSpeed: (String) -> String,
@@ -61,6 +62,7 @@ data class RideStrings(
 private val Zh = RideStrings(
     runsTitle = "每一趟",
     runName = { "第 $it 趟" },
+    runs = "趟數",
     runsCount = { "$it 趟" },
     dayDrop = { "落差 $it" },
     dayTopSpeed = { "最快 $it" },
@@ -117,6 +119,7 @@ private val Zh = RideStrings(
 private val Ja = RideStrings(
     runsTitle = "1本ごとの記録",
     runName = { "${it}本目" },
+    runs = "本数",
     runsCount = { "${it}本" },
     dayDrop = { "標高差 $it" },
     dayTopSpeed = { "最速 $it" },
@@ -173,6 +176,7 @@ private val Ja = RideStrings(
 private val En = RideStrings(
     runsTitle = "Run by run",
     runName = { "Run $it" },
+    runs = "Runs",
     runsCount = { if (it == 1) "1 run" else "$it runs" },
     dayDrop = { "$it drop" },
     dayTopSpeed = { "top $it" },
