@@ -318,7 +318,7 @@ class RecordsViewModel(application: Application) : AndroidViewModel(application)
                     existing = trackRepo.findSameTrack(parsed.points)
                     if (existing != null) return@runCatching null
                     // The same skiing from another app or a watch.
-                    val sameTime = trackRepo.fillIn(parsed.points.sortedBy { it.timestampMs })
+                    val sameTime = if (parsed.hasTimes) trackRepo.fillIn(parsed.points) else emptyMap()
                     if (sameTime.isNotEmpty()) {
                         gotMore = sameTime.values.any { it }
                         existing = trackRepo.getTrack((sameTime.entries.firstOrNull { it.value } ?: sameTime.entries.first()).key)

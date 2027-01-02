@@ -686,7 +686,8 @@ final class MainViewModel: ObservableObject {
                     }
                 }
                 // The same skiing from another app or a watch.
-                let sameTime = await GarminImporter.fillIn(imported.points, database: database, repository: packRepository)
+                let sameTime = imported.hasTimes
+                    ? await GarminImporter.fillIn(imported.points, database: database, repository: packRepository) : []
                 if let record = sameTime.first(where: \.gotMore) ?? sameTime.first {
                     alreadyImportedGotMore = record.gotMore
                     alreadyImportedTitle = record.track.title

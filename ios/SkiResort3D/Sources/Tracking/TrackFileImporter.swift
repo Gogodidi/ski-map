@@ -4,6 +4,8 @@ struct ImportedTrackResult {
     let track: TrackRecord
     let points: [TrackPoint]
     let segments: [TrackSegment]
+    /// False when the file had none and the importer made them up. They say nothing about when this was.
+    var hasTimes: Bool { points.first?.timestampMs != TrackFileImporter.madeUpStartMs }
 }
 
 enum TrackImportError: Error, LocalizedError {
@@ -20,6 +22,9 @@ enum TrackImportError: Error, LocalizedError {
 
 /// Pure Swift importer for GPX, TCX, and basic FIT binary track files.
 enum TrackFileImporter {
+    /// Where the times of a file without any start.
+    static let madeUpStartMs: Int64 = 1_700_000_001_000
+
     /// Two real days never have the same points at the same places. Time is left out on purpose:
     /// a file without times gets new ones at every import.
     static func isSameRoute(_ a: [TrackPoint], _ b: [TrackPoint]) -> Bool {
@@ -298,7 +303,7 @@ private final class SimpleGpxParser: NSObject, XMLParserDelegate {
                 if let d { curTimeMs = Int64(d.timeIntervalSince1970 * 1000) }
             } else if elementName == "trkpt" || elementName == "rtept" {
                 if let lat = curLat, let lon = curLon {
-                    let fallbackTs = (points.last?.timestampMs ?? 1_700_000_000_000) + 1000
+                    let fallbackTs = points.last.map { $0.timestampMs + 1000 } ?? TrackFileImporter.madeUpStartMs
                     points.append(
                         TrackPoint(
                             id: 0,
@@ -367,7 +372,7 @@ private final class SimpleTcxParser: NSObject, XMLParserDelegate {
                 if let d { curTimeMs = Int64(d.timeIntervalSince1970 * 1000) }
             case "Trackpoint":
                 if let lat = curLat, let lon = curLon {
-                    let fallbackTs = (points.last?.timestampMs ?? 1_700_000_000_000) + 1000
+                    let fallbackTs = points.last.map { $0.timestampMs + 1000 } ?? TrackFileImporter.madeUpStartMs
                     points.append(
                         TrackPoint(
                             id: 0,
