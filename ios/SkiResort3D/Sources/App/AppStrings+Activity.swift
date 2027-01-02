@@ -115,6 +115,11 @@ extension AppStrings {
                          "「%@」の時間になりました。無事を確認するか、時間を延長してください。",
                          "Time is up for %@. Confirm you are safe, or add more time."), label)
     }
+    var watchRemindersOff: String {
+        t("通知沒有開啟，時間到時這支手機不會提醒你。請到「設定」允許通知。",
+          "通知がオフのため、時間になってもお知らせできません。「設定」で通知を許可してください。",
+          "Notifications are off, so this phone can't remind you when time is up. Allow them in Settings.")
+    }
     var watchStopConfirm: String { t("結束留守計時？", "見守りを終了しますか？", "End the safety watch?") }
 
     // MARK: sos.*
@@ -122,6 +127,10 @@ extension AppStrings {
     var sosMessage: String { t("求助訊息", "SOSメッセージ", "SOS Message") }
     var sosNoLocation: String {
         t("尚未取得定位，訊息不含座標", "位置情報が未取得のため、座標は含まれません", "No location yet, so the message has no coordinates")
+    }
+
+    func sosLocationAge(_ minutes: Int) -> String {
+        String(format: t("這是 %d 分鐘前的位置", "%d 分前の位置です", "This position is %d min old"), minutes)
     }
 
     // MARK: plan.* and nav.*
