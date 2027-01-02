@@ -1,0 +1,17 @@
+{
+  "name": "ski-map-avatars",
+  "private": true,
+  "type": "module",
+  "description": "Makes avatars/library from its free sources. Only needed to change the pictures.",
+  "scripts": { "build": "node build.mjs" },
+  "devDependencies": {
+    "@dicebear/core": "9.4.3",
+    "@dicebear/lorelei": "9.4.3",
+    "@dicebear/notionists": "9.4.3",
+    "@dicebear/open-peeps": "9.4.3",
+    "@lobehub/fluent-emoji-3d": "1.1.0",
+    "@resvg/resvg-js": "^2.6.2",
+    "emojibase-data": "18.0.0",
+    "sharp": "^0.34.0"
+  }
+}
