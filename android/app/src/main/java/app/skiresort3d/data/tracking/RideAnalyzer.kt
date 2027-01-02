@@ -177,7 +177,7 @@ object RideAnalyzer {
                 distanceM = dist,
                 dropM = down,
                 climbM = up,
-                durationSec = secBetween(f.start, f.end).toLong().coerceAtLeast(0L),
+                durationSec = TrackStatsCalculator.recordedSec(points, f.start, f.end),
                 movingSec = moving.toLong(),
                 maxSpeedKmh = maxSpeed * 3.6,
                 avgSpeedKmh = if (moving > 0) movingDist / moving * 3.6 else 0.0,

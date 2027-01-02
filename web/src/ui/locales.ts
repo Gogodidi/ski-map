@@ -439,6 +439,18 @@ export interface LastLiftMessages {
   statusUrgent: string;
   statusMissed: string;
   closingAt: string;
+  statusSafeEstimate: string;
+  statusTooLate: string;
+  statusMissedEstimate: string;
+  notRunning: string;
+  closedMaybe: string;
+  closingAbout: string;
+  closingAuto: string;
+  closingOfficial: string;
+  closingEstimate: string;
+  closingChosen: string;
+  closingEarlier: string;
+  liftStopped: string;
   closedNow: string;
   estReturn: string;
   buffer: string;
@@ -654,6 +666,7 @@ export interface Resort3dMessages {
     temperature: string;
     newSnow: string;
     left: string;
+    leftAbout: string;
     offlineReady: string;
     forecastCached: string;
     terrainGroup: string;
@@ -1167,6 +1180,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         temperature: '氣溫',
         newSnow: '24h 預報新雪',
         left: '剩 {{time}}',
+        leftAbout: '約剩 {{time}}',
         offlineReady: '離線可用',
         forecastCached: '預報快取 {{time}}',
         terrainGroup: '地形顯示',
@@ -1278,6 +1292,18 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         statusMissed: '已超過關門時間',
         closingAt: '關門',
         closedNow: '已關門',
+        statusSafeEstimate: '估計還有時間',
+        statusTooLate: '時間可能不夠',
+        statusMissedEstimate: '可能已過關門時間',
+        notRunning: '現在沒開',
+        closedMaybe: '可能已關門',
+        closingAbout: '約 {{time}} 關門',
+        closingAuto: '自動',
+        closingOfficial: '官網公布：{{lift}} 今天 {{time}} 關。',
+        closingEstimate: '沒有讀到官網的關閉時間，{{time}} 是估計的。有些纜車更早關，請看現場告示。',
+        closingChosen: '這是你自己設定的時間。',
+        closingEarlier: '官網公布 {{lift}} 今天 {{time}} 就關，比你設定的早。',
+        liftStopped: '官網顯示 {{lift}} 現在沒開，請改走別條路回去。',
         estReturn: '預估回程',
         buffer: '還剩多少時間',
         pinCountdown: '於工具列顯示倒數',
@@ -2088,6 +2114,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         temperature: '気温',
         newSnow: '24h予報降雪',
         left: '残り {{time}}',
+        leftAbout: '残り約 {{time}}',
         offlineReady: 'オフライン可',
         forecastCached: '予報 {{time}} 保存分',
         terrainGroup: '地形の表示',
@@ -2199,6 +2226,18 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         statusMissed: '営業終了時刻を過ぎました',
         closingAt: '終了',
         closedNow: '終了済',
+        statusSafeEstimate: 'まだ間に合いそうです',
+        statusTooLate: '間に合わない可能性あり',
+        statusMissedEstimate: '終了時刻を過ぎた可能性あり',
+        notRunning: '運休中',
+        closedMaybe: '終了かも',
+        closingAbout: '{{time}} 頃終了',
+        closingAuto: '自動',
+        closingOfficial: '公式サイト：{{lift}}は本日 {{time}} 終了。',
+        closingEstimate: '公式の終了時刻を取得できず、{{time}} は目安です。もっと早く終わるリフトもあります。現地の掲示を確認してください。',
+        closingChosen: '自分で設定した時刻です。',
+        closingEarlier: '公式サイトでは{{lift}}は本日 {{time}} 終了で、設定より早いです。',
+        liftStopped: '公式サイトによると{{lift}}は現在動いていません。別のルートで戻ってください。',
         estReturn: '帰還所要',
         buffer: '残り時間',
         pinCountdown: 'ツールバーに残り表示',
@@ -3009,6 +3048,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         temperature: 'Temperature',
         newSnow: '24 h snow',
         left: '{{time}} left',
+        leftAbout: '~{{time}} left',
         offlineReady: 'Offline ready',
         forecastCached: 'Forecast from {{time}}',
         terrainGroup: 'Terrain',
@@ -3120,6 +3160,18 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         statusMissed: 'Past closing time',
         closingAt: 'Closes',
         closedNow: 'Closed',
+        statusSafeEstimate: 'Probably enough time',
+        statusTooLate: 'May be too late',
+        statusMissedEstimate: 'Probably past closing',
+        notRunning: 'Stopped',
+        closedMaybe: 'Closed?',
+        closingAbout: 'Closes about {{time}}',
+        closingAuto: 'Auto',
+        closingOfficial: 'Resort website: {{lift}} closes at {{time}} today.',
+        closingEstimate: 'No published closing time, so {{time}} is an estimate. Some lifts close earlier: check the signs at the lift.',
+        closingChosen: 'This is the time you set.',
+        closingEarlier: 'The resort website says {{lift}} closes at {{time}} today, before the time you set.',
+        liftStopped: 'The resort website says {{lift}} is not running now. Take another way back.',
         estReturn: 'Est. return',
         buffer: 'Time left',
         pinCountdown: 'Pin countdown on toolbar',

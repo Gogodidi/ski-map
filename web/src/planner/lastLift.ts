@@ -32,7 +32,8 @@ export interface LastLiftConfig {
   baseId: string | null;
   /** The stay at the time `baseId` was chosen: a new stay brings its own lift. */
   baseForStay?: string | null;
-  closingMinutes: number; // JST minutes since midnight, e.g. 960 = 16:00
+  /** Minutes since midnight at the resort, when this person set a time; null = the published hours. */
+  closingMinutes: number | null;
   filter: LastLiftDifficultyFilter;
   fromId: string | null; // optional manual override; null = auto GPS or summit
   simulatedNowMinutes: number | null; // null = real JST clock
@@ -47,6 +48,66 @@ export interface LastLiftStatus {
   urgency: LastLiftUrgency;
   liftCount: number;
   pisteCount: number;
+  /** The resort says that a lift on the way is not running now. */
+  stopped: boolean;
+}
+
+/** What the resort says about one lift today. */
+export interface LiftHours {
+  closesAt?: number;
+  status: string;
+  over?: boolean;
+}
+
+export interface ClosingTime {
+  minutes: number;
+  /** 'estimate': no published hours for every lift on the way, so the real time may well be earlier. */
+  kind: 'official' | 'estimate' | 'chosen';
+  /** The lift that closes first, when its hours are published. */
+  first: { id: string; minutes: number } | null;
+  /** A lift on the way that is closed now although its hours are not over. */
+  stoppedId: string | null;
+}
+
+/** Only for when nothing is published. Real lifts close from about 15:15 to 17:00. */
+export const ESTIMATED_CLOSING_MINUTES = 16 * 60;
+
+/**
+ * When the way home ends: the first closing time among the lifts that it needs.
+ * With hours missing it never gives a later time than the estimate.
+ */
+export function closingTimeFor(
+  liftIds: readonly string[],
+  hours: Readonly<Record<string, LiftHours | undefined>>,
+  chosenMinutes: number | null,
+): ClosingTime {
+  let first: ClosingTime['first'] = null;
+  let complete = liftIds.length > 0;
+  let stoppedId: string | null = null;
+  for (const id of liftIds) {
+    const lift = hours[id];
+    if (lift?.status === 'closed' && !lift.over) stoppedId ??= id;
+    if (lift?.closesAt === undefined) complete = false;
+    else if (!first || lift.closesAt < first.minutes) first = { id, minutes: lift.closesAt };
+  }
+  if (chosenMinutes !== null) return { minutes: chosenMinutes, kind: 'chosen', first, stoppedId };
+  if (first && complete) return { minutes: first.minutes, kind: 'official', first, stoppedId };
+  return {
+    minutes: Math.min(first?.minutes ?? Infinity, ESTIMATED_CLOSING_MINUTES),
+    kind: 'estimate',
+    first,
+    stoppedId,
+  };
+}
+
+/**
+ * The time that this person set, or null. Until 1.4.0 (12) the default of 16:00 was saved like a choice,
+ * so a saved 16:00 only counts with the mark that newer versions add.
+ */
+export function savedClosingMinutes(saved: (Partial<LastLiftConfig> & { closingChosen?: boolean }) | null): number | null {
+  const minutes = saved?.closingMinutes;
+  if (typeof minutes !== 'number' || !Number.isFinite(minutes)) return null;
+  return saved?.closingChosen || minutes !== ESTIMATED_CLOSING_MINUTES ? minutes : null;
 }
 
 const STORAGE_PREFIX = 'ski3d.lastLift.v1.';
@@ -196,6 +257,7 @@ export function computeLastLiftStatus(options: {
   closingMinutes: number;
   routeSeconds: number | null;
   steps?: ReadonlyArray<{ kind: string }>;
+  stopped?: boolean;
 }): LastLiftStatus {
   const remainingMinutes = Math.round(options.closingMinutes - options.nowMinutes);
   const estimatedRouteMinutes =
@@ -207,7 +269,7 @@ export function computeLastLiftStatus(options: {
     estimatedRouteMinutes !== null ? remainingMinutes - estimatedRouteMinutes : remainingMinutes;
 
   let urgency: LastLiftUrgency;
-  if (remainingMinutes <= 0 || (bufferMinutes !== null && bufferMinutes < 0)) {
+  if (options.stopped || remainingMinutes <= 0 || (bufferMinutes !== null && bufferMinutes < 0)) {
     urgency = 'missed';
   } else if (bufferMinutes < 10) {
     urgency = 'urgent';
@@ -233,6 +295,7 @@ export function computeLastLiftStatus(options: {
     urgency,
     liftCount,
     pisteCount,
+    stopped: Boolean(options.stopped),
   };
 }
 
@@ -258,6 +321,7 @@ export function saveLastLiftConfig(resortId: string, cfg: LastLiftConfig): void 
         baseId: cfg.baseId,
         baseForStay: cfg.baseForStay ?? null,
         closingMinutes: cfg.closingMinutes,
+        closingChosen: cfg.closingMinutes !== null,
         filter: cfg.filter,
         fromId: cfg.fromId,
       }),

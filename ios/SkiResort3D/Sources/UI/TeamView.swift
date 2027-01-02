@@ -12,40 +12,51 @@ struct TeamView: View {
     @State private var showInvalidQrAlert = false
     @State private var scannedCode: String?
     @State private var confirmLeave = false
+    /// The button that goes with the text field in use. The keyboard must not cover it.
+    @State private var keepVisible: String?
 
     var body: some View {
         let s = viewModel.strings
 
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: GS.Space.s12) {
-                    safetyCard(strings: s)
-                    TeamSharingCard(
-                        backend: viewModel.teamBackend,
-                        strings: s,
-                        roomNameInput: $roomNameInput,
-                        joinCodeInput: $joinCodeInput,
-                        onCreate: { viewModel.createTeam(name: roomNameInput) },
-                        onJoin: { viewModel.useInviteCode(joinCodeInput, agreed: true) },
-                        onScan: { showQrScanner = true },
-                        onShowQr: { showQrShare = true },
-                        onEditProfile: { viewModel.showTeamProfile = true },
-                        onLeave: { confirmLeave = true }
-                    )
-                    if viewModel.teamBackend.activeRoom != nil {
-                        MeetupCard(center: viewModel.teamBackend.meetups, backend: viewModel.teamBackend, strings: s)
-                        BleSafetyRopeCard(
-                            manager: viewModel.bleSafetyRope,
-                            team: viewModel.teamBackend,
-                            units: viewModel.settingsStore.settings.unitSystem,
-                            strings: s
+            ScrollViewReader { page in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: GS.Space.s12) {
+                        safetyCard(strings: s)
+                        TeamSharingCard(
+                            backend: viewModel.teamBackend,
+                            strings: s,
+                            roomNameInput: $roomNameInput,
+                            joinCodeInput: $joinCodeInput,
+                            keepVisible: $keepVisible,
+                            onCreate: { viewModel.createTeam(name: roomNameInput) },
+                            onJoin: { viewModel.useInviteCode(joinCodeInput, agreed: true) },
+                            onScan: { showQrScanner = true },
+                            onShowQr: { showQrShare = true },
+                            onEditProfile: { viewModel.showTeamProfile = true },
+                            onLeave: { confirmLeave = true }
                         )
+                        if viewModel.teamBackend.activeRoom != nil {
+                            MeetupCard(center: viewModel.teamBackend.meetups, backend: viewModel.teamBackend, strings: s)
+                            BleSafetyRopeCard(
+                                manager: viewModel.bleSafetyRope,
+                                team: viewModel.teamBackend,
+                                units: viewModel.settingsStore.settings.unitSystem,
+                                strings: s
+                            )
+                        }
                     }
+                    .padding(.horizontal, GS.Space.s16)
+                    .padding(.vertical, GS.Space.s8)
+                    .frame(maxWidth: GS.Size.contentMaxWidth)
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(.horizontal, GS.Space.s16)
-                .padding(.vertical, GS.Space.s8)
-                .frame(maxWidth: GS.Size.contentMaxWidth)
-                .frame(maxWidth: .infinity)
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+                    if let keepVisible { withAnimation { page.scrollTo(keepVisible) } }
+                }
+                .onChange(of: keepVisible) { button in
+                    if let button { withAnimation { page.scrollTo(button) } }
+                }
             }
             .scrollDismissesKeyboard(.interactively)
             .background(GS.Color.bg.ignoresSafeArea())
@@ -233,6 +244,7 @@ private struct TeamSharingCard: View {
     let strings: AppStrings
     @Binding var roomNameInput: String
     @Binding var joinCodeInput: String
+    @Binding var keepVisible: String?
     let onCreate: () -> Void
     let onJoin: () -> Void
     let onScan: () -> Void
@@ -494,12 +506,13 @@ private struct TeamSharingCard: View {
             .foregroundColor(GS.Color.text2)
             .fixedSize(horizontal: false, vertical: true)
 
-        TeamTextField(placeholder: s.teamRoomNamePlaceholder, text: $roomNameInput, monospaced: false)
+        TeamTextField(placeholder: s.teamRoomNamePlaceholder, text: $roomNameInput, monospaced: false, button: "create", keepVisible: $keepVisible)
 
         Button(action: onCreate) {
             Label(s.teamCreate, systemImage: "person.badge.plus")
         }
         .buttonStyle(.gsPrimary)
+        .id("create")
         .disabled(backend.isBusy)
 
         Text(s.teamJoinDivider)
@@ -516,7 +529,7 @@ private struct TeamSharingCard: View {
 
     @ViewBuilder
     private func joinControls(strings s: AppStrings) -> some View {
-        TeamTextField(placeholder: s.teamJoinCodePlaceholder, text: $joinCodeInput, monospaced: true)
+        TeamTextField(placeholder: s.teamJoinCodePlaceholder, text: $joinCodeInput, monospaced: true, button: "join", keepVisible: $keepVisible)
             .frame(minWidth: 140)
         HStack(spacing: GS.Space.s8) {
             Button(s.teamJoin, action: onJoin)
@@ -534,6 +547,7 @@ private struct TeamSharingCard: View {
             .buttonStyle(.plain)
             .accessibilityLabel(Text(s.a11yScanQr))
         }
+        .id("join")
     }
 }
 
@@ -542,9 +556,17 @@ private struct TeamTextField: View {
     let placeholder: String
     @Binding var text: String
     let monospaced: Bool
+    /// The id of the button that goes with it.
+    let button: String
+    @Binding var keepVisible: String?
+    @FocusState private var isInUse: Bool
 
     var body: some View {
         TextField(placeholder, text: $text)
+            .focused($isInUse)
+            .onChange(of: isInUse) { inUse in
+                if inUse { keepVisible = button } else if keepVisible == button { keepVisible = nil }
+            }
             .font(monospaced ? GS.Font.body.monospaced() : GS.Font.body)
             .textInputAutocapitalization(monospaced ? .characters : .sentences)
             .autocorrectionDisabled(monospaced)

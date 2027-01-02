@@ -57,6 +57,40 @@ final class TrackStatsAndGpxTests: XCTestCase {
         XCTAssertGreaterThan(result.updatedTrack.totalDistanceM, 500.0)
     }
 
+    /// One run of 90 seconds, paused twice on the way down; then no signal for 40 seconds.
+    func testSavedTimesLeaveOutThePausesButNotLostSignal() throws {
+        var t: Int64 = 1_700_000_000_000
+        let points = (0...90).map { i -> TrackPoint in
+            t += [0: 0, 30: 28_000, 60: 600_000, 90: 40_000][i] ?? 1_000
+            return TrackPoint(
+                id: 0, trackId: "t1", seq: i, timestampMs: t, lat: 42.86 - Double(i) * 0.00009, lon: 140.67,
+                rawGpsEleM: 1000 - Double(i) * 3, baroRelEleM: nil, speedMps: 10, accuracyM: 5, isPauseResumeBreak: i == 30 || i == 60
+            )
+        }
+        let ski = TrackStatsCalculator.compute(track: makeTrack(type: "ski"), points: points)
+        XCTAssertEqual(ski.updatedTrack.durationSec, 127)
+        XCTAssertLessThanOrEqual(ski.updatedTrack.movingSec, 127)
+        let run = try XCTUnwrap(ski.analysis?.runs.first)
+        XCTAssertEqual(ski.analysis?.runs.count, 1)
+        // The first point has no speed yet, so the run begins a second later.
+        XCTAssertEqual(run.durationSec, 126)
+        XCTAssertEqual(run.movingSec, 86)
+        XCTAssertEqual(ski.updatedTrack.avgSpeedKmh, 36, accuracy: 3)
+
+        let hike = TrackStatsCalculator.compute(track: makeTrack(type: "hike"), points: points)
+        XCTAssertEqual(hike.updatedTrack.durationSec, 127)
+        XCTAssertLessThanOrEqual(hike.updatedTrack.movingSec, 127)
+        XCTAssertGreaterThan(hike.updatedTrack.avgSpeedKmh, 20)
+
+        // Ended during the first and the second pause: nothing came after it.
+        XCTAssertEqual(TrackStatsCalculator.compute(track: makeTrack(type: "ski"), points: Array(points[..<30])).updatedTrack.durationSec, 29)
+        XCTAssertEqual(TrackStatsCalculator.compute(track: makeTrack(type: "ski"), points: Array(points[..<60])).updatedTrack.durationSec, 58)
+        // Saved with the pauses by an older version: right again as soon as it is opened and counted again.
+        var old = ski.updatedTrack
+        old.durationSec = 755
+        XCTAssertEqual(TrackStatsCalculator.compute(track: old, points: points).updatedTrack, ski.updatedTrack)
+    }
+
     func testHikeModeHysteresisAscent() {
         var points: [TrackPoint] = []
         for i in 0...40 {
