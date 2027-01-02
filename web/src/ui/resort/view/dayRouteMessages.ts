@@ -38,7 +38,7 @@ const zh = {
   down: '下移',
   takeOut: '移除 {{name}}',
   suggest: '接著可以去',
-  search: '搜尋纜車或雪道加入',
+  search: '搜尋纜車、雪道或餐廳加入',
   more: '加入更多',
   gap: '和前一段接不起來',
   missing: '這次的地圖找不到這一段',
@@ -73,6 +73,8 @@ const zh = {
   fromHere: '從這段開始',
   another: '「{{name}}」正在進行，要改用這條嗎？',
   replace: '改用這條',
+  addToRoute: '加進路線',
+  addToToday: '加進今日路線',
 };
 
 export type DayRouteMessages = typeof zh;
@@ -115,7 +117,7 @@ const ja: DayRouteMessages = {
   down: '下へ',
   takeOut: '{{name}} を外す',
   suggest: '次に行ける場所',
-  search: 'リフトやコースを検索して追加',
+  search: 'リフト・コース・レストランを検索して追加',
   more: 'さらに追加',
   gap: '前の区間とつながりません',
   missing: '今の地図にこの区間がありません',
@@ -150,6 +152,8 @@ const ja: DayRouteMessages = {
   fromHere: 'この区間から',
   another: '「{{name}}」を進行中です。切り替えますか？',
   replace: '切り替える',
+  addToRoute: 'ルートに追加',
+  addToToday: '今日のルートに追加',
 };
 
 const en: DayRouteMessages = {
@@ -190,7 +194,7 @@ const en: DayRouteMessages = {
   down: 'Move down',
   takeOut: 'Remove {{name}}',
   suggest: 'Go on to',
-  search: 'Search a lift or run to add',
+  search: 'Search a lift, run or restaurant to add',
   more: 'Add more',
   gap: 'Does not connect to the one before',
   missing: 'Not found on this map',
@@ -225,6 +229,8 @@ const en: DayRouteMessages = {
   fromHere: 'Start from here',
   another: '“{{name}}” is under way. Use this one instead?',
   replace: 'Use this one',
+  addToRoute: 'Add to route',
+  addToToday: "Add to today's route",
 };
 
 export function dayRouteMessages(locale: SupportedLocale): DayRouteMessages {

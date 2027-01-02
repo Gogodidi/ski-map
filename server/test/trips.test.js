@@ -99,6 +99,16 @@ test('only the captain changes resort and dates; days outside come back when the
   assert.equal((await call('PUT', path, a.token, TRIP)).json.trip.days['2027-02-20'].note, 'Last day');
 });
 
+test('a route can stop at a restaurant, which keeps its position', async () => {
+  const a = await create();
+  const lunch = { kind: 'place', name: 'Le Forperet', level: 0, ids: ['way/1'], place: { lat: 45.526, lon: 6.633 } };
+  const sent = { ...lunch, place: { ...lunch.place, name: 'x'.repeat(500) } };
+  const day = `teams/${a.team.id}/trip/days/2027-02-14`;
+  const saved = await call('PUT', day, a.token, { route: { ...ROUTE, stops: [...ROUTE.stops, sent] }, rev: 0 });
+  assert.equal(saved.status, 200);
+  assert.deepEqual(saved.json.trip.days['2027-02-14'].route.stops.at(-1), lunch);
+});
+
 test('bad resorts, dates, places and routes are refused', async () => {
   const bad = (trip) => call('POST', 'teams', null, { trip, profile: { name: 'E' } });
   for (const trip of [
@@ -110,7 +120,7 @@ test('bad resorts, dates, places and routes are refused', async () => {
   for (const stay of [{ ...HOTEL, lat: 91 }, { ...HOTEL, name: '' }, 'x']) {
     assert.equal((await call('PUT', `${path}/me/lodging`, a.token, { stay })).status, 400);
   }
-  for (const route of [{ ...ROUTE, stops: [] }, { ...ROUTE, stops: [{ kind: 'bar', ids: [] }] }, { ...ROUTE, resortId: null }]) {
+  for (const route of [{ ...ROUTE, stops: [] }, { ...ROUTE, stops: [{ kind: 'bar', ids: [] }] }, { ...ROUTE, stops: [{ kind: 'place', ids: ['way/1'], place: { lat: 95, lon: 6 } }] }, { ...ROUTE, stops: [{ kind: 'place', ids: ['way/1'] }] }, { ...ROUTE, resortId: null }]) {
     assert.equal((await call('PUT', `${path}/trip/days/2027-02-14`, a.token, { route, rev: 0 })).status, 400);
   }
 });
