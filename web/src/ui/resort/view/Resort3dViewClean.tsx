@@ -41,6 +41,9 @@ import { DayRouteTab, dayRoutePeek } from './DayRoutePanel.tsx';
 import { dayRouteMessages } from './dayRouteMessages.ts';
 import { readLegendOff, rememberLegendOff } from './legendPrefs.ts';
 import { useDayRoute } from './useDayRoute.ts';
+import { SkiedPeek } from './SkiedPeek.tsx';
+import { skiedMessages } from './skiedMessages.ts';
+import { useSkied } from './useSkied.ts';
 import { FlightHud } from './FlightHud.tsx';
 import {
   MapBackButton,
@@ -1046,8 +1049,31 @@ export function Resort3dViewClean({
 
   const conditions = useResortConditions(resortId, viewer, entries, !thumbCapture && !isReplayMode);
   const dayMessages = dayRouteMessages(locale);
-  const mapFree = !selectedEntry && !pickingEnd && !flightState;
+  const skiedText = skiedMessages(locale);
+  const skied = useSkied({
+    viewer,
+    entries,
+    entryById,
+    m: skiedText,
+    entryName: formatEntryName,
+    onToast: showToast,
+    onChanged: (added) => callHost((host) => host.onSkiedChanged?.(JSON.stringify(added))),
+    onClosed: () => callHost((host) => host.onSkiedClosed?.()),
+  });
+  const openSkied = (json: string) => {
+    if (!skied.open(json)) return;
+    setPage(null);
+    setSelectedEntry(null);
+    setSelectedPoi(null);
+    setSelectedSpot(null);
+    setPickingEnd(null);
+    setSheet('summary');
+  };
+  const openSkiedRef = useRef(openSkied);
+  openSkiedRef.current = openSkied;
+  const mapFree = !selectedEntry && !pickingEnd && !flightState && !skied.shown;
   const showDay = () => {
+    skied.dismiss();
     setPage(null);
     setTab('day');
     setSelectedEntry(null);
@@ -1081,6 +1107,7 @@ export function Resort3dViewClean({
       openDayRoute: () => dayRef.current.openLive(),
       openDayPlanner: () => dayRef.current.actions.newRoute(),
       showDayRoute: (json) => dayRef.current.showGuest(json),
+      showSkied: (json) => openSkiedRef.current(json),
     });
   }, [viewer]);
   const dayFitRef = useRef('');
@@ -1200,6 +1227,11 @@ export function Resort3dViewClean({
     if (flightState) return;
     setSelectedSpot(null);
     setSelectedPoi(null);
+    if (skied.editable) {
+      if (id) skied.tap(id);
+      else showToast(skiedText.hint);
+      return;
+    }
     if (day.view === 'edit' && day.onMap) {
       if (id) day.actions.addId(id);
       else showToast(dayMessages.pickHint);
@@ -1776,6 +1808,8 @@ export function Resort3dViewClean({
       <FooterPortalContext.Provider value={null}>
         <div className="md-peek-pad">{entryDetail}</div>
       </FooterPortalContext.Provider>
+    ) : ready && skied.shown ? (
+      <SkiedPeek m={skiedText} skied={skied} />
     ) : ready && day.onMap && day.view !== 'list' ? (
       dayRoutePeek({ d: dayMessages, day })
     ) : ready && (fromPoint || toPoint) && tab !== 'plan' ? (
@@ -1966,6 +2000,7 @@ export function Resort3dViewClean({
       closePoi();
     } else if (sheet === 'expand') setSheet('summary');
     else if (selectedEntry) setSelectedEntry(null);
+    else if (skied.shown) skied.close();
     else if (day.onMap && day.back()) return true;
     else return false;
     return true;

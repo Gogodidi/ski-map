@@ -1538,6 +1538,30 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
         : { legs: [], distanceM: 0, dropM: 0, liftCount: 0, durationS: 0, tail: null, next: [] };
     },
 
+    setSkied(lines) {
+      if (!pisteGraph || !projection || !sampler) return;
+      const { latLonToWorld } = projection;
+      const ground = sampler;
+      pisteGraph.showSkied(
+        lines.map(({ path, filled }) => ({
+          filled,
+          pts: path.map(([lat, lon]): [number, number, number] => {
+            const [x, z] = latLonToWorld.call(projection, lat, lon);
+            return [x, ground.sampleHeight(x, z), z];
+          }),
+        })),
+      );
+    },
+
+    frameSkied(tracks) {
+      const box = new THREE.Box3();
+      for (const [lat, lon] of tracks.flat()) {
+        const [x, z] = projection?.latLonToWorld(lat, lon) ?? [NaN, NaN];
+        if (sampler?.isInsideNear(x, z)) box.expandByPoint(new THREE.Vector3(x, sampler.sampleHeight(x, z), z));
+      }
+      if (!box.isEmpty()) mapCamera.frameBox(box);
+    },
+
     stepPaths(steps) {
       return pisteGraph?.stepPaths(steps) ?? [];
     },
