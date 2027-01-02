@@ -55,6 +55,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.skiresort3d.data.db.TrackSegmentEntity
 import app.skiresort3d.data.model.UnitSystem
+import app.skiresort3d.ui.common.DoneKeyboardOptions
+import app.skiresort3d.ui.common.dismissKeyboardOnTouch
+import app.skiresort3d.ui.common.doneKeyboardActions
+import app.skiresort3d.ui.common.keyboardField
 import app.skiresort3d.ui.i18n.AppStrings
 import app.skiresort3d.ui.theme.AlpineBlue
 import app.skiresort3d.ui.theme.AlpineBorder
@@ -269,13 +273,16 @@ fun TrackDetailScreen(
     if (showRenameDialog) {
         AlertDialog(
             onDismissRequest = { showRenameDialog = false },
+            modifier = Modifier.dismissKeyboardOnTouch(),
             title = { Text(strings.renameTrackTitle, fontWeight = FontWeight.Bold) },
             text = {
                 OutlinedTextField(
                     value = renameText,
                     onValueChange = { renameText = it },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().keyboardField(),
+                    keyboardOptions = DoneKeyboardOptions,
+                    keyboardActions = doneKeyboardActions(),
                 )
             },
             confirmButton = {

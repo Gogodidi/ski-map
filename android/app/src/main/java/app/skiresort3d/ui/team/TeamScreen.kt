@@ -92,6 +92,10 @@ import app.skiresort3d.data.team.TeamMember
 import app.skiresort3d.data.team.TeamQrHelper
 import app.skiresort3d.data.team.TeamRules
 import app.skiresort3d.data.team.TeamSharedRoute
+import app.skiresort3d.ui.common.DoneKeyboardOptions
+import app.skiresort3d.ui.common.dismissKeyboardOnTouch
+import app.skiresort3d.ui.common.doneKeyboardActions
+import app.skiresort3d.ui.common.keyboardField
 import app.skiresort3d.ui.i18n.AppStrings
 import app.skiresort3d.ui.records.formatDist
 import app.skiresort3d.ui.records.formatEle
@@ -151,7 +155,8 @@ fun TeamScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(AlpineIce),
+            .background(AlpineIce)
+            .dismissKeyboardOnTouch(),
     ) {
         TopAppBar(
             windowInsets = WindowInsets(0),
@@ -373,7 +378,9 @@ private fun SignedOutContent(
                         onValueChange = { name = it },
                         label = { Text(strings.teamDisplayNameLabel) },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().keyboardField(),
+                        keyboardOptions = DoneKeyboardOptions,
+                        keyboardActions = doneKeyboardActions(),
                     )
                     Button(
                         onClick = { onSignInDemo(name.trim().ifBlank { "Rider" }) },
@@ -445,7 +452,9 @@ private fun NoTeamContent(
                         onValueChange = { teamName = it },
                         label = { Text(strings.teamNameLabel) },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().keyboardField(),
+                        keyboardOptions = DoneKeyboardOptions,
+                        keyboardActions = doneKeyboardActions(),
                     )
                     Button(
                         onClick = { onCreateTeam(teamName) },
@@ -472,7 +481,9 @@ private fun NoTeamContent(
                         label = { Text(strings.teamInviteCodeLabel) },
                         supportingText = if (isDemo) { { Text("Demo code: ${TeamRules.DEMO_INVITE_CODE}") } } else null,
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().keyboardField(),
+                        keyboardOptions = DoneKeyboardOptions,
+                        keyboardActions = doneKeyboardActions(),
                     )
                     OutlinedButton(
                         onClick = { onJoinTeam(inviteCode) },
@@ -965,7 +976,9 @@ private fun GroupRidesTabContent(
                                 onValueChange = { sessionTitle = it },
                                 label = { Text(strings.planRouteTitleLabel) },
                                 singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().keyboardField(),
+                                keyboardOptions = DoneKeyboardOptions,
+                                keyboardActions = doneKeyboardActions(),
                             )
                             Button(
                                 onClick = { onStartSession(sessionTitle, "ski") },

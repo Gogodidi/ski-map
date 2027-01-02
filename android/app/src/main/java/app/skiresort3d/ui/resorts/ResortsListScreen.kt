@@ -69,6 +69,10 @@ import app.skiresort3d.data.model.ResortItem
 import app.skiresort3d.data.model.UnitSystem
 import app.skiresort3d.data.repository.PackDownloadStatus
 import app.skiresort3d.ui.ResortsUiState
+import app.skiresort3d.ui.common.DoneKeyboardOptions
+import app.skiresort3d.ui.common.dismissKeyboardOnTouch
+import app.skiresort3d.ui.common.doneKeyboardActions
+import app.skiresort3d.ui.common.keyboardField
 import app.skiresort3d.ui.i18n.AppStrings
 import app.skiresort3d.ui.theme.AlpineBlue
 import app.skiresort3d.ui.theme.AlpineBorder
@@ -109,7 +113,8 @@ fun ResortsListScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(AlpineIce),
+            .background(AlpineIce)
+            .dismissKeyboardOnTouch(),
     ) {
         TopAppBar(
             windowInsets = WindowInsets(0),
@@ -167,7 +172,7 @@ fun ResortsListScreen(
             OutlinedTextField(
                 value = state.searchQuery,
                 onValueChange = onSearchChange,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).keyboardField(),
                 singleLine = true,
                 placeholder = {
                     Text(
@@ -202,6 +207,8 @@ fun ResortsListScreen(
                     focusedBorderColor = AlpineBlue,
                     unfocusedBorderColor = Color.Transparent,
                 ),
+                keyboardOptions = DoneKeyboardOptions,
+                keyboardActions = doneKeyboardActions(),
             )
 
             Surface(
