@@ -1,3 +1,5 @@
+import { getActiveTimeZone } from '../core/timeZone.ts';
+
 /** Snow as the resort's own website gives it. Null means that the website does not say. */
 export interface SnowReport {
   url: string;
@@ -9,7 +11,8 @@ export interface SnowReport {
   avalanche: number | null;
   places: SnowPlace[];
   webcams: Array<{ name: string; url: string }>;
-  webcamsUrl: string;
+  /** Null when the resort has no page for them that we know of. */
+  webcamsUrl: string | null;
 }
 
 export interface SnowPlace {
@@ -21,8 +24,6 @@ export interface SnowPlace {
   lastSnow?: string;
 }
 
-const TIME_ZONE = 'Europe/Paris';
-
 const isUrl = (value: unknown): value is string => typeof value === 'string' && value.startsWith('https://');
 const numberOrNull = (value: unknown): number | null =>
   typeof value === 'number' && Number.isFinite(value) ? value : null;
@@ -30,7 +31,7 @@ const numberOrNull = (value: unknown): number | null =>
 /** The times stay as sent: they are shown as clock times, and a wrong clock on the phone must not move them. */
 export function readSnow(raw: unknown): SnowReport | null {
   const s = raw as Partial<SnowReport> | null | undefined;
-  if (!s || !isUrl(s.url) || !isUrl(s.webcamsUrl) || !Array.isArray(s.places) || !Array.isArray(s.webcams)) return null;
+  if (!s || !isUrl(s.url) || !Array.isArray(s.places) || !Array.isArray(s.webcams)) return null;
   const avalanche = numberOrNull(s.avalanche);
   return {
     url: s.url,
@@ -47,13 +48,13 @@ export function readSnow(raw: unknown): SnowReport | null {
         ...(typeof p.lastSnow === 'string' ? { lastSnow: p.lastSnow } : {}),
       })),
     webcams: s.webcams.filter((cam) => cam && typeof cam.name === 'string' && isUrl(cam.url)),
-    webcamsUrl: s.webcamsUrl,
+    webcamsUrl: isUrl(s.webcamsUrl) ? s.webcamsUrl : null,
   };
 }
 
 /** The day at the resort, as YYYY-MM-DD. */
 export const resortDay = (ms: number): string =>
-  new Intl.DateTimeFormat('sv-SE', { timeZone: TIME_ZONE }).format(ms);
+  new Intl.DateTimeFormat('sv-SE', { timeZone: getActiveTimeZone() }).format(ms);
 
 /** Snow and avalanche risk change every day: yesterday's must not pass for today's. */
 export const isFromToday = (report: SnowReport, now: number): boolean => {
@@ -69,6 +70,6 @@ export const isFreshlyGroomed = (day: string | undefined, now: number): boolean 
 /** "1/2 03:05" at the resort. */
 export function resortTime(ms: number): string {
   const [, month, day] = resortDay(ms).split('-').map(Number);
-  const clock = new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit' }).format(ms);
+  const clock = new Intl.DateTimeFormat('en-GB', { timeZone: getActiveTimeZone(), hour: '2-digit', minute: '2-digit' }).format(ms);
   return `${month}/${day} ${clock}`;
 }

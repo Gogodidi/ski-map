@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   REFRESH_MS,
   fetchConditions,
-  hasConditions,
   matchConditions,
   type ConditionSource,
   type RunCondition,
 } from '../../../data/resortConditions.ts';
+import { hasConditions } from '../../../data/officialStatus.ts';
 import type { CatalogEntry, Ski3dViewerHandle } from './resortViewTypes.ts';
 
 export interface ResortConditions {
@@ -78,9 +78,9 @@ export function useResortConditions(
   const result = useMemo<ResortConditions>(
     () =>
       active
-        ? { available: true, sources, byId: sources ? matchConditions(labels, sources, minute * 60_000) : {} }
+        ? { available: true, sources, byId: sources ? matchConditions(labels, sources, minute * 60_000, resortId) : {} }
         : NONE,
-    [active, labels, sources, minute],
+    [active, labels, sources, minute, resortId],
   );
 
   useEffect(() => {

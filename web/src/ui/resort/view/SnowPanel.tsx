@@ -26,6 +26,7 @@ export function SnowRow({
   const today = (sources ?? []).flatMap((s) => (s.snow && isFromToday(s.snow, now) ? [s.snow] : []));
   const levels = today.flatMap((snow) => (snow.avalanche === null ? [] : [snow.avalanche]));
   const fresh = today.flatMap((snow) => snow.places.flatMap((p) => (p.freshCm === null ? [] : [p.freshCm])));
+  const depths = today.flatMap((snow) => snow.places.flatMap((p) => (p.totalCm === null ? [] : [p.totalCm])));
   const worst = levels.length > 0 ? Math.max(...levels) : null;
   return (
     <button type="button" className="md-tile snow-row" onClick={onOpen}>
@@ -34,6 +35,11 @@ export function SnowRow({
       {fresh.length > 0 && (
         <span>
           {m.fresh} {Math.max(...fresh)} cm
+        </span>
+      )}
+      {fresh.length === 0 && worst === null && depths.length > 0 && (
+        <span>
+          {m.depth} {Math.max(...depths)} cm
         </span>
       )}
       {worst !== null && (
@@ -74,6 +80,7 @@ export function SnowPanel({
 function ResortSnow({ m, source, now }: { m: SnowMessages; source: ConditionSource; now: number }) {
   const format = useFormat();
   const { snow } = source;
+  const cams = snow ? [...snow.webcams, ...(snow.webcamsUrl ? [{ name: m.allWebcams, url: snow.webcamsUrl }] : [])] : [];
   const groomed = source.items.filter((i) => i.kind === 'run' && isFreshlyGroomed(i.groomedOn, now));
   return (
     <section className="snow-resort" aria-label={source.name}>
@@ -85,10 +92,10 @@ function ResortSnow({ m, source, now }: { m: SnowMessages; source: ConditionSour
           {groomed.map((run) => `${run.name} ${shortDay(run.groomedOn ?? '')}`).join(' · ')}
         </p>
       )}
-      {snow && <p className="snow-label">{m.webcams}</p>}
-      {snow && (
+      {cams.length > 0 && <p className="snow-label">{m.webcams}</p>}
+      {cams.length > 0 && (
         <div className="snow-cams" role="group" aria-label={`${source.name} ${m.webcams}`}>
-          {[...snow.webcams, { name: m.allWebcams, url: snow.webcamsUrl }].map((cam) => (
+          {cams.map((cam) => (
             <a key={cam.url} href={cam.url} target="_blank" rel="noreferrer">
               {cam.name}
             </a>
