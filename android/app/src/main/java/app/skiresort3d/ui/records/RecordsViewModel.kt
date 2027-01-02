@@ -14,6 +14,10 @@ import app.skiresort3d.data.db.TrackPointEntity
 import app.skiresort3d.data.db.TrackSegmentEntity
 import app.skiresort3d.data.geo.DemElevationSampler
 import app.skiresort3d.data.io.GpxSerializer
+import app.skiresort3d.data.garmin.DeviceGarminStorage
+import app.skiresort3d.data.garmin.GarminApiClient
+import app.skiresort3d.data.garmin.GarminConnect
+import app.skiresort3d.data.garmin.trackFileInZip
 import app.skiresort3d.data.io.TrackFileImporter
 import app.skiresort3d.data.model.ResortItem
 import app.skiresort3d.data.repository.PackRepository
@@ -83,6 +87,9 @@ class RecordsViewModel(application: Application) : AndroidViewModel(application)
     private val _toastEvent = MutableStateFlow<RecordsToastEvent?>(null)
     val toastEvent: StateFlow<RecordsToastEvent?> = _toastEvent.asStateFlow()
 
+    private val garmin = GarminConnect(GarminApiClient(), TrackGarminImporter(trackRepo, packRepo), DeviceGarminStorage(appContext))
+    val garminState = garmin.state
+
     private var detailLoadJob: Job? = null
 
     init {
@@ -96,6 +103,20 @@ class RecordsViewModel(application: Application) : AndroidViewModel(application)
             }
         }
     }
+
+    fun connectGarmin(key: String) {
+        viewModelScope.launch { garmin.connect(key) }
+    }
+
+    fun syncGarmin() {
+        viewModelScope.launch { garmin.sync() }
+    }
+
+    fun syncGarminIfDue() {
+        viewModelScope.launch { garmin.syncIfDue() }
+    }
+
+    fun disconnectGarmin() = garmin.disconnect()
 
     fun consumeToast() {
         _toastEvent.value = null
@@ -269,9 +290,10 @@ class RecordsViewModel(application: Application) : AndroidViewModel(application)
             var existing: TrackEntity? = null
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    val fileName = queryDisplayName(uri)
-                    val bytes = appContext.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    val picked = appContext.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                         ?: return@runCatching null
+                    // Garmin Connect gives "the original file" in a ZIP archive.
+                    val (fileName, bytes) = trackFileInZip(picked) ?: (queryDisplayName(uri) to picked)
                     val newId = UUID.randomUUID().toString()
                     val parsed = TrackFileImporter.parse(bytes, fileName, newId)
                     if (parsed.points.isEmpty()) return@runCatching null

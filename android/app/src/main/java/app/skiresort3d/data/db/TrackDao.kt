@@ -66,6 +66,9 @@ interface TrackDao {
     @Query("SELECT * FROM tracks WHERE isFinished = 1 ORDER BY startedAtMs DESC")
     fun observeFinishedTracks(): Flow<List<TrackEntity>>
 
+    @Query("SELECT * FROM tracks WHERE startedAtMs < :toMs AND (endedAtMs IS NULL OR endedAtMs > :fromMs)")
+    suspend fun findTracksBetween(fromMs: Long, toMs: Long): List<TrackEntity>
+
     @Query("SELECT * FROM tracks ORDER BY startedAtMs DESC")
     fun observeAllTracks(): Flow<List<TrackEntity>>
 

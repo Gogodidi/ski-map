@@ -41,6 +41,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.skiresort3d.data.repository.versionLabel
 import app.skiresort3d.BuildConfig
+import app.skiresort3d.data.garmin.GarminState
 import app.skiresort3d.data.geo.GeoUtils
 import app.skiresort3d.data.model.AppLocale
 import app.skiresort3d.data.model.AppSettings
@@ -82,6 +83,10 @@ fun SettingsSheet(
     isCheckingUpdate: Boolean = false,
     onCheckForUpdate: () -> Unit = {},
     onShowWhatsNew: () -> Unit = {},
+    garmin: GarminState = GarminState(),
+    onConnectGarmin: (String) -> Unit = {},
+    onSyncGarmin: () -> Unit = {},
+    onDisconnectGarmin: () -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -172,6 +177,17 @@ fun SettingsSheet(
                     label = { Text(strings.settingsImperial, fontSize = 12.sp) },
                 )
             }
+
+            HorizontalDivider()
+
+            GarminSettings(
+                state = garmin,
+                strings = garminStringsFor(settings.resolvedLocaleCode()),
+                localeCode = settings.resolvedLocaleCode(),
+                onConnect = onConnectGarmin,
+                onSync = onSyncGarmin,
+                onDisconnect = onDisconnectGarmin,
+            )
 
             HorizontalDivider()
 
