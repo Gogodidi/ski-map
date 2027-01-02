@@ -269,6 +269,9 @@ class TeamViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** The team is a ski trip: stop sharing with it, and stay in it. */
+    fun exitTrip() = runBusy { backend.exitTrip() }
+
     fun disbandTeam(context: Context) = runBusy {
         when (val res = backend.disbandTeam()) {
             is TeamOpResult.Success -> {

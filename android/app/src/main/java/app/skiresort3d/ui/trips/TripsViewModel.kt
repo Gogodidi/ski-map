@@ -1,6 +1,7 @@
 package app.skiresort3d.ui.trips
 
 import android.app.Application
+import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.skiresort3d.BuildConfig
@@ -83,16 +84,24 @@ class TripsViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** @param onTeam the code is for a plain team, which the Team tab joins. */
-    fun lookUp(code: String, onTeam: (String) -> Unit) {
+    fun lookUp(code: String, onTrip: () -> Unit, onTeam: (String) -> Unit) {
         val mine = trips.value.firstOrNull { it.code == code }
-        if (mine != null) return open(mine.id)
+        if (mine != null) {
+            onTrip()
+            return open(mine.id)
+        }
         run {
             val invite = store.invite(code)
-            if (invite.trip == null) onTeam(code) else _invitation.value = TripInvitation(code, invite)
+            if (invite.trip == null) return@run onTeam(code)
+            onTrip()
+            _invitation.value = TripInvitation(code, invite)
         }
     }
 
-    fun create(name: String, trip: TripSnapshot.Trip) = run { entered(store.create(name, trip)) }
+    fun create(name: String, trip: TripSnapshot.Trip, onDone: () -> Unit) = run {
+        entered(store.create(name, trip))
+        onDone()
+    }
 
     fun join(code: String) = run { entered(store.join(code)) }
 
@@ -145,6 +154,24 @@ class TripsViewModel(application: Application) : AndroidViewModel(application) {
                 _busy.value = false
             }
         }
+    }
+
+    /** The stay saved on this phone for each resort, as the map last told. */
+    private val stayPrefs = application.getSharedPreferences("own_stays", Context.MODE_PRIVATE)
+    private val _ownStays = MutableStateFlow(
+        stayPrefs.all.mapNotNull { (id, json) -> parsePlace(json as? String)?.let { id to it } }.toMap(),
+    )
+    val ownStays: StateFlow<Map<String, TripPlace>> = _ownStays.asStateFlow()
+
+    fun ownStayChanged(resortId: String, json: String) {
+        val place = parsePlace(json)
+        if (_ownStays.value[resortId] == place) return
+        _ownStays.update { if (place == null) it - resortId else it + (resortId to place) }
+        stayPrefs.edit().putString(resortId, json.takeIf { place != null }).apply()
+    }
+
+    fun lodgingPicked(pick: LodgingPick, json: String) {
+        parsePlace(json)?.let { saveLodging(pick.tripId, it, pick.date) }
     }
 
     private suspend fun loadPhotos() {

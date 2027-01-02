@@ -42,7 +42,7 @@ To install on your own devices, set your own bundle ID, application ID and signi
 ## License and data
 
 Code: [GPL-3.0](LICENSE), © 2026 Che-An Lee and contributors.
-Map data: © OpenStreetMap contributors ([ODbL](https://www.openstreetmap.org/copyright));
+Map data: © OpenStreetMap contributors ([ODbL](https://www.openstreetmap.org/copyright)); extra lodging: Overture Maps Foundation ([CDLA-Permissive-2.0](https://cdla.dev/permissive-2-0/)), Foursquare (Apache-2.0);
 terrain and aerial imagery: IGN ([Etalab 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/)).
 The Japanese resorts use the original project's data and credits; see `web/README.md`.
 

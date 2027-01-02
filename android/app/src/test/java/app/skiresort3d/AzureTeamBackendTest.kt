@@ -93,6 +93,23 @@ class AzureTeamBackendTest {
     }
 
     @Test
+    fun sharingWithATripStopsWithoutLeavingIt() = runTest {
+        val b = backend()
+        b.enterTrip(TeamMembership("TEAM22", "ann", "token"), "ABC234", "Les Arcs")
+        b.syncOnce()
+        assertEquals(listOf("sync", "photo bo"), api.calls) // Being in the trip sends no position.
+        b.setSharingWithTeam(true)
+        b.publishLiveLocation(fix(45.5))
+        b.syncOnce()
+        assertTrue(b.enterTrip(TeamMembership("OTHER2", "ann", "token"), "XYZ234", "Other") is TeamOpResult.Error)
+        b.exitTrip()
+        assertEquals("delete", api.calls.last())
+        assertNull(b.currentTeam.value)
+        assertNull(storage.membership)
+        assertFalse(api.calls.contains("leave"))
+    }
+
+    @Test
     fun sendsEachFixOnceAndShowsTeammatesOnThisPhonesClock() = runTest {
         val b = backend()
         b.joinTeam("skiresort3d://join/abc234")

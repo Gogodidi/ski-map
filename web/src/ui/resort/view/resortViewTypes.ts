@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
 import { useFormat } from '../../i18n.tsx';
+import type { RunLabel } from '../../../scene/runLabels.ts';
+import type { RunStatus } from '../../../data/resortConditions.ts';
 import type { Resort3dMessages } from '../../locales.ts';
 
 export type PanelTab = 'forecast' | 'lastLift' | 'route' | 'pistes' | 'lifts' | 'plan' | 'about';
 /** A panel that takes over the drawer until the person taps Done. */
-export type DrawerPage = 'layers' | 'analysis' | 'heatmap';
+export type DrawerPage = 'layers' | 'analysis' | 'heatmap' | 'stay';
 export type SheetSnap = 'fold' | 'summary' | 'expand';
 export type RouteFilter = 'any' | 'avoidAdvanced' | 'beginner';
 export type EndpointSide = 'from' | 'to';
@@ -137,6 +139,8 @@ export interface LayerState {
   trails: boolean;
   roads: boolean;
   labels: boolean;
+  /** Names of runs and lifts, and whether they are open today. */
+  runNames: boolean;
   parking: boolean;
   lodging: boolean;
   spots: boolean;
@@ -183,12 +187,26 @@ export interface Ski3dViewerHandle {
   }) => Promise<void>;
   setPisteMap: (map: unknown) => Promise<void>;
   setPlaces: (opts: { places: Array<Record<string, unknown>> }) => void;
+  /** Status by run or lift id. Null where nothing is published for the resort. */
+  /** Named runs and lifts as the map labels them. */
+  runLabels?: () => RunLabel[];
+  setRunStatus?: (statuses: Readonly<Record<string, RunStatus>> | null) => void;
   /** Reads what lies over the map, in map pixels, so that names keep clear of it. */
   setNameCovers?: (
     read: () => Array<{ left: number; top: number; right: number; bottom: number }>,
   ) => void;
   setSpots: (opts: { spots: Array<Record<string, unknown>>; selected: string | null }) => void;
   setPoi: (opts: { id: string | null }) => void;
+  /** Adds places to stay that the resort pack does not have. Returns how many lie on the map. */
+  addLodging?: (list: ResortPoi[]) => number;
+  /** Every place to stay on the map, from the pack and added. */
+  lodging?: () => ResortPoi[];
+  /** Pins that always show: where this person and their friends stay. */
+  setStays?: (stays: Array<{ id: string; lat: number; lon: number; label: string; mine: boolean }>) => void;
+  /** While on, a tap on the ground gives its place as 'groundPicked' and selects nothing else. */
+  setGroundPick?: (on: boolean) => void;
+  /** Moves the camera close to a place, without touching the dot of the phone's own position. */
+  focusPlace?: (place: { lat: number; lon: number }) => void;
   setLayers: (layers: LayerState) => void;
   setInsets: (insets: { left: number; bottom: number; top: number; still: boolean }) => void;
   setCamera: (opts: { mode: string; presetId?: string }) => void;
@@ -292,6 +310,7 @@ export const LAYER_ORDER: Array<keyof LayerState> = [
   'lifts',
   'trails',
   'roads',
+  'runNames',
   'labels',
   'parking',
   'lodging',

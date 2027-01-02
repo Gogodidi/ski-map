@@ -107,6 +107,7 @@ import app.skiresort3d.ui.theme.AlpineMuted
 import app.skiresort3d.ui.theme.OfflineGreen
 import app.skiresort3d.ui.theme.OfflineGreenBg
 import app.skiresort3d.ui.theme.OnlineBlueBg
+import app.skiresort3d.ui.trips.TripStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -129,6 +130,12 @@ fun LiveTeamScreen(
     /** From an invite link; joins only after the person says yes. */
     invitedCode: String?,
     onInviteHandled: () -> Unit,
+    /** These are the people of a ski trip, which goes on when sharing with them ends. */
+    isTrip: Boolean,
+    tripStrings: TripStrings,
+    /** A typed or scanned code, which can also be for a trip. */
+    onUseCode: (String) -> Unit,
+    onStopTrip: () -> Unit,
     onSaveProfile: (TeamProfile) -> Unit,
     onCreateTeam: (String) -> Unit,
     onJoinTeam: (String) -> Unit,
@@ -186,7 +193,7 @@ fun LiveTeamScreen(
                 item { ProfileCard(uiState, t) { editingProfile = true } }
                 item { Text(t.inviteBody, fontSize = 14.sp, color = AlpineMuted, modifier = Modifier.padding(horizontal = 4.dp)) }
                 item { CreateCard(uiState, strings, t) { name -> withProfile { onCreateTeam(name) } } }
-                item { JoinCard(uiState.isBusy, strings, { code -> withProfile { onJoinTeam(code) } }, { withProfile(onScanQr) }) }
+                item { JoinCard(uiState.isBusy, strings, { code -> onUseCode(TeamRules.normalizeInviteCode(code)) }, onScanQr) }
             } else {
                 item { TeamCard(team, strings, t, onShareInvite) }
                 item { SharingCard(uiState.isSharingWithTeam, uiState.isRemovingPosition, t, onSetSharing) }
@@ -203,7 +210,10 @@ fun LiveTeamScreen(
                 )
             }
             if (team != null) {
-                item { LeaveRow(uiState.isCaptain, uiState.isBusy, strings, t, onLeaveTeam, onDisbandTeam) }
+                item {
+                    if (isTrip) StopTripRow(uiState.isBusy, strings, tripStrings, onStopTrip)
+                    else LeaveRow(uiState.isCaptain, uiState.isBusy, strings, t, onLeaveTeam, onDisbandTeam)
+                }
             }
         }
     }
@@ -370,7 +380,7 @@ private fun JoinCard(isBusy: Boolean, strings: AppStrings, onJoin: (String) -> U
         OutlinedTextField(
             value = code,
             // A pasted invite message becomes its code.
-            onValueChange = { code = if (it.contains("join/", true)) TeamRules.normalizeInviteCode(it) else it.uppercase().take(32) },
+            onValueChange = { code = if (TeamRules.isInviteLink(it)) TeamRules.normalizeInviteCode(it) else it.uppercase().take(32) },
             label = { Text(strings.teamInviteCodeLabel) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth().keyboardField(),
@@ -600,6 +610,18 @@ private fun MemberRow(
             }
         }
     }
+}
+
+@Composable
+private fun StopTripRow(isBusy: Boolean, strings: AppStrings, t: TripStrings, onStop: () -> Unit) {
+    var asking by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(t.tripTeamNote, fontSize = 13.sp, color = AlpineMuted, modifier = Modifier.padding(horizontal = 4.dp))
+        OutlinedButton(onClick = { asking = true }, enabled = !isBusy, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+            Text(t.stopUsing, fontWeight = FontWeight.Bold)
+        }
+    }
+    if (asking) ConfirmDialog(t.stopUsingConfirm, t.stopUsing, strings, { asking = false }, onStop)
 }
 
 @Composable
