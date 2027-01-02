@@ -96,6 +96,7 @@ final class MainViewModel: ObservableObject {
     let updateManager: AppUpdateManager
     let database: SkiResortDatabase
     let locationManager: LocationRecordingManager
+    let liveActivity: RecordingLiveActivity
     let webViewPool: WebViewPool
     let watchSessionManager: WatchSessionManager
     let familyWatch: FamilyWatchSharing
@@ -137,6 +138,7 @@ final class MainViewModel: ObservableObject {
         self.updateManager = AppUpdateManager()
         self.database = database
         self.locationManager = LocationRecordingManager(database: database, packRepository: packRepository)
+        self.liveActivity = RecordingLiveActivity(location: self.locationManager, settings: self.settingsStore)
         self.webViewPool = WebViewPool()
         self.watchSessionManager = WatchSessionManager()
         self.familyWatch = familyWatch ?? FamilyWatchSharing()

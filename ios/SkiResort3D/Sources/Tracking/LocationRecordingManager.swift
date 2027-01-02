@@ -23,6 +23,8 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
     @Published private(set) var liveSpeedKmh: Double = 0
     @Published private(set) var liveElevationM: Double?
     @Published private(set) var liveElapsedSec: Int64 = 0
+    /// Counted again every `LiveDayCounter.intervalMs`; stays empty for a hike.
+    @Published private(set) var liveTotals = LiveDayTotals()
 
     private let locationManager = CLLocationManager()
     private let altimeter = CMAltimeter()
@@ -41,6 +43,7 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
     private var isTeamSharing = false
     private var powerMode = RecordingPowerMode.standard
     private var forgotten: ForgottenRecording?
+    private var counter: LiveDayCounter?
     /// The recording should be ended, because the person seems to have forgotten it.
     var onForgotten: (() -> Void)?
     /// With battery saver iOS says nothing while the phone stays in place. After this long it is asked
@@ -194,6 +197,8 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
         liveDistanceM = 0
         liveSpeedKmh = 0
         liveElapsedSec = 0
+        liveTotals = LiveDayTotals()
+        counter = activityType == .ski ? LiveDayCounter(track: track, repository: packRepository) : nil
         lastRecordedLocation = nil
         pendingBreakFlag = false
         forgotten = ForgottenRecording(startedAt: Date())
@@ -230,6 +235,13 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
         forgotten?.paused(true, at: Date())
         pendingBreakFlag = true
         motion.pause()
+        // Everything skied up to the pause, not only up to the last count.
+        if let counter { Task { show(await counter.count(), from: counter) } }
+    }
+
+    /// The counting takes a moment, and the recording may have ended meanwhile.
+    private func show(_ totals: LiveDayTotals, from source: LiveDayCounter) {
+        if counter === source { liveTotals = totals }
     }
 
     func resumeRecording() {
@@ -244,6 +256,7 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
         guard var track = activeTrack else { return nil }
         recordingState = .idle
         forgotten = nil
+        counter = nil
         recordingTimer?.invalidate()
         recordingTimer = nil
         altimeter.stopRelativeAltitudeUpdates()
@@ -268,6 +281,7 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
         liveDistanceM = 0
         liveSpeedKmh = 0
         liveElapsedSec = 0
+        liveTotals = LiveDayTotals()
         lastRecordedLocation = nil
         return computed.updatedTrack
     }
@@ -341,6 +355,9 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
                     }
                     self.lastRecordedLocation = loc
                     await self.database.insertPoint(pt)
+                    if let counter = self.counter, let totals = await counter.add(pt) {
+                        self.show(totals, from: counter)
+                    }
                 }
             }
         }
