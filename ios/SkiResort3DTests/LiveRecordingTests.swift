@@ -5,9 +5,9 @@ import XCTest
 @available(iOS 16.2, *)
 @MainActor
 final class LiveRecordingTests: XCTestCase {
-    private func state(running: Bool, ski: Bool = true, units: UnitSystem = .metric) -> LiveRecordingAttributes.ContentState {
+    private func state(running: Bool, ski: Bool = true, units: UnitSystem = .metric, elapsedSec: Int64 = 3_725) -> LiveRecordingAttributes.ContentState {
         RecordingLiveActivity.state(
-            startTimeMs: 1_700_000_000_000, isSki: ski, isRunning: running, elapsedSec: 3_725,
+            runningSince: running ? Date(timeIntervalSince1970: 1_700_000_000) : nil, isSki: ski, elapsedSec: elapsedSec,
             totals: LiveDayTotals(runs: 12, dropM: 12_493.4), distanceM: 48_230, units: units
         )
     }
@@ -22,11 +22,36 @@ final class LiveRecordingTests: XCTestCase {
         let paused = state(running: false, units: .imperial)
         XCTAssertNil(paused.runningSince)
         XCTAssertEqual(paused.pausedAt, "1:02:05")
+        XCTAssertEqual(state(running: false, elapsedSec: 406).pausedAt, "6:46")
+        XCTAssertEqual(state(running: false, elapsedSec: 5).pausedAt, "0:05")
         XCTAssertEqual(paused.drop, "40989 ft")
 
         let hike = state(running: true, ski: false)
         XCTAssertNil(hike.runs)
         XCTAssertNil(hike.drop)
+    }
+
+    func testPausesAreNotCounted() {
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        func at(_ seconds: TimeInterval) -> Date { start.addingTimeInterval(seconds) }
+        var clock = RecordingClock(startedAt: start)
+        XCTAssertEqual(clock.runningSince, start)
+        XCTAssertEqual(clock.elapsedSec(at: at(14)), 14)
+
+        clock.pause(at: at(14))
+        XCTAssertNil(clock.runningSince)
+        XCTAssertEqual(clock.elapsedSec(at: at(284)), 14)
+        clock.pause(at: at(100)) // A second tap changes nothing.
+        clock.resume(at: at(284))
+        XCTAssertEqual(clock.runningSince, at(270))
+        XCTAssertEqual(clock.elapsedSec(at: at(284)), 14)
+        XCTAssertEqual(clock.elapsedSec(at: at(300)), 30)
+
+        clock.pause(at: at(300))
+        clock.resume(at: at(330))
+        clock.resume(at: at(400))
+        XCTAssertEqual(clock.runningSince, at(300))
+        XCTAssertEqual(clock.elapsedSec(at: at(360)), 60)
     }
 
     /// The system cuts the card off at 160 points.
