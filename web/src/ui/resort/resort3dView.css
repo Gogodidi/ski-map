@@ -1313,6 +1313,88 @@
   box-shadow: 0 0 0 3px #f59e0b, 0 2px 8px rgba(12, 36, 59, 0.4);
 }
 
+/* Place and landmark names: outlined text without a box, so the runs below stay readable */
+.ski3d-name {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: none;
+  align-items: center;
+  gap: 3px;
+  color: #18334b;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  text-shadow:
+    0 0 2px #ffffff,
+    1px 1px 1px #ffffff,
+    -1px -1px 1px #ffffff,
+    1px -1px 1px #ffffff,
+    -1px 1px 1px #ffffff,
+    0 0 5px #ffffff;
+  animation: ski3d-name-in 160ms ease-out;
+  will-change: transform;
+}
+
+@keyframes ski3d-name-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ski3d-name {
+    animation: none;
+  }
+}
+
+.ski3d-name.rank-1 {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.ski3d-name-icon {
+  flex: none;
+  fill: currentColor;
+  filter: drop-shadow(0 0 1px #ffffff) drop-shadow(0 0 1px #ffffff);
+}
+
+.ski3d-name.is-peak {
+  color: #4a3526;
+}
+
+.ski3d-name.is-pass,
+.ski3d-name.is-hut {
+  color: #5a3d1c;
+}
+
+.ski3d-name.is-lift,
+.ski3d-name.is-station {
+  color: #40576c;
+}
+
+.ski3d-name.is-resort {
+  color: #ffffff;
+  background: rgba(24, 51, 75, 0.82);
+  border-radius: 99px;
+  padding: 3px 9px 3px 7px;
+  font-size: 12px;
+  text-shadow: none;
+}
+
+.ski3d-name.is-resort .ski3d-name-icon {
+  filter: none;
+}
+
+.ski3d-name .ski3d-dist {
+  font-weight: 600;
+  font-size: 11px;
+  opacity: 0.8;
+}
+
 /* Attribution floating button & popover */
 .ski3d-attr-wrap {
   position: absolute;
