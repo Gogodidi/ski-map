@@ -25,6 +25,11 @@ struct WebHostCallbacks {
     var onStayPicked: (String) -> Void = { _ in }
     /// Resort id and the stay saved on this phone as JSON, empty without one. Sent when the map opens and after each change.
     var onStayChanged: (String, String) -> Void = { _, _ in }
+    /// The person wants to plan a meeting point; the page waits for `MapRequest.pickMeetup`.
+    var onMeetupNew: () -> Void = {}
+    /// The place chosen for it, as JSON; empty when nothing was chosen.
+    var onMeetupPicked: (String) -> Void = { _ in }
+    var onMeetupTapped: (String) -> Void = { _ in }
     /// Bridge v2: true once the web page has drawn its own back and SOS buttons.
     var onChromeReady: (Bool) -> Void = { _ in }
     /// The planned routes, or the one being skied, changed on the map page.
@@ -46,12 +51,17 @@ enum MapRequest: Equatable {
     /// Choose a place to stay; the answer comes through `onStayPicked`. With `save` it also becomes
     /// the stay saved on this phone.
     case pickStay(save: Bool)
+    /// Choose where to meet; the answer comes through `onMeetupPicked`.
+    case pickMeetup
+    case showPlace(lat: Double, lon: Double)
 
     var script: String {
         switch self {
         case .dayRoute: return Self.call("openDayRoute", "")
         case .dayPlanner: return Self.call("openDayPlanner", "")
         case .pickStay(let save): return Self.call("pickStay", "\(save)")
+        case .pickMeetup: return Self.call("pickMeetup", "")
+        case .showPlace(let lat, let lon): return Self.call("showPlace", "{lat:\(lat),lon:\(lon)}")
         case .route(let json): return Self.call("showDayRoute", Self.text(json))
         case .skied(let json): return Self.call("showSkied", Self.text(json))
         }
@@ -121,6 +131,9 @@ final class WebViewBridgeHandler: NSObject, WKScriptMessageHandler {
             onStayPicked: function(json) { post('onStayPicked', { json: String(json || '') }); },
             onStayChanged: function(resortId, json) { post('onStayChanged', { resortId: String(resortId || ''), json: String(json || '') }); },
             onChromeReady: function(ready) { post('onChromeReady', { ready: ready === true }); },
+            onMeetupNew: function() { post('onMeetupNew', {}); },
+            onMeetupPicked: function(json) { post('onMeetupPicked', { json: String(json || '') }); },
+            onMeetupTapped: function(id) { post('onMeetupTapped', { id: String(id || '') }); },
             onDayRoutesChanged: function(json) { post('onDayRoutesChanged', { json: String(json || '') }); },
             onSkiedChanged: function(json) { post('onSkiedChanged', { json: String(json || '') }); },
             onSkiedClosed: function() { post('onSkiedClosed'); }
@@ -186,6 +199,12 @@ final class WebViewBridgeHandler: NSObject, WKScriptMessageHandler {
             self.callbacks.onStayChanged(body["resortId"] as? String ?? "", body["json"] as? String ?? "")
         case "onChromeReady":
             self.callbacks.onChromeReady((body["ready"] as? Bool) ?? false)
+        case "onMeetupNew":
+            self.callbacks.onMeetupNew()
+        case "onMeetupPicked":
+            self.callbacks.onMeetupPicked(body["json"] as? String ?? "")
+        case "onMeetupTapped":
+            self.callbacks.onMeetupTapped(body["id"] as? String ?? "")
         case "onDayRoutesChanged":
             self.callbacks.onDayRoutesChanged(body["json"] as? String ?? "")
         case "onSkiedChanged":
@@ -214,6 +233,13 @@ final class WebViewBridgeHandler: NSObject, WKScriptMessageHandler {
         guard let data = try? JSONEncoder().encode(stays),
               let json = String(data: data, encoding: .utf8) else { return }
         webView.evaluateJavaScript("window.SkiResortBridge && window.SkiResortBridge.setStays && window.SkiResortBridge.setStays(\(json));", completionHandler: nil)
+    }
+
+    /// Flags of meeting points.
+    static func pushMeetups(_ meetups: [BridgeMeetupPayload], to webView: WKWebView) {
+        guard let data = try? JSONEncoder().encode(meetups),
+              let json = String(data: data, encoding: .utf8) else { return }
+        webView.evaluateJavaScript("window.SkiResortBridge && window.SkiResortBridge.setMeetups && window.SkiResortBridge.setMeetups(\(json));", completionHandler: nil)
     }
 
     static func pushReplayTrack(_ track: ReplayTrackPayload?, to webView: WKWebView) {

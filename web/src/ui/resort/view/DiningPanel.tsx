@@ -144,11 +144,14 @@ export function DiningCard({
   locale,
   poi,
   nearestLift,
+  choose,
   onClose,
 }: {
   m: Resort3dMessages;
   locale: SupportedLocale;
   poi: ResortPoi & { dining: DiningInfo };
+  /** While a place to meet is being chosen. */
+  choose?: { label: string; onChoose: () => void };
   nearestLift: { name: string; metres: number } | null;
   onClose: () => void;
 }) {
@@ -225,6 +228,12 @@ export function DiningCard({
           ))}
           {hours?.map((line) => <li key={line}>{line}</li>)}
         </ul>
+      )}
+
+      {choose && (
+        <button type="button" className="ll-btn is-primary st-choose" onClick={choose.onChoose}>
+          {choose.label}
+        </button>
       )}
 
       <div className="r3d-card-links">

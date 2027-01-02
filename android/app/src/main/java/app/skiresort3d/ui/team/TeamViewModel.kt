@@ -19,6 +19,7 @@ import app.skiresort3d.data.team.GroupRecordingSession
 import app.skiresort3d.data.team.GoogleSignInHelper
 import app.skiresort3d.data.team.GoogleSignInResult
 import app.skiresort3d.data.team.LiveMemberLocation
+import app.skiresort3d.data.team.MeetupCenter
 import app.skiresort3d.data.team.MemberTrackSummary
 import app.skiresort3d.data.team.RawTrackPoint
 import app.skiresort3d.data.team.AzureTeamBackend
@@ -36,10 +37,12 @@ import app.skiresort3d.data.team.TeamSharedRoute
 import app.skiresort3d.data.team.TeamUser
 import app.skiresort3d.data.geo.DemElevationSampler
 import app.skiresort3d.service.BleSafetyRopeBridge
+import app.skiresort3d.service.MeetupNotifier
 import app.skiresort3d.service.SharingNotice
 import app.skiresort3d.service.TeamLocationBridge
 import app.skiresort3d.service.TeamLocationService
 import app.skiresort3d.service.TeamSharingState
+import app.skiresort3d.service.TeamSyncWorker
 import app.skiresort3d.ui.viewer.ReplaySession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -602,6 +605,28 @@ class TeamViewModel(application: Application) : AndroidViewModel(application) {
     val problem: StateFlow<TeamProblem?> = backend.problem
 
     fun clearProblem() = backend.clearProblem()
+
+    val meetups: MeetupCenter? = backend.meetups
+
+    /** @return its id. */
+    fun sendMeetup(draft: MeetupDraft): String? {
+        val center = meetups ?: return null
+        val id = draft.id?.also { center.change(it, draft.at, draft.resort, draft.place, draft.invite.toList()) }
+            ?: center.plan(draft.at, draft.resort, draft.place, draft.invite.toList())
+        TeamSyncWorker.schedule(appContext)
+        return id
+    }
+
+    fun answerMeetup(id: String, yes: Boolean) {
+        meetups?.answer(id, yes)
+        MeetupNotifier.dismiss(appContext, id)
+        TeamSyncWorker.schedule(appContext)
+    }
+
+    fun cancelMeetup(id: String) {
+        meetups?.cancel(id)
+        TeamSyncWorker.schedule(appContext)
+    }
 
     /** Set after creating or joining a team, until the screen has asked for location and started sharing. */
     private val _startSharing = MutableStateFlow(false)

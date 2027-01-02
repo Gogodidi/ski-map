@@ -1,10 +1,13 @@
 import { app } from '@azure/functions';
 import { DefaultAzureCredential } from '@azure/identity';
 import { clientKey, createApi } from './api.js';
+import { sendersFromEnv } from './push.js';
 import { TableStore } from './store.js';
 
+const log = (message) => console.warn(message);
 const api = createApi(TableStore.fromEnv(process.env, () => new DefaultAzureCredential()), {
-  log: (message) => console.warn(`conditions: ${message}`),
+  log,
+  senders: sendersFromEnv(process.env, { clock: Date.now, log }),
 });
 
 /** Reads at most `max` bytes, also when the sender does not say how long the body is. */

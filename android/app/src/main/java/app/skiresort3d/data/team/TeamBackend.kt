@@ -3,7 +3,10 @@ package app.skiresort3d.data.team
 import android.content.Context
 import app.skiresort3d.BuildConfig
 import app.skiresort3d.data.db.RouteEntity
+import app.skiresort3d.service.MeetupAlarms
+import app.skiresort3d.service.MeetupNotifier
 import app.skiresort3d.service.TeamLocationService
+import app.skiresort3d.service.TeamPush
 import app.skiresort3d.data.model.RouteWaypoint
 import com.google.firebase.FirebaseApp
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -78,6 +81,9 @@ interface TeamBackend {
     val sharingWithTeam: StateFlow<Boolean?> get() = SAME_AS_SERVICE
     fun setSharingWithTeam(on: Boolean) = Unit
     fun clearProblem() = Unit
+
+    /** null where the team has no service that can pass them on. */
+    val meetups: MeetupCenter? get() = null
     suspend fun saveProfile(profile: TeamProfile) = Unit
 }
 
@@ -105,6 +111,12 @@ object TeamBackendFactory {
                         TeamLocationService.teamSharingStopped(appContext)
                         if (!deleted) TeamPositionRemovalWorker.schedule(appContext)
                     },
+                    meetups = MeetupCenter(
+                        storage = DeviceMeetupStorage(appContext),
+                        onReminders = { MeetupAlarms.set(appContext, it) },
+                        onNews = { news, state -> MeetupNotifier.tell(appContext, news, state) },
+                        pushAddress = { TeamPush.address(appContext) },
+                    ),
                 ).also { azure = it }
             }
         }

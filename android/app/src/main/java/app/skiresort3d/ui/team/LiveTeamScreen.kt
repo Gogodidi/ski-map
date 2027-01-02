@@ -131,6 +131,8 @@ fun LiveTeamScreen(
     onDisbandTeam: () -> Unit,
     onMessage: (String) -> Unit,
     modifier: Modifier = Modifier,
+    /** Meeting points, in a card below the sharing switch. */
+    meetups: @Composable () -> Unit = {},
 ) {
     val t = teamStrings
     var editingProfile by rememberSaveable { mutableStateOf(false) }
@@ -180,6 +182,7 @@ fun LiveTeamScreen(
             } else {
                 item { TeamCard(team, strings, t, onShareInvite) }
                 item { SharingCard(uiState.isSharingWithTeam, uiState.isRemovingPosition, t, onSetSharing) }
+                item { meetups() }
                 item { MembersCard(uiState, team, userLocation, unitSystem, strings, t, onMakeCaptain, onRemoveMember) }
                 item { ProfileCard(uiState, t) { editingProfile = true } }
             }
@@ -239,7 +242,7 @@ fun LiveTeamScreen(
 }
 
 @Composable
-private fun TeamPanel(content: @Composable ColumnScope.() -> Unit) {
+internal fun TeamPanel(content: @Composable ColumnScope.() -> Unit) {
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),

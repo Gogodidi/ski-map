@@ -42,6 +42,11 @@ private final class FakeTeamApi: TeamApi {
     func leave(_ m: TeamMembership) async throws { _ = try reply("leave") }
     func makeLeader(_ m: TeamMembership, memberId: String) async throws -> TeamSnapshot { try reply("leader \(memberId)") }
     func remove(_ m: TeamMembership, memberId: String) async throws -> TeamSnapshot { try reply("remove \(memberId)") }
+    func saveMeetup(_ m: TeamMembership, _ meetup: Meetup) async throws -> TeamSnapshot { try reply("meet") }
+    func cancelMeetup(_ m: TeamMembership, id: String) async throws -> TeamSnapshot { try reply("cancel meet") }
+    func answerMeetup(_ m: TeamMembership, id: String, rev: Int, answer: String?) async throws -> TeamSnapshot { try reply("answer") }
+    func registerPush(_ m: TeamMembership, _ address: PushAddress) async throws -> Bool { true }
+    func removePush(_ m: TeamMembership) async throws {}
 }
 
 private final class MemoryTeamStorage: TeamStorage {

@@ -64,7 +64,7 @@ export function nearestLiftTo(
 }
 
 /** "ヤマ" typed half width, or "Hotel" in capitals, still finds the place. */
-const searchable = (text: string) => text.normalize('NFKC').toLowerCase().replace(/[\s・\-'’.]/g, '');
+export const searchable = (text: string) => text.normalize('NFKC').toLowerCase().replace(/[\s・\-'’.]/g, '');
 
 export function searchLodging(list: readonly ResortPoi[], query: string): ResortPoi[] {
   const words = query.split(/\s+/).map(searchable).filter(Boolean);
@@ -186,6 +186,7 @@ export function GroundPickCard({
   m,
   place,
   name,
+  text = m.stay,
   onName,
   onSave,
   onCancel,
@@ -193,6 +194,7 @@ export function GroundPickCard({
   m: Resort3dMessages;
   place: { lat: number; lon: number } | null;
   name: string;
+  text?: Pick<Resort3dMessages['stay'], 'pickOnMap' | 'tapHint' | 'moveHint' | 'namePlaceholder' | 'save'>;
   onName: (name: string) => void;
   onSave: () => void;
   onCancel: () => void;
@@ -200,22 +202,22 @@ export function GroundPickCard({
   return (
     <form
       className="r3d-floating-card st-pick"
-      aria-label={m.stay.pickOnMap}
+      aria-label={text.pickOnMap}
       onSubmit={(e) => {
         e.preventDefault();
         if (place) onSave();
       }}
     >
       <p role="status" className="st-pick-hint">
-        {place ? m.stay.moveHint : m.stay.tapHint}
+        {place ? text.moveHint : text.tapHint}
       </p>
       {place && (
         <input
           type="text"
           className="r3d-search-input"
           maxLength={STAY_NAME_MAX}
-          placeholder={m.stay.namePlaceholder}
-          aria-label={m.stay.namePlaceholder}
+          placeholder={text.namePlaceholder}
+          aria-label={text.namePlaceholder}
           value={name}
           enterKeyHint="done"
           onChange={(e) => onName(e.target.value)}
@@ -227,7 +229,7 @@ export function GroundPickCard({
         </button>
         {place && (
           <button type="submit" className="ll-btn is-primary">
-            {m.stay.save}
+            {text.save}
           </button>
         )}
       </div>

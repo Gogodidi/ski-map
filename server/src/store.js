@@ -4,6 +4,8 @@ import { TableClient } from '@azure/data-tables';
  * One table, one partition per team. Row keys sort so that a sync reads everything except photos
  * in a single query:
  *   a_team, b_<memberId> (member with their last position), z_<memberId> (photo)
+ *   c_<id>: a meeting point (see meetups.js)
+ *   y_<memberId>: where to send push messages, never read by a sync (see push.js)
  * A ski trip also has e_<date>, read only with the trip (see trips.js).
  * A team that got a new invite code has one more partition: <code>/a_team with `alias`, the team's id.
  * A safety watch for family is a single row, w_<id>/a_watch (see watch.js).

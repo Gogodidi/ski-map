@@ -1,7 +1,9 @@
 import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { ApiError, RateLimiter, cleanText, fail, inRange, sha256 } from './common.js';
 import { createConditions } from './conditions.js';
+import { createMeetups, isMeetup, meetupsFor } from './meetups.js';
 import { loadPages } from './pages.js';
+import { createPush, isPush } from './push.js';
 import { createTrips, keepUntil, parseTrip, tripOf } from './trips.js';
 import { createWatches, isWatch } from './watch.js';
 
@@ -90,10 +92,11 @@ export function clientKey(forwardedFor) {
 }
 
 function splitRows(rows) {
-  const out = { team: null, members: [] };
+  const out = { team: null, members: [], meetups: [] };
   for (const row of rows) {
     if (row.rowKey === 'a_team') out.team = row;
     else if (row.rowKey.startsWith('b_')) out.members.push(row);
+    else if (isMeetup(row)) out.meetups.push(row);
   }
   out.members.sort((a, b) => a.joinedAt - b.joinedAt || (a.rowKey < b.rowKey ? -1 : 1));
   return out;
@@ -147,15 +150,18 @@ function view(state, meId, now) {
           : null,
       };
     }),
+    meetups: meetupsFor(state, meId, now),
   };
 }
 
-export function createApi(store, { clock = Date.now, fetcher, log } = {}) {
+export function createApi(store, { clock = Date.now, fetcher, log, senders } = {}) {
   const badCodes = new RateLimiter(20, 10 * 60 * 1000);
   const creates = new RateLimiter(20, 60 * 60 * 1000);
   const watches = createWatches(store);
   const page = loadPages();
   const trips = createTrips(store, { auth, view, requireCaptain: (ctx) => requireCaptain(ctx) });
+  const push = createPush(store, { auth, clock, senders, log });
+  const meetups = createMeetups(store, { auth, view, push });
   const conditions = createConditions({ clock, fetcher, log });
 
   async function load(code) {
@@ -214,6 +220,7 @@ export function createApi(store, { clock = Date.now, fetcher, log } = {}) {
     // The member row, which holds the position, goes first: from then on nothing can be added to it.
     await store.remove(code, `b_${id}`);
     await store.remove(code, `z_${id}`);
+    await push.remove(code, id);
   }
 
   async function removeTeam(team) {
@@ -245,7 +252,7 @@ export function createApi(store, { clock = Date.now, fetcher, log } = {}) {
       const code = newCode();
       const team = { partitionKey: code, rowKey: 'a_team', code, name, captainId: '', activeAt: now, ...trip };
       if (!(await store.insert(team))) continue;
-      const state = { team, members: [] };
+      const state = { team, members: [], meetups: [] };
       const { id, token } = await addMember(code, state, profile, photo, now);
       team.captainId = id;
       await store.merge({ partitionKey: code, rowKey: 'a_team', captainId: id });
@@ -428,6 +435,10 @@ export function createApi(store, { clock = Date.now, fetcher, log } = {}) {
     const what = `${method} ${parts.slice(2).map((p) => (ID_RE.test(p) ? ':id' : p)).join('/')}`;
     const trip = await trips.route(what, req, body, code, now);
     if (trip) return trip;
+    const pushed = await push.route(what, req, body, code, now);
+    if (pushed) return pushed;
+    const meetup = await meetups.route(method, parts.slice(2), req, body, code, now);
+    if (meetup) return meetup;
     switch (what) {
       case 'POST members':
         return joinTeam(req, body, code, now);
@@ -478,8 +489,10 @@ export function createApi(store, { clock = Date.now, fetcher, log } = {}) {
       const teams = new Map();
       const aliases = [];
       const members = new Map();
+      /** Photos and push addresses: gone with their member. */
       const photos = [];
       const jobs = [];
+      /** Planned days and meeting points: gone with their team. */
       const days = [];
       // The team's row comes before its members' rows.
       const gone = (row) =>
@@ -501,7 +514,9 @@ export function createApi(store, { clock = Date.now, fetcher, log } = {}) {
             jobs.push(async () => {
               const latest = await store.get(code, row.rowKey);
               if (!latest || !gone(latest)) return;
-              if (await store.remove(code, row.rowKey, latest.etag)) await store.remove(code, `z_${memberId(row)}`);
+              if (!(await store.remove(code, row.rowKey, latest.etag))) return;
+              await store.remove(code, `z_${memberId(row)}`);
+              await push.remove(code, memberId(row));
             });
           } else if (row.at && now - row.at >= LOCATION_TTL_MS) {
             // Skipped when the phone has just sent a new one.
@@ -510,8 +525,12 @@ export function createApi(store, { clock = Date.now, fetcher, log } = {}) {
               if (latest?.at && now - latest.at >= LOCATION_TTL_MS) await store.replace(withoutPosition(latest), latest.etag);
             });
           }
-        } else if (row.rowKey.startsWith('z_')) photos.push(row);
+        } else if (row.rowKey.startsWith('z_') || isPush(row)) photos.push(row);
         else if (row.rowKey.startsWith('e_')) days.push(row);
+        else if (isMeetup(row)) {
+          if (now >= row.expiresAt) jobs.push(() => store.remove(code, row.rowKey));
+          else days.push(row);
+        }
         else jobs.push(() => store.remove(code, row.rowKey));
       }
       for (const row of days) {
