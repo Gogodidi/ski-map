@@ -19,9 +19,17 @@ class TeamProfile(
     val emoji: String = "",
     /** Square JPEG made by [TeamPhoto.prepare]. */
     val photo: ByteArray? = null,
+    /** The library picture that [photo] was drawn from, to show it as chosen. */
+    val picture: String? = null,
+    val pictureBackground: String? = null,
 ) {
+    val hasAvatar: Boolean get() = photo != null || emoji.isNotEmpty()
+
+    fun withName(name: String) = TeamProfile(name, emoji, photo, picture, pictureBackground)
+
     override fun equals(other: Any?): Boolean =
-        other is TeamProfile && name == other.name && emoji == other.emoji && photo.contentEquals(other.photo)
+        other is TeamProfile && name == other.name && emoji == other.emoji && photo.contentEquals(other.photo) &&
+            picture == other.picture && pictureBackground == other.pictureBackground
 
     override fun hashCode(): Int = (name.hashCode() * 31 + emoji.hashCode()) * 31 + photo.contentHashCode()
 
@@ -65,7 +73,7 @@ object TeamPhoto {
         encode(source, degrees)
     }.getOrNull()
 
-    fun encode(source: Bitmap, degrees: Float = 0f): ByteArray? {
+    fun encode(source: Bitmap, degrees: Float = 0f, background: Int = Color.WHITE): ByteArray? {
         val square = Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888)
         val scale = SIDE.toFloat() / minOf(source.width, source.height)
         val matrix = Matrix().apply {
@@ -75,7 +83,7 @@ object TeamPhoto {
             postTranslate(SIDE / 2f, SIDE / 2f)
         }
         Canvas(square).apply {
-            drawColor(Color.WHITE)
+            drawColor(background)
             drawBitmap(source, matrix, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
         }
         for (quality in listOf(80, 60, 40, 20)) {
@@ -130,11 +138,15 @@ class DeviceTeamStorage(context: Context) : TeamStorage {
             name = prefs.getString("name", "").orEmpty(),
             emoji = prefs.getString("emoji", "").orEmpty(),
             photo = prefs.getString("photo", null)?.let { Base64.decode(it, Base64.NO_WRAP) },
+            picture = prefs.getString("picture", null),
+            pictureBackground = prefs.getString("pictureBackground", null),
         )
         set(value) = prefs.edit()
             .putString("name", value.name)
             .putString("emoji", value.emoji)
             .putString("photo", value.photo?.let { Base64.encodeToString(it, Base64.NO_WRAP) })
+            .putString("picture", value.picture)
+            .putString("pictureBackground", value.pictureBackground)
             .apply()
 
     override var positionSent: Boolean
