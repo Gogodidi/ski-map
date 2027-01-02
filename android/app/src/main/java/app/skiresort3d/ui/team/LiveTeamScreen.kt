@@ -86,6 +86,7 @@ import app.skiresort3d.service.TeamLink
 import app.skiresort3d.ui.common.DoneKeyboardOptions
 import app.skiresort3d.ui.common.dismissKeyboardOnTouch
 import app.skiresort3d.ui.common.doneKeyboardActions
+import app.skiresort3d.ui.common.keepAboveKeyboard
 import app.skiresort3d.ui.common.keyboardField
 import app.skiresort3d.ui.help.HelpButton
 import app.skiresort3d.ui.i18n.AppStrings
@@ -244,8 +245,9 @@ fun LiveTeamScreen(
 }
 
 @Composable
-internal fun TeamPanel(content: @Composable ColumnScope.() -> Unit) {
+internal fun TeamPanel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Card(
+        modifier = modifier,
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         border = BorderStroke(1.dp, AlpineBorder),
@@ -340,7 +342,7 @@ private fun CreateCard(uiState: TeamUiState, strings: AppStrings, t: TeamStrings
     var typed by rememberSaveable { mutableStateOf<String?>(null) }
     val suggested = uiState.profile.name.ifBlank { null }?.let { t.defaultTeamName(it).take(32) }.orEmpty()
     val name = typed ?: suggested
-    TeamPanel {
+    TeamPanel(Modifier.keepAboveKeyboard()) {
         Text(strings.teamCreateBtn, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = AlpineInk)
         OutlinedTextField(
             value = name,
@@ -364,7 +366,7 @@ private fun CreateCard(uiState: TeamUiState, strings: AppStrings, t: TeamStrings
 @Composable
 private fun JoinCard(isBusy: Boolean, strings: AppStrings, onJoin: (String) -> Unit, onScan: () -> Unit) {
     var code by rememberSaveable { mutableStateOf("") }
-    TeamPanel {
+    TeamPanel(Modifier.keepAboveKeyboard()) {
         Text(strings.teamJoinBtn, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = AlpineInk)
         OutlinedTextField(
             value = code,

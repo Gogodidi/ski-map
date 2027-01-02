@@ -1,15 +1,26 @@
 package app.skiresort3d.ui.common
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import kotlin.math.abs
@@ -32,6 +43,20 @@ fun Modifier.keyboardField(): Modifier = pointerInput(Unit) {
     awaitEachGesture {
         lastFieldDownMs = awaitFirstDown(requireUnconsumed = false).uptimeMillis
     }
+}
+
+/**
+ * For what holds a text field and the button that goes with it: while the field is in use, all of it is scrolled
+ * clear of the keyboard. By itself the page only keeps the field in view.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+fun Modifier.keepAboveKeyboard(): Modifier = composed {
+    val requester = remember { BringIntoViewRequester() }
+    var inUse by remember { mutableStateOf(false) }
+    val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
+    // Starts again with every step of the keyboard, so the last one counts.
+    LaunchedEffect(inUse, keyboard) { if (inUse && keyboard > 0) requester.bringIntoView() }
+    bringIntoViewRequester(requester).onFocusChanged { inUse = it.hasFocus }
 }
 
 /**
