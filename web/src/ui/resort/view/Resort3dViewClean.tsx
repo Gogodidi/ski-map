@@ -152,8 +152,17 @@ function readSafeArea(probe: HTMLElement | null) {
   return { top: parseFloat(style.paddingTop) || 0, bottom: parseFloat(style.paddingBottom) || 0 };
 }
 
+/** Everyone whose data is in a map, for the About tab. */
+const MAP_SOURCES: Array<{ id: keyof Resort3dMessages['credits']; url?: string; license?: string }> = [
+  { id: 'osm', url: 'https://www.openstreetmap.org/copyright', license: 'ODbL-1.0' },
+  { id: 'ign', url: 'https://geoservices.ign.fr/', license: 'Etalab-2.0' },
+  { id: 'gsi', url: 'https://maps.gsi.go.jp/development/ichiran.html' },
+  { id: 'moe' },
+  { id: 'wikidata', url: 'https://www.wikidata.org/', license: 'CC0' },
+];
+
 /** Buttons that float over the map. */
-const MAP_BUTTONS = '.mc-back, .mc-sos, .mc-btn, .mc-zoom, .mc-legend-pill, .mc-legend-card, .ski3d-attr-btn';
+const MAP_BUTTONS = '.mc-back, .mc-sos, .mc-btn, .mc-zoom, .mc-legend-pill, .mc-legend-card';
 
 const NAMES_OFF_KEY = 'skiresort:names-off';
 
@@ -1473,11 +1482,18 @@ export function Resort3dViewClean({
         <div className="md-about">
           <h3>{m.about.sources}</h3>
           <ul>
-            {[m.credits.ign, m.credits.gsi, m.credits.moe, m.credits.wikidata, m.credits.osm].map(
-              (credit) => (
-                <li key={credit}>{credit}</li>
-              ),
-            )}
+            {MAP_SOURCES.map(({ id, url, license }) => (
+              <li key={id}>
+                {url ? (
+                  <a href={url} target="_blank" rel="noopener noreferrer">
+                    {m.credits[id]}
+                  </a>
+                ) : (
+                  m.credits[id]
+                )}
+                {license && ` (${license})`}
+              </li>
+            ))}
           </ul>
           <p>{m.dataNote}</p>
           <h3>{m.about.controls}</h3>
