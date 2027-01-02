@@ -1,6 +1,6 @@
 const TEXT = {
   zh: {
-    title: '位置分享', loading: '正在讀取位置', safety: '留守中',
+    title: '位置分享', loading: '正在讀取位置',
     ago: (t) => `${t}前`, now: '剛剛', min: (n) => `${n} 分鐘`, hour: (h, m) => (m ? `${h} 小時 ${m} 分` : `${h} 小時`),
     position: '最後位置', due: '預計收工', left: (t) => `還有 ${t}`, lateBy: (t) => `超過 ${t}`,
     theirTime: '當地', yourTime: (t) => `你這裡 ${t}`,
@@ -26,7 +26,7 @@ const TEXT = {
     map: '地圖資料',
   },
   ja: {
-    title: '位置の共有', loading: '位置を読み込んでいます', safety: '見守り中',
+    title: '位置の共有', loading: '位置を読み込んでいます',
     ago: (t) => `${t}前`, now: 'たった今', min: (n) => `${n}分`, hour: (h, m) => (m ? `${h}時間${m}分` : `${h}時間`),
     position: '最後の位置', due: '下山予定', left: (t) => `あと${t}`, lateBy: (t) => `${t}超過`,
     theirTime: '現地', yourTime: (t) => `こちらの時刻 ${t}`,
@@ -52,7 +52,7 @@ const TEXT = {
     map: '地図データ',
   },
   en: {
-    title: 'Shared location', loading: 'Loading the location', safety: 'Safety watch on',
+    title: 'Shared location', loading: 'Loading the location',
     ago: (t) => `${t} ago`, now: 'just now', min: (n) => `${n} min`, hour: (h, m) => (m ? `${h} h ${m} min` : `${h} h`),
     position: 'Last position', due: 'Planned return', left: (t) => `in ${t}`, lateBy: (t) => `${t} late`,
     theirTime: 'local time', yourTime: (t) => `${t} where you are`,

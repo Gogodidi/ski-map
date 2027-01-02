@@ -88,7 +88,7 @@ final class FamilyWatchTests: XCTestCase {
         let first = try XCTUnwrap(api.sent.last)
         XCTAssertEqual(first.location, .init(lat: 45.57, lon: 6.8, ele: 2100, accuracy: 8, ageMs: 2000))
         XCTAssertEqual([first.name, first.note], ["Mei", "Arc 2000"])
-        XCTAssertEqual(first.dueInMs, (4 * 3600 - 20) * 1000)
+        XCTAssertEqual(first.dueInMs, (4 * 3600 - 20 + 30) * 1000)
         XCTAssertEqual(family.positionAt, clock - 2)
 
         clock += 30
@@ -129,6 +129,17 @@ final class FamilyWatchTests: XCTestCase {
         XCTAssertTrue(family.isPlanUnsent)
     }
 
+    func testFamilyReadsTheSameMinuteAsTheApp() async throws {
+        clock += 59
+        let family = started()
+        let shown = (session().deadline.timeIntervalSince1970 / 60).rounded(.down)
+        await family.syncOnce()
+        let dueIn = Double(try XCTUnwrap(api.sent.last).dueInMs) / 1000
+        for off in [-25.0, 0, 25] {
+            XCTAssertEqual(((clock.timeIntervalSince1970 + off + dueIn) / 60).rounded(.down), shown)
+        }
+    }
+
     func testAnOldPositionFromBeforeSharingIsNotSent() async {
         let family = started()
         family.updateLocation(spot(45.57), at: clock - 600)
@@ -160,7 +171,8 @@ final class FamilyWatchTests: XCTestCase {
         clock += 15
         family.follow(session(hours: 6))
         await family.syncOnce()
-        XCTAssertEqual(api.sent.last?.dueInMs, 6 * 3600 * 1000)
+        // The return is at second 15 of its minute, and goes out as the middle of that minute.
+        XCTAssertEqual(api.sent.last?.dueInMs, (6 * 3600 + 15) * 1000)
         clock += 15
         family.setSos(true)
         await family.syncOnce()
