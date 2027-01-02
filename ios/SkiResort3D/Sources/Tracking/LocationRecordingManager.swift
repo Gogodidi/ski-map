@@ -100,6 +100,20 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
         if isFamilySharing { locationManager.distanceFilter = kCLDistanceFilterNone }
     }
 
+    /// Whether a recording would get usable positions. Nil while the user has not been asked.
+    /// With Precise Location off, iOS gives positions that are kilometres wide, and a recording drops those.
+    static func canRecord(status: CLAuthorizationStatus, accuracy: CLAccuracyAuthorization) -> Bool? {
+        switch status {
+        case .notDetermined: return nil
+        case .authorizedAlways, .authorizedWhenInUse: return accuracy == .fullAccuracy
+        default: return false
+        }
+    }
+
+    var canRecord: Bool? {
+        Self.canRecord(status: locationManager.authorizationStatus, accuracy: locationManager.accuracyAuthorization)
+    }
+
     func startLocationUpdates() {
         if authorizationStatus == .authorizedWhenInUse || authorizationStatus == .authorizedAlways {
             locationManager.startUpdatingLocation()

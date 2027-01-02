@@ -2236,7 +2236,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         dragHint: 'ドラッグ移動可',
       },
       search: {
-        placeholder: '山頂・登山口・スキー場・地名を検索…',
+        placeholder: '山頂・スキー場・地名',
         ariaLabel: '地点を検索',
         noResults: '「{{query}}」に一致する地点がありません',
         addPoint: '追加',
@@ -3026,7 +3026,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         dragHint: 'Draggable pin',
       },
       search: {
-        placeholder: 'Search peaks, trailheads, ski resorts…',
+        placeholder: 'Peaks, resorts, places',
         ariaLabel: 'Search places',
         noResults: 'No places found for "{{query}}"',
         addPoint: 'Add',

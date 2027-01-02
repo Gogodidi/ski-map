@@ -41,6 +41,12 @@ class LocationRepository(
         return fine || coarse
     }
 
+    /** Approximate location alone can be kilometres off, which is no use for a track or for finding someone. */
+    fun hasPreciseLocationPermission(): Boolean = ContextCompat.checkSelfPermission(
+        context,
+        Manifest.permission.ACCESS_FINE_LOCATION,
+    ) == PackageManager.PERMISSION_GRANTED
+
     fun isLocationEnabled(): Boolean {
         val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?: return false
         return runCatching {

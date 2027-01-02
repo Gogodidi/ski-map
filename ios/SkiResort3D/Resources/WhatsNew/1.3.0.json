@@ -1,0 +1,5 @@
+{
+  "zh-TW": "「留守」可以讓家人用連結，在地圖上看到你最後的位置和預計下山時間。只有你建立連結才會分享，家人不用裝 App。\n每趟滑行會列出左轉和右轉的次數與節奏，單趟重播畫得出 S 形轉彎。轉彎是由手機動作推算，還沒有用實際滑雪校正，只有更新後新錄的滑雪紀錄才有。\n重複匯入同一個檔案，不會再多一筆紀錄。",
+  "ja": "「見守り」で、家族がリンクから、あなたの最後の位置と下山予定を地図で見られます。共有されるのは、あなたがリンクを作ったときだけです。家族にアプリは要りません。\n1 本ごとに左右のターン数とリズムを表示し、その 1 本の再生では S 字のターンを描きます。ターンはスマートフォンの動きから推定したもので、実際の滑走での調整はまだです。更新後に記録したスキーだけが対象です。\n同じファイルをもう一度読み込んでも、記録は増えません。",
+  "en": "With the safety watch, family can open a link and see your last position and planned return on a map. It is shared only if you make the link, and they don't need the app.\nEach run lists its left and right turns and their rhythm, and replaying a run draws the S-turns. Turns are estimated from the phone's movement and not yet tuned on real skiing. Only ski recordings made after this update have them.\nImporting the same file again no longer adds a second record."
+}
