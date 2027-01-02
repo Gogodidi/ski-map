@@ -116,6 +116,7 @@
     "what": "用手機的 GPS 記下你滑過的路，結束後看每一趟的速度、落差和路線。",
     "how": [
      "上第一班纜車前按「開始」，休息時可以暫停。",
+     "鎖定畫面會顯示趟數、落差和時間，也有暫停按鈕，按下去和在 App 裡暫停一樣。",
      "收工後按停止，App 會自動分出每一趟滑行和搭纜車。",
      "也可以匯入別的 App 或手錶存的紀錄檔。"
     ],
@@ -124,7 +125,8 @@
      "要允許「精確位置」才能錄。",
      "螢幕關掉也會繼續錄，但請讓 App 留在背景，不要滑掉。",
      "錄製會比較耗電。設定裡有省電模式，但不會記錄轉彎。",
-     "忘記按停止時，同一個地方超過 2 小時或錄滿 12 小時會自動結束並存檔。"
+     "忘記按停止時，同一個地方超過 2 小時或錄滿 12 小時會自動結束並存檔。",
+     "iPhone 要 iOS 16.2 以上才會顯示，iOS 17 以上才有暫停按鈕。錄超過 8 小時，iOS 會收起它，打開 App 就會再出現。"
     ]
    },
    "ja": {
@@ -132,6 +134,7 @@
     "what": "スマートフォンのGPSで滑った跡を残し、あとで1本ごとの速度、標高差、ルートを見られます。",
     "how": [
      "最初のリフトに乗る前に開始し、休憩中は一時停止できます。",
+     "ロック画面に本数・標高差・時間が出ます。そこの一時停止ボタンは、アプリ内の一時停止と同じ働きです。",
      "滑り終えて停止すると、滑走とリフトが自動で分かれます。",
      "ほかのアプリや時計で記録したファイルも取り込めます。"
     ],
@@ -140,7 +143,8 @@
      "記録には「正確な位置情報」の許可が必要です。",
      "画面を消しても記録は続きます。アプリは終了せず、バックグラウンドに残してください。",
      "記録中は電池の減りが早くなります。設定に省電力モードがありますが、ターンは記録されません。",
-     "停止を忘れても、同じ場所に2時間以上いるか12時間記録すると、自動で終了して保存します。"
+     "停止を忘れても、同じ場所に2時間以上いるか12時間記録すると、自動で終了して保存します。",
+     "iPhoneではiOS 16.2以降で表示され、一時停止ボタンはiOS 17以降です。8時間を超えるとiOSが閉じますが、アプリを開くとまた出ます。"
     ]
    },
    "en": {
@@ -148,6 +152,7 @@
     "what": "Uses your phone's GPS to keep where you skied, then shows the speed, drop and path of every run.",
     "how": [
      "Start before your first lift. You can pause for breaks.",
+     "The lock screen shows your runs, drop and time. Its pause button does the same as the one in the app.",
      "Stop when you are done, and the app separates runs from lift rides by itself.",
      "You can also import files recorded by another app or a watch."
     ],
@@ -156,7 +161,8 @@
      "It needs permission for your precise location.",
      "It keeps recording with the screen off. Leave the app in the background and do not swipe it away.",
      "Recording uses more battery. Settings has a battery saver, but it does not record turns.",
-     "If you forget to stop, it ends and saves by itself after 2 hours in one place or 12 hours in total."
+     "If you forget to stop, it ends and saves by itself after 2 hours in one place or 12 hours in total.",
+     "On iPhone it needs iOS 16.2, and iOS 17 for the pause button. iOS closes it after 8 hours; open the app to bring it back."
     ]
    },
    "art": "recording"
@@ -1254,7 +1260,8 @@
     "how": [
      "「滑雪可到的午餐」只列雪道或纜車旁的餐廳；也可以看全部。",
      "用餐點類型篩選，或直接搜尋名稱。",
-     "點一間餐廳，看位置、電話和營業時間。"
+     "點一間餐廳，看位置、電話和營業時間。",
+     "想去的餐廳可以加進「我的路線」，排成中途的一站。"
     ],
     "know": [
      "資料來自公開地圖，可能缺漏或過期。沒列營業時間的，請先打電話確認。",
@@ -1267,7 +1274,8 @@
     "how": [
      "最初はコースやリフトの近くで昼に行ける店だけが出ます。すべての店も表示できます。",
      "料理の種類で絞るか、店名で検索します。",
-     "店をタップすると、場所、電話番号、営業時間が見られます。"
+     "店をタップすると、場所、電話番号、営業時間が見られます。",
+     "行きたい店は「マイルート」に追加して、途中の立ち寄り先にできます。"
     ],
     "know": [
      "情報は公開地図のもので、抜けや古い内容があります。営業時間がない店は電話で確認してください。",
@@ -1280,7 +1288,8 @@
     "how": [
      "It starts with places next to a run or lift. You can also show all of them.",
      "Filter by type of food, or search by name.",
-     "Tap a place for its location, phone number and opening hours."
+     "Tap a place for its location, phone number and opening hours.",
+     "Add a place to one of your routes to make it a stop on the way."
     ],
     "know": [
      "Details come from public maps and can be missing or out of date. If no hours are listed, call first.",
