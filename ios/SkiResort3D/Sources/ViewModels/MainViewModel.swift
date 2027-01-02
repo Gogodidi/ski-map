@@ -454,7 +454,7 @@ final class MainViewModel: ObservableObject {
     }
 
     /// iOS turns reminders away until notifications are allowed.
-    private func askToRemind() {
+    func askToRemind() {
         Task {
             _ = await UNUserNotificationCenter.current().askToNotify()
             teamBackend.meetups.remindAgain()

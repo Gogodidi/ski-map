@@ -62,6 +62,7 @@ struct ContentView: View {
                 .environmentObject(viewModel)
         }
         .modifier(ActionPresentations(isFront: viewModel.activeResortSession == nil))
+        .modifier(AskToNotifyInTeam(viewModel: viewModel, backend: viewModel.teamBackend))
         .alert(s.updateFoundTitle, isPresented: $viewModel.showUpdateAlert, presenting: viewModel.availableUpdate) { _ in
             Button(s.openReleasePage) {
                 viewModel.openUpdateReleasePage()
@@ -145,6 +146,18 @@ struct ContentView: View {
         UITabBar.appearance().standardAppearance = appearance
         UITabBar.appearance().scrollEdgeAppearance = appearance
     }()
+}
+
+/// Invitations to meet come as notifications, so being in a team is the moment to ask. iOS asks only once.
+private struct AskToNotifyInTeam: ViewModifier {
+    let viewModel: MainViewModel
+    @ObservedObject var backend: LiveTeamBackend
+
+    func body(content: Content) -> some View {
+        content.task(id: backend.activeRoom != nil) {
+            if backend.activeRoom != nil { viewModel.askToRemind() }
+        }
+    }
 }
 
 /// Does nothing on iOS 26 and later, where the tab bar is glass.
