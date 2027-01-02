@@ -729,7 +729,7 @@
     "how": [
      "坡度：越陡顏色越深。",
      "雪崩：標出容易發生雪崩的陡坡。",
-     "坡向：看斜坡朝哪一邊，朝南的雪比較快變軟。",
+     "坡面朝向：朝南的雪比較快變軟。",
      "平路：標出單板容易停下來的平路。",
      "拉動時間，可以看太陽照到哪裡。"
     ],
@@ -744,7 +744,7 @@
     "how": [
      "斜度：急なほど濃い色になります。",
      "雪崩：雪崩が起きやすい急斜面を示します。",
-     "向き：斜面がどちらを向いているか。南向きは雪が早く緩みます。",
+     "斜面の向き：南向きは雪が早く緩みます。",
      "平坦：スノーボードが止まりやすい所を示します。",
      "時刻を動かすと、日の当たり方が分かります。"
     ],
@@ -759,7 +759,7 @@
     "how": [
      "Slope: the steeper, the stronger the colour.",
      "Avalanche: marks slopes steep enough for avalanches.",
-     "Aspect: which way a slope faces. South-facing snow softens sooner.",
+     "Direction: which way the slope faces. South-facing snow softens sooner.",
      "Flat: marks places where a snowboard tends to stop.",
      "Move the time to see where the sun falls."
     ],
@@ -777,7 +777,7 @@
     "how": [
      "匯入紀錄檔（GPX 或 TCX），可以一次放很多天。",
      "用顏色看次數、速度或哪一天。",
-     "「雪道收集」列出滑過和還沒滑過的雪道。",
+     "「滑過的雪道」列出滑過和還沒滑過的雪道。",
      "「雪季回顧」可以存成一張圖。"
     ],
     "know": [
@@ -790,7 +790,7 @@
     "how": [
      "記録ファイル（GPXかTCX）を取り込みます。何日分でもまとめて入れられます。",
      "回数、速度、日付で色分けできます。",
-     "コース収集では、滑ったコースとまだのコースが分かります。",
+     "「滑ったコース」では、滑ったコースとまだのコースが分かります。",
      "シーズンのまとめは画像として保存できます。"
     ],
     "know": [
@@ -803,7 +803,7 @@
     "how": [
      "Import recorded files (GPX or TCX), as many days as you like.",
      "Colour them by how often, how fast or which day.",
-     "Run collection lists what you have and have not skied.",
+     "\"Runs skied\" lists what you have and have not skied.",
      "The season review can be saved as a picture."
     ],
     "know": [
@@ -823,7 +823,7 @@
     ],
     "know": [
      "雪崩等級說的是整個山區，不能代替現場判斷。離開雪道前，請看現場告示並詢問雪道巡邏隊。",
-     "官網沒有提供的項目會寫「沒有資料」。例如 La Plagne 沒有公布新雪，Les Arcs 沒有公布壓雪。",
+     "官網沒有提供的項目會寫「沒有資料」。例如 Les Arcs 沒有公布壓雪。",
      "需要網路。每項資料都會寫出時間，不是今天的會特別提醒。"
     ]
    },
@@ -837,7 +837,7 @@
     ],
     "know": [
      "雪崩の段階は山域全体の目安で、現場での判断の代わりにはなりません。コース外に出る前に、現地の掲示を見てパトロールに確認してください。",
-     "公式サイトにない項目は「情報なし」と表示します。たとえばLa Plagneは新雪、Les Arcsは圧雪を発表していません。",
+     "公式サイトにない項目は「情報なし」と表示します。たとえばLes Arcsは圧雪を発表していません。",
      "通信が必要です。情報には時刻が付き、今日のものでない場合はお知らせします。"
     ]
    },
@@ -851,7 +851,7 @@
     ],
     "know": [
      "The avalanche level is for the whole area and does not replace judgement on the spot. Before you leave the runs, read the signs and ask the ski patrol.",
-     "What a website does not give is shown as \"No data\". La Plagne gives no fresh snow, for example, and Les Arcs gives no grooming.",
+     "What a website does not give is shown as \"No data\". Les Arcs gives no grooming, for example.",
      "It needs a connection. Everything has a time, and you are told when it is not from today."
     ]
    },
@@ -906,7 +906,7 @@
     "how": [
      "先設定纜車關門的時間。",
      "選你要回到哪裡，例如住宿旁的纜車站。",
-     "看「剩餘緩衝」：扣掉回程時間後，還剩多少時間。"
+     "看「還剩多少時間」：已經扣掉回程要花的時間。"
     ],
     "know": [
      "關門時間要自己設定，App 不會從官網抓。預設是 16:00，請看現場告示。",
@@ -920,7 +920,7 @@
     "how": [
      "まずリフトの終了時刻を設定します。",
      "戻る場所を選びます。宿に近いリフト乗り場などです。",
-     "「余裕」は、戻る時間を引いて残る時間です。"
+     "「残り時間」は、戻る時間を引いた後の時間です。"
     ],
     "know": [
      "終了時刻は自分で設定します。公式サイトからは取得しません。初期値は16:00なので、現地の表示を確認してください。",
@@ -934,7 +934,7 @@
     "how": [
      "Set the time the lifts close.",
      "Choose where you need to get back to, such as the lift by your lodging.",
-     "The buffer is the time left after the way back."
+     "\"Time left\" already allows for the way back."
     ],
     "know": [
      "You set the closing time. It does not come from the resort. It starts at 16:00, so check the signs.",
@@ -1435,6 +1435,51 @@
     ]
    },
    "art": "ski-plan"
+  },
+  "garmin": {
+   "zh-TW": {
+    "title": "Garmin 手錶",
+    "what": "用 Garmin 手錶記錄的滑雪日，會自動出現在「紀錄」裡，滑雪時不用拿出手機。",
+    "how": [
+     "在 Garmin Connect 網頁建立個人 API 金鑰，貼到 Ski Map。只要做一次。",
+     "滑雪時在手錶開始滑雪或單板活動，結束後儲存，並同步到 Garmin Connect。",
+     "打開 Ski Map，那天的趟數、落差、速度和路線重播就會出現。"
+    ],
+    "know": [
+     "金鑰會到期。到期後這裡會顯示需要新的金鑰，重新建立再貼上就好。",
+     "同一段時間手機也有記錄時，只留手機的那份。",
+     "隊友看得到的位置來自手機。只用手錶記錄時，不會分享你的位置。"
+    ]
+   },
+   "ja": {
+    "title": "Garminウォッチ",
+    "what": "Garminウォッチで記録したスキーの日が、自動で「記録」に入ります。滑るときにスマホを出す必要はありません。",
+    "how": [
+     "Garmin Connectのページで個人用APIキーを作り、Ski Mapに貼り付けます。最初の1回だけです。",
+     "滑るときはウォッチでスキーかスノーボードのアクティビティを始め、終わったら保存してGarmin Connectに同期します。",
+     "Ski Mapを開くと、その日の本数、標高差、速度、ルート再生が表示されます。"
+    ],
+    "know": [
+     "キーには期限があります。切れるとここに表示されるので、新しく作って貼り付けてください。",
+     "同じ時間にスマホでも記録していた場合は、スマホの記録だけを残します。",
+     "仲間に見える位置はスマホから送られます。ウォッチだけで記録しているときは共有されません。"
+    ]
+   },
+   "en": {
+    "title": "Garmin watch",
+    "what": "Ski days recorded on your Garmin watch show up in your records by themselves. Your phone can stay in your pocket.",
+    "how": [
+     "Create a personal API key on the Garmin Connect website and paste it into Ski Map. You do this once.",
+     "Start a ski or snowboard activity on the watch. Save it when you finish, and sync to Garmin Connect.",
+     "Open Ski Map to see that day's runs, drop, speed and replay."
+    ],
+    "know": [
+     "Keys run out. When yours does, it says so here. Create a new one and paste it.",
+     "If the phone recorded the same time, only the phone's recording is kept.",
+     "Teammates see the position of your phone. Recording only on the watch does not share where you are."
+    ]
+   },
+   "art": "garmin"
   }
  }
 }

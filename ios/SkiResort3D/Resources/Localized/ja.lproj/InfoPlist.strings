@@ -1,0 +1,7 @@
+/* Why the app asks for each permission. Keep the keys the same as in Info.plist. */
+"NSCameraUsageDescription" = "ARで山の名前を表示するときと、チーム招待のQRコードを読み取るときにカメラを使います。";
+"NSBluetoothAlwaysUsageDescription" = "電波が届かない場所でも近くの仲間とつながるために、Bluetoothを使います（オフライン安全ロープ）。";
+"NSPhotoLibraryUsageDescription" = "ルートの再生動画に入れる写真や動画を選ぶために使います。";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "画面をロックしても滑走の記録を続け、位置を共有している間は仲間や家族に最新の位置を伝えるために使います。";
+"NSLocationWhenInUseUsageDescription" = "3Dマップに現在地を表示し、近くのスキー場を探し、距離順に並べ、滑走を記録します。共有をオンにすると、仲間や家族にも位置を伝えます。";
+"NSMotionUsageDescription" = "記録中に、気圧計で標高と落差をより正確にし、スマートフォンの動きでターンを数えるために使います。";

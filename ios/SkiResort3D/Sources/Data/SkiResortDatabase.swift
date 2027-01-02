@@ -177,6 +177,16 @@ actor SkiResortDatabase {
         sqlite3_step(stmt)
     }
 
+    /// A whole recording from a file, all of it or nothing: a day in the mountains has some 20,000 points.
+    func insertTrack(_ track: TrackRecord, points: [TrackPoint], segments: [TrackSegment]) {
+        guard let db else { return }
+        Self.execStatic(db, "BEGIN TRANSACTION;")
+        upsertTrack(track)
+        points.forEach(insertPoint)
+        Self.execStatic(db, "COMMIT;")
+        replaceSegments(trackId: track.id, segments: segments)
+    }
+
     func insertPoint(_ point: TrackPoint) {
         guard let db else { return }
         let sql = """

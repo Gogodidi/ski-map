@@ -53,11 +53,17 @@ export interface PlannedStops {
   chain: RouteChain;
   steps: RouteStep[];
   problems: StopProblem[];
+  /** What is closed on the way to each stop, by id, because there was no way round it. */
+  closedOn: string[][];
+  /** The same for the way home. */
+  closedHome: string[];
   /** The day should end somewhere, but no way there was found. */
   noWayHome: boolean;
 }
 
 interface PlanEnds {
+  /** Being skied now: what has shut for the day counts too. */
+  live?: boolean;
   from?: { lat: number; lon: number } | null;
   start?: RoutePlace | null;
   end?: RoutePlace | null;
@@ -96,6 +102,17 @@ const NO_CHAIN: RouteChain = {
   tail: null,
   next: [],
 };
+
+/** Crossing a closed run for a few metres is not worth a warning. */
+const CLOSED_MIN_M = 80;
+
+function closedAmong(steps: readonly RouteStep[], closed: ReadonlySet<string>): string[] {
+  const metres = new Map<string, number>();
+  for (const { kind, id, metres: m } of steps) {
+    if (id && closed.has(id)) metres.set(id, (metres.get(id) ?? 0) + (kind === 'lift' ? Infinity : m));
+  }
+  return [...metres].filter(([, m]) => m >= CLOSED_MIN_M).map(([id]) => id);
+}
 
 const chainStop = ({ ids, at, place }: RouteStop): ChainStop => (place ? { ids: [], place } : { ids, at });
 
@@ -175,41 +192,62 @@ export function useDayRoute({
     [entryById, entryName],
   );
 
+  // Conditions are matched anew every minute. Routes only change when something opens or closes.
+  const known = Object.entries(conditions).filter(([, c]) => c.status !== 'unknown');
+  const shutKey = known.map(([id, c]) => `${id} ${c.status !== 'closed' ? 'open' : c.over ? 'over' : 'closed'}`).join('|');
+  const shut = useMemo(() => {
+    const states = shutKey ? shutKey.split('|').map((row) => row.split(' ')) : [];
+    const ids = (...wanted: string[]) => new Set(states.filter(([, s]) => wanted.includes(s)).map(([id]) => id));
+    return { known: ids('open', 'over', 'closed'), today: ids('closed'), now: ids('closed', 'over') };
+  }, [shutKey]);
+
   const plan = useCallback(
     (stops: RouteStop[], ends: PlanEnds = {}): PlannedStops => {
       if (!viewer?.planChain || !catalog || stops.length === 0) {
-        return { stops, chain: NO_CHAIN, steps: [], problems: stops.map(() => null), noWayHome: false };
+        return {
+          stops,
+          chain: NO_CHAIN,
+          steps: [],
+          problems: stops.map(() => null),
+          closedOn: stops.map(() => []),
+          closedHome: [],
+          noWayHome: false,
+        };
       }
+      const closed = ends.live ? shut.now : shut.today;
       const matched = stops.map((stop) => matchStop(stop, catalog));
       const chain = viewer.planChain(
         matched.map((stop) => (stop ? chainStop(stop) : { ids: [] })),
-        { from: ends.from ?? ends.start, onFoot: !ends.from, to: ends.end },
+        { from: ends.from ?? ends.start, onFoot: !ends.from, to: ends.end, closed },
       );
       return {
         stops: matched.map((stop, i) => stop ?? stops[i]),
         chain,
         steps: [...chain.legs.flatMap((leg) => [...leg.connect, ...leg.ride]), ...(chain.tail ?? [])],
         noWayHome: Boolean(ends.end) && !chain.tail,
+        closedOn: chain.legs.map((leg) => closedAmong(leg.connect, closed)),
+        closedHome: closedAmong(chain.tail ?? [], closed),
         problems: matched.map((stop, i): StopProblem => {
           if (!stop) return 'missing';
           if (chain.legs[i].gap || chain.legs[i].missing) return 'gap';
-          const known = stop.ids.flatMap((id) => conditions[id]?.status ?? []);
-          return known.length > 0 && known.every((status) => status === 'closed') ? 'closed' : null;
+          const told = stop.ids.filter((id) => shut.known.has(id));
+          return told.length > 0 && told.every((id) => closed.has(id)) ? 'closed' : null;
         }),
       };
     },
     // The legend changes what the viewer plans with
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [viewer, catalog, conditions, legendOff],
+    [viewer, catalog, shut, legendOff],
   );
 
   // ---------- The route on screen ----------
 
   const subject = shown === 'edit' ? editing : shown === 'route' ? opened : null;
   const { stops: shownStops, start: shownStart, end: shownEnd } = subject ?? {};
+  const editsLive = Boolean(liveDraft);
   const planned = useMemo(
-    () => (shownStops ? plan(shownStops, { start: shownStart, end: shownEnd }) : null),
-    [shownStops, shownStart, shownEnd, plan],
+    () => (shownStops ? plan(shownStops, { start: shownStart, end: shownEnd, live: editsLive }) : null),
+    [shownStops, shownStart, shownEnd, editsLive, plan],
   );
 
   const liveStops = live?.stops;
@@ -220,7 +258,7 @@ export function useDayRoute({
   const livePlan = useMemo(
     () =>
       liveStops
-        ? plan(liveStops.slice(liveFrom?.at ?? 0), { from: liveFrom, start: liveStart, end: liveEnd })
+        ? plan(liveStops.slice(liveFrom?.at ?? 0), { from: liveFrom, start: liveStart, end: liveEnd, live: true })
         : null,
     [liveStops, liveFrom, liveStart, liveEnd, plan],
   );
@@ -476,22 +514,23 @@ export function useDayRoute({
   const suggestions = useMemo<RouteStop[]>(() => {
     if (shown !== 'edit' || !planned || !catalog || !viewer?.planChain || !editing) return [];
     const upTo = editing.cursor;
+    const closed = editsLive ? shut.now : shut.today;
     if (upTo === 0) return [];
     const chain =
       upTo === planned.stops.length
         ? planned.chain
-        : viewer.planChain(planned.stops.slice(0, upTo).map(chainStop));
+        : viewer.planChain(planned.stops.slice(0, upTo).map(chainStop), { closed });
     const found: RouteStop[] = [];
     for (const id of chain.next) {
       const stop = stopFromId(id, catalog);
-      if (!stop?.name || legendOff.includes(legendKeyOf(entryById.get(id)!))) continue;
+      if (!stop?.name || closed.has(id) || legendOff.includes(legendKeyOf(entryById.get(id)!))) continue;
       if (found.some((other) => sameStop(other, stop))) continue;
       found.push(stop);
       if (found.length >= 14) break;
     }
     // After a run the way on is mostly up, so lifts come first
     return [...found.filter((s) => s.kind === 'lift'), ...found.filter((s) => s.kind === 'piste')].slice(0, 8);
-  }, [shown, planned, catalog, viewer, editing, legendOff, entryById]);
+  }, [shown, planned, catalog, viewer, editing, editsLive, shut, legendOff, entryById]);
 
   const startLive = (route: DayRoute) => {
     wantsFixRef.current = true;
@@ -700,7 +739,7 @@ export function useDayRoute({
     rejoin: () => {
       if (!live || !freshFix) return;
       const from = { lat: freshFix.lat, lon: freshFix.lon, at: live.at };
-      if (plan(live.stops.slice(live.at), { from }).chain.legs[0]?.gap) return say(m.rejoinFailed);
+      if (plan(live.stops.slice(live.at), { from, live: true }).chain.legs[0]?.gap) return say(m.rejoinFailed);
       setLive((l) => ({ ...l, from }));
       follow(startProgress(0));
     },
@@ -761,7 +800,7 @@ export function useDayRoute({
     isGuest: Boolean(opened && opened === guest),
     draft,
     editing: shown === 'edit' ? editing : null,
-    editsLive: Boolean(liveDraft),
+    editsLive,
     canUndo: history.length > 0,
     planned,
     suggestions,

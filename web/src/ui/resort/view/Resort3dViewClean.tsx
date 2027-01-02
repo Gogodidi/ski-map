@@ -1105,6 +1105,7 @@ export function Resort3dViewClean({
     setPickingEnd(null);
     setSheet('summary');
   };
+  const runName = (id: string) => entryById.get(id)?.name ?? '';
   const day = useDayRoute({
     viewer,
     resortId: resortId || slugs[0] || 'resort',
@@ -1846,6 +1847,7 @@ export function Resort3dViewClean({
           m={m}
           d={dayMessages}
           day={day}
+          nameOf={runName}
           stay={myStay.stay}
           entries={entries}
           places={skiPlaces}
@@ -1905,7 +1907,7 @@ export function Resort3dViewClean({
     ) : ready && skied.shown ? (
       <SkiedPeek m={skiedText} skied={skied} />
     ) : ready && day.onMap && day.view !== 'list' ? (
-      dayRoutePeek({ d: dayMessages, day })
+      dayRoutePeek({ d: dayMessages, day, nameOf: runName })
     ) : ready && (fromPoint || toPoint) && tab !== 'plan' ? (
       <div className="md-peek-pad is-route">{routeTab(true)}</div>
     ) : (

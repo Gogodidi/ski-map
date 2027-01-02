@@ -4458,7 +4458,8 @@ export function ExplorePlannerPage({
                     aria-label={bridgeState.watchActive ? msg.controls.watchActive : msg.controls.watch}
                     onClick={() => window.AndroidHost?.onOpenWatch?.()}
                   >
-                    {bridgeState.watchActive ? msg.controls.watchActive : msg.controls.watch}
+                    {/* 38 px wide: green says that it is on, the longer name is read aloud */}
+                    {msg.controls.watch}
                   </button>
                   <button
                     type="button"

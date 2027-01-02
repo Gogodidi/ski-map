@@ -983,6 +983,20 @@ interface GraphArc {
 /** Kinds switched off in the legend stay on the map as faint grey lines. */
 const OFF_OPACITY = 0.4;
 const OFF_GREY = 0.85;
+/** Going through a closed run or lift is worth any way round it, but still better than no way at all. */
+const CLOSED_COST = 100;
+
+function avoiding(
+  adj: ReadonlyMap<number, readonly GraphArc[]>,
+  closed: ReadonlySet<string>,
+): Map<number, readonly GraphArc[]> {
+  const dearer = (arc: GraphArc): GraphArc => {
+    if (!arc.step.id || !closed.has(arc.step.id)) return arc;
+    const extra = arc.cost * CLOSED_COST;
+    return { ...arc, cost: arc.cost + extra, penaltyS: (arc.penaltyS ?? 0) + extra };
+  };
+  return new Map([...adj].map(([node, arcs]) => [node, arcs.map(dearer)]));
+}
 
 /** How far a point is from a line on the map, and how far along the line that is (0 to 1). */
 function nearestOnLine(
@@ -3068,7 +3082,8 @@ export class CleanPisteGraph {
   /**
    * Joins the chosen runs and lifts into one route, optionally from where the rider stands, or
    * from and back to the place they stay.
-   * Ways between them keep off what is switched off in the legend, unless there is no other way.
+   * Ways between them keep off what is closed or switched off in the legend, unless there is no
+   * other way.
    */
   planChain(
     stops: readonly ChainStop[],
@@ -3077,6 +3092,8 @@ export class CleanPisteGraph {
       /** `from` is a place in the village: the first lift can be a walk away. */
       onFoot?: boolean;
       to?: { lat: number; lon: number } | null;
+      /** Runs and lifts that can't be used now. */
+      closed?: ReadonlySet<string>;
     },
   ): RouteChain {
     const ids = new Set(stops.flatMap((stop) => stop.ids));
@@ -3090,7 +3107,7 @@ export class CleanPisteGraph {
           : this.nodesAhead(network, opts.from);
       const goal = opts?.to ? this.nodesAround(network, opts.to) : undefined;
       return chainStops(
-        network.adj,
+        opts?.closed?.size ? avoiding(network.adj, opts.closed) : network.adj,
         stops.map((stop, i) => (stop.place ? { ids: [], node: nodes[i] } : stop)),
         start,
         goal,

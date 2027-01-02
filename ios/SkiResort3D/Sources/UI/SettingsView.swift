@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Settings sheet (NATIVE-SCREENS section 7). Sections: Name and avatar → General → GPS Power Mode → Offline Storage →
+/// Settings sheet (NATIVE-SCREENS section 7). Sections: Name and avatar → General → Garmin watch → GPS Power Mode → Offline Storage →
 /// About → Version.
 struct SettingsView: View {
     @EnvironmentObject private var viewModel: MainViewModel
@@ -39,6 +39,20 @@ struct SettingsView: View {
                 .listRowBackground(GS.Color.surface)
 
                 ScoreSharingSection(model: viewModel.trips, strings: s)
+
+                Section {
+                    NavigationLink {
+                        GarminView(garmin: viewModel.garmin, strings: s)
+                    } label: {
+                        GarminRow(garmin: viewModel.garmin, strings: s)
+                    }
+                } header: {
+                    HStack(spacing: 0) {
+                        SettingsSectionHeader(title: s.garminSection)
+                        HelpButton(topic: "garmin", strings: s, compact: false)
+                    }
+                }
+                .listRowBackground(GS.Color.surface)
 
                 Section {
                     powerOption(
