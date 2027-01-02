@@ -478,7 +478,8 @@
   font-weight: 500;
 }
 
-.md-title + .md-text-btn {
+.md-title + .md-text-btn,
+.md-title + .help-btn + .md-text-btn {
   margin-left: auto;
 }
 

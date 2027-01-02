@@ -116,6 +116,9 @@ private struct TrackDetailContent: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .navigationBarTrailing) {
+                if track.activityType == "ski" { HelpButton(topic: "day", strings: s, compact: false) }
+            }
+            ToolbarItem(placement: .navigationBarTrailing) {
                 Menu {
                     Button(role: .destructive) {
                         confirmDelete = true

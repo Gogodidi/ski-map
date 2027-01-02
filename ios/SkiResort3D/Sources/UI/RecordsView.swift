@@ -42,7 +42,7 @@ struct RecordsView: View {
                             routeRow(route, strings: s, units: units)
                         }
                     } header: {
-                        sectionHeader(s.savedRoutes)
+                        sectionHeader(s.savedRoutes, help: "routes")
                     }
                 }
 
@@ -163,12 +163,15 @@ struct RecordsView: View {
         }
     }
 
-    private func sectionHeader(_ title: String) -> some View {
-        Text(title)
-            .font(GS.Font.title3)
-            .foregroundColor(GS.Color.text)
-            .textCase(nil)
-            .accessibilityAddTraits(.isHeader)
+    private func sectionHeader(_ title: String, help topic: String? = nil) -> some View {
+        HStack(spacing: 0) {
+            Text(title)
+                .font(GS.Font.title3)
+                .foregroundColor(GS.Color.text)
+                .accessibilityAddTraits(.isHeader)
+            if let topic { HelpButton(topic: topic, strings: viewModel.strings, compact: false) }
+        }
+        .textCase(nil)
     }
 
     /// "5 趟 · 落差 2493 m · 最快 65.2 km/h" across the ski recordings of one day.
@@ -345,13 +348,16 @@ private struct RecordingSectionCard: View {
     private var startCard: some View {
         let s = strings
         return VStack(alignment: .leading, spacing: GS.Space.s12) {
-            ActivitySegmented(
-                selection: $selectedActivity,
-                options: [
-                    (.ski, s.skiMode, "figure.skiing.downhill"),
-                    (.hike, s.hikeMode, "figure.hiking"),
-                ]
-            )
+            HStack(spacing: GS.Space.s12) {
+                ActivitySegmented(
+                    selection: $selectedActivity,
+                    options: [
+                        (.ski, s.skiMode, "figure.skiing.downhill"),
+                        (.hike, s.hikeMode, "figure.hiking"),
+                    ]
+                )
+                HelpButton(topic: "recording", strings: s)
+            }
 
             Button(action: onStart) {
                 Label(s.startRecording, systemImage: "record.circle.fill")

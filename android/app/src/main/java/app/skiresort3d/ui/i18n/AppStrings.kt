@@ -38,6 +38,8 @@ data class SafetyStrings(
 )
 
 data class AppStrings(
+    /** "zh-TW", "ja" or "en". */
+    val localeCode: String,
     val appTitle: String,
     val tabResorts: String,
     val tabExplore: String,
@@ -289,6 +291,7 @@ data class AppStrings(
 }
 
 private val ZhTwStrings = AppStrings(
+    localeCode = "zh-TW",
     appTitle = "3D Ski Resort",
     tabResorts = "雪場 3D",
     tabExplore = "探索／規劃",
@@ -539,6 +542,7 @@ private val ZhTwStrings = AppStrings(
 )
 
 private val JaStrings = AppStrings(
+    localeCode = "ja",
     appTitle = "3D Ski Resort",
     tabResorts = "スキー場 3D",
     tabExplore = "探索・計画",
@@ -789,6 +793,7 @@ private val JaStrings = AppStrings(
 )
 
 private val EnStrings = AppStrings(
+    localeCode = "en",
     appTitle = "3D Ski Resort",
     tabResorts = "Resorts 3D",
     tabExplore = "Explore / Plan",

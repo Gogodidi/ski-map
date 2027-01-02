@@ -1,0 +1,1114 @@
+{
+ "ui": {
+  "zh-TW": {
+   "open": "說明：{title}",
+   "how": "怎麼用",
+   "know": "要知道的事",
+   "more": "地圖上的其他功能",
+   "close": "關閉"
+  },
+  "ja": {
+   "open": "説明：{title}",
+   "how": "使い方",
+   "know": "知っておくこと",
+   "more": "マップのほかの機能",
+   "close": "閉じる"
+  },
+  "en": {
+   "open": "About {title}",
+   "how": "How to use it",
+   "know": "Good to know",
+   "more": "More on this map",
+   "close": "Close"
+  }
+ },
+ "cards": {
+  "resorts": {
+   "zh-TW": {
+    "title": "雪場清單",
+    "what": "打開雪場的 3D 地圖，也可以先下載，山上沒有網路時照樣能看。",
+    "how": [
+     "點一個雪場，就會打開它的 3D 地圖。",
+     "還沒下載的雪場會先請你下載；建議出發前用 Wi-Fi 下載好。",
+     "右上角可以換排序方式，例如離你最近的排前面。"
+    ],
+    "know": [
+     "Les Arcs 和 La Plagne 已經在 App 裡，不用另外下載。",
+     "依距離排序需要允許使用位置。"
+    ]
+   },
+   "ja": {
+    "title": "スキー場一覧",
+    "what": "スキー場の3Dマップを開きます。先にダウンロードしておけば、電波のない山の上でも見られます。",
+    "how": [
+     "スキー場をタップすると、3Dマップが開きます。",
+     "まだ入っていないスキー場は、最初にダウンロードします。出発前にWi-Fiで済ませておくと安心です。",
+     "右上のボタンで並び順を変えられます。近い順にもできます。"
+    ],
+    "know": [
+     "Les ArcsとLa Plagneは最初から入っています。",
+     "近い順に並べるには、位置情報の許可が必要です。"
+    ]
+   },
+   "en": {
+    "title": "Resort list",
+    "what": "Open a resort's 3D map. Download it first and it also works on the mountain without a connection.",
+    "how": [
+     "Tap a resort to open its 3D map.",
+     "A resort that is not on your phone yet has to be downloaded first. Do that on Wi-Fi before you leave.",
+     "Change the order at the top right, for example nearest first."
+    ],
+    "know": [
+     "Les Arcs and La Plagne are already in the app.",
+     "Sorting by distance needs access to your location."
+    ]
+   }
+  },
+  "explore": {
+   "zh-TW": {
+    "title": "探索",
+    "what": "在一般地圖上規劃登山或健行路線，看距離、爬升和要走多久。這裡不是排滑雪路線的地方。",
+    "how": [
+     "點地圖或搜尋地名，依序加入要經過的點。",
+     "看整條路線的高低起伏、預估時間和沿途天氣。",
+     "存下來後，可以在「紀錄」裡找到並開始導航。",
+     "「熱力圖」分頁把你滑過、走過的路疊在地圖上。"
+    ],
+    "know": [
+     "地圖和天氣需要網路，出發前先看好。",
+     "要規劃滑雪路線，請打開雪場的 3D 地圖。"
+    ]
+   },
+   "ja": {
+    "title": "探索",
+    "what": "普通の地図で登山やハイキングのルートを作り、距離、登り、かかる時間を確かめます。スキーのルートを作る場所ではありません。",
+    "how": [
+     "地図をタップするか地名を検索して、通る地点を順に加えます。",
+     "ルートの高低差、予想時間、途中の天気を確認できます。",
+     "保存したルートは「記録」から開いて、ナビを始められます。",
+     "「ヒートマップ」タブでは、滑った所や歩いた所を地図に重ねて見られます。"
+    ],
+    "know": [
+     "地図と天気には通信が必要です。出発前に見ておいてください。",
+     "スキーのルートは、スキー場の3Dマップで作ります。"
+    ]
+   },
+   "en": {
+    "title": "Explore",
+    "what": "Plan a hike on an ordinary map, and see its distance, climb and how long it takes. This is not where you plan ski routes.",
+    "how": [
+     "Tap the map or search for a place to add the points you will pass.",
+     "See the ups and downs, the estimated time and the weather along the way.",
+     "Saved routes show up in Records, where you can start navigation.",
+     "The heatmap tab draws everywhere you have skied or walked on the map."
+    ],
+    "know": [
+     "The map and weather need a connection, so look before you leave.",
+     "To plan a ski route, open a resort's 3D map."
+    ]
+   }
+  },
+  "recording": {
+   "zh-TW": {
+    "title": "錄下今天",
+    "what": "用手機的 GPS 記下你滑過的路，結束後看每一趟的速度、落差和路線。",
+    "how": [
+     "上第一班纜車前按「開始」，休息時可以暫停。",
+     "收工後按停止，App 會自動分出每一趟滑行和搭纜車。",
+     "也可以匯入別的 App 或手錶存的紀錄檔。"
+    ],
+    "know": [
+     "要允許「精確位置」才能錄。",
+     "螢幕關掉也會繼續錄，但請讓 App 留在背景，不要滑掉。",
+     "錄製會比較耗電。設定裡有省電模式，但不會記錄轉彎。"
+    ]
+   },
+   "ja": {
+    "title": "今日の記録",
+    "what": "スマートフォンのGPSで滑った跡を残し、あとで1本ごとの速度、標高差、ルートを見られます。",
+    "how": [
+     "最初のリフトに乗る前に開始し、休憩中は一時停止できます。",
+     "滑り終えて停止すると、滑走とリフトが自動で分かれます。",
+     "ほかのアプリや時計で記録したファイルも取り込めます。"
+    ],
+    "know": [
+     "記録には「正確な位置情報」の許可が必要です。",
+     "画面を消しても記録は続きます。アプリは終了せず、バックグラウンドに残してください。",
+     "記録中は電池の減りが早くなります。設定に省電力モードがありますが、ターンは記録されません。"
+    ]
+   },
+   "en": {
+    "title": "Record your day",
+    "what": "Uses your phone's GPS to keep where you skied, then shows the speed, drop and path of every run.",
+    "how": [
+     "Start before your first lift. You can pause for breaks.",
+     "Stop when you are done, and the app separates runs from lift rides by itself.",
+     "You can also import files recorded by another app or a watch."
+    ],
+    "know": [
+     "It needs permission for your precise location.",
+     "It keeps recording with the screen off. Leave the app in the background and do not swipe it away.",
+     "Recording uses more battery. Settings has a battery saver, but it does not record turns."
+    ]
+   }
+  },
+  "routes": {
+   "zh-TW": {
+    "title": "已存的路線和導航",
+    "what": "把存好的路線拿出來，滑的時候帶你照著走。",
+    "how": [
+     "選一條路線，按「開始導航」。",
+     "畫面會顯示方向、還有多遠和大約多久。",
+     "偏離路線時會提醒你。"
+    ],
+    "know": [
+     "導航需要允許使用位置。",
+     "方向是依路線的點算的，不會知道雪道今天有沒有封閉，請以現場告示為準。",
+     "滑行中不要看手機，停在安全的地方再看。"
+    ]
+   },
+   "ja": {
+    "title": "保存したルートとナビ",
+    "what": "保存したルートを開いて、そのとおりに進めるように案内します。",
+    "how": [
+     "ルートを選び、ナビを開始します。",
+     "進む方向、残りの距離、おおよその時間が表示されます。",
+     "ルートから外れると知らせます。"
+    ],
+    "know": [
+     "ナビには位置情報の許可が必要です。",
+     "ルートの地点をもとにした案内で、コースの閉鎖は分かりません。現地の表示に従ってください。",
+     "滑りながら画面を見ないでください。安全な場所に止まってから確認しましょう。"
+    ]
+   },
+   "en": {
+    "title": "Saved routes and navigation",
+    "what": "Open a route you saved and be guided along it.",
+    "how": [
+     "Pick a route and start navigation.",
+     "You see which way to go, how far is left and about how long it takes.",
+     "It warns you when you leave the route."
+    ],
+    "know": [
+     "Navigation needs access to your location.",
+     "It follows the points of the route and does not know if a run is closed today. Follow the signs on the mountain.",
+     "Do not look at your phone while skiing. Stop somewhere safe first."
+    ]
+   }
+  },
+  "day": {
+   "zh-TW": {
+    "title": "一天的紀錄",
+    "what": "看這一天滑了幾趟、每一趟在哪裡、多快、落差多少。",
+    "how": [
+     "上面的圖是一天的起伏，點彩色線段就會打開那一趟。",
+     "往下是每一趟的清單，最快、最長和落差最大的會標出來。",
+     "「重播整天」會在 3D 地圖上重跑一次。"
+    ],
+    "know": [
+     "滑行和纜車是自動判斷的，偶爾會分錯。",
+     "GPS 在樹林和山谷裡比較不準，最高速度請當參考。"
+    ]
+   },
+   "ja": {
+    "title": "1日の記録",
+    "what": "何本滑ったか、どこを、どのくらいの速さと標高差で滑ったかを見られます。",
+    "how": [
+     "上のグラフは1日の標高です。色の付いた線をタップすると、その1本が開きます。",
+     "下に1本ごとの一覧があり、最速、最長、標高差最大には印が付きます。",
+     "「1日を再生」で、3Dマップ上でもう一度たどれます。"
+    ],
+    "know": [
+     "滑走とリフトは自動で判定するため、まれに間違えます。",
+     "林の中や谷ではGPSの精度が下がります。最高速度は目安です。"
+    ]
+   },
+   "en": {
+    "title": "Your day",
+    "what": "See how many runs you skied, where, how fast and how far down.",
+    "how": [
+     "The chart shows your day as ups and downs. Tap a coloured stretch to open that run.",
+     "Below it is every run, with the fastest, longest and biggest drop marked.",
+     "Replay the day to watch it again on the 3D map."
+    ],
+    "know": [
+     "Runs and lift rides are told apart automatically and can be wrong now and then.",
+     "GPS is less accurate in trees and valleys, so take the top speed as a guide."
+    ]
+   }
+  },
+  "run": {
+   "zh-TW": {
+    "title": "這一趟的細節",
+    "what": "看這一趟滑過哪些雪道、哪裡快、哪裡陡，還有左右轉了幾次。",
+    "how": [
+     "路線的顏色越深，代表那一段越快。",
+     "「轉彎」列出左彎和右彎的次數，可以看兩邊是否平均。",
+     "用右上角的箭頭換到上一趟或下一趟。"
+    ],
+    "know": [
+     "轉彎是從手機的晃動推算的，還沒有用實際滑雪校正，請當參考。",
+     "只有滑雪模式、而且沒開省電時才會記錄轉彎。",
+     "手機放在貼身的口袋會比放背包準。"
+    ]
+   },
+   "ja": {
+    "title": "この1本の詳細",
+    "what": "滑ったコース、速かった所、急だった所、左右のターンの回数を見られます。",
+    "how": [
+     "線の色が濃いほど、速く滑った所です。",
+     "「ターン」で左右の回数を比べられます。",
+     "右上の矢印で、前後の1本に移れます。"
+    ],
+    "know": [
+     "ターンはスマートフォンの動きからの推定です。実際の滑走での調整はまだなので、目安としてご覧ください。",
+     "ターンが記録されるのは、スキーモードで省電力を使っていないときだけです。",
+     "バッグよりも、体に近いポケットに入れるほうが正確です。"
+    ]
+   },
+   "en": {
+    "title": "This run",
+    "what": "See which pistes you took, where you were fast, where it was steep and how often you turned each way.",
+    "how": [
+     "The darker the line, the faster you were there.",
+     "Turns counts left and right, so you can see if you favour one side.",
+     "Use the arrows at the top right for the previous or next run."
+    ],
+    "know": [
+     "Turns are worked out from how your phone moves and have not been checked against real skiing yet. Take them as a guide.",
+     "Turns are only recorded in ski mode with the battery saver off.",
+     "A pocket close to your body works better than a backpack."
+    ]
+   }
+  },
+  "sos": {
+   "zh-TW": {
+    "title": "SOS 求救",
+    "what": "出事時，快速找到該打的電話，並把你的位置傳給別人。",
+    "how": [
+     "先打最上面的緊急電話，告訴對方你在哪裡。",
+     "把位置訊息用簡訊或其他 App 傳給同伴。",
+     "講不清楚位置時，直接唸出畫面上的座標。"
+    ],
+    "know": [
+     "App 不會自動打電話，也不會自動通知任何人，要你自己按。",
+     "沒有網路也看得到座標，但打電話和傳簡訊需要手機訊號。"
+    ]
+   },
+   "ja": {
+    "title": "SOS",
+    "what": "事故のときに、かけるべき電話番号をすぐに見つけ、現在地をほかの人に伝えます。",
+    "how": [
+     "まず一番上の緊急番号に電話し、どこにいるかを伝えます。",
+     "位置のメッセージをSMSやほかのアプリで仲間に送ります。",
+     "場所を説明しにくいときは、画面の座標を読み上げてください。"
+    ],
+    "know": [
+     "アプリが自動で電話したり、誰かに知らせたりすることはありません。自分で押してください。",
+     "座標は圏外でも見られますが、電話とSMSには電波が必要です。"
+    ]
+   },
+   "en": {
+    "title": "SOS",
+    "what": "If something goes wrong, find the right number to call and send people your position.",
+    "how": [
+     "Call the emergency number at the top first and say where you are.",
+     "Send the message with your position to your friends by text or another app.",
+     "If the place is hard to describe, read out the coordinates on the screen."
+    ],
+    "know": [
+     "The app never calls or alerts anyone by itself. You have to press the button.",
+     "You can see the coordinates offline, but calls and texts need a phone signal."
+    ]
+   }
+  },
+  "ar": {
+   "zh-TW": {
+    "title": "AR 找山",
+    "what": "把手機對著遠方，畫面上會標出那是哪座山。",
+    "how": [
+     "允許使用相機，把手機直直拿起來，慢慢轉。",
+     "山名對不準時，左右調整校正，讓名字對到山頂。"
+    ],
+    "know": [
+     "沒有網路也能用，但需要相機和位置。",
+     "只標出 App 收錄的山，不是每座山都有名字。",
+     "標出來的山有時會被前面的山擋住。",
+     "手套或手機殼有磁鐵時，方向會偏。"
+    ]
+   },
+   "ja": {
+    "title": "AR 山座同定",
+    "what": "スマートフォンを遠くの山に向けると、山の名前が画面に表示されます。",
+    "how": [
+     "カメラを許可し、スマートフォンを立てて、ゆっくり向きを変えます。",
+     "名前がずれているときは、左右に調整して山頂に合わせます。"
+    ],
+    "know": [
+     "圏外でも使えますが、カメラと位置情報が必要です。",
+     "表示されるのはアプリに入っている山だけです。",
+     "手前の山に隠れて見えない山の名前が出ることもあります。",
+     "手袋やケースに磁石があると、方角がずれます。"
+    ]
+   },
+   "en": {
+    "title": "AR peak finder",
+    "what": "Point your phone at the distance and the screen names the mountains.",
+    "how": [
+     "Allow the camera, hold the phone upright and turn slowly.",
+     "If the names are off, adjust left or right until they sit on the peaks."
+    ],
+    "know": [
+     "It works offline, but needs the camera and your location.",
+     "Only mountains listed in the app get a name.",
+     "A mountain it names may be hidden behind a nearer one.",
+     "Magnets in gloves or a phone case throw off the direction."
+    ]
+   }
+  },
+  "team": {
+   "zh-TW": {
+    "title": "隊伍位置共享",
+    "what": "一起滑的朋友互相看得到彼此在地圖上的位置。",
+    "how": [
+     "一個人建立隊伍，把 6 碼邀請碼或 QR Code 給其他人。",
+     "打開「分享我的位置」，大家才看得到你。",
+     "在 3D 地圖上找隊友的頭像。"
+    ],
+    "know": [
+     "需要網路。沒有訊號時，隊友看到的是你最後一次的位置。",
+     "開著分享時，手機鎖起來也會更新；8 小時後會自動關閉。",
+     "一隊最多 20 人。離開隊伍，你的名字和位置就會從伺服器刪除。"
+    ]
+   },
+   "ja": {
+    "title": "チーム位置共有",
+    "what": "一緒に滑る仲間どうしで、お互いの位置を地図上で見られます。",
+    "how": [
+     "1人がチームを作り、6文字の招待コードかQRコードをほかの人に渡します。",
+     "自分の位置の共有をオンにすると、みんなから見えるようになります。",
+     "3Dマップで仲間のアイコンを探します。"
+    ],
+    "know": [
+     "通信が必要です。圏外のときは、最後に送った位置が仲間に表示されます。",
+     "共有中は画面をロックしても更新され、8時間後に自動でオフになります。",
+     "1チーム20人までです。チームを抜けると、名前と位置はサーバーから削除されます。"
+    ]
+   },
+   "en": {
+    "title": "Team location sharing",
+    "what": "Friends skiing together can see each other on the map.",
+    "how": [
+     "One person creates a team and gives the others the 6-character code or QR code.",
+     "Turn on sharing for your position, or nobody can see you.",
+     "Look for your friends' pictures on the 3D map."
+    ],
+    "know": [
+     "It needs a connection. Without signal, your friends see the last position you sent.",
+     "While sharing is on it also updates with the phone locked, and it turns itself off after 8 hours.",
+     "A team holds up to 20 people. When you leave, your name and position are deleted from the server."
+    ]
+   },
+   "art": "team"
+  },
+  "rope-ios": {
+   "zh-TW": {
+    "title": "離線安全繩",
+    "what": "沒有手機訊號時，用藍牙看附近的隊友離你多遠。適合在樹林或大霧裡一起滑。",
+    "how": [
+     "每個人輸入同一組代碼，再按開始。",
+     "出發前大家都打開這一頁，看到彼此後再鎖屏。",
+     "清單會顯示每位隊友是近、要注意還是太遠。",
+     "需要隊友停下來時，按「等我一下」。"
+    ],
+    "know": [
+     "還沒在真的滑雪時試過，出發前先一起測一次。不要只靠它。",
+     "把 Ski Map 滑掉就會停止。",
+     "鎖屏後，已連上的 iPhone 會保持連線，斷線時通知你。走散後再靠近，要打開 Ski Map 才能確定找回。",
+     "和 Android 隊友，只有 iPhone 開著 Ski Map 時才偵測得到。",
+     "藍牙只有附近才收得到，樹和地形會讓距離更短。",
+     "這裡的 SOS 只會通知附近同一組代碼的隊友，不會通知救援單位。",
+     "它不能代替雪崩搜救器，也不能代替緊跟同伴。"
+    ]
+   },
+   "ja": {
+    "title": "オフライン安全ロープ",
+    "what": "電波がなくても、Bluetoothで近くの仲間との距離が分かります。林の中や霧の中を一緒に滑るときに使います。",
+    "how": [
+     "全員が同じコードを入れて開始します。",
+     "出発前に全員がこの画面を開き、お互いが表示されてからロックします。",
+     "仲間が近いか、注意が必要か、離れすぎかが一覧に表示されます。",
+     "待ってほしいときは「待って」を押します。"
+    ],
+    "know": [
+     "実際のスキーではまだ試していません。出発前に一緒に試し、これだけに頼らないでください。",
+     "Ski Map を終了すると止まります。",
+     "ロック後も、つながった iPhone は接続を保ち、切れると知らせます。離れた後に再び近づいたら、Ski Map を開いて確認してください。",
+     "Android の仲間とは、iPhone で Ski Map を開いている間だけ検出できます。",
+     "Bluetoothが届くのは近くだけです。木や地形でさらに短くなります。",
+     "ここのSOSは、同じコードを使う近くの仲間にしか届きません。救助隊には届きません。",
+     "雪崩ビーコンの代わりにはなりません。仲間から離れずに滑ってください。"
+    ]
+   },
+   "en": {
+    "title": "Offline safety rope",
+    "what": "Without phone signal, Bluetooth shows how far away nearby friends are. Meant for skiing together in trees or fog.",
+    "how": [
+     "Everyone enters the same code and starts.",
+     "Before you set off, everyone opens this page. Lock your phones once you see each other.",
+     "The list shows if each friend is near, needs watching or is too far.",
+     "Press the wait button when you need the others to stop."
+    ],
+    "know": [
+     "It has not been tried in real skiing yet. Test it together before you go, and do not rely on it alone.",
+     "Closing Ski Map stops it.",
+     "Connected iPhones stay connected when locked, and you are told if one drops. After you were apart, open Ski Map to be sure you find each other again.",
+     "With friends on Android, it works only while the iPhone has Ski Map open.",
+     "Bluetooth only reaches nearby, and trees and terrain shorten it further.",
+     "SOS here only reaches nearby friends with the same code. It does not reach rescue services.",
+     "It does not replace an avalanche transceiver or staying close to each other."
+    ]
+   }
+  },
+  "rope-android": {
+   "zh-TW": {
+    "title": "離線安全繩",
+    "what": "沒有手機訊號時，用藍牙連住前後的隊友，有人沒跟上就震動提醒你。適合在樹林或大霧裡一起滑。",
+    "how": [
+     "第一個人按「開啟安全繩」，再給隊友看 QR Code。",
+     "隊友掃碼加入，每加一人就換下一個序號。",
+     "選隊友多久沒訊號要提醒你：30、60 或 90 秒。",
+     "需要隊友停下來時，按「等我一下」。"
+    ],
+    "know": [
+     "藍牙只有附近才收得到，樹和地形會讓距離更短。",
+     "用 iPhone 的隊友要把 Ski Map 開在畫面上，你才偵測得到。",
+     "它只知道訊號斷了，不知道隊友出了什麼事。",
+     "它不會通知救援單位，也不能代替雪崩搜救器。"
+    ]
+   },
+   "ja": {
+    "title": "オフライン安全ロープ",
+    "what": "電波がなくても、Bluetoothで前後の仲間とつながり、誰かが遅れると振動で知らせます。林の中や霧の中を一緒に滑るときに使います。",
+    "how": [
+     "最初の人が開始し、QRコードを仲間に見せます。",
+     "仲間が読み取って参加します。1人加わるごとに次の番号に進めます。",
+     "何秒途切れたら知らせるかを、30、60、90秒から選びます。",
+     "待ってほしいときは「ちょっと待って」を押します。"
+    ],
+    "know": [
+     "Bluetoothが届くのは近くだけです。木や地形でさらに短くなります。",
+     "iPhone の仲間は、Ski Map を画面に開いている間だけ検出できます。",
+     "分かるのは信号が途切れたことだけで、仲間に何があったかは分かりません。",
+     "救助隊には連絡しません。雪崩ビーコンの代わりにもなりません。"
+    ]
+   },
+   "en": {
+    "title": "Offline safety rope",
+    "what": "Without phone signal, Bluetooth links you to the friends in front and behind, and the phone vibrates if someone falls behind. Meant for skiing together in trees or fog.",
+    "how": [
+     "The first person starts it and shows the others a QR code.",
+     "Friends scan it to join. Move to the next number for each person.",
+     "Choose how long a friend can be out of reach before you are warned: 30, 60 or 90 seconds.",
+     "Press the wait button when you need the others to stop."
+    ],
+    "know": [
+     "Bluetooth only reaches nearby, and trees and terrain shorten it further.",
+     "Friends on iPhone are found only while Ski Map is open on their screen.",
+     "It only knows that the signal stopped, not what happened to your friend.",
+     "It does not contact rescue services and does not replace an avalanche transceiver."
+    ]
+   }
+  },
+  "ski-plan": {
+   "zh-TW": {
+    "title": "滑雪計畫",
+    "what": "在 3D 地圖上自己畫一條路線，看距離、落差和大約多久。",
+    "how": [
+     "選「點選」，在地圖上一點一點加；或選「手繪」，用手指畫。",
+     "點錯了可以按上一步。",
+     "存下來後，可以在「紀錄」裡開始導航。"
+    ],
+    "know": [
+     "線是你自己畫的，App 不會檢查中間能不能滑，也不知道有沒有封閉。",
+     "時間是估算，不含排隊和休息。"
+    ]
+   },
+   "ja": {
+    "title": "スキープラン",
+    "what": "3Dマップに自分でルートを描き、距離、標高差、おおよその時間を見られます。",
+    "how": [
+     "タップで地点を1つずつ加えるか、描画で指を使って線を引きます。",
+     "間違えたら、1つ前に戻せます。",
+     "保存したルートは「記録」からナビを始められます。"
+    ],
+    "know": [
+     "線は自分で描いたものです。途中を滑れるか、閉鎖されていないかは確認されません。",
+     "時間は目安で、待ち時間と休憩は含みません。"
+    ]
+   },
+   "en": {
+    "title": "Ski plan",
+    "what": "Draw your own route on the 3D map and see its length, drop and about how long it takes.",
+    "how": [
+     "Tap to add one point at a time, or draw with your finger.",
+     "Undo takes back the last step.",
+     "Saved routes can be followed from Records."
+    ],
+    "know": [
+     "You draw the line yourself. The app does not check that you can ski it or that it is open.",
+     "The time is an estimate without queues or breaks."
+    ]
+   }
+  },
+  "gps": {
+   "zh-TW": {
+    "title": "GPS 記錄方式",
+    "what": "決定錄製時多久記一次位置：記得越密越準，也越耗電。",
+    "how": [
+     "標準：適合大部分的日子，路線和速度最準，也會記錄轉彎。",
+     "省電：電量不夠撐一整天時再用。"
+    ],
+    "know": [
+     "省電時不會記錄左右轉彎。",
+     "低溫會讓電池掉得更快，把手機放在貼身口袋，並帶行動電源。"
+    ]
+   },
+   "ja": {
+    "title": "GPSの記録方法",
+    "what": "記録中に位置を取る間隔を決めます。細かいほど正確ですが、電池を使います。",
+    "how": [
+     "標準：ふだんはこちら。ルートと速度が最も正確で、ターンも記録します。",
+     "省電力：電池が1日もたないときに使います。"
+    ],
+    "know": [
+     "省電力ではターンは記録されません。",
+     "寒いと電池の減りが早くなります。体に近いポケットに入れ、モバイルバッテリーも持って行きましょう。"
+    ]
+   },
+   "en": {
+    "title": "GPS recording",
+    "what": "How often your position is saved while recording. More often is more accurate and uses more battery.",
+    "how": [
+     "Standard: for most days. Best path and speed, and it records turns.",
+     "Battery saver: for when your battery will not last the day."
+    ],
+    "know": [
+     "Battery saver does not record left and right turns.",
+     "Cold drains batteries faster. Keep the phone in a pocket close to your body and bring a power bank."
+    ]
+   }
+  },
+  "map": {
+   "zh-TW": {
+    "title": "3D 雪場地圖",
+    "what": "在立體地形上看雪道、纜車和你的位置。",
+    "how": [
+     "一根手指移動，兩根手指縮放、旋轉或改變傾斜。",
+     "點一條雪道或纜車，看名稱、難度和今天有沒有開。",
+     "往上拉這個面板，可以看預報、末班纜車、路線和清單。",
+     "右邊的按鈕可以換圖層、回到你的位置。"
+    ],
+    "know": [
+     "地圖在沒有網路時也能看。",
+     "開放狀態來自 Les Arcs 和 La Plagne 官網，需要網路，請以現場告示為準。",
+     "顏色是雪道難度：綠線最簡單，再來是藍線、紅線，黑線最難。"
+    ]
+   },
+   "ja": {
+    "title": "3Dマップ",
+    "what": "立体の地形の上で、コース、リフト、自分の位置を見られます。",
+    "how": [
+     "指1本で移動、2本で拡大、回転、傾きを変えます。",
+     "コースやリフトをタップすると、名前、難易度、今日の営業状況が分かります。",
+     "このパネルを引き上げると、予報、最終リフト、ルート、一覧が見られます。",
+     "右のボタンで、表示を切り替えたり、現在地に戻ったりできます。"
+    ],
+    "know": [
+     "地図は圏外でも見られます。",
+     "営業状況はLes ArcsとLa Plagneの公式サイトの情報で、通信が必要です。現地の表示を優先してください。",
+     "色は難易度です。緑が一番やさしく、青、赤、黒の順に難しくなります。"
+    ]
+   },
+   "en": {
+    "title": "3D resort map",
+    "what": "See runs, lifts and where you are on the real shape of the mountain.",
+    "how": [
+     "Move with one finger. Use two to zoom, turn or tilt.",
+     "Tap a run or lift for its name, difficulty and whether it is open today.",
+     "Pull this panel up for the forecast, last lift, routes and lists.",
+     "The buttons on the right change what is shown and bring you back to your position."
+    ],
+    "know": [
+     "The map works offline.",
+     "What is open comes from the Les Arcs and La Plagne websites and needs a connection. Signs on the mountain come first.",
+     "Colours show difficulty: green is easiest, then blue, red, and black is hardest."
+    ]
+   }
+  },
+  "layers": {
+   "zh-TW": {
+    "title": "圖層",
+    "what": "選擇地圖上要顯示什麼，畫面太亂時可以關掉一些。",
+    "how": [
+     "打開或關掉雪道、纜車、名稱、停車場等。",
+     "「斜度著色」用顏色標出陡的地方。",
+     "「等高線」越密，代表那裡越陡。",
+     "「視角」讓地圖轉到固定的角度。"
+    ],
+    "know": [
+     "關掉只是不顯示，資料還在，隨時可以再打開。"
+    ]
+   },
+   "ja": {
+    "title": "レイヤー",
+    "what": "地図に何を表示するかを選びます。見づらいときは減らせます。",
+    "how": [
+     "コース、リフト、名前、駐車場などの表示を切り替えます。",
+     "「斜度」は急な所を色で示します。",
+     "等高線の間隔が狭いほど、急な斜面です。",
+     "「視点」で、決まった角度に切り替えられます。"
+    ],
+    "know": [
+     "オフにしても隠れるだけで、いつでも戻せます。"
+    ]
+   },
+   "en": {
+    "title": "Layers",
+    "what": "Choose what the map shows, and hide things when it gets busy.",
+    "how": [
+     "Turn runs, lifts, names, parking and more on or off.",
+     "Slope shading colours the steep parts.",
+     "The closer the contour lines, the steeper it is.",
+     "Views turn the map to a set angle."
+    ],
+    "know": [
+     "Turning something off only hides it. You can bring it back any time."
+    ]
+   }
+  },
+  "analysis": {
+   "zh-TW": {
+    "title": "地形分析",
+    "what": "用顏色看山的樣子：哪裡陡、哪裡太平、哪裡曬得到太陽。",
+    "how": [
+     "坡度：越陡顏色越深。",
+     "雪崩：標出容易發生雪崩的陡坡。",
+     "坡向：看斜坡朝哪一邊，朝南的雪比較快變軟。",
+     "平路：標出單板容易停下來的平路。",
+     "拉動時間，可以看太陽照到哪裡。"
+    ],
+    "know": [
+     "這是從地形算出來的，不知道今天的雪況，也不是雪崩預報。",
+     "要滑雪道外，請先看當地的雪崩公告。"
+    ]
+   },
+   "ja": {
+    "title": "地形分析",
+    "what": "急な所、平らすぎる所、日の当たる所を色で見られます。",
+    "how": [
+     "斜度：急なほど濃い色になります。",
+     "雪崩：雪崩が起きやすい急斜面を示します。",
+     "向き：斜面がどちらを向いているか。南向きは雪が早く緩みます。",
+     "平坦：スノーボードが止まりやすい所を示します。",
+     "時刻を動かすと、日の当たり方が分かります。"
+    ],
+    "know": [
+     "地形から計算したもので、今日の雪の状態は分かりません。雪崩予報ではありません。",
+     "コース外を滑る前に、現地の雪崩情報を確認してください。"
+    ]
+   },
+   "en": {
+    "title": "Terrain analysis",
+    "what": "Colours show the shape of the mountain: what is steep, what is too flat and where the sun falls.",
+    "how": [
+     "Slope: the steeper, the stronger the colour.",
+     "Avalanche: marks slopes steep enough for avalanches.",
+     "Aspect: which way a slope faces. South-facing snow softens sooner.",
+     "Flat: marks places where a snowboard tends to stop.",
+     "Move the time to see where the sun falls."
+    ],
+    "know": [
+     "It is worked out from the terrain. It knows nothing about today's snow and is not an avalanche forecast.",
+     "Before skiing off piste, read the local avalanche bulletin."
+    ]
+   }
+  },
+  "heatmap": {
+   "zh-TW": {
+    "title": "熱力圖和雪季回顧",
+    "what": "把你滑過的紀錄疊在這座山上，看你最常滑哪裡、還有哪些雪道沒滑過。",
+    "how": [
+     "匯入紀錄檔（GPX 或 TCX），可以一次放很多天。",
+     "用顏色看次數、速度或哪一天。",
+     "「雪道收集」列出滑過和還沒滑過的雪道。",
+     "「雪季回顧」可以存成一張圖。"
+    ],
+    "know": [
+     "這裡只算你匯入的檔案，App 錄的紀錄要先匯出再匯入。"
+    ]
+   },
+   "ja": {
+    "title": "ヒートマップとシーズンのまとめ",
+    "what": "滑った記録を山に重ねて、よく滑る所や、まだ滑っていないコースを見られます。",
+    "how": [
+     "記録ファイル（GPXかTCX）を取り込みます。何日分でもまとめて入れられます。",
+     "回数、速度、日付で色分けできます。",
+     "コース収集では、滑ったコースとまだのコースが分かります。",
+     "シーズンのまとめは画像として保存できます。"
+    ],
+    "know": [
+     "対象は取り込んだファイルだけです。アプリの記録は、書き出してから取り込んでください。"
+    ]
+   },
+   "en": {
+    "title": "Heatmap and season review",
+    "what": "Lay your recorded days over the mountain to see where you ski most and which runs you have not done.",
+    "how": [
+     "Import recorded files (GPX or TCX), as many days as you like.",
+     "Colour them by how often, how fast or which day.",
+     "Run collection lists what you have and have not skied.",
+     "The season review can be saved as a picture."
+    ],
+    "know": [
+     "Only files you import count. Export recordings made in this app first, then import them here."
+    ]
+   }
+  },
+  "forecast": {
+   "zh-TW": {
+    "title": "天氣預報",
+    "what": "看山頂、中段和山腳接下來 14 天的氣溫、降雪和風。",
+    "how": [
+     "先選海拔，山頂和山腳常常差很多。",
+     "點一天，看每 3 小時的變化。",
+     "看風速和陣風：風太大時，高處的纜車可能會停。"
+    ],
+    "know": [
+     "更新需要網路。沒有網路時，會顯示上次存下來的預報和時間。",
+     "越後面的日子越不準。"
+    ]
+   },
+   "ja": {
+    "title": "天気予報",
+    "what": "山頂、中腹、山麓の14日先までの気温、降雪、風を見られます。",
+    "how": [
+     "まず標高を選びます。山頂と山麓では大きく違います。",
+     "日付をタップすると、3時間ごとの変化が見られます。",
+     "風速と最大瞬間風速も確認しましょう。強いと上部のリフトが止まることがあります。"
+    ],
+    "know": [
+     "更新には通信が必要です。圏外では、前回の予報とその時刻が表示されます。",
+     "先の日ほど外れやすくなります。"
+    ]
+   },
+   "en": {
+    "title": "Forecast",
+    "what": "Temperature, snow and wind for the next 14 days at the top, middle and bottom.",
+    "how": [
+     "Choose the height first. Top and bottom are often very different.",
+     "Tap a day for every 3 hours.",
+     "Check wind and gusts. High lifts may stop when it is strong."
+    ],
+    "know": [
+     "Updating needs a connection. Offline you see the last forecast saved and its time.",
+     "The further ahead, the less certain."
+    ]
+   }
+  },
+  "last-lift": {
+   "zh-TW": {
+    "title": "末班纜車",
+    "what": "倒數還有多久要往回滑，避免錯過最後一班、回不到住的地方。",
+    "how": [
+     "先設定纜車關門的時間。",
+     "選你要回到哪裡，例如住宿旁的纜車站。",
+     "看「剩餘緩衝」：扣掉回程時間後，還剩多少時間。"
+    ],
+    "know": [
+     "關門時間要自己設定，App 不會從官網抓。預設是 16:00，請看現場告示。",
+     "回程時間是估算，沒有算排隊和休息，請提早出發。",
+     "從 La Plagne 回 Les Arcs 要搭連接纜車，它可能因為風大提早停。"
+    ]
+   },
+   "ja": {
+    "title": "最終リフト",
+    "what": "いつ戻り始めればよいかをカウントダウンし、最終リフトに乗り遅れて帰れなくなるのを防ぎます。",
+    "how": [
+     "まずリフトの終了時刻を設定します。",
+     "戻る場所を選びます。宿に近いリフト乗り場などです。",
+     "「余裕」は、戻る時間を引いて残る時間です。"
+    ],
+    "know": [
+     "終了時刻は自分で設定します。公式サイトからは取得しません。初期値は16:00なので、現地の表示を確認してください。",
+     "戻る時間は目安で、待ち時間と休憩は含みません。早めに出発しましょう。",
+     "La PlagneからLes Arcsへ戻るには連絡ロープウェイに乗ります。強風で早く止まることがあります。"
+    ]
+   },
+   "en": {
+    "title": "Last lift",
+    "what": "Counts down to when you need to head back, so you do not miss the last lift home.",
+    "how": [
+     "Set the time the lifts close.",
+     "Choose where you need to get back to, such as the lift by your lodging.",
+     "The buffer is the time left after the way back."
+    ],
+    "know": [
+     "You set the closing time. It does not come from the resort. It starts at 16:00, so check the signs.",
+     "The way back is an estimate without queues or breaks. Leave early.",
+     "Getting from La Plagne back to Les Arcs takes the linking cable car, which can stop early in strong wind."
+    ]
+   },
+   "art": "last-lift"
+  },
+  "route": {
+   "zh-TW": {
+    "title": "路線規劃",
+    "what": "告訴你從一個地方滑到另一個地方，要搭哪些纜車、走哪些雪道。",
+    "how": [
+     "選起點和終點，可以搜尋，也可以在地圖上點。",
+     "選你能滑的難度，例如不走黑線。",
+     "App 會列出每一步，也可以在地圖上飛一遍。"
+    ],
+    "know": [
+     "時間是估算，不含排隊和休息。",
+     "出發前先確認沿途的雪道和纜車今天有開。"
+    ]
+   },
+   "ja": {
+    "title": "ルート検索",
+    "what": "ある場所から別の場所まで、どのリフトに乗り、どのコースを滑るかを案内します。",
+    "how": [
+     "出発地と目的地を、検索か地図から選びます。",
+     "滑れる難易度を選びます。黒コースを避けることもできます。",
+     "手順が順番に表示され、地図の上をたどって確認できます。"
+    ],
+    "know": [
+     "時間は目安で、待ち時間と休憩は含みません。",
+     "出発前に、途中のコースとリフトが営業しているか確認してください。"
+    ]
+   },
+   "en": {
+    "title": "Route",
+    "what": "Tells you which lifts to take and runs to ski to get from one place to another.",
+    "how": [
+     "Pick a start and an end, by searching or on the map.",
+     "Choose what you can ski, for example no black runs.",
+     "You get every step, and can fly along it on the map."
+    ],
+    "know": [
+     "Times are estimates without queues or breaks.",
+     "Before you go, check that the runs and lifts on the way are open today."
+    ]
+   }
+  },
+  "pistes": {
+   "zh-TW": {
+    "title": "雪道清單",
+    "what": "找到某一條雪道，看它的難度、長度和今天有沒有開。",
+    "how": [
+     "輸入名稱搜尋，或用難度篩選。",
+     "點一條，地圖會飛過去，也可以設成路線的起點或終點。"
+    ],
+    "know": [
+     "有些雪道在地圖資料裡沒有名字。",
+     "開放狀態來自雪場官網，需要網路，請以現場告示為準。"
+    ]
+   },
+   "ja": {
+    "title": "コース一覧",
+    "what": "コースを探して、難易度、長さ、今日の営業状況を確認します。",
+    "how": [
+     "名前で検索するか、難易度で絞り込みます。",
+     "タップすると地図がそこへ移ります。ルートの出発地や目的地にもできます。"
+    ],
+    "know": [
+     "地図データに名前のないコースもあります。",
+     "営業状況は公式サイトの情報で、通信が必要です。現地の表示を優先してください。"
+    ]
+   },
+   "en": {
+    "title": "Runs",
+    "what": "Find a run and see its difficulty, length and whether it is open today.",
+    "how": [
+     "Search by name or filter by difficulty.",
+     "Tap one and the map goes there. You can also make it the start or end of a route."
+    ],
+    "know": [
+     "Some runs have no name in the map data.",
+     "What is open comes from the resort's website and needs a connection. Signs on the mountain come first."
+    ]
+   }
+  },
+  "lifts": {
+   "zh-TW": {
+    "title": "纜車清單",
+    "what": "找到某一台纜車，看它是哪一種、要搭多久、今天有沒有開。",
+    "how": [
+     "輸入名稱搜尋，或依種類篩選。",
+     "點一台，地圖會飛過去，也可以設成路線的起點或終點。"
+    ],
+    "know": [
+     "拖牽是抓著桿子被拉上去，單板比較難站穩；不習慣的話可以選吊椅或纜車。",
+     "開放狀態來自雪場官網，需要網路，請以現場告示為準。"
+    ]
+   },
+   "ja": {
+    "title": "リフト一覧",
+    "what": "リフトを探して、種類、乗車時間、今日の営業状況を確認します。",
+    "how": [
+     "名前で検索するか、種類で絞り込みます。",
+     "タップすると地図がそこへ移ります。ルートの出発地や目的地にもできます。"
+    ],
+    "know": [
+     "ドラッグリフトは、バーにつかまって引き上げてもらうリフトです。スノーボードではバランスが取りにくいので、慣れない人はチェアやゴンドラを選びましょう。",
+     "営業状況は公式サイトの情報で、通信が必要です。現地の表示を優先してください。"
+    ]
+   },
+   "en": {
+    "title": "Lifts",
+    "what": "Find a lift and see what kind it is, how long the ride takes and whether it is open today.",
+    "how": [
+     "Search by name or filter by kind.",
+     "Tap one and the map goes there. You can also make it the start or end of a route."
+    ],
+    "know": [
+     "A drag lift pulls you up by a bar while you stand, which is harder on a snowboard. Take a chair or gondola if you are not used to it.",
+     "What is open comes from the resort's website and needs a connection. Signs on the mountain come first."
+    ]
+   }
+  },
+  "safe-return-ios": {
+   "zh-TW": {
+    "title": "平安回報",
+    "what": "設定幾點要回來，時間到了提醒你，也能讓家人看到你最後的位置。",
+    "how": [
+     "出發滑雪前，設定預計收工時間。",
+     "想讓家人看得到，就傳連結給他們；他們打開網頁，就能看到你最後的位置和預計收工時間。",
+     "平安下山後，回到這裡結束。"
+    ],
+    "know": [
+     "時間到了還沒結束，這支 iPhone 會提醒你。",
+     "超過 30 分鐘還沒回報，網頁會標示逾時，但不會主動通知家人，請先說好什麼時候要看。",
+     "它不會自動報警，也不會通知雪場救援。需要救援時，請自己打電話。"
+    ]
+   },
+   "ja": {
+    "title": "下山報告",
+    "what": "戻る時刻を決めておくと、時間になったら知らせます。家族に最後の位置を見てもらうこともできます。",
+    "how": [
+     "滑り始める前に、下山予定を設定します。",
+     "家族に見てもらうときは、リンクを送ります。ウェブページで最後の位置と下山予定を見られます。",
+     "無事に下山したら、ここで終了します。"
+    ],
+    "know": [
+     "時間になっても終了していないと、このiPhoneがあなたに知らせます。",
+     "予定を30分過ぎても報告がないとページに表示されますが、家族に通知は届きません。いつ確認してもらうか、先に決めておいてください。",
+     "警察やスキー場の救助に自動で連絡することはありません。救助が必要なときは、自分で電話してください。"
+    ]
+   },
+   "en": {
+    "title": "Safe return",
+    "what": "Set when you will be back and get a reminder when it is time. Family can also see your last position.",
+    "how": [
+     "Before you ski, set when you plan to be back.",
+     "If family should see it, send them the link. They can open a page with your last position and planned return.",
+     "Once you are down safely, come back here and end it."
+    ],
+    "know": [
+     "If you have not ended it by then, this iPhone reminds you.",
+     "If you are more than 30 minutes late, the page says so, but it does not alert your family. Agree beforehand when they should look.",
+     "It never calls the police or ski patrol for you. If you need rescue, call them yourself."
+    ]
+   }
+  },
+  "safe-return-android": {
+   "zh-TW": {
+    "title": "平安回報",
+    "what": "設定幾點要回來，時間到了提醒你，也能讓家人看到你最後的位置。",
+    "how": [
+     "出發滑雪前，設定預計收工時間。",
+     "想讓家人看得到，就傳連結給他們；他們打開網頁，就能看到你最後的位置和預計收工時間。",
+     "平安下山後，回到這裡回報。"
+    ],
+    "know": [
+     "預計時間前 15 分鐘和時間到時，這支手機會提醒你。",
+     "過了緩衝時間還沒回報，網頁會標示逾時，但不會主動通知家人，請先說好什麼時候要看。",
+     "它不會自動報警，也不會通知雪場救援。需要救援時，請自己打電話。"
+    ]
+   },
+   "ja": {
+    "title": "下山報告",
+    "what": "戻る時刻を決めておくと、時間になったら知らせます。家族に最後の位置を見てもらうこともできます。",
+    "how": [
+     "滑り始める前に、下山予定を設定します。",
+     "家族に見てもらうときは、リンクを送ります。ウェブページで最後の位置と下山予定を見られます。",
+     "無事に下山したら、ここで報告します。"
+    ],
+    "know": [
+     "予定の15分前と予定の時刻に、このスマートフォンがあなたに知らせます。",
+     "猶予時間を過ぎても報告がないとページに表示されますが、家族に通知は届きません。いつ確認してもらうか、先に決めておいてください。",
+     "警察やスキー場の救助に自動で連絡することはありません。救助が必要なときは、自分で電話してください。"
+    ]
+   },
+   "en": {
+    "title": "Safe return",
+    "what": "Set when you will be back and get a reminder when it is time. Family can also see your last position.",
+    "how": [
+     "Before you ski, set when you plan to be back.",
+     "If family should see it, send them the link. They can open a page with your last position and planned return.",
+     "Once you are down safely, come back here and say so."
+    ],
+    "know": [
+     "This phone reminds you 15 minutes before that time, and again when it comes.",
+     "If you are later than the buffer you chose, the page says so, but it does not alert your family. Agree beforehand when they should look.",
+     "It never calls the police or ski patrol for you. If you need rescue, call them yourself."
+    ]
+   }
+  },
+  "stay": {
+   "zh-TW": {
+    "title": "我的住宿",
+    "what": "選好你住哪裡，地圖會一直標出來，算回程時間時也會用到它。",
+    "how": [
+     "搜尋住宿名稱，或在清單裡選，離纜車近的排前面。",
+     "找不到時，直接在地圖上點位置，再取個名字。",
+     "之後隨時可以移除或換一間。"
+    ],
+    "know": [
+     "每個雪場各記一個住宿點，存在這支手機裡。",
+     "這裡只是記下位置，不能訂房。",
+     "住宿資料來自公開地圖，可能缺漏或位置有誤差。"
+    ]
+   },
+   "ja": {
+    "title": "自分の宿",
+    "what": "泊まる場所を選ぶと、地図にいつも表示され、帰りの時間の計算にも使われます。",
+    "how": [
+     "宿の名前で検索するか、リストから選びます。リフトに近い順に並びます。",
+     "見つからないときは、地図で場所をタップして名前を付けます。",
+     "あとからいつでも削除や変更ができます。"
+    ],
+    "know": [
+     "宿泊先はスキー場ごとに1か所で、このスマートフォンに保存されます。",
+     "場所を記録するだけで、予約はできません。",
+     "宿の情報は公開地図のもので、抜けや位置のずれがあることがあります。"
+    ]
+   },
+   "en": {
+    "title": "My stay",
+    "what": "Pick where you are staying. The map always shows it, and it is used to work out the way back.",
+    "how": [
+     "Search by name, or pick from the list. Places near a lift come first.",
+     "If it is missing, tap the place on the map and give it a name.",
+     "You can remove or change it at any time."
+    ],
+    "know": [
+     "Each resort keeps one stay, saved on this phone.",
+     "This only marks the place. You cannot book here.",
+     "Places come from public maps, so some are missing or slightly off."
+    ]
+   }
+  }
+ }
+}

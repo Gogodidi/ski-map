@@ -87,6 +87,7 @@ import app.skiresort3d.ui.common.DoneKeyboardOptions
 import app.skiresort3d.ui.common.dismissKeyboardOnTouch
 import app.skiresort3d.ui.common.doneKeyboardActions
 import app.skiresort3d.ui.common.keyboardField
+import app.skiresort3d.ui.help.HelpButton
 import app.skiresort3d.ui.i18n.AppStrings
 import app.skiresort3d.ui.theme.AlpineBlue
 import app.skiresort3d.ui.theme.AlpineBorder
@@ -161,8 +162,9 @@ fun LiveTeamScreen(
             windowInsets = WindowInsets(0),
             colors = TopAppBarDefaults.topAppBarColors(containerColor = AlpineIce, titleContentColor = AlpineInk),
             title = {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(strings.teamTitle, fontWeight = FontWeight.ExtraBold, fontSize = 19.sp)
+                    HelpButton("team", strings.localeCode)
                     if (uiState.team != null) ConnectionChip(uiState.connection, t)
                 }
             },
