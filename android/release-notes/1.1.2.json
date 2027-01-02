@@ -1,0 +1,5 @@
+{
+  "zh-TW": "修正雪場地圖更新後，手機下載失敗的問題。\n下載失敗時，會清楚說明原因。",
+  "ja": "スキー場のマップが更新された後、ダウンロードに失敗する問題を修正しました。\n失敗したときは、理由をわかりやすく表示します。",
+  "en": "Fixed resort maps failing to download after they were updated.\nIf a download fails, the app now says why in plain words."
+}
