@@ -38,6 +38,9 @@ struct RideLeg: Identifiable, Equatable {
         return pistes.compactMap(\.name).filter { seen.insert($0).inserted }
     }
 
+    /// Distance outside the listed pistes: off piste, or stretches too short to list.
+    var otherDistanceM: Double { max(0, distanceM - pistes.reduce(0) { $0 + $1.distanceM }) }
+
     /// Difficulty of the piste that took up most of the run.
     var mainDifficulty: String? { pistes.max { $0.distanceM < $1.distanceM }?.difficulty }
 }
@@ -70,6 +73,9 @@ enum RideAnalyzer {
     private static let minLiftSec = 30.0
     private static let liftStopSec = 240.0
     private static let movingMps = 0.7
+    /// GPS was gone this long and came back this far away: nobody knows how, so the run ends there.
+    private static let lostSec = 60.0
+    private static let lostM = 200.0
     private static let hysteresisM = 5.0
     private static let slopeWindowM = 50.0
 
@@ -139,9 +145,21 @@ enum RideAnalyzer {
             }
         }
 
+        let parts: [Open] = found.flatMap { f -> [Open] in
+            guard f.kind == .run, f.end > f.start else { return [f] }
+            let jumps = ((f.start + 1)...f.end).filter { i in
+                secBetween(i - 1, i) >= lostSec && GeoUtils.haversineDistanceMeters(
+                    lat1: points[i - 1].lat, lon1: points[i - 1].lon, lat2: points[i].lat, lon2: points[i].lon
+                ) >= lostM
+            }
+            return zip([f.start] + jumps, jumps.map { $0 - 1 } + [f.end]).map {
+                Open(kind: .run, start: $0.0, end: $0.1, match: nil)
+            }
+        }
+
         var legs: [RideLeg] = []
         var number = 0
-        for f in found {
+        for f in parts {
             let isRun = f.kind == .run
             var dist = 0.0
             var flat = 0.0
@@ -162,7 +180,7 @@ enum RideAnalyzer {
             let climb: Double
             let drop: Double
             if isRun {
-                (climb, drop) = climbAndDrop(eles, f.start, f.end)
+                (climb, drop) = climbAndDrop(eles, stepSec, f.start, f.end)
             } else {
                 climb = max(rise(f.start, f.end), 0)
                 drop = max(-rise(f.start, f.end), 0)
@@ -196,12 +214,20 @@ enum RideAnalyzer {
         return RideAnalysis(legs: legs)
     }
 
-    private static func climbAndDrop(_ eles: [Double?], _ start: Int, _ end: Int) -> (Double, Double) {
+    private static func climbAndDrop(_ eles: [Double?], _ stepSec: [Double], _ start: Int, _ end: Int) -> (Double, Double) {
         var up = 0.0
         var down = 0.0
         var anchor: Double?
         var last: Double?
         for i in start...end {
+            if i > start, stepSec[i] <= 0 {
+                // A pause or lost GPS: what happened in between is unknown and does not count.
+                if let a = anchor, let last {
+                    if last > a { up += last - a } else { down += a - last }
+                }
+                anchor = nil
+                last = nil
+            }
             guard let e = eles[i] else { continue }
             last = e
             guard let a = anchor else {

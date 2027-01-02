@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import app.skiresort3d.data.db.TrackSegmentEntity
 import app.skiresort3d.data.model.UnitSystem
 import app.skiresort3d.data.tracking.RideLeg
+import app.skiresort3d.data.tracking.TrackStatsCalculator
 import app.skiresort3d.ui.common.DoneKeyboardOptions
 import app.skiresort3d.ui.common.dismissKeyboardOnTouch
 import app.skiresort3d.ui.common.doneKeyboardActions
@@ -87,6 +88,7 @@ fun TrackDetailScreen(
     onReplay3d: () -> Unit,
     onOpenRun: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    resortName: String? = null,
 ) {
     BackHandler(onBack = onBack)
 
@@ -100,7 +102,7 @@ fun TrackDetailScreen(
         detail.points.mapNotNull { (it.filteredEleM ?: it.rawEleM)?.takeIf { v -> v.isFinite() } }
     }
     val speedSeries = remember(detail.points) {
-        detail.points.mapNotNull { it.speedMps?.takeIf { s -> s.isFinite() }?.let { s -> s * 3.6 } }
+        TrackStatsCalculator.speedsMps(detail.points).map { it * 3.6 }
     }
 
     Column(
@@ -190,6 +192,9 @@ fun TrackDetailScreen(
                         modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
+                        if (resortName != null && resortName !in track.title) {
+                            Text(resortName, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AlpineInk)
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             KpiCell(strings.metricDistance, formatDist(track.totalDistanceM, unitSystem), Modifier.weight(1f))
                             KpiCell(strings.metricTime, formatDuration(track.durationSec), Modifier.weight(1f))

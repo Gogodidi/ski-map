@@ -5,6 +5,14 @@ export interface RawTrackPoint {
   timeMs: number;
 }
 
+/** Totals worked out by the app. The replay shows these instead of its own estimate. */
+export interface ReliveTrackSummary {
+  distanceM: number;
+  dropM: number;
+  maxSpeedKmh: number;
+  runs: Array<{ startMs: number; endMs: number; dropM: number }>;
+}
+
 export type ReliveActivityMode = 'ski' | 'hike';
 export type ReliveActivitySegmentKind = 'run' | 'lift' | 'stop' | 'move';
 export type ReliveHighlightKind = 'peak' | 'top_speed' | 'best_run';
@@ -327,6 +335,31 @@ export function applyPrivacyMask(
   return sliced.length >= 2 ? sliced : [...points];
 }
 
+const SPEED_WINDOW_MS = 4_000;
+const JUMP_MIN_MS = 30_000;
+const JUMP_MIN_M = 200;
+
+/**
+ * Indexes of the points where GPS came back far away after it was lost. Nobody knows what happened in
+ * between, so it counts for nothing. Files with few points are not full of jumps: a jump is also much
+ * longer than the usual step.
+ */
+export function findJumps(points: ReadonlyArray<RawTrackPoint>): Set<number> {
+  const out = new Set<number>();
+  if (points.length < 3) return out;
+  const steps: number[] = [];
+  for (let i = 1; i < points.length; i++) steps.push(points[i].timeMs - points[i - 1].timeMs);
+  const usual = [...steps].sort((a, b) => a - b)[Math.floor(steps.length / 2)];
+  const limit = Math.max(JUMP_MIN_MS, usual * 5);
+  for (let i = 1; i < points.length; i++) {
+    if (steps[i - 1] <= limit) continue;
+    const a = points[i - 1];
+    const b = points[i];
+    if (haversineDistanceM(a.lat, a.lon, b.lat, b.lon) >= JUMP_MIN_M) out.add(i);
+  }
+  return out;
+}
+
 export function smoothTrackPoints(
   points: ReadonlyArray<RawTrackPoint>,
   windowRadius = 2,
@@ -336,9 +369,15 @@ export function smoothTrackPoints(
     return [...points];
   }
   const out: RawTrackPoint[] = new Array(n);
+  // Never mix in a point from the other side of a jump.
+  const jumps = findJumps(points);
+  const first: number[] = new Array(n);
+  const last: number[] = new Array(n);
+  for (let i = 0; i < n; i++) first[i] = i === 0 || jumps.has(i) ? i : first[i - 1];
+  for (let i = n - 1; i >= 0; i--) last[i] = i === n - 1 || jumps.has(i + 1) ? i : last[i + 1];
 
   for (let i = 0; i < n; i++) {
-    const r = Math.min(windowRadius, i, n - 1 - i);
+    const r = Math.min(windowRadius, i - first[i], last[i] - i);
     let latSum = 0;
     let lonSum = 0;
     let eleSum = 0;
@@ -529,6 +568,7 @@ export function processReliveTrack(
     stepMeters?: number;
     maxPoints?: number;
     smoothWindow?: number;
+    summary?: ReliveTrackSummary;
   } = {},
 ): ReliveParticipantTrack {
   const activityMode = options.activityMode ?? 'ski';
@@ -559,12 +599,26 @@ export function processReliveTrack(
     options.maxPoints ?? 2200,
   );
 
+  const jumpSpans = [...findJumps(masked)].map((i) => [masked[i - 1].timeMs, masked[i].timeMs]);
+  const acrossJump = (fromMs: number, toMs: number) =>
+    jumpSpans.some(([a, b]) => Math.min(toMs, b) - Math.max(fromMs, a) > 0);
+  const runs = options.summary?.runs ?? [];
+  const runAt = (fromMs: number, toMs: number) => {
+    const mid = (fromMs + toMs) / 2;
+    return runs.findIndex((r) => mid >= r.startMs && mid <= r.endMs);
+  };
+  /** Only what happens in a run counts towards drop and top speed, once the app says where the runs are. */
+  const counts = (fromMs: number, toMs: number) => runs.length === 0 || runAt(fromMs, toMs) >= 0;
+
   const points: RelivePoint[] = [];
   let distM = 0;
   let totalAscentM = 0;
   let totalDescentM = 0;
   let anchorEle = resampled[0]?.ele ?? 0;
   let maxSpeedKmh = 0;
+  let topSpeedIdx = 0;
+  const stepsM: number[] = new Array(resampled.length).fill(0);
+  let speedStart = 0;
   let maxEleM = -Infinity;
   let minEleM = Infinity;
   let lastBearing = 0;
@@ -580,18 +634,30 @@ export function processReliveTrack(
     let slopeDeg = 0;
     let bearingDeg = lastBearing;
 
-    if (prev) {
+    const jumped = prev !== null && acrossJump(prev.timeMs, cur.timeMs);
+    const counted = prev === null || counts(prev.timeMs, cur.timeMs);
+
+    if (jumped) speedStart = i;
+    if (prev && !jumped) {
       stepDistM = haversineDistanceM(prev.lat, prev.lon, cur.lat, cur.lon);
+      stepsM[i] = stepDistM;
       distM += stepDistM;
-      const dtSec = Math.max(0.25, (cur.timeMs - prev.timeMs) / 1000);
-      const rawSpeed = (stepDistM / dtSec) * 3.6;
+      // One second of GPS is mostly noise: take the speed over the last few.
+      let back = i - 1;
+      let spanM = stepDistM;
+      while (back > speedStart && cur.timeMs - resampled[back].timeMs < SPEED_WINDOW_MS) {
+        spanM += stepsM[back];
+        back--;
+      }
+      const dtSec = Math.max(0.25, (cur.timeMs - resampled[back].timeMs) / 1000);
+      const rawSpeed = (spanM / dtSec) * 3.6;
       speedKmh = Math.min(140, rawSpeed);
       if (stepDistM > 0.5) {
         slopeDeg = Math.atan2(cur.ele - prev.ele, stepDistM) * RAD_TO_DEG;
         bearingDeg = computeBearingDeg(prev.lat, prev.lon, cur.lat, cur.lon);
         lastBearing = bearingDeg;
       }
-    } else if (next) {
+    } else if (!prev && next) {
       const d = haversineDistanceM(cur.lat, cur.lon, next.lat, next.lon);
       if (d > 0.5) {
         bearingDeg = computeBearingDeg(cur.lat, cur.lon, next.lat, next.lon);
@@ -600,7 +666,10 @@ export function processReliveTrack(
     }
 
     // 3m hysteresis elevation gain/loss
-    if (cur.ele - anchorEle >= hysteresisM) {
+    if (jumped || !counted) {
+      if (!jumped && cur.ele > anchorEle) totalAscentM += cur.ele - anchorEle;
+      anchorEle = cur.ele;
+    } else if (cur.ele - anchorEle >= hysteresisM) {
       totalAscentM += cur.ele - anchorEle;
       anchorEle = cur.ele;
     } else if (anchorEle - cur.ele >= hysteresisM) {
@@ -619,7 +688,16 @@ export function processReliveTrack(
       }
     }
 
-    if (speedKmh > maxSpeedKmh) maxSpeedKmh = speedKmh;
+    if (runs.length > 0 && segment !== 'stop') {
+      if (counted) segment = 'run';
+      else if (segment === 'run') segment = 'move';
+    }
+    if (counted && options.summary) speedKmh = Math.min(speedKmh, options.summary.maxSpeedKmh);
+
+    if (counted && speedKmh > maxSpeedKmh) {
+      maxSpeedKmh = speedKmh;
+      topSpeedIdx = i;
+    }
     if (cur.ele > maxEleM) maxEleM = cur.ele;
     if (cur.ele < minEleM) minEleM = cur.ele;
 
@@ -662,12 +740,10 @@ export function processReliveTrack(
   let runStartEle = 0;
   let runStartIdx = 0;
   let peakIdx = 0;
-  let topSpeedIdx = 0;
 
   for (let i = 0; i < points.length; i++) {
     const p = points[i];
     if (p.ele >= points[peakIdx].ele) peakIdx = i;
-    if (p.speedKmh >= points[topSpeedIdx].speedKmh) topSpeedIdx = i;
 
     if (activityMode === 'ski') {
       if (p.segment === 'run' && !inRun) {
@@ -695,6 +771,27 @@ export function processReliveTrack(
         bestRunDrop = drop;
         bestRunIdx = Math.floor((runStartIdx + points.length - 1) / 2);
       }
+    }
+  }
+
+  if (options.summary) {
+    const s = options.summary;
+    // The running totals on screen end on the same numbers.
+    const distScale = distM > 0 ? s.distanceM / distM : 1;
+    const dropScale = totalDescentM > 0 ? s.dropM / totalDescentM : 1;
+    for (const p of points) {
+      p.distM *= distScale;
+      p.elevationLossM *= dropScale;
+    }
+    distM = s.distanceM;
+    totalDescentM = s.dropM;
+    maxSpeedKmh = s.maxSpeedKmh;
+    runCount = runs.length;
+    const best = runs.reduce<(typeof runs)[number] | null>((b, r) => (!b || r.dropM > b.dropM ? r : b), null);
+    if (best) {
+      const midMs = (best.startMs + best.endMs) / 2;
+      bestRunDrop = best.dropM;
+      bestRunIdx = points.findIndex((p) => p.timeMs >= midMs);
     }
   }
 

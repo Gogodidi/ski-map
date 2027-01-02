@@ -1,5 +1,6 @@
 import type {
   RawTrackPoint,
+  ReliveTrackSummary,
   ReliveActivityMode,
   ReliveColorMode,
   ReliveFocusMode,
@@ -28,6 +29,7 @@ export interface ReliveProjectRawTrack {
   isSelf: boolean;
   activityMode: ReliveActivityMode;
   points: RawTrackPoint[];
+  summary?: ReliveTrackSummary;
 }
 
 export interface ReliveProjectRecord {

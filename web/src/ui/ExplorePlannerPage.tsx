@@ -57,6 +57,7 @@ import {
   slopeToColor,
   speedToColor,
   type RawTrackPoint,
+  type ReliveTrackSummary,
   type ReliveCameraOffsets,
   type ReliveColorMode,
   type ReliveFocusMode,
@@ -538,6 +539,7 @@ export function ExplorePlannerPage({
       isSelf: boolean;
       activityMode: 'ski' | 'hike';
       points: RawTrackPoint[];
+      summary?: ReliveTrackSummary;
     }>
   >([]);
   const [reliveOpen, setReliveOpen] = useState<boolean>(false);
@@ -742,6 +744,7 @@ export function ExplorePlannerPage({
           isSelf: rt.isSelf,
           activityMode: rt.activityMode,
           privacyMaskMeters: relivePrivacyMaskM,
+          summary: rt.summary,
         }),
       ),
     [reliveRawTracks, relivePrivacyMaskM],
@@ -1003,6 +1006,7 @@ export function ExplorePlannerPage({
         isSelf: boolean;
         activityMode: 'ski' | 'hike';
         points: RawTrackPoint[];
+        summary?: ReliveTrackSummary;
       }>,
     ) => {
       const map = mapRef.current;
@@ -1072,6 +1076,7 @@ export function ExplorePlannerPage({
             ele: 0,
             timeMs: epochMs,
           })),
+          summary: bridgeState.replayTrack.summary,
         },
       ]);
       return;
@@ -3379,6 +3384,7 @@ export function ExplorePlannerPage({
             ele: 0,
             timeMs: epochMs,
           })),
+          summary: single.summary,
         },
       ]);
       return;

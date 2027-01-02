@@ -24,6 +24,7 @@ data class ComputedTrackStats(
 object TrackStatsCalculator {
     private const val HIKE_HYSTERESIS_M = 3.0
     private const val GAP_RESET_MS = 30_000L
+    private const val DERIVED_SPEED_MS = 4_000L
     private const val GPS_LPF_ALPHA = 0.25
     private const val BARO_COMPLEMENTARY_WEIGHT = 0.85
     private const val MIN_SKI_SEG_SEC = 12.0
@@ -69,7 +70,7 @@ object TrackStatsCalculator {
         val stepHDist = DoubleArray(n)
         val step3dDist = DoubleArray(n)
         val stepDtSec = DoubleArray(n)
-        val instantSpeedMps = DoubleArray(n)
+        val instantSpeedMps = speedsMps(points)
         val windowHSpeed = DoubleArray(n)
         val windowVSpeed = DoubleArray(n)
 
@@ -89,16 +90,7 @@ object TrackStatsCalculator {
             stepHDist[i] = hDist
             step3dDist[i] = hypot(hDist, dEle)
             stepDtSec[i] = dt
-
-            val rawSpd = if (curr.speedMps != null && curr.speedMps.isFinite() && curr.speedMps >= 0.0) {
-                curr.speedMps
-            } else {
-                hDist / dt
-            }
-            // Clamp implausible GPS spike (> 180 km/h = 50 m/s)
-            instantSpeedMps[i] = rawSpd.coerceIn(0.0, 50.0)
         }
-        dropSpeedSpikes(instantSpeedMps)
 
         // Smooth windowed horizontal & vertical speed over ~5s window
         for (i in 0 until n) {
@@ -171,6 +163,32 @@ object TrackStatsCalculator {
         }
     }
 
+    /**
+     * Speed at every point: what the phone reported, or distance over the last seconds where a file has none
+     * (one second alone is mostly GPS noise). 0 right after a break.
+     */
+    fun speedsMps(points: List<TrackPointEntity>): DoubleArray {
+        val out = DoubleArray(points.size)
+        fun isBreak(i: Int) = points[i].isPauseResumeBreak || points[i].timestampMs - points[i - 1].timestampMs > GAP_RESET_MS
+        for (i in 1 until points.size) {
+            if (isBreak(i) || points[i].timestampMs <= points[i - 1].timestampMs) continue
+            val reported = points[i].speedMps?.takeIf { it.isFinite() && it >= 0.0 }
+            val speed = reported ?: run {
+                var j = i
+                var meters = 0.0
+                while (j > 0 && !isBreak(j) && points[i].timestampMs - points[j].timestampMs < DERIVED_SPEED_MS) {
+                    meters += GeoUtils.haversineDistanceKm(points[j - 1].lat, points[j - 1].lon, points[j].lat, points[j].lon) * 1000.0
+                    j--
+                }
+                meters / ((points[i].timestampMs - points[j].timestampMs) / 1000.0)
+            }
+            // Clamp implausible GPS spike (> 180 km/h = 50 m/s)
+            out[i] = speed.coerceIn(0.0, 50.0)
+        }
+        dropSpeedSpikes(out)
+        return out
+    }
+
     /** One GPS glitch must not become the top speed of the day: each value is the median of three. */
     private fun dropSpeedSpikes(speeds: DoubleArray) {
         val raw = speeds.copyOf()
@@ -203,15 +221,18 @@ object TrackStatsCalculator {
         if (anyDemUsed) {
             // Apply light 3-point moving average over DEM/fallback elevations.
             val combined = points.indices.map { i -> rawDem[i] ?: points[i].rawEleM?.takeIf { it.isFinite() } }
+            // Never mix in a point from the other side of a break: it can be a kilometre away.
+            fun joined(i: Int) = !points[i].isPauseResumeBreak &&
+                points[i].timestampMs - points[i - 1].timestampMs <= GAP_RESET_MS
             val smoothed = combined.indices.map { i ->
                 val center = combined[i] ?: return@map null
                 var sum = center
                 var count = 1
-                if (i > 0 && combined[i - 1] != null) {
+                if (i > 0 && combined[i - 1] != null && joined(i)) {
                     sum += combined[i - 1]!!
                     count++
                 }
-                if (i < combined.lastIndex && combined[i + 1] != null) {
+                if (i < combined.lastIndex && combined[i + 1] != null && joined(i + 1)) {
                     sum += combined[i + 1]!!
                     count++
                 }

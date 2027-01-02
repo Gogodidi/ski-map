@@ -12,6 +12,7 @@ struct ComputedTrackStats {
 enum TrackStatsCalculator {
     private static let hikeHysteresisM = 3.0
     private static let gapResetMs: Int64 = 30_000
+    private static let derivedSpeedMs: Int64 = 4_000
     private static let gpsLpfAlpha = 0.25
     private static let baroComplementaryWeight = 0.85
     private static let minSkiSegSec = 12.0
@@ -51,7 +52,7 @@ enum TrackStatsCalculator {
         var stepHDist = [Double](repeating: 0, count: n)
         var step3dDist = [Double](repeating: 0, count: n)
         var stepDtSec = [Double](repeating: 0, count: n)
-        var instantSpeedMps = [Double](repeating: 0, count: n)
+        let instantSpeedMps = speedsMps(points: points)
         var windowHSpeed = [Double](repeating: 0, count: n)
         var windowVSpeed = [Double](repeating: 0, count: n)
 
@@ -74,16 +75,7 @@ enum TrackStatsCalculator {
             stepHDist[i] = hDist
             step3dDist[i] = hypot(hDist, dEle)
             stepDtSec[i] = dt
-
-            let rawSpd: Double
-            if let s = curr.speedMps, s.isFinite, s >= 0 {
-                rawSpd = s
-            } else {
-                rawSpd = hDist / dt
-            }
-            instantSpeedMps[i] = min(max(rawSpd, 0), 50.0)
         }
-        instantSpeedMps = withoutSpikes(instantSpeedMps)
 
         for i in 0..<n {
             let tCurr = points[i].timestampMs
@@ -166,6 +158,36 @@ enum TrackStatsCalculator {
         return out
     }
 
+    private static func isBreak(_ points: [TrackPoint], _ i: Int) -> Bool {
+        points[i].isPauseResumeBreak || points[i].timestampMs - points[i - 1].timestampMs > gapResetMs
+    }
+
+    /// Speed at every point: what the phone reported, or distance over the last seconds where a file has none
+    /// (one second alone is mostly GPS noise). 0 right after a break.
+    static func speedsMps(points: [TrackPoint]) -> [Double] {
+        var out = [Double](repeating: 0, count: points.count)
+        guard points.count > 1 else { return out }
+        for i in 1..<points.count {
+            if isBreak(points, i) || points[i].timestampMs <= points[i - 1].timestampMs { continue }
+            let speed: Double
+            if let reported = points[i].speedMps, reported.isFinite, reported >= 0 {
+                speed = reported
+            } else {
+                var j = i
+                var meters = 0.0
+                while j > 0, !isBreak(points, j), points[i].timestampMs - points[j].timestampMs < derivedSpeedMs {
+                    meters += GeoUtils.haversineDistanceMeters(
+                        lat1: points[j - 1].lat, lon1: points[j - 1].lon, lat2: points[j].lat, lon2: points[j].lon
+                    )
+                    j -= 1
+                }
+                speed = meters / (Double(points[i].timestampMs - points[j].timestampMs) / 1000.0)
+            }
+            out[i] = min(max(speed, 0), 50.0)
+        }
+        return withoutSpikes(out)
+    }
+
     private static func filterElevations(points: [TrackPoint], demGrid: ResortDemGrid?) -> ([Double?], Bool) {
         var demUsed = false
         var out: [Double?] = []
@@ -174,7 +196,12 @@ enum TrackStatsCalculator {
         var lastFiltered: Double?
         var lastBaro: Double?
 
-        for p in points {
+        for (i, p) in points.enumerated() {
+            // Start over after a pause or lost GPS: the place before it says nothing about this one.
+            if i > 0, isBreak(points, i) {
+                lastFiltered = nil
+                lastBaro = nil
+            }
             if let demGrid, demGrid.isInsideNear(lat: p.lat, lon: p.lon),
                let demEle = demGrid.sampleElevationMeters(lat: p.lat, lon: p.lon) {
                 demUsed = true

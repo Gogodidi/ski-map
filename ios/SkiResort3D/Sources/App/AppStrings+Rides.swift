@@ -33,6 +33,7 @@ extension AppStrings {
     var rideSkiTime: String { t("滑行時間", "滑走時間", "Ski time") }
     var rideLiftTime: String { t("纜車時間", "リフト時間", "Lift time") }
     var ridePistesTitle: String { t("滑過的雪道", "滑ったコース", "Pistes") }
+    var rideOtherGround: String { t("雪道外或未命名", "コース外・名称なし", "Off piste or unnamed") }
     var rideOffPiste: String { t("雪道外", "コース外", "Off piste") }
     func rideUnnamed(_ color: String) -> String {
         String(format: t("未命名的%@", "名称なし（%@）", "Unnamed %@"), color)
