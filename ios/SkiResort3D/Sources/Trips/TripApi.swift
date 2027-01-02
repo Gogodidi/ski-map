@@ -30,6 +30,8 @@ final class TripApiClient: TripApi {
 
     private struct CreateBody: Encodable { let name: String; let profile: TeamApiClient.ProfileBody; let trip: TripDates }
     private struct ProfileOnly: Encodable { let profile: TeamApiClient.ProfileBody }
+    /// `trip` says that this app knows trips. The service turns older ones away.
+    private struct JoinBody: Encodable { let profile: TeamApiClient.ProfileBody; var trip = true }
 
     private struct ChangeBody: Encodable {
         let name: String
@@ -70,7 +72,7 @@ final class TripApiClient: TripApi {
     }
 
     func join(code: String, profile: TeamProfile) async throws -> TripSnapshot {
-        try await call("POST", "teams/\(code)/members", body: ProfileOnly(profile: .init(profile)))
+        try await call("POST", "teams/\(code)/members", body: JoinBody(profile: .init(profile)))
     }
 
     func get(_ t: SavedTrip) async throws -> TripSnapshot { try await call("GET", "teams/\(t.id)/trip", token: t.token) }

@@ -6,12 +6,8 @@ enum TeamQrHelper {
     private static let context = CIContext()
     private static let filter = CIFilter.qrCodeGenerator()
 
-    static func joinURL(for code: String) -> String {
-        "skiresort3d://join/\(code.trimmingCharacters(in: .whitespacesAndNewlines).uppercased())"
-    }
-
-    /// The page that shows a ski trip's invitation, also to friends without the app.
-    static func tripURL(for code: String) -> URL {
+    /// The page that shows the invitation to a trip or a team, also to friends without the app.
+    static func inviteURL(for code: String) -> URL {
         URL(string: "\(TeamConfig.apiBaseURL.absoluteString)/join#\(code)")!
     }
 
