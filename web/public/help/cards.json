@@ -417,11 +417,15 @@
     "what": "沒有手機訊號時，用藍牙看附近的隊友離你多遠。適合在樹林或大霧裡一起滑。",
     "how": [
      "每個人輸入同一組代碼，再按開始。",
+     "出發前大家都打開這一頁，看到彼此後再鎖屏。",
      "清單會顯示每位隊友是近、要注意還是太遠。",
      "需要隊友停下來時，按「等我一下」。"
     ],
     "know": [
-     "目前兩支 iPhone 之間還看不到彼此，只能看到 Android 手機。",
+     "還沒在真的滑雪時試過，出發前先一起測一次。不要只靠它。",
+     "把 Ski Map 滑掉就會停止。",
+     "鎖屏後，已連上的 iPhone 會保持連線，斷線時通知你。走散後再靠近，要打開 Ski Map 才能確定找回。",
+     "和 Android 隊友，只有 iPhone 開著 Ski Map 時才偵測得到。",
      "藍牙只有附近才收得到，樹和地形會讓距離更短。",
      "這裡的 SOS 只會通知附近同一組代碼的隊友，不會通知救援單位。",
      "它不能代替雪崩搜救器，也不能代替緊跟同伴。"
@@ -432,11 +436,15 @@
     "what": "電波がなくても、Bluetoothで近くの仲間との距離が分かります。林の中や霧の中を一緒に滑るときに使います。",
     "how": [
      "全員が同じコードを入れて開始します。",
+     "出発前に全員がこの画面を開き、お互いが表示されてからロックします。",
      "仲間が近いか、注意が必要か、離れすぎかが一覧に表示されます。",
      "待ってほしいときは「待って」を押します。"
     ],
     "know": [
-     "今のところiPhoneどうしではお互いが見えません。見えるのはAndroidだけです。",
+     "実際のスキーではまだ試していません。出発前に一緒に試し、これだけに頼らないでください。",
+     "Ski Map を終了すると止まります。",
+     "ロック後も、つながった iPhone は接続を保ち、切れると知らせます。離れた後に再び近づいたら、Ski Map を開いて確認してください。",
+     "Android の仲間とは、iPhone で Ski Map を開いている間だけ検出できます。",
      "Bluetoothが届くのは近くだけです。木や地形でさらに短くなります。",
      "ここのSOSは、同じコードを使う近くの仲間にしか届きません。救助隊には届きません。",
      "雪崩ビーコンの代わりにはなりません。仲間から離れずに滑ってください。"
@@ -447,11 +455,15 @@
     "what": "Without phone signal, Bluetooth shows how far away nearby friends are. Meant for skiing together in trees or fog.",
     "how": [
      "Everyone enters the same code and starts.",
+     "Before you set off, everyone opens this page. Lock your phones once you see each other.",
      "The list shows if each friend is near, needs watching or is too far.",
      "Press the wait button when you need the others to stop."
     ],
     "know": [
-     "For now two iPhones cannot see each other. An iPhone only sees Android phones.",
+     "It has not been tried in real skiing yet. Test it together before you go, and do not rely on it alone.",
+     "Closing Ski Map stops it.",
+     "Connected iPhones stay connected when locked, and you are told if one drops. After you were apart, open Ski Map to be sure you find each other again.",
+     "With friends on Android, it works only while the iPhone has Ski Map open.",
      "Bluetooth only reaches nearby, and trees and terrain shorten it further.",
      "SOS here only reaches nearby friends with the same code. It does not reach rescue services.",
      "It does not replace an avalanche transceiver or staying close to each other."
@@ -470,6 +482,7 @@
     ],
     "know": [
      "藍牙只有附近才收得到，樹和地形會讓距離更短。",
+     "用 iPhone 的隊友要把 Ski Map 開在畫面上，你才偵測得到。",
      "它只知道訊號斷了，不知道隊友出了什麼事。",
      "它不會通知救援單位，也不能代替雪崩搜救器。"
     ]
@@ -485,6 +498,7 @@
     ],
     "know": [
      "Bluetoothが届くのは近くだけです。木や地形でさらに短くなります。",
+     "iPhone の仲間は、Ski Map を画面に開いている間だけ検出できます。",
      "分かるのは信号が途切れたことだけで、仲間に何があったかは分かりません。",
      "救助隊には連絡しません。雪崩ビーコンの代わりにもなりません。"
     ]
@@ -500,6 +514,7 @@
     ],
     "know": [
      "Bluetooth only reaches nearby, and trees and terrain shorten it further.",
+     "Friends on iPhone are found only while Ski Map is open on their screen.",
      "It only knows that the signal stopped, not what happened to your friend.",
      "It does not contact rescue services and does not replace an avalanche transceiver."
     ]
