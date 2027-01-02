@@ -5,7 +5,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Bed, ExternalLink } from 'lucide-react';
+import { Bed, ExternalLink, Utensils } from 'lucide-react';
 import { getActiveTimeZone } from '../../../core/timeZone.ts';
 import type { OfficialStatusPage } from '../../../data/officialStatus.ts';
 import type { RunCondition, RunStatus } from '../../../data/resortConditions.ts';
@@ -57,7 +57,10 @@ export function PanelFooterPortal({ children }: { children: ReactNode }) {
   return target ? createPortal(children, target) : <>{children}</>;
 }
 
-export function EntryMark({ entry }: { entry: Pick<CatalogEntry, 'kind' | 'level'> }) {
+export function EntryMark({ entry }: { entry: { kind: CatalogEntry['kind'] | 'place'; level: number } }) {
+  if (entry.kind === 'place') {
+    return <Utensils size={18} aria-hidden="true" style={{ color: 'var(--r3d-dining)', flexShrink: 0 }} />;
+  }
   if (entry.kind === 'lift') {
     return (
       <Icon

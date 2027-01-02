@@ -34,6 +34,13 @@ struct TripRouteStop: Codable, Equatable {
     var level = 0.0
     var ids: [String] = []
     var at: String?
+    /// Where a restaurant is. Runs and lifts are found by their ids instead.
+    var place: Point?
+
+    struct Point: Codable, Equatable {
+        var lat: Double
+        var lon: Double
+    }
 }
 
 extension TripRouteStop {
@@ -44,6 +51,7 @@ extension TripRouteStop {
         level = try c.value(.level, or: 0)
         ids = try c.value(.ids, or: [])
         at = try c.decodeIfPresent(String.self, forKey: .at)
+        place = try c.decodeIfPresent(Point.self, forKey: .place)
     }
 }
 

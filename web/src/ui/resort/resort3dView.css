@@ -3,6 +3,8 @@
 :root {
   --r3d-ink: var(--gs-color-text);
   --r3d-link: var(--gs-color-accent);
+  /* Warm brown that reads on white and on the dark drawer */
+  --r3d-dining: #9a3412;
   --r3d-link-hover: var(--gs-color-accent);
   --r3d-snow: var(--gs-color-surface);
   --r3d-ice: var(--gs-color-surface2);
@@ -17,6 +19,12 @@
   --r3d-shadow-md: var(--gs-shadow-overlay);
   --r3d-shadow-card: var(--gs-shadow-overlay);
   --r3d-shadow-lg: var(--gs-shadow-overlay);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --r3d-dining: #fb923c;
+  }
 }
 
 /* Root viewport container */
@@ -1006,6 +1014,11 @@
   border-radius: 9999px;
   background: #9a3412;
   color: #ffffff;
+}
+
+.dn-route {
+  height: 44px;
+  gap: 6px;
 }
 
 .dn-meals {
