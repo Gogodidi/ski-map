@@ -16,6 +16,7 @@ import {
   ListOrdered,
   Mountain,
   Route,
+  Utensils,
 } from 'lucide-react';
 import { cx } from '../../cx.ts';
 import { useFormat } from '../../i18n.tsx';
@@ -328,6 +329,7 @@ export interface DrawerHomeProps {
   onSkiPlan?: () => void;
   onAnalysis: () => void;
   onStay?: () => void;
+  onDining?: () => void;
   onAr?: () => void;
 }
 
@@ -354,6 +356,7 @@ export function DrawerHome({
   onSkiPlan,
   onAnalysis,
   onStay,
+  onDining,
   onAr,
 }: DrawerHomeProps) {
   const format = useFormat();
@@ -390,6 +393,7 @@ export function DrawerHome({
       needsMap: true,
     },
     onStay && { id: 'stay', label: m.stay.tool, Icon: BedDouble, onClick: onStay, needsMap: true },
+    onDining && { id: 'dining', label: m.dining.title, Icon: Utensils, onClick: onDining, needsMap: true },
     onAr && { id: 'ar', label: m.dock.ar, Icon: Binoculars, onClick: onAr },
   ].filter(Boolean) as Array<{
     id: string;

@@ -987,7 +987,7 @@ export function RouteTab({
   );
 }
 
-function resolvePoiNames(poi: ResortPoi, locale: string) {
+export function poiNames(poi: ResortPoi, locale: string) {
   const names = poi.name;
   if (!names) return { title: null, other: null, otherLang: 'en' as const };
 
@@ -1019,7 +1019,7 @@ export function spacedLiftName(name: string, locale: SupportedLocale): string {
 
 /** The name to show for a place, in the reader's language when it has one. */
 export function poiTitle(poi: ResortPoi, locale: SupportedLocale): string | null {
-  return resolvePoiNames(poi, locale).title;
+  return poiNames(poi, locale).title;
 }
 
 export function PoiCard({
@@ -1041,7 +1041,7 @@ export function PoiCard({
   const format = useFormat();
   const poiMsg = m.poi;
   const isParking = poi.kind === 'parking';
-  const { title, other, otherLang } = resolvePoiNames(poi, locale);
+  const { title, other, otherLang } = poiNames(poi, locale);
   const heading = title ?? (isParking ? poiMsg.parking : poiMsg.lodging);
   const typeMap = poiMsg.type as Record<string, string>;
   const lodgingType = isParking ? null : (typeMap[poi.type] ?? null);
