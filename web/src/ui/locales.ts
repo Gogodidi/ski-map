@@ -1,3 +1,5 @@
+import type { DiningExtra, DiningInfo, MealType } from '../data/dining.ts';
+
 export type SupportedLocale = 'zh-TW' | 'ja' | 'en';
 
 export interface LocaleOption {
@@ -628,6 +630,7 @@ export interface Resort3dMessages {
     spots: string;
     parking: string;
     lodging: string;
+    dining: string;
   };
   dock: {
     back: string;
@@ -691,6 +694,31 @@ export interface Resort3dMessages {
     parkingNote: string;
     lodgingNote: string;
     lodgingNoteOverture: string;
+  };
+  dining: {
+    title: string;
+    all: string;
+    scope: string;
+    scopes: { ski: string; all: string };
+    skiHint: string;
+    toPiste: string;
+    noon: string;
+    filter: string;
+    search: string;
+    count: string;
+    countMore: string;
+    none: string;
+    mealJoin: string;
+    elevation: string;
+    call: string;
+    callNumber: string;
+    googleMaps: string;
+    note: string;
+    noteHours: string;
+    source: Record<DiningInfo['source'], string>;
+    extra: Record<DiningExtra, string>;
+    hoursWords: { closed: string; holidays: string; always: string; daily: string };
+    meal: Record<MealType, string>;
   };
   stay: {
     title: string;
@@ -1097,6 +1125,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         spots: '附近特色',
         parking: '停車場',
         lodging: '住宿',
+        dining: '餐廳',
       },
       dock: {
         back: '返回',
@@ -1269,6 +1298,74 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         parkingNote: '位置與資料來自 OpenStreetMap，收費與開放時間以現場為準。',
         lodgingNote: '位置與資料來自 OpenStreetMap。',
         lodgingNoteOverture: '位置與資料來自 Overture Maps，可能有誤差。',
+      },
+      dining: {
+        title: '餐廳',
+        scope: '顯示範圍',
+        scopes: { ski: '滑雪可到的午餐', all: '所有餐廳' },
+        skiHint: '在雪道或纜車旁，滑雪就能到。沒列營業時間的，中午有沒有開請先確認。',
+        toPiste: '離雪道約 {{metres}} 公尺',
+        noon: '中午有開',
+        all: '全部',
+        filter: '餐點類型',
+        search: '搜尋餐廳名稱',
+        count: '{{count}} 間，離纜車近的在前',
+        countMore: '{{count}} 間，先列出離纜車最近的 {{shown}} 間',
+        none: '沒有符合的餐廳',
+        mealJoin: '、',
+        elevation: '海拔 {{metres}} 公尺',
+        call: '打電話',
+        callNumber: '撥打 {{tel}}',
+        googleMaps: 'Google 地圖',
+        note: '資料來自{{source}}，可能有變動。',
+        noteHours: '資料來自{{source}}，營業時間可能隨雪季變動，出發前請先確認。',
+        source: {
+          osm: ' OpenStreetMap',
+          overture: ' Overture Maps',
+          both: ' OpenStreetMap 和 Overture Maps',
+        },
+        extra: {
+          vegetarian: '有素食選項',
+          terrace: '有戶外座位',
+          reserve: '建議先訂位',
+          takeaway: '可外帶',
+        },
+        hoursWords: {
+          closed: '休息',
+          holidays: '假日',
+          always: '24 小時營業',
+          daily: '每天',
+        },
+        meal: {
+          local: '在地料理',
+          french: '法式',
+          pizza: '披薩',
+          italian: '義式',
+          burger: '漢堡',
+          crepe: '可麗餅',
+          grill: '排餐燒烤',
+          seafood: '海鮮',
+          japanese: '日式',
+          ramen: '拉麵',
+          soba: '蕎麥麵',
+          sushi: '壽司',
+          yakiniku: '日式燒肉',
+          izakaya: '居酒屋',
+          curry: '咖哩',
+          chinese: '中式',
+          korean: '韓式',
+          asian: '亞洲料理',
+          western: '西式',
+          mexican: '墨西哥',
+          spanish: '西班牙',
+          vegetarian: '素食',
+          fast_food: '輕食速食',
+          food_court: '自助餐',
+          bakery: '麵包',
+          dessert: '甜點',
+          cafe: '咖啡',
+          bar: '酒吧',
+        },
       },
       stay: {
         title: '我的住宿',
@@ -1931,6 +2028,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         spots: '周辺スポット',
         parking: '駐車場',
         lodging: '宿泊施設',
+        dining: 'レストラン',
       },
       dock: {
         back: '戻る',
@@ -2103,6 +2201,74 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         parkingNote: '位置と情報は OpenStreetMap より。料金・営業時間は現地でご確認ください。',
         lodgingNote: '位置と情報は OpenStreetMap より。',
         lodgingNoteOverture: '位置と情報は Overture Maps より。ずれている場合があります。',
+      },
+      dining: {
+        title: 'レストラン',
+        scope: '表示範囲',
+        scopes: { ski: '滑って行けるランチ', all: 'すべての店' },
+        skiHint: 'コースやリフトのそばで、滑って行ける店です。営業時間がない店は、昼の営業を事前にご確認ください。',
+        toPiste: 'コースから約 {{metres}} m',
+        noon: '昼も営業',
+        all: 'すべて',
+        filter: '料理の種類',
+        search: '店名で検索',
+        count: '{{count}} 件（リフトに近い順）',
+        countMore: '{{count}} 件のうち、リフトに近い {{shown}} 件',
+        none: '該当する店がありません',
+        mealJoin: '・',
+        elevation: '標高 {{metres}} m',
+        call: '電話',
+        callNumber: '{{tel}} に電話',
+        googleMaps: 'Google マップ',
+        note: '情報は {{source}} より。変わっている場合があります。',
+        noteHours: '情報は {{source}} より。営業時間は季節で変わるため、事前にご確認ください。',
+        source: {
+          osm: 'OpenStreetMap',
+          overture: 'Overture Maps',
+          both: 'OpenStreetMap と Overture Maps',
+        },
+        extra: {
+          vegetarian: 'ベジタリアン対応',
+          terrace: 'テラス席あり',
+          reserve: '予約がおすすめ',
+          takeaway: '持ち帰り可',
+        },
+        hoursWords: {
+          closed: '休み',
+          holidays: '祝日',
+          always: '24時間営業',
+          daily: '毎日',
+        },
+        meal: {
+          local: '郷土料理',
+          french: 'フレンチ',
+          pizza: 'ピザ',
+          italian: 'イタリアン',
+          burger: 'ハンバーガー',
+          crepe: 'クレープ',
+          grill: 'グリル・ステーキ',
+          seafood: 'シーフード',
+          japanese: '和食',
+          ramen: 'ラーメン',
+          soba: 'そば',
+          sushi: '寿司',
+          yakiniku: '焼肉',
+          izakaya: '居酒屋',
+          curry: 'カレー',
+          chinese: '中華',
+          korean: '韓国料理',
+          asian: 'アジア料理',
+          western: '洋食',
+          mexican: 'メキシコ料理',
+          spanish: 'スペイン料理',
+          vegetarian: 'ベジタリアン',
+          fast_food: '軽食',
+          food_court: 'ビュッフェ・フードコート',
+          bakery: 'パン',
+          dessert: 'スイーツ',
+          cafe: 'カフェ',
+          bar: 'バー',
+        },
       },
       stay: {
         title: '自分の宿',
@@ -2765,6 +2931,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         spots: 'Nearby Spots',
         parking: 'Parking',
         lodging: 'Lodging',
+        dining: 'Restaurants',
       },
       dock: {
         back: 'Back',
@@ -2937,6 +3104,74 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         parkingNote: 'Location and info from OpenStreetMap. Check on-site for fees and hours.',
         lodgingNote: 'Location and info from OpenStreetMap.',
         lodgingNoteOverture: 'Location and info from Overture Maps. It can be slightly off.',
+      },
+      dining: {
+        title: 'Restaurants',
+        scope: 'Which places',
+        scopes: { ski: 'Lunch on skis', all: 'All places' },
+        skiHint: 'Beside a piste or a lift, so you can ski there. Where no hours are listed, check that it opens for lunch.',
+        toPiste: 'About {{metres}} m from a piste',
+        noon: 'Open at noon',
+        all: 'All',
+        filter: 'Type of food',
+        search: 'Search by name',
+        count: '{{count}} places, nearest to a lift first',
+        countMore: '{{count}} places, showing the {{shown}} nearest to a lift',
+        none: 'No restaurant matches',
+        mealJoin: ', ',
+        elevation: '{{metres}} m altitude',
+        call: 'Call',
+        callNumber: 'Call {{tel}}',
+        googleMaps: 'Google Maps',
+        note: 'Info from {{source}}. It may have changed.',
+        noteHours: 'Info from {{source}}. Hours can change with the season, so check before you go.',
+        source: {
+          osm: 'OpenStreetMap',
+          overture: 'Overture Maps',
+          both: 'OpenStreetMap and Overture Maps',
+        },
+        extra: {
+          vegetarian: 'Vegetarian options',
+          terrace: 'Outdoor seating',
+          reserve: 'Booking advised',
+          takeaway: 'Takeaway',
+        },
+        hoursWords: {
+          closed: 'closed',
+          holidays: 'holidays',
+          always: 'Open 24 hours',
+          daily: 'Daily',
+        },
+        meal: {
+          local: 'Local',
+          french: 'French',
+          pizza: 'Pizza',
+          italian: 'Italian',
+          burger: 'Burgers',
+          crepe: 'Crêpes',
+          grill: 'Grill & steak',
+          seafood: 'Seafood',
+          japanese: 'Japanese',
+          ramen: 'Ramen',
+          soba: 'Soba',
+          sushi: 'Sushi',
+          yakiniku: 'Yakiniku',
+          izakaya: 'Izakaya',
+          curry: 'Curry',
+          chinese: 'Chinese',
+          korean: 'Korean',
+          asian: 'Asian',
+          western: 'Western',
+          mexican: 'Mexican',
+          spanish: 'Spanish',
+          vegetarian: 'Vegetarian',
+          fast_food: 'Fast food & snacks',
+          food_court: 'Buffet & food court',
+          bakery: 'Bakery',
+          dessert: 'Desserts',
+          cafe: 'Café',
+          bar: 'Bar',
+        },
       },
       stay: {
         title: 'My stay',
