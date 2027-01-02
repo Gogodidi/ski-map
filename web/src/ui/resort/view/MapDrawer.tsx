@@ -33,6 +33,9 @@ const TAB_ROW_PX = 56;
 const EXPANDED_TOP_GAP_PX = 72;
 /** A page with switches stays low enough to watch the map react. */
 const PAGE_MAX_FRACTION = 0.6;
+/** A phone on its side: the keyboard leaves about 120 px, so while typing the card keeps only the field and what it finds. */
+const SHORT_PX = 500;
+const TYPING_TOP_PX = 4;
 
 export interface MapDrawerProps {
   m: Resort3dMessages;
@@ -140,11 +143,14 @@ export function MapDrawer({
   const { typing, spacer, fieldEvents } = useTyping(page?.id ?? tab, containerHeight);
 
   const isSide = layout === 'side';
+  const bare = isSide && typing && containerHeight < SHORT_PX;
+  const headHeight = bare ? 0 : DRAWER_HEAD_PX;
+  const top = bare ? TYPING_TOP_PX : sideTop;
   const bottomPad = isSide ? 0 : safeBottom;
   const fullHeight = Math.max(
     DRAWER_HEAD_PX,
     isSide
-      ? containerHeight - sideTop - Math.max(12, safeBottom)
+      ? containerHeight - top - Math.max(12, safeBottom)
       : containerHeight - safeTop - EXPANDED_TOP_GAP_PX,
   );
   const heights: Record<SheetSnap, number> = {
@@ -237,11 +243,12 @@ export function MapDrawer({
         'md-drawer',
         isSide ? 'is-side' : 'is-bottom',
         showFull && 'is-full',
+        bare && 'is-bare',
         hidden && 'r3d-hidden',
       )}
       style={
         isSide
-          ? { top: sideTop, height: visible }
+          ? { top, height: visible }
           : { height: fullHeight, transform: `translateY(${fullHeight - visible}px)` }
       }
     >
@@ -316,7 +323,7 @@ export function MapDrawer({
       {page && (
         <div
           className="md-scroll"
-          style={{ height: visible - DRAWER_HEAD_PX }}
+          style={{ height: visible - headHeight }}
           {...fieldEvents}
         >
           <div ref={pageRef} className="md-page" style={{ paddingBottom: 16 }}>
@@ -330,7 +337,7 @@ export function MapDrawer({
         {peek}
       </div>
 
-      <div className="md-full" hidden={!showFull} style={{ height: fullHeight - DRAWER_HEAD_PX }}>
+      <div className="md-full" hidden={!showFull} style={{ height: fullHeight - headHeight }}>
         <div role="tablist" aria-label={m.dock.sections} className="md-tabs" style={{ height: TAB_ROW_PX }}>
           {tabs.map((item) => (
             <button
