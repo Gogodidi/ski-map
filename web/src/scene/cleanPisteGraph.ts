@@ -29,6 +29,8 @@ import {
   type CarrierArchetype,
 } from './liftGeometry.ts';
 
+import { buildRunLabels, type RunLabel } from './runLabels.ts';
+
 interface InternalEdge {
   id: string;
   kind: 'piste' | 'lift';
@@ -1945,6 +1947,10 @@ export class CleanPisteGraph {
 
   runs(): CatalogEntry[] {
     return this.catalogEntries;
+  }
+
+  runLabels(): RunLabel[] {
+    return buildRunLabels(this.edges.values());
   }
 
   getEdge(id: string): InternalEdge | undefined {

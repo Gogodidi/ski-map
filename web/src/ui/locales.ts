@@ -596,6 +596,21 @@ export interface Resort3dMessages {
     unavailable: string;
     unsupported: string;
   };
+  /** Whether runs and lifts are open, as the resorts' websites say. */
+  conditions: {
+    open: string;
+    part: string;
+    soon: string;
+    closed: string;
+    unknown: string;
+    /** {{open}} of {{all}} are open. */
+    count: string;
+    /** {{time}} at the resort. */
+    readAt: string;
+    /** Published hours {{from}} to {{to}}. */
+    hours: string;
+    source: string;
+  };
   layers: {
     contours: string;
     slope: string;
@@ -603,6 +618,7 @@ export interface Resort3dMessages {
     trails: string;
     roads: string;
     lifts: string;
+    runNames: string;
     labels: string;
     spots: string;
     parking: string;
@@ -1021,6 +1037,17 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         unavailable: '無法取得 GPS 訊號，請確認已開啟定位服務',
         unsupported: '此瀏覽器不支援 GPS 定位',
       },
+      conditions: {
+        open: '開放中',
+        part: '部分開放',
+        soon: '稍後開放',
+        closed: '未開放',
+        unknown: '狀態未知',
+        count: '{{open}}/{{all}} 開放',
+        readAt: '{{time}} 更新',
+        hours: '{{from}}–{{to}}',
+        source: '{{resort}} 官網',
+      },
       layers: {
         contours: '等高線',
         slope: '斜度著色',
@@ -1028,7 +1055,8 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         trails: '登山步道',
         roads: '道路',
         lifts: '纜車',
-        labels: '名稱標籤',
+        runNames: '雪道與纜車名稱',
+        labels: '地名與山峰',
         spots: '附近特色',
         parking: '停車場',
         lodging: '住宿',
@@ -1811,6 +1839,17 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         unavailable: 'GPS 信号を取得できません。位置情報サービスを確認してください',
         unsupported: 'このブラウザは GPS 測位に対応していません',
       },
+      conditions: {
+        open: '営業中',
+        part: '一部営業',
+        soon: 'このあと営業',
+        closed: 'クローズ',
+        unknown: '状況不明',
+        count: '{{open}}/{{all}} 営業中',
+        readAt: '{{time}} 更新',
+        hours: '{{from}}–{{to}}',
+        source: '{{resort}} 公式サイト',
+      },
       layers: {
         contours: '等高線',
         slope: '斜度表示',
@@ -1818,7 +1857,8 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         trails: '登山道',
         roads: '道路',
         lifts: 'リフト',
-        labels: '名称ラベル',
+        runNames: 'コース・リフト名',
+        labels: '地名・山名',
         spots: '周辺スポット',
         parking: '駐車場',
         lodging: '宿泊施設',
@@ -2601,6 +2641,17 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         unavailable: 'Unable to get GPS signal. Check that location services are enabled',
         unsupported: 'GPS geolocation is not supported in this browser',
       },
+      conditions: {
+        open: 'Open',
+        part: 'Partly open',
+        soon: 'Opens later',
+        closed: 'Closed',
+        unknown: 'Status unknown',
+        count: '{{open}} of {{all}} open',
+        readAt: 'updated {{time}}',
+        hours: '{{from}}–{{to}}',
+        source: '{{resort}} website',
+      },
       layers: {
         contours: 'Contours',
         slope: 'Slope Shading',
@@ -2608,7 +2659,8 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         trails: 'Hiking Trails',
         roads: 'Roads',
         lifts: 'Lifts',
-        labels: 'Labels',
+        runNames: 'Run and lift names',
+        labels: 'Place names',
         spots: 'Nearby Spots',
         parking: 'Parking',
         lodging: 'Lodging',

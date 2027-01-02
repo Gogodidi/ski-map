@@ -88,7 +88,8 @@ export function useTerrainAnalysis({
   onSyncSlopeLayerRef.current = onSyncSlopeLayer;
 
   // Keep slope toolbar shortcut bidirectionally synced with overlayMode
-  const prevSlopeLayerRef = useRef(slopeLayerOn);
+  // Starts at false, so a slope layer remembered from last time turns the analysis on too
+  const prevSlopeLayerRef = useRef(false);
   useEffect(() => {
     if (prevSlopeLayerRef.current === slopeLayerOn) return;
     prevSlopeLayerRef.current = slopeLayerOn;
