@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -453,6 +454,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             } finally {
                 isLocatingFlow.value = false
             }
+        }
+    }
+
+    /** Keeps asking for the position while the SOS page needs it. Returns only when cancelled. */
+    suspend fun followLocationForSos(onFirstTry: () -> Unit) {
+        while (true) {
+            val result = locationRepository.fetchCurrentLocation()
+            if (result is LocationFetchResult.Success) userLocationFlow.value = result.location
+            onFirstTry()
+            delay(if (result is LocationFetchResult.Success) 10_000L else 2_000L)
         }
     }
 
