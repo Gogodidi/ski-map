@@ -163,7 +163,7 @@ private struct MeetupSheet: View {
         case .invitation:
             if let meetup = flow.invitation(center.state) {
                 MeetupHead(meetup: meetup, state: center.state, strings: s)
-                MeetupAnswerButtons(given: nil, strings: s) { viewModel.answerMeetup(meetup.id, yes: $0) }
+                MeetupAnswerButtons(given: nil, isNew: true, strings: s) { viewModel.answerMeetup(meetup.id, yes: $0) }
                 Button(s.meetShowOnMap) {
                     flow.close(.invitation, center.state)
                     viewModel.showMeetup(meetup)
@@ -209,23 +209,29 @@ private struct MeetupHead: View {
     }
 }
 
-/// Large enough for gloves. The answer already given is the filled one.
+/// Large enough for gloves. The answer already given is the filled one with a tick.
 private struct MeetupAnswerButtons: View {
     let given: Meetup.Answer?
+    /// An invitation that just came: accepting stands out before anything is answered.
+    var isNew = false
     let strings: AppStrings
     let onAnswer: (Bool) -> Void
 
     var body: some View {
         HStack(spacing: GS.Space.s8) {
             button(strings.meetDecline, yes: false, filled: given == .no)
-            button(strings.meetAccept, yes: true, filled: given != .no)
+            button(strings.meetAccept, yes: true, filled: given == .yes || isNew)
         }
     }
 
     @ViewBuilder
     private func button(_ label: String, yes: Bool, filled: Bool) -> some View {
         if filled {
-            Button(label) { onAnswer(yes) }.buttonStyle(.gsPrimary)
+            Button { onAnswer(yes) } label: {
+                if isNew { Text(label) } else { Label(label, systemImage: "checkmark") }
+            }
+            .buttonStyle(.gsPrimary)
+            .accessibilityAddTraits(isNew ? [] : .isSelected)
         } else {
             Button(label) { onAnswer(yes) }.buttonStyle(.gsSecondary)
         }
@@ -359,6 +365,7 @@ struct MeetupCard: View {
     @ObservedObject var backend: LiveTeamBackend
     let strings: AppStrings
     @State private var notificationsOff = false
+    @Environment(\.scenePhase) private var scenePhase
 
     private var isAlone: Bool { !backend.members.contains { $0.id != backend.myId } }
 
@@ -377,12 +384,19 @@ struct MeetupCard: View {
             }
             .buttonStyle(.gsPrimary)
             .disabled(isAlone)
-            if notificationsOff { MeetupNote(text: strings.meetNotificationsOff, tone: GS.Color.warning) }
+            if notificationsOff {
+                MeetupNote(text: strings.meetNotificationsOff, tone: GS.Color.warning)
+                Button(strings.teamOpenSettings) {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                }
+                .buttonStyle(.gsSecondary)
+            }
             if !center.state.pushWorks { MeetupNote(text: strings.meetPushOff) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .gsCard(cornerRadius: GS.Radius.lg)
-        .task { notificationsOff = await UNUserNotificationCenter.current().notificationsDenied() }
+        // Again after a visit to Settings.
+        .task(id: scenePhase) { notificationsOff = await UNUserNotificationCenter.current().notificationsDenied() }
     }
 
     private func list(now: Date) -> some View {

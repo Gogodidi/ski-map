@@ -12,7 +12,7 @@ extension AppStrings {
     }
     var meetNew: String { t("約集合", "集合を決める", "Plan a meeting point") }
     var meetNeedTeam: String {
-        t("先到「隊伍」分頁加入隊伍，才能約隊友集合。", "先に「チーム」タブでチームに参加すると、仲間を集合に誘えます。", "Join a team in the Team tab first. Then you can ask teammates to meet.")
+        t("先到「團隊」分頁加入隊伍，才能約隊友集合。", "先に「チーム」タブでチームに参加すると、仲間を集合に誘えます。", "Join a team in the Team tab first. Then you can ask teammates to meet.")
     }
     var meetNeedPeople: String {
         t("隊伍裡還沒有其他人，先邀請隊友加入。", "チームにまだほかの人がいません。先に仲間を招待してください。", "Nobody else is in the team yet. Invite your teammates first.")
@@ -68,7 +68,7 @@ extension AppStrings {
         )
     }
     var meetNotificationsOff: String {
-        t("手機沒有開啟通知，時間到時不會提醒你。", "通知がオフのため、時間前のお知らせが出ません。", "Notifications are off, so you won't be reminded.")
+        t("手機沒有開啟通知，你收不到邀請，時間快到時也不會提醒你。", "通知がオフのため、お誘いも時間前のお知らせも届きません。", "Notifications are off, so you won't get invitations or reminders.")
     }
     func meetNewsInvited(_ name: String) -> String { t("\(name) 約你集合", "\(name)さんから集合のお誘い", "\(name) wants to meet") }
     func meetNewsChanged(_ name: String) -> String { t("\(name) 更改了集合", "\(name)さんが集合を変更しました", "\(name) changed a meeting point") }
