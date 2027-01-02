@@ -112,7 +112,7 @@ class FamilyWatchTest {
         with(api.sent.last()) {
             assertEquals(45.57, location!!.lat, 0.0)
             assertEquals(2_000, locationAgeMs)
-            assertEquals(240 * minute - 20_000, dueInMs)
+            assertEquals(240 * minute - 20_000 + 30_000, dueInMs)
             assertEquals("Mei|Arc 2000|Europe/Paris|71", listOf(name, note, timeZone, batteryPct).joinToString("|"))
         }
         assertEquals(now - 2_000, repo.family.value.positionAtMs)
@@ -145,6 +145,20 @@ class FamilyWatchTest {
         repo.updateLocation(fix(45.6).run { copy(updatedAtMs = updatedAtMs + clockOff) })
         repo.sync()
         assertEquals(45.6 to 2_000L, api.sent.last().run { location!!.lat to locationAgeMs })
+    }
+
+    @Test
+    fun familyReadsTheSameMinuteAsTheApp() = runTest {
+        for (second in listOf(0, 1, 30, 59)) {
+            now = 1_800_000_000_000L + second * 1_000
+            api.sent.clear()
+            val repo = repository()
+            val shown = repo.begin().expectedReturnAtMs / minute
+            repo.sync()
+            for (offMs in listOf(-25_000, 0, 25_000)) {
+                assertEquals(shown, (now + offMs + api.sent.single().dueInMs) / minute)
+            }
+        }
     }
 
     @Test
@@ -214,7 +228,7 @@ class FamilyWatchTest {
         now += 16_000
         repo.extendExpectedReturn(60)
         repo.sync()
-        assertEquals(300 * minute - 16_000, api.sent.last().dueInMs)
+        assertEquals(300 * minute - 16_000 + 30_000, api.sent.last().dueInMs)
         now += 16_000
         repo.setSos(true)
         repo.sync()

@@ -382,7 +382,7 @@ final class FamilyWatchSharing: ObservableObject {
                 name: plan.name,
                 note: plan.note,
                 tz: TimeZone.current.identifier,
-                dueInMs: Int64(plan.deadline.timeIntervalSince(now()) * 1000),
+                dueInMs: Int64(Self.midMinute(plan.deadline).timeIntervalSince(now()) * 1000),
                 graceMin: Self.graceMinutes,
                 sos: plan.sos,
                 battery: Self.batteryPercent,
@@ -418,6 +418,12 @@ final class FamilyWatchSharing: ObservableObject {
                 showEndings()
             }
         }
+    }
+
+    /// Family must read the same minute as the person skiing. The time a call takes and a slightly wrong phone
+    /// clock move the return by some seconds, which the middle of the minute has room for.
+    private static func midMinute(_ date: Date) -> Date {
+        Date(timeIntervalSince1970: (date.timeIntervalSince1970 / 60).rounded(.down) * 60 + 30)
     }
 
     private func finishEndings() async {
