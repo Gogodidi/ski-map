@@ -12,7 +12,7 @@
   "resortSlugs": [
     "paradiski"
   ],
-  "packVersion": "2027-01-01.1",
+  "packVersion": "2027-01-02.1",
   "home": {
     "x": 4700,
     "y": 2150,
@@ -175,7 +175,7 @@
     }
   ],
   "sizes": {
-    "phoneBytes": 12685127,
-    "desktopBytes": 13105231
+    "phoneBytes": 15896418,
+    "desktopBytes": 16316522
   }
 }

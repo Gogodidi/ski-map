@@ -107,7 +107,7 @@ struct ArPeakFinderView: View {
 
             VStack(spacing: 0) {
                 HStack(alignment: .top, spacing: GS.Space.s8) {
-                    // AR1: GSBackButton look (48 tall, overlay color), no blur.
+                    // AR1: 48 tall, overlay color, no blur.
                     Button {
                         dismiss()
                     } label: {

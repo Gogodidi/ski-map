@@ -828,10 +828,28 @@ const BROADLEAF_B_CELLS: ReadonlyArray<readonly [number, number]> = [
 ];
 
 const OVERLAY_SIZE = 512;
-const CHUNKS_PER_AXIS = 16;
+/** Trees per side of a forest chunk; finer grids get more chunks, so detail still fades nearby. */
+const CHUNK_CELLS = 64;
 const DESKTOP_TREE_BUDGET = 260000;
 const MOBILE_TREE_BUDGET = 95000;
 const MOBILE_FAR_CUTOFF = 5500;
+/**
+ * Step and half width of the forest grid. Packs place the first and last cell on the terrain's
+ * edges, but older ones store the step rounded to whole metres, which moved Paradiski's trees up
+ * to 256 m towards the centre. So the terrain decides, unless the grid clearly covers another area.
+ */
+export function forestGridLayout(
+  size: number,
+  storedSpacing: number,
+  terrainHalfSpan: number,
+): { spacing: number; halfSpan: number } {
+  const storedHalfSpan = size * storedSpacing * 0.5;
+  if (Math.abs(storedHalfSpan - terrainHalfSpan) > terrainHalfSpan * 0.2) {
+    return { spacing: storedSpacing, halfSpan: storedHalfSpan };
+  }
+  return { spacing: (2 * terrainHalfSpan) / (size - 1), halfSpan: terrainHalfSpan };
+}
+
 const CONTACT_AO_MAX_DIST = 850;
 const MAX_NEAR_SHADOWS = 40000;
 const LOD_FADE_DURATION_SEC = 0.6;
@@ -872,10 +890,12 @@ function buildForestOverlayBuffer(
   winterKind: Uint8Array,
   winterIntensity: Uint8Array,
   gridSize: number,
+  patchSize: number,
   halfSpan: number,
   buildings: Building[],
 ): void {
   const scale = gridSize / OVERLAY_SIZE;
+  const patchStep = gridSize / patchSize;
   const inv2HalfSpan = 1 / (2 * halfSpan);
 
   for (let oy = 0; oy < OVERLAY_SIZE; oy++) {
@@ -907,9 +927,10 @@ function buildForestOverlayBuffer(
               if (species === 3) coniferCount++;
             }
           }
-          const wk = winterKind[idx];
+          const patch = Math.floor(r / patchStep) * patchSize + Math.floor(c / patchStep);
+          const wk = winterKind[patch];
           if (wk >= 1 && wk <= 4) {
-            winterSum += winterIntensity[idx];
+            winterSum += winterIntensity[patch];
             winterCount++;
           }
         }
@@ -1226,10 +1247,15 @@ export async function createStructuresAndForestRig(
   const disposables: Array<{ dispose(): void }> = [];
 
   const gridSize = vegMeta.size;
-  const spacing = vegMeta.spacing;
-  const forestHalfSpan = gridSize * spacing * 0.5;
+  const { spacing, halfSpan: forestHalfSpan } = forestGridLayout(
+    gridSize,
+    vegMeta.spacing,
+    sampler.near.maxX,
+  );
   const treeline = vegMeta.treelineMetres;
-  const cellCount = gridSize * gridSize;
+  const patchSize = vegMeta.patchSize ?? gridSize;
+  const patchStep = gridSize / patchSize;
+  const patchCount = patchSize * patchSize;
 
   const bldFwEdge = Math.min(900, Math.max(320, forestHalfSpan * 0.18));
   const bldEdgeCutoff = Math.min(136, forestHalfSpan * 0.04) + bldFwEdge * 0.12;
@@ -1276,14 +1302,14 @@ export async function createStructuresAndForestRig(
   const groveOriginal = new Uint8Array(groveBuf);
   const groveWorking = new Uint8Array(groveOriginal);
 
-  const winterKind = new Uint8Array(cellCount);
-  const winterIntensity = new Uint8Array(cellCount);
+  const winterKind = new Uint8Array(patchCount);
+  const winterIntensity = new Uint8Array(patchCount);
   if (winterBuf.byteLength >= 4) {
     const wpU32 = new Uint32Array(winterBuf, 0, Math.floor(winterBuf.byteLength / 4));
     for (let i = 0; i < wpU32.length; i++) {
       const entry = wpU32[i];
       const cellIdx = entry & 0xfffff;
-      if (cellIdx < cellCount) {
+      if (cellIdx < patchCount) {
         winterKind[cellIdx] = ((entry >>> 20) & 0x0f) + 1;
         winterIntensity[cellIdx] = (entry >>> 24) & 0xff;
       }
@@ -1300,6 +1326,7 @@ export async function createStructuresAndForestRig(
     winterKind,
     winterIntensity,
     gridSize,
+    patchSize,
     forestHalfSpan,
     activeBuildings,
   );
@@ -1326,21 +1353,22 @@ export async function createStructuresAndForestRig(
     /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   const treeBudget = isMobileDevice ? MOBILE_TREE_BUDGET : DESKTOP_TREE_BUDGET;
 
-  // 2A. 16x16 Spatial Chunked Forest with 3D Camera Frustum Culling & Zero-Copy Prefix LOD
+  // 2A. Spatial Chunked Forest with 3D Camera Frustum Culling & Zero-Copy Prefix LOD
   const baseQuadGeo = buildBillboardQuadGeometry();
   const baseQuadPos = baseQuadGeo.attributes.position;
   const baseQuadUv = baseQuadGeo.attributes.uv;
   const treeMat = createTreeShaderMaterial(atlasTex, uTreeDim, uHalfSpan, topoUniforms);
 
   const chunks: ForestChunk[] = [];
-  const chunkRows = Math.ceil(gridSize / CHUNKS_PER_AXIS);
-  const chunkCols = Math.ceil(gridSize / CHUNKS_PER_AXIS);
+  const chunksPerAxis = Math.ceil(gridSize / CHUNK_CELLS);
+  const chunkRows = CHUNK_CELLS;
+  const chunkCols = CHUNK_CELLS;
   let nextChunkId = 0;
-  for (let cr = 0; cr < CHUNKS_PER_AXIS; cr++) {
+  for (let cr = 0; cr < chunksPerAxis; cr++) {
     const r0 = cr * chunkRows;
     const r1 = Math.min(gridSize, r0 + chunkRows);
     if (r0 >= r1) continue;
-    for (let cc = 0; cc < CHUNKS_PER_AXIS; cc++) {
+    for (let cc = 0; cc < chunksPerAxis; cc++) {
       const c0 = cc * chunkCols;
       const c1 = Math.min(gridSize, c0 + chunkCols);
       if (c0 >= c1) continue;
@@ -1444,7 +1472,8 @@ export async function createStructuresAndForestRig(
           const y = sampler.sampleHeight(x, z);
           if (y > treeline) continue;
 
-          const st = evalTreeStyle(r, c, val, winterKind[idx], winterIntensity[idx] / 255, wMult);
+          const patch = Math.floor(r / patchStep) * patchSize + Math.floor(c / patchStep);
+          const st = evalTreeStyle(r, c, val, winterKind[patch], winterIntensity[patch] / 255, wMult);
           const treeH = st.h * edgeScale;
           const treeW = st.w * edgeScale;
           const p4 = count * 4;
@@ -1762,6 +1791,7 @@ export async function createStructuresAndForestRig(
       winterKind,
       winterIntensity,
       gridSize,
+      patchSize,
       forestHalfSpan,
       filteredBuildings,
     );
