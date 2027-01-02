@@ -41,6 +41,7 @@ export interface ReliveReplayLabels {
   importGpx: string;
   introBadge: string;
   outroBadge: string;
+  turnsEstimated: string;
   highlightBadge: string;
   summaryTitle: string;
   mediaBtn: string;
@@ -880,6 +881,8 @@ export function ReliveReplayOverlay({
               )}
             </div>
           )}
+
+          {participants.some((p) => p.turnsEstimated) && <span className="relive-note">{labels.turnsEstimated}</span>}
 
           <button
             type="button"

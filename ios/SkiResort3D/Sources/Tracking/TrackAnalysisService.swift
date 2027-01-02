@@ -15,6 +15,15 @@ enum TrackAnalysisService {
         return nearest.distanceKm <= limit ? nearest.resort.id : nil
     }
 
+    static func turns(track: TrackRecord, points: [TrackPoint], analysis: RideAnalysis?) -> [Int: RunTurns] {
+        guard let analysis else { return [:] }
+        let motion = MotionLog.load(trackId: track.id)
+        guard !motion.isEmpty else { return [:] }
+        return Dictionary(uniqueKeysWithValues: analysis.runs.compactMap { run in
+            TurnDetector.analyze(points: Array(points[run.startIndex...run.endIndex]), motion: motion).map { (run.runNumber, $0) }
+        })
+    }
+
     static func compute(track: TrackRecord, points: [TrackPoint], repository: PackRepository) -> ComputedTrackStats {
         var track = track
         if track.resortId == nil {

@@ -880,6 +880,7 @@ fun SkiResortApp(
                 onReplay3d = { replay(null) },
                 onOpenRun = { recordsViewModel.openRun(it) },
                 modifier = Modifier.fillMaxSize(),
+                onExportMotion = { recordsViewModel.exportMotion(context, detail) },
                 resortName = state.catalog?.resorts?.firstOrNull { it.id == detail.track.resortId }?.displayName(localeCode),
             )
             val analysis = detail.analysis
@@ -896,6 +897,7 @@ fun SkiResortApp(
                     onOpenRun = { recordsViewModel.openRun(it) },
                     onReplay = { replay(run) },
                     modifier = Modifier.fillMaxSize(),
+                    turns = detail.turns[run.runNumber],
                 )
             }
         }

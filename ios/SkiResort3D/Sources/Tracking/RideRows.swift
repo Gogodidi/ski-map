@@ -36,6 +36,8 @@ struct TrackDayAnalysis {
     /// Same count as `points`.
     let elevations: [Double?]
     let analysis: RideAnalysis
+    /// By run number; empty for recordings without sensor data.
+    var turns: [Int: RunTurns] = [:]
 
     /// The ground drops away under a cable car, so a lift counts as straight from station to station.
     func drawnElevation(at index: Int) -> Double? {

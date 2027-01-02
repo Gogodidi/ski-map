@@ -34,6 +34,7 @@ import app.skiresort3d.data.geo.GeoUtils
 import app.skiresort3d.data.geo.UserLocation
 import app.skiresort3d.data.repository.PackRepository
 import app.skiresort3d.data.repository.TrackRepository
+import app.skiresort3d.data.tracking.MotionLog
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
@@ -69,6 +70,7 @@ class TrackRecordingService : Service(), SensorEventListener {
     private var wakeLock: PowerManager.WakeLock? = null
     @Volatile private var lastWakeLockRenewMs: Long = 0L
 
+    private var motion: MotionRecorder? = null
     private var timerJob: Job? = null
     @Volatile private var activeTrackId: String? = null
     @Volatile private var isStarting: Boolean = false
@@ -232,6 +234,7 @@ class TrackRecordingService : Service(), SensorEventListener {
                     acquireWakeLock()
                     updateNotification(paused = false)
                     registerBarometer()
+                    startMotion()
                     requestUpdates()
                     startElapsedTimer()
                 }
@@ -290,6 +293,7 @@ class TrackRecordingService : Service(), SensorEventListener {
         lastSavedLocation = null
         runCatching { fusedClient.removeLocationUpdates(locationCallback) }
         sensorManager?.unregisterListener(this)
+        stopMotion()
         latestPressureHpa = null
         releaseWakeLock()
         RecordingController.update {
@@ -309,6 +313,7 @@ class TrackRecordingService : Service(), SensorEventListener {
         acquireWakeLock()
         if (hasLocationPermission()) {
             registerBarometer()
+            startMotion()
             requestUpdates()
         }
         RecordingController.update { it.copy(status = RecordingStatus.RECORDING) }
@@ -324,6 +329,7 @@ class TrackRecordingService : Service(), SensorEventListener {
         releaseWakeLock()
         runCatching { fusedClient.removeLocationUpdates(locationCallback) }
         sensorManager?.unregisterListener(this)
+        stopMotion()
 
         // Serialized with dbMutex so createNewTrack / insertPoint suspend calls complete before finalization.
         serviceScope.launch {
@@ -414,6 +420,19 @@ class TrackRecordingService : Service(), SensorEventListener {
     private fun registerBarometer() {
         val baro = sensorManager?.getDefaultSensor(Sensor.TYPE_PRESSURE) ?: return
         sensorManager?.registerListener(this, baro, SensorManager.SENSOR_DELAY_NORMAL)
+    }
+
+    /** Turns are only for skiing, and not when the person chose fewer GPS points to save battery. */
+    private fun startMotion() {
+        val trackId = activeTrackId ?: return
+        val sensors = sensorManager ?: return
+        if (motion != null || activeActivityType != "ski" || samplingIntervalSec > 1) return
+        motion = MotionRecorder(sensors, MotionLog.file(filesDir, trackId)).takeIf { it.start() }
+    }
+
+    private fun stopMotion() {
+        motion?.stop()
+        motion = null
     }
 
     private fun currentElapsedSec(): Long {
@@ -558,6 +577,7 @@ class TrackRecordingService : Service(), SensorEventListener {
         releaseWakeLock()
         runCatching { fusedClient.removeLocationUpdates(locationCallback) }
         sensorManager?.unregisterListener(this)
+        stopMotion()
         RecordingController.reset()
         serviceScope.cancel()
         super.onDestroy()

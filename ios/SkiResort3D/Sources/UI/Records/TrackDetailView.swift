@@ -76,6 +76,15 @@ private struct TrackDetailContent: View {
                     rides(strings: s, units: units)
                 }
 
+                // The sensor file and the GPS points, to compare the found turns with a film of the run.
+                if isSki, viewModel.dayAnalysis?.trackId == track.id, viewModel.dayAnalysis?.turns.isEmpty == false,
+                   case .ready(let gpx) = exportState, let motion = MotionLog.url(trackId: track.id) {
+                    ShareLink(items: [gpx, motion]) {
+                        Label(s.rideExportMotion, systemImage: "waveform.path")
+                    }
+                    .buttonStyle(.gsSecondary)
+                }
+
                 if !isSki, points.count >= 2 {
                     VStack(alignment: .leading, spacing: GS.Space.s12) {
                         TrackChartsView(

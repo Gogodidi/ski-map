@@ -47,6 +47,7 @@ import app.skiresort3d.data.db.TrackPointEntity
 import app.skiresort3d.data.model.UnitSystem
 import app.skiresort3d.data.tracking.RideAnalysis
 import app.skiresort3d.data.tracking.RideLeg
+import app.skiresort3d.data.tracking.RunTurns
 import app.skiresort3d.ui.i18n.AppStrings
 import app.skiresort3d.ui.i18n.RideStrings
 import app.skiresort3d.ui.theme.AlpineBlue
@@ -70,6 +71,7 @@ fun RunDetailScreen(
     onOpenRun: (Int) -> Unit,
     onReplay: () -> Unit,
     modifier: Modifier = Modifier,
+    turns: RunTurns? = null,
 ) {
     BackHandler(onBack = onBack)
     Column(modifier = modifier.fillMaxSize().background(AlpineIce).statusBarsPadding()) {
@@ -116,7 +118,8 @@ fun RunDetailScreen(
                     Spacer(Modifier.size(6.dp))
                     Text(rides.replayRun, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 }
-                RideCard { RunRoute(points, run, unitSystem, rides) }
+                RideCard { RunRoute(points, run, unitSystem, rides, path = turns?.path) }
+                if (turns != null && turns.turns.size >= MIN_TURNS_SHOWN) RideCard { TurnCard(turns, rides) }
                 RideCard { RunStats(run, unitSystem, rides) }
                 if (run.pistes.isNotEmpty()) RideCard { PisteList(run, unitSystem, rides) }
                 RideCard { RunChart(points, run, RunMetric.ELEVATION, unitSystem, rides) }

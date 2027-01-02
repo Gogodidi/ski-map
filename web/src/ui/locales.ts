@@ -199,6 +199,7 @@ export interface PlannerMessages {
     importGpx: string;
     introBadge: string;
     outroBadge: string;
+    turnsEstimated: string;
     highlightBadge: string;
     summaryTitle: string;
     mediaBtn: string;
@@ -1510,6 +1511,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         importGpx: '匯入 GPX',
         introBadge: '開場俯衝',
         outroBadge: '行程總結',
+        turnsEstimated: '彎道是由手機動作推算的',
         highlightBadge: '亮點',
         summaryTitle: '行程總結',
         mediaBtn: '照片／影片／音樂',
@@ -2299,6 +2301,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         importGpx: 'GPX 読込',
         introBadge: 'イントロ',
         outroBadge: 'サマリー',
+        turnsEstimated: 'ターンはスマホの動きから推定',
         highlightBadge: 'ハイライト',
         summaryTitle: 'ライドまとめ',
         mediaBtn: '写真・動画・BGM',
@@ -3088,6 +3091,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         importGpx: 'Import GPX',
         introBadge: 'Intro',
         outroBadge: 'Summary',
+        turnsEstimated: 'Turns estimated from phone movement',
         highlightBadge: 'Highlight',
         summaryTitle: 'Activity Summary',
         mediaBtn: 'Media & BGM',

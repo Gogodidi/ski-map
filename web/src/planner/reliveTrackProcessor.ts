@@ -77,6 +77,7 @@ export interface ReliveParticipantTrack {
   points: RelivePoint[];
   highlights: ReliveHighlight[];
   stats: ReliveTrackStats;
+  turnsEstimated?: boolean;
 }
 
 export interface ReliveResortRef {
@@ -569,12 +570,14 @@ export function processReliveTrack(
     maxPoints?: number;
     smoothWindow?: number;
     summary?: ReliveTrackSummary;
+    /** The points already hold every turn: keep them, and do not smooth them away. */
+    turnsEstimated?: boolean;
   } = {},
 ): ReliveParticipantTrack {
   const activityMode = options.activityMode ?? 'ski';
   const privacyMaskMeters = options.privacyMaskMeters ?? 0;
   const masked = applyPrivacyMask(rawPoints, privacyMaskMeters);
-  let effectiveSmoothWindow = options.smoothWindow;
+  let effectiveSmoothWindow = options.turnsEstimated ? 0 : options.smoothWindow;
   if (effectiveSmoothWindow === undefined) {
     if (masked.length < 3) {
       effectiveSmoothWindow = 0;
@@ -595,7 +598,7 @@ export function processReliveTrack(
   const smoothed = smoothTrackPoints(masked, effectiveSmoothWindow);
   const resampled = resampleTrackByArcLength(
     smoothed,
-    options.stepMeters ?? 18,
+    options.stepMeters ?? (options.turnsEstimated ? 3 : 18),
     options.maxPoints ?? 2200,
   );
 
@@ -847,6 +850,7 @@ export function processReliveTrack(
     activityMode,
     points,
     highlights,
+    turnsEstimated: options.turnsEstimated,
     stats: {
       totalDistanceM: distM,
       totalAscentM,

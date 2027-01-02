@@ -34,6 +34,27 @@ extension AppStrings {
     var rideLiftTime: String { t("纜車時間", "リフト時間", "Lift time") }
     var ridePistesTitle: String { t("滑過的雪道", "滑ったコース", "Pistes") }
     var rideOtherGround: String { t("雪道外或未命名", "コース外・名称なし", "Off piste or unnamed") }
+    var rideTurnsTitle: String { t("轉彎", "ターン", "Turns") }
+    var rideLeftTurns: String { t("左彎", "左ターン", "Left") }
+    var rideRightTurns: String { t("右彎", "右ターン", "Right") }
+    func rideTurnCount(_ n: Int) -> String {
+        isEnglish && n == 1 ? "1 turn" : String(format: t("%d 次", "%d回", "%d turns"), n)
+    }
+    /// Seconds per turn and degrees turned, both averages.
+    func rideTurnAverage(_ seconds: String, _ degrees: Int) -> String {
+        String(format: t("平均 %@ 秒，轉 %d°", "平均 %@秒、%d°", "%@ s and %d° on average"), seconds, degrees)
+    }
+    func rideTurnRhythm(_ seconds: String) -> String {
+        String(format: t("平均每 %@ 秒轉一個彎", "平均 %@秒に1ターン", "One turn every %@ s on average"), seconds)
+    }
+    var rideTurnsNote: String {
+        t(
+            "由手機的動作推算，還沒有用實際滑雪校正，請當參考。",
+            "スマホの動きからの推定です。実際の滑走での調整はまだなので、目安としてご覧ください。",
+            "Estimated from the movement of your phone and not yet checked against real skiing. Take it as a guide."
+        )
+    }
+    var rideExportMotion: String { t("匯出感測器資料", "センサーデータを書き出す", "Export sensor data") }
     var rideOffPiste: String { t("雪道外", "コース外", "Off piste") }
     func rideUnnamed(_ color: String) -> String {
         String(format: t("未命名的%@", "名称なし（%@）", "Unnamed %@"), color)

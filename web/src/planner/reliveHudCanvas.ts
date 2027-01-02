@@ -851,6 +851,11 @@ export function drawReliveCompositeFrame(
       cardW - Math.round(44 * scale),
     );
     ctx.fillText(cardTitle, width / 2, cy + Math.round(26 * scale));
+    if (primaryTrack.turnsEstimated) {
+      // A shared video must not look like a measured track.
+      ctx.font = `600 ${Math.round(11 * scale)}px ${FONT_STACK}`;
+      ctx.fillText('Turns estimated from phone movement', width / 2, cy + Math.round(57 * scale));
+    }
 
     const stats = [
       { lbl: 'DISTANCE', val: `${(s.totalDistanceM / 1000).toFixed(2)} km` },

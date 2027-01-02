@@ -30,6 +30,7 @@ export interface ReliveProjectRawTrack {
   activityMode: ReliveActivityMode;
   points: RawTrackPoint[];
   summary?: ReliveTrackSummary;
+  turnsEstimated?: boolean;
 }
 
 export interface ReliveProjectRecord {

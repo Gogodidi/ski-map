@@ -1536,3 +1536,9 @@ html[data-relive-active='1'] .planner-map-topright {
     max-width: 300px;
   }
 }
+
+.relive-note {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--relive-muted, #4b6075);
+}

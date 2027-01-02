@@ -41,6 +41,8 @@ export interface BridgeReplayTrack {
   segments: BridgeReplaySegment[];
   media: Array<{ id: string; t: number; kind: 'photo' | 'video' }>;
   summary?: BridgeReplaySummary;
+  /** The turns between the GPS points were worked out from the movement of the phone. */
+  turnsEstimated?: boolean;
 }
 
 export interface BridgeReplayCommand {

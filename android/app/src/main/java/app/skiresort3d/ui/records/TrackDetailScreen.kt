@@ -89,6 +89,7 @@ fun TrackDetailScreen(
     onOpenRun: (Int) -> Unit,
     modifier: Modifier = Modifier,
     resortName: String? = null,
+    onExportMotion: () -> Unit = {},
 ) {
     BackHandler(onBack = onBack)
 
@@ -254,6 +255,12 @@ fun TrackDetailScreen(
                             }
                         }
                     }
+                }
+            }
+
+            if (isSki && detail.turns.isNotEmpty()) {
+                item(key = "export_motion") {
+                    TextButton(onClick = onExportMotion, modifier = Modifier.fillMaxWidth()) { Text(rides.exportMotion) }
                 }
             }
 
