@@ -265,7 +265,7 @@ final class LiveTeamBackend: ObservableObject {
     func setSos(_ on: Bool) {
         guard membership != nil, on != isSos else { return }
         isSos = on
-        sosDelivery = .sending
+        sosDelivery = on ? .sending : .ending
         storage.sosUntil = on ? now().addingTimeInterval(TimeInterval(Self.sharingHours) * 3600) : nil
         if on, isSharing { storage.sharingUntil = storage.sosUntil }
         updateSharing()
@@ -619,8 +619,12 @@ final class LiveTeamBackend: ObservableObject {
             let at = max(m.saidAt ?? 0, m.location?.at ?? 0)
             if at > 0 { saidAtMs[m.id] = nowMs - max(0, snapshot.now - at) }
         }
-        if isSos, let mine = snapshot.members.first(where: { $0.id == snapshot.me }), mine.sos == true {
-            sosDelivery = mine.location == nil ? .withoutPosition : .delivered
+        if let mine = snapshot.members.first(where: { $0.id == snapshot.me }) {
+            if isSos, mine.sos == true {
+                sosDelivery = mine.location == nil ? .withoutPosition : .delivered
+            } else if !isSos, mine.sos != true, sosDelivery == .ending {
+                sosDelivery = .ended
+            }
         }
         publishMembers()
         saveRope(snapshot)

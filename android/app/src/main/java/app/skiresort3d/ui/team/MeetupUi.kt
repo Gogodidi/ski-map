@@ -73,7 +73,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 private const val MINUTE = 60_000L
-private const val KEEP_MS = 3 * 60 * MINUTE
+private const val KEEP_MS = 60 * MINUTE
 private val MeetupPurple = Color(0xFF6D28D9)
 private val WarnBrown = Color(0xFF92400E)
 

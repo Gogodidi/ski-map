@@ -100,6 +100,9 @@ import app.skiresort3d.ui.theme.OfflineGreenBg
 import app.skiresort3d.ui.theme.OnlineBlueBg
 import app.skiresort3d.ui.trips.TripStrings
 import kotlinx.coroutines.delay
+import java.util.Locale
+import java.util.Date
+import java.text.SimpleDateFormat
 
 private val DangerRed = Color(0xFFDC2626)
 
@@ -611,7 +614,14 @@ private fun MemberRow(
             Text(
                 text = listOfNotNull(
                     "SOS".takeIf { member.isSos },
-                    age,
+                    member.sosAt.takeIf { member.isSos && it > 0L }?.let { at ->
+                        t.sosSentAt(SimpleDateFormat("HH:mm", Locale.ROOT).format(Date(at)))
+                    },
+                    when {
+                        !member.isSos -> age
+                        location != null -> t.positionFrom(age)
+                        else -> t.noPositionYet
+                    },
                     t.nearby.takeIf { location?.isNearby == true },
                     distance,
                 ).joinToString(" · "),
