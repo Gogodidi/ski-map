@@ -107,6 +107,17 @@ struct SettingsView: View {
                             String(AppUpdateManager.currentBuildNumber)
                         )
                     )
+                    if let release = WhatsNewRelease.current {
+                        NavigationLink {
+                            WhatsNewView(release: release)
+                                .navigationBarTitleDisplayMode(.inline)
+                        } label: {
+                            Text(s.whatsNewTitle)
+                                .font(GS.Font.body)
+                                .foregroundColor(GS.Color.text)
+                                .frame(minHeight: GS.Size.tapMin)
+                        }
+                    }
                     if AppUpdateManager.isEnabled {
                         Button {
                             Task { await viewModel.checkForAppUpdate(auto: false) }

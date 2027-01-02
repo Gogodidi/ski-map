@@ -53,6 +53,10 @@ struct ContentView: View {
             SettingsView()
                 .environmentObject(viewModel)
         }
+        .sheet(item: $viewModel.whatsNew) { release in
+            WhatsNewView(release: release, onDone: { viewModel.whatsNew = nil })
+                .environmentObject(viewModel)
+        }
         .modifier(ActionPresentations(isFront: viewModel.activeResortSession == nil))
         .alert(s.updateFoundTitle, isPresented: $viewModel.showUpdateAlert, presenting: viewModel.availableUpdate) { _ in
             Button(s.openReleasePage) {
