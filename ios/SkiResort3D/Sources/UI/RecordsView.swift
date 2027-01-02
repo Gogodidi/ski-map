@@ -408,10 +408,18 @@ private struct RecordingSectionCard: View {
                 liveTiles
             }
 
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: GS.Space.s8) { controlButtons(isRecording: isRecording, oneLine: true) }
-                VStack(spacing: GS.Space.s8) { controlButtons(isRecording: isRecording, oneLine: false) }
-            }
+            RecordingButtons(
+                isRecording: isRecording,
+                strings: strings,
+                onPauseOrResume: {
+                    if isRecording {
+                        locationManager.pauseRecording()
+                    } else {
+                        locationManager.resumeRecording()
+                    }
+                },
+                onStop: { confirmStop = true }
+            )
         }
     }
 
@@ -477,34 +485,6 @@ private struct RecordingSectionCard: View {
             }
             VStack(spacing: GS.Space.s8) { LiveTiles(tiles: tiles) }
         }
-    }
-
-    /// Side by side, the longer label keeps one line and the other button takes the width that is left.
-    @ViewBuilder
-    private func controlButtons(isRecording: Bool, oneLine: Bool) -> some View {
-        Button {
-            if isRecording {
-                locationManager.pauseRecording()
-            } else {
-                locationManager.resumeRecording()
-            }
-        } label: {
-            Label(
-                isRecording ? strings.pauseRecording : strings.resumeRecording,
-                systemImage: isRecording ? "pause.fill" : "play.fill"
-            )
-            .fixedSize(horizontal: oneLine, vertical: false)
-        }
-        .buttonStyle(.gsSecondary)
-
-        Button {
-            confirmStop = true
-        } label: {
-            Label(strings.stopRecording, systemImage: "stop.fill")
-                .foregroundColor(GS.Color.danger)
-                .fixedSize(horizontal: oneLine, vertical: false)
-        }
-        .buttonStyle(.gsSecondary)
     }
 
     private func announce(from old: RecordingState, to new: RecordingState) {
