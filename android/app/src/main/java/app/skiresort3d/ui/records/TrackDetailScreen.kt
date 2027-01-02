@@ -211,7 +211,7 @@ fun TrackDetailScreen(
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                 KpiCell(strings.metricLiftAscent, formatEle(track.liftAscentM, unitSystem), Modifier.weight(1f))
                                 KpiCell(strings.metricWalkAscent, formatEle(track.walkAscentM, unitSystem), Modifier.weight(1f))
-                                KpiCell(strings.metricAvgSpeed, formatSpeed(track.avgSpeedKmh, unitSystem), Modifier.weight(1f))
+                                KpiCell(strings.metricAvgSpeed, formatSpeed(track.shownAvgSpeedKmh, unitSystem), Modifier.weight(1f))
                             }
                         } else {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {

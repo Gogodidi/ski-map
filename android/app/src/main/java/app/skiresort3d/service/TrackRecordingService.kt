@@ -38,6 +38,7 @@ import app.skiresort3d.data.repository.SettingsRepository
 import app.skiresort3d.data.repository.TrackRepository
 import app.skiresort3d.data.tracking.LiveDayCounter
 import app.skiresort3d.data.tracking.LiveDayTotals
+import app.skiresort3d.data.tracking.RecordedEdges
 import app.skiresort3d.data.tracking.MotionLog
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationCallback
@@ -85,6 +86,9 @@ class TrackRecordingService : Service(), SensorEventListener {
     @Volatile private var isPaused: Boolean = false
     @Volatile private var nextPointIsBreak: Boolean = false
     private var lastSavedLocation: Location? = null
+
+    /** The last point since Start or Resume, and when it was measured by [SystemClock.elapsedRealtime]. */
+    @Volatile private var lastPoint: Pair<TrackPointEntity, Long>? = null
     @Volatile private var accumulatedDistM: Double = 0.0
     @Volatile private var activeElapsedSec: Long = 0L
     @Volatile private var baseElapsedSec: Long = 0L
@@ -230,6 +234,7 @@ class TrackRecordingService : Service(), SensorEventListener {
             activeTrackId = trackId
             forgotten = ForgottenRecording(SystemClock.elapsedRealtime())
             baseElapsedSec = activeElapsedSec
+            lastPoint = null
             segmentStartRealtimeMs = SystemClock.elapsedRealtime()
             isStarting = false
             if (isStopping) {
@@ -310,6 +315,7 @@ class TrackRecordingService : Service(), SensorEventListener {
     private fun pauseRecording() {
         if (isPaused || activeTrackId == null) return
         val elapsed = currentElapsedSec()
+        markEnd()
         isPaused = true
         forgotten?.paused(true, SystemClock.elapsedRealtime())
         baseElapsedSec = elapsed
@@ -356,6 +362,7 @@ class TrackRecordingService : Service(), SensorEventListener {
     }
 
     private fun stopAndFinalize() {
+        markEnd()
         isStopping = true
         isPaused = true
         segmentStartRealtimeMs = 0L
@@ -380,6 +387,24 @@ class TrackRecordingService : Service(), SensorEventListener {
                 runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
                 stopSelf()
             }
+        }
+    }
+
+    /** Pause or Stop was pressed: the recording ran until now, not only until the last position. */
+    private fun markEnd() {
+        val (point, measuredAt) = lastPoint ?: return
+        lastPoint = null
+        RecordedEdges.end(point, SystemClock.elapsedRealtime() - measuredAt)?.let(::save)
+    }
+
+    private fun save(pt: TrackPointEntity) {
+        serviceScope.launch {
+            val totals = dbMutex.withLock {
+                trackRepository.insertPoint(pt)
+                // A broken map file must not end the recording.
+                runCatching { counter?.add(pt) }.getOrNull()
+            }
+            totals?.let(::show)
         }
     }
 
@@ -415,13 +440,14 @@ class TrackRecordingService : Service(), SensorEventListener {
             isPauseResumeBreak = isBreak,
         )
 
-        serviceScope.launch {
-            val totals = dbMutex.withLock {
-                trackRepository.insertPoint(pt)
-                // A broken map file must not end the recording.
-                runCatching { counter?.add(pt) }.getOrNull()
-            }
-            totals?.let(::show)
+        val measuredAt = loc.elapsedRealtimeNanos / 1_000_000L
+        val start = if (lastPoint == null) RecordedEdges.start(pt, measuredAt - segmentStartRealtimeMs) else null
+        lastPoint = pt to measuredAt
+        if (start != null) {
+            save(start)
+            save(pt.copy(isPauseResumeBreak = false))
+        } else {
+            save(pt)
         }
 
         val userLoc = UserLocation(

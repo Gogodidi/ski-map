@@ -204,7 +204,8 @@ enum RideAnalyzer {
                 durationSec: TrackStatsCalculator.recordedSec(points, from: f.start, to: f.end),
                 movingSec: Int64(moving),
                 maxSpeedKmh: maxSpeed * 3.6,
-                avgSpeedKmh: moving > 0 ? movingDist / moving * 3.6 : 0,
+                // The distance follows the slope, the top speed is over flat ground: on a steep, even run the average would come out higher.
+                avgSpeedKmh: moving > 0 ? min(movingDist / moving, maxSpeed) * 3.6 : 0,
                 startEleM: eles[f.start],
                 endEleM: eles[f.end],
                 avgSlopeDeg: isRun && flat > 0 ? atan(drop / flat) * 180 / .pi : nil,
