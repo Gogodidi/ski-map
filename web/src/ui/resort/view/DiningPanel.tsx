@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Utensils } from 'lucide-react';
+import { Plus, Utensils } from 'lucide-react';
 import {
   alwaysOpensAtNoon,
   inScope,
@@ -144,12 +144,15 @@ export function DiningCard({
   locale,
   poi,
   nearestLift,
+  addToRoute,
   onClose,
 }: {
   m: Resort3dMessages;
   locale: SupportedLocale;
   poi: ResortPoi & { dining: DiningInfo };
   nearestLift: { name: string; metres: number } | null;
+  /** Left out where skis don't get to the place, so no route can. */
+  addToRoute?: { label: string; onClick: () => void };
   onClose: () => void;
 }) {
   const format = useFormat();
@@ -225,6 +228,13 @@ export function DiningCard({
           ))}
           {hours?.map((line) => <li key={line}>{line}</li>)}
         </ul>
+      )}
+
+      {addToRoute && (
+        <button type="button" className="r3d-btn-secondary dn-route" onClick={addToRoute.onClick}>
+          <Plus size={18} aria-hidden="true" />
+          {addToRoute.label}
+        </button>
       )}
 
       <div className="r3d-card-links">
