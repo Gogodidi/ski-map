@@ -5,25 +5,41 @@ import XCTest
 /// The "time is up" reminder must be set, or the watch must say that it isn't.
 @MainActor
 final class WatchReminderTests: XCTestCase {
+    /// Called from the main thread and from others at the same time, like the real one, so it is locked.
     private final class FakeCenter: ReminderCenter {
-        var denied = false
+        private let lock = NSLock()
+        private var isDenied = false
+        private var refusalsLeft = 0
+        private var requests: [String: UNNotificationRequest] = [:]
+
+        var denied: Bool {
+            get { lock.withLock { isDenied } }
+            set { lock.withLock { isDenied = newValue } }
+        }
         /// How many requests iOS refuses before it accepts one.
-        var refusals = 0
-        private(set) var pending: [String: UNNotificationRequest] = [:]
+        var refusals: Int {
+            get { lock.withLock { refusalsLeft } }
+            set { lock.withLock { refusalsLeft = newValue } }
+        }
+        var pending: [String: UNNotificationRequest] { lock.withLock { requests } }
 
         func askToNotify() async -> Bool { !denied }
         func notificationsDenied() async -> Bool { denied }
         func pendingRequest(_ identifier: String) async -> UNNotificationRequest? { pending[identifier] }
         func add(_ request: UNNotificationRequest) async throws {
-            if refusals > 0 {
-                refusals -= 1
-                throw NSError(domain: UNErrorDomain, code: UNError.Code.notificationsNotAllowed.rawValue)
+            try lock.withLock {
+                if refusalsLeft > 0 {
+                    refusalsLeft -= 1
+                    throw NSError(domain: UNErrorDomain, code: UNError.Code.notificationsNotAllowed.rawValue)
+                }
+                requests[request.identifier] = request
             }
-            pending[request.identifier] = request
         }
         func removePendingNotificationRequests(withIdentifiers identifiers: [String]) {
-            // While notifications are off, iOS keeps the request and brings it back later
-            if !denied { identifiers.forEach { pending[$0] = nil } }
+            lock.withLock {
+                // While notifications are off, iOS keeps the request and brings it back later
+                if !isDenied { identifiers.forEach { requests[$0] = nil } }
+            }
         }
     }
 

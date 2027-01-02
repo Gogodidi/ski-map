@@ -171,7 +171,8 @@ final class FamilyWatchTests: XCTestCase {
         clock += 15
         family.follow(session(hours: 6))
         await family.syncOnce()
-        XCTAssertEqual(api.sent.last?.dueInMs, (6 * 3600 + 30) * 1000)
+        // The return is at second 15 of its minute, and goes out as the middle of that minute.
+        XCTAssertEqual(api.sent.last?.dueInMs, (6 * 3600 + 15) * 1000)
         clock += 15
         family.setSos(true)
         await family.syncOnce()
