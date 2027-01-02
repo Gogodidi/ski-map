@@ -43,17 +43,20 @@ export function useMyStay(resortId: string): StayState {
   return state;
 }
 
+/** Where a lift starts is what counts for a stay. Someone on skis also gets to a place at its top. */
 export function nearestLiftTo(
   place: { lat: number; lon: number },
   entries: readonly CatalogEntry[],
+  withTop = false,
 ): { name: string; metres: number } | null {
   let best: { name: string; metres: number } | null = null;
   const cosLat = Math.cos((place.lat * Math.PI) / 180);
   for (const entry of entries) {
     if (entry.kind !== 'lift' || !entry.name) continue;
-    const metres = Math.hypot(
-      (place.lat - entry.start.lat) * 110950,
-      (place.lon - entry.start.lon) * 111320 * cosLat,
+    const metres = Math.min(
+      ...(withTop ? [entry.start, entry.end] : [entry.start]).map((station) =>
+        Math.hypot((place.lat - station.lat) * 110950, (place.lon - station.lon) * 111320 * cosLat),
+      ),
     );
     if (!best || metres < best.metres) best = { name: entry.name, metres };
   }
@@ -71,7 +74,7 @@ export function searchLodging(list: readonly ResortPoi[], query: string): Resort
   });
 }
 
-const roundMetres = (metres: number) =>
+export const roundMetres = (metres: number) =>
   metres < 1000 ? Math.max(50, Math.round(metres / 50) * 50) : Math.round(metres / 100) * 100;
 
 export function StayPage({

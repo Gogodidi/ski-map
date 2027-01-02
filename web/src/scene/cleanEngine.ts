@@ -47,6 +47,7 @@ import {
 } from './structuresAndForest.ts';
 import { CREDITS_MS, mapCreditsLine } from './mapCredits.ts';
 import { createTerrainRig, type TerrainRig } from './terrain.ts';
+import { inScope, servesMeal, type DiningScope, type MealType } from '../data/dining.ts';
 import type { MapPlaceKind } from '../data/mapPlaces.ts';
 import {
   estimateLabelWidth,
@@ -130,11 +131,17 @@ interface StayPinItem {
 /** How far from the camera places to stay show, and how near they also show their name. */
 const LODGING_MAX_DEPTH_M = 4200;
 const LODGING_NAME_DEPTH_M = 1300;
+/** There are many more places to eat than to stay, so they show from nearer by. */
+const DINING_MAX_DEPTH_M = 3000;
+const DINING_NAME_DEPTH_M = 1000;
 
 const PIN_SVG =
   '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
 const BED_SVG =
   '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4v16M2 8h18a2 2 0 0 1 2 2v10M2 17h20M6 8v9"/></svg>';
+
+const MEAL_SVG =
+  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v6a3.5 3.5 0 0 0 7 0V2M7.5 2v20M19 15V2c-3 1-4.5 4-4.5 8v5zm0 0v7"/></svg>';
 
 const HOUSE_SVG =
   '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 2.5 11h2.7v9.5h5.3v-6h3v6h5.3V11h2.7z"/></svg>';
@@ -361,6 +368,8 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
   let coversReadAt = -Infinity;
   let selectedSpotId: string | null = null;
   let selectedPoiId: string | null = null;
+  let mealFilter: MealType | null = null;
+  let diningScope: DiningScope = 'ski';
   let lastHeadingDeg = NaN;
   let active = true;
   let disposed = false;
@@ -379,6 +388,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
     runNames: false,
     parking: false,
     lodging: false,
+    dining: false,
     spots: false,
   };
 
@@ -712,18 +722,23 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
       }
     }
 
-    // POI pins (parking = 40, lodging = 20, selected = 200)
+    // POI pins (parking = 40, lodging = 20, dining = 16, selected = 200)
     camera.getWorldDirection(camForwardVec);
     for (const item of poiPins) {
       const isParking = item.poi.kind === 'parking';
-      const layerOn = isParking ? currentLayers.parking : currentLayers.lodging;
+      const isDining = item.poi.kind === 'dining';
+      const layerOn = isParking
+        ? currentLayers.parking
+        : isDining
+          ? currentLayers.dining && inScope(item.poi.dining, diningScope) && servesMeal(item.poi.dining, mealFilter)
+          : currentLayers.lodging;
       const selected = item.poi.id === selectedPoiId;
       let inRange = isParking || selected;
       let named = false;
       if (!isParking && (layerOn || selected)) {
         const depth = toPoiVec.subVectors(item.worldPos, camera.position).dot(camForwardVec);
-        inRange ||= depth > 0 && depth <= LODGING_MAX_DEPTH_M;
-        named = item.nameWidth > 0 && (selected || (depth > 0 && depth <= LODGING_NAME_DEPTH_M));
+        inRange ||= depth > 0 && depth <= (isDining ? DINING_MAX_DEPTH_M : LODGING_MAX_DEPTH_M);
+        named = item.nameWidth > 0 && (selected || (depth > 0 && depth <= (isDining ? DINING_NAME_DEPTH_M : LODGING_NAME_DEPTH_M)));
       }
       // The stay has a pin of its own on the same spot
       const isStay = stayPins.some((stay) => stay.id === item.poi.id);
@@ -744,7 +759,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
           width: named ? item.nameWidth : 28,
           height: 28,
           isName: false,
-          priority: selected ? 200 : isParking ? 40 : 20,
+          priority: selected ? 200 : isParking ? 40 : isDining ? 16 : 20,
           transform: `translate(${screen.sx.toFixed(1)}px, ${screen.sy.toFixed(1)}px) translate(-50%, -50%)`,
         });
       }
@@ -922,11 +937,11 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
       const el = document.createElement('button');
       el.type = 'button';
       const isParking = poi.kind === 'parking';
-      el.className = isParking ? 'ski3d-pin-parking' : 'ski3d-pin-lodging';
+      el.className = isParking ? 'ski3d-pin-parking' : `ski3d-pin-lodging${poi.kind === 'dining' ? ' is-dining' : ''}`;
       if (isParking) {
         el.textContent = 'P';
       } else {
-        el.innerHTML = BED_SVG;
+        el.innerHTML = poi.kind === 'dining' ? MEAL_SVG : BED_SVG;
       }
       const { ja, en, zh } = poi.name ?? { ja: null, en: null, zh: null };
       const label = (nameLocale.startsWith('en') ? en : nameLocale.startsWith('ja') ? ja : zh) || ja || en || zh;
@@ -1397,6 +1412,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
           stars: null,
           rooms: null,
           website: p.website ?? null,
+          ...(p.dining ? { dining: p.dining, ele: Math.round(sampler.sampleHeight(x, z)) } : {}),
         });
       }
       pois = pois.concat(added);
@@ -1406,6 +1422,15 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
 
     lodging() {
       return pois.filter((p) => p.kind === 'lodging') as unknown as ResortPoi[];
+    },
+
+    dining() {
+      return pois.filter((p) => p.kind === 'dining') as unknown as ResortPoi[];
+    },
+
+    setMealFilter(type, scope) {
+      mealFilter = type;
+      diningScope = scope;
     },
 
     setStays(stays) {

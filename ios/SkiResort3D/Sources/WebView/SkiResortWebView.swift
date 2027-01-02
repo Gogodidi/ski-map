@@ -315,6 +315,14 @@ final class WebViewPool: NSObject, ObservableObject, WKNavigationDelegate {
         }
     }
 
+    /// Safari does not tell web pages about Reduce Transparency, so the map page hears it from here.
+    func pushGlass(reduceTransparency: Bool) {
+        let value = reduceTransparency ? "off" : "on"
+        resortWebView?.evaluateJavaScript(
+            "document.documentElement.dataset.glass='\(value)';", completionHandler: nil
+        )
+    }
+
     private func makeWebView(bridge: WebViewBridgeHandler) -> WKWebView {
         let controller = WKUserContentController()
         let shim = WKUserScript(
@@ -348,6 +356,7 @@ final class WebViewPool: NSObject, ObservableObject, WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         if webView === resortWebView {
             WebViewBridgeHandler.pushChromeLayout(resortLayout, to: webView)
+            pushGlass(reduceTransparency: UIAccessibility.isReduceTransparencyEnabled)
         }
         let token = UUID()
         bridgeWaitTokens[ObjectIdentifier(webView)] = token
@@ -436,7 +445,8 @@ final class WebViewPool: NSObject, ObservableObject, WKNavigationDelegate {
             decisionHandler(.allow)
             return
         }
-        if scheme == "http" || scheme == "https" {
+        // WKWebView does nothing with a phone number by itself
+        if scheme == "http" || scheme == "https" || scheme == "tel" {
             UIApplication.shared.open(url)
             decisionHandler(.cancel)
             return

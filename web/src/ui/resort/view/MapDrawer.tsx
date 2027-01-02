@@ -17,6 +17,7 @@ import {
   ListOrdered,
   Mountain,
   Route,
+  Utensils,
 } from 'lucide-react';
 import { cx } from '../../cx.ts';
 import { useFormat } from '../../i18n.tsx';
@@ -190,7 +191,12 @@ export function MapDrawer({
         (panelRef as { current: HTMLElement | null }).current = node;
       }}
       aria-label={page ? page.title : title}
-      className={cx('md-drawer', isSide ? 'is-side' : 'is-bottom', hidden && 'r3d-hidden')}
+      className={cx(
+        'md-drawer',
+        isSide ? 'is-side' : 'is-bottom',
+        showFull && 'is-full',
+        hidden && 'r3d-hidden',
+      )}
       style={
         isSide
           ? { top: sideTop, height: visible }
@@ -325,6 +331,7 @@ export interface DrawerHomeProps {
   onAnalysis: () => void;
   onStay?: () => void;
   onMeet?: () => void;
+  onDining?: () => void;
   onAr?: () => void;
 }
 
@@ -352,6 +359,7 @@ export function DrawerHome({
   onAnalysis,
   onStay,
   onMeet,
+  onDining,
   onAr,
 }: DrawerHomeProps) {
   const format = useFormat();
@@ -389,6 +397,7 @@ export function DrawerHome({
       needsMap: true,
     },
     onStay && { id: 'stay', label: m.stay.tool, Icon: BedDouble, onClick: onStay, needsMap: true },
+    onDining && { id: 'dining', label: m.dining.title, Icon: Utensils, onClick: onDining, needsMap: true },
     onAr && { id: 'ar', label: m.dock.ar, Icon: Binoculars, onClick: onAr },
   ].filter(Boolean) as Array<{
     id: string;
@@ -428,7 +437,7 @@ export function DrawerHome({
           <span className="sr-only">{m.dock.lastLift}</span>
         </button>
       </div>
-      <div className="md-tools" role="group" aria-label={m.dock.tools}>
+      <div className={cx('md-tools', tools.length > 5 && 'is-many')} role="group" aria-label={m.dock.tools}>
         {tools.map((tool) => (
           <button
             key={tool.id}
