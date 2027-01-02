@@ -73,6 +73,8 @@ class PoolCallbacks(
     var onStayPicked: (String) -> Unit = {},
     /** Resort id and the stay saved on this phone as JSON, empty without one. */
     var onStayChanged: (String, String) -> Unit = { _, _ -> },
+    /** A day as JSON after something was filled in by hand, null when they are done with it. */
+    var onSkied: (String?) -> Unit = {},
 )
 
 /**
@@ -425,6 +427,7 @@ class WebViewPool(
         callbacks.onOpenAr = {}
         callbacks.onStayPicked = {}
         callbacks.onStayChanged = { _, _ -> }
+        callbacks.onSkied = {}
     }
 
     fun setUserLocation(location: UserLocation?) {
@@ -681,6 +684,7 @@ class WebViewPool(
         entry.callbacks.onOpenAr = callbacks.onOpenAr
         entry.callbacks.onStayPicked = callbacks.onStayPicked
         entry.callbacks.onStayChanged = callbacks.onStayChanged
+        entry.callbacks.onSkied = callbacks.onSkied
 
         val wv = entry.webView
         val localeChanged = entry.lastLocale != localeCode
@@ -829,6 +833,7 @@ class WebViewPool(
                         post { if (slot == WebSlot.RESORT) mapChromeReady.value = ready }
                     },
                     onDayRoutesChanged = { json -> post { dayRoutes.save(json) } },
+                    onSkied = { json -> post { callbacks.onSkied(json) } },
                 ),
                 "AndroidHost",
             )
@@ -1047,6 +1052,11 @@ class WebViewPool(
     /** Call before opening the map: it then shows this route, which need not be one of the saved ones. */
     fun showDayRouteOnMap(json: String) {
         dayRouteAsk = "showDayRoute" to jsText(json)
+    }
+
+    /** Call before opening the map: it then shows where someone skied. See [app.skiresort3d.data.trips.skiedJson]. */
+    fun showSkiedOnMap(json: String) {
+        dayRouteAsk = "showSkied" to jsText(json)
     }
 
     // The page parses the text itself, so it travels as one JavaScript string.

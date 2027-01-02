@@ -142,7 +142,7 @@ class AzureTeamBackend(
     }
 
     override suspend fun saveProfile(profile: TeamProfile) {
-        val clean = TeamProfile(profile.name.trim().take(TeamProfile.MAX_NAME_LENGTH), profile.emoji, profile.photo)
+        val clean = profile.withName(profile.name.trim().take(TeamProfile.MAX_NAME_LENGTH))
         _profile.value = clean
         storage.profile = clean
         refreshUser()

@@ -132,6 +132,8 @@ export interface SkiResortBridgeApi {
   openDayPlanner: () => void;
   /** Shows one route, such as a friend's, without adding it to the saved ones. */
   showDayRoute: (json: string) => void;
+  /** Shows where someone skied. With a date, they can add what the phone missed. */
+  showSkied: (json: string) => void;
   loadRouteJson: (json: string | SavedRoute) => void;
   exportRouteJson: () => SavedRoute | null;
   exportRouteGpx: () => string | null;
@@ -154,6 +156,7 @@ export interface BridgeHandlers {
   openDayRoute?: () => void;
   openDayPlanner?: () => void;
   showDayRoute?: (json: string) => void;
+  showSkied?: (json: string) => void;
 }
 
 declare global {
@@ -184,6 +187,10 @@ declare global {
       onChromeReady?: (ready: boolean) => void;
       /** Keeps the rider's own routes with the app, and lets it show the one being skied. */
       onDayRoutesChanged?: (json: string) => void;
+      /** What someone added to a day by hand: `{date,stops,runs,lifts,distanceM,dropM}`. */
+      onSkiedChanged?: (json: string) => void;
+      /** They are done looking at where they skied. */
+      onSkiedClosed?: () => void;
     };
   }
 }
@@ -369,6 +376,9 @@ export function ensureSkiResortBridge(): SkiResortBridgeApi {
     },
     showDayRoute(json) {
       if (typeof json === 'string') whenMapReady((handlers) => handlers.showDayRoute?.(json));
+    },
+    showSkied(json) {
+      if (typeof json === 'string') whenMapReady((handlers) => handlers.showSkied?.(json));
     },
     loadRouteJson(json) {
       let parsed: SavedRoute | null = null;

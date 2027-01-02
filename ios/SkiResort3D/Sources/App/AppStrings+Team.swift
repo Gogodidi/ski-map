@@ -8,8 +8,6 @@ extension AppStrings {
     var teamProfileNamePlaceholder: String { t("隊友看到的名字", "メンバーに表示される名前", "The name your teammates see") }
     var teamProfileNameMissing: String { t("設定名字和頭像", "名前とアイコンを設定", "Set your name and avatar") }
     var teamProfileChoosePhoto: String { t("選照片", "写真を選ぶ", "Choose Photo") }
-    var teamProfileRemovePhoto: String { t("移除照片", "写真を削除", "Remove Photo") }
-    var teamProfileEmoji: String { t("或選一個圖案", "または絵文字を選ぶ", "Or pick an emoji") }
     var teamProfilePhotoFailed: String { t("這張照片打不開，請換一張。", "この写真は開けません。別の写真を選んでください。", "That photo couldn't be opened. Try another one.") }
     var teamProfileFooter: String {
         t(
@@ -19,7 +17,27 @@ extension AppStrings {
         )
     }
     var teamProfileSave: String { t("儲存", "保存", "Save") }
-    func a11yPickEmoji(_ emoji: String) -> String { t("圖案 \(emoji)", "絵文字 \(emoji)", "Emoji \(emoji)") }
+    var profileSetupTitle: String { t("先設定名字和頭像", "名前とアイコンを決めましょう", "Pick a name and an avatar") }
+    var profileSetupBody: String {
+        t(
+            "滑雪時，隊友靠這個認出你。之後可以在設定裡更改。",
+            "ゲレンデで仲間があなたを見分ける目印です。あとで設定から変えられます。",
+            "This is how your friends spot you on the mountain. You can change it later in Settings."
+        )
+    }
+    var profileSetupDone: String { t("開始使用", "はじめる", "Get Started") }
+    var avatarSearch: String { t("搜尋圖案，例如：狐狸", "イラストを検索（例：キツネ）", "Search pictures, such as fox") }
+    var avatarClearSearch: String { t("清除搜尋", "検索をクリア", "Clear search") }
+    var avatarNoResults: String { t("找不到這個圖案，換個字試試。", "見つかりません。別の言葉で試してください。", "No picture found. Try another word.") }
+    var avatarBackground: String { t("背景顏色", "背景の色", "Background color") }
+    func a11yAvatarBackground(_ number: Int) -> String { t("背景顏色 \(number)", "背景の色 \(number)", "Background color \(number)") }
+    var avatarCredits: String {
+        t(
+            "頭像圖案：Microsoft Fluent Emoji（MIT）、Open Peeps、Lorelei、Notionists（CC0）。",
+            "アイコンのイラスト：Microsoft Fluent Emoji（MIT）、Open Peeps、Lorelei、Notionists（CC0）。",
+            "Avatar pictures: Microsoft Fluent Emoji (MIT), Open Peeps, Lorelei and Notionists (CC0)."
+        )
+    }
 
     // MARK: Sharing
 

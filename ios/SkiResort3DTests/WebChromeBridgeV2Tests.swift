@@ -105,7 +105,8 @@ final class WebChromeBridgeV2Tests: XCTestCase, WKNavigationDelegate {
 
         loadExpectation = expectation(description: "page loaded")
         webView.loadHTMLString("<!doctype html><title>t</title>", baseURL: nil)
-        await fulfillment(of: [loadExpectation!], timeout: 10)
+        // The app behind the tests is loading two 3D maps, so even an empty page took 3 to 7 s on GitHub's Macs.
+        await fulfillment(of: [loadExpectation!], timeout: 60)
 
         _ = try await webView.evaluateJavaScript(
             "window.AndroidHost.onBack(); window.AndroidHost.onOpenAr(); window.AndroidHost.onChromeReady(true); true;"

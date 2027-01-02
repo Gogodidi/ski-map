@@ -1,7 +1,7 @@
 /** Where to get the app. An empty iPhone address means that TestFlight has no open link yet. */
 export const APPS = {
   android: 'https://stskimap.z11.web.core.windows.net/',
-  iphone: '',
+  iphone: 'https://testflight.apple.com/join/64bGTn64',
 };
 
 export const TEXT = {

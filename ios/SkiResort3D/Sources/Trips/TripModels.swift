@@ -30,7 +30,8 @@ struct TripPlace: Codable, Equatable {
 struct TripRouteStop: Codable, Equatable {
     var kind: String
     var name = ""
-    var level = ""
+    /// As the map counts it: blue is 1.5.
+    var level = 0.0
     var ids: [String] = []
     var at: String?
 }
@@ -40,7 +41,7 @@ extension TripRouteStop {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         kind = try c.decode(String.self, forKey: .kind)
         name = try c.value(.name, or: "")
-        level = try c.value(.level, or: "")
+        level = try c.value(.level, or: 0)
         ids = try c.value(.ids, or: [])
         at = try c.decodeIfPresent(String.self, forKey: .at)
     }

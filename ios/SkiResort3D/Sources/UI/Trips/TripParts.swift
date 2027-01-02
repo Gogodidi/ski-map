@@ -153,6 +153,32 @@ struct TripStats: View {
     }
 }
 
+/// Opens the map with the way skied. What was filled in by hand stays apart from the recorded numbers.
+struct TripSkiedLine: View {
+    let text: String
+    let added: [AddedDay]
+    let units: UnitSystem
+    let strings: AppStrings
+    let action: () -> Void
+
+    var body: some View {
+        TripLine(systemImage: "map", text: text, detail: detail, action: action)
+    }
+
+    private var detail: String? {
+        let runs = added.reduce(0) { $0 + $1.runs }
+        let lifts = added.reduce(0) { $0 + $1.lifts }
+        if runs == 0 { return lifts == 0 ? nil : strings.tripFilled(lifts: lifts) }
+        let distance = added.reduce(0) { $0 + $1.distanceM }
+        let drop = added.reduce(0) { $0 + $1.dropM }
+        return strings.tripFilled(
+            runs: runs,
+            distance: UnitFormatter.formatDistance(distance, units: units),
+            drop: UnitFormatter.formatElevation(drop, units: units)
+        )
+    }
+}
+
 /// What went wrong. Attach it to the screen in front: a screen under a sheet can't show an alert.
 struct TripProblemAlert: ViewModifier {
     @ObservedObject var model: TripsModel

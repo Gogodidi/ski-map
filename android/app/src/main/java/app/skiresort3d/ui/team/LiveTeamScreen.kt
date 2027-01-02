@@ -1,9 +1,6 @@
 package app.skiresort3d.ui.team
 
 import android.graphics.BitmapFactory
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -12,8 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,16 +16,13 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.LocationOn
@@ -63,7 +55,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -72,7 +63,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
@@ -80,7 +70,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.DialogProperties
 import app.skiresort3d.data.geo.GeoUtils
 import app.skiresort3d.data.geo.UserLocation
 import app.skiresort3d.data.model.UnitSystem
@@ -89,7 +78,6 @@ import app.skiresort3d.data.team.TeamAvatar
 import app.skiresort3d.data.team.TeamConnection
 import app.skiresort3d.data.team.TeamInfo
 import app.skiresort3d.data.team.TeamMember
-import app.skiresort3d.data.team.TeamPhoto
 import app.skiresort3d.data.team.TeamProfile
 import app.skiresort3d.data.team.TeamQrHelper
 import app.skiresort3d.data.team.TeamRules
@@ -109,14 +97,8 @@ import app.skiresort3d.ui.theme.OfflineGreen
 import app.skiresort3d.ui.theme.OfflineGreenBg
 import app.skiresort3d.ui.theme.OnlineBlueBg
 import app.skiresort3d.ui.trips.TripStrings
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
-private val AVATAR_EMOJIS = listOf(
-    "⛷️", "🏂", "🎿", "🦊", "🐻", "🐼", "🐧", "🐰", "🐯", "🦁", "🐸", "🦄", "🐺", "🦉", "🐳", "🔥", "⭐️", "🍜",
-)
 private val DangerRed = Color(0xFFDC2626)
 
 /** The Team tab when the app is connected to the team location service. */
@@ -128,6 +110,7 @@ fun LiveTeamScreen(
     unitSystem: UnitSystem,
     strings: AppStrings,
     teamStrings: TeamStrings,
+    localeCode: String,
     /** From an invite link; joins only after the person says yes. */
     invitedCode: String?,
     onInviteHandled: () -> Unit,
@@ -234,7 +217,8 @@ fun LiveTeamScreen(
     if (editingProfile) {
         ProfileDialog(
             profile = uiState.profile,
-            strings = strings,
+            localeCode = localeCode,
+            cancelLabel = strings.cancelBtn,
             t = t,
             onDismiss = {
                 editingProfile = false
@@ -687,92 +671,6 @@ internal fun ConfirmDialog(question: String, action: String, strings: AppStrings
         text = { Text(question, fontSize = 16.sp, color = AlpineInk) },
         confirmButton = {
             TextButton(onClick = { onDismiss(); onConfirm() }) { Text(action, color = DangerRed, fontWeight = FontWeight.Bold) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancelBtn) } },
-    )
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun ProfileDialog(
-    profile: TeamProfile,
-    strings: AppStrings,
-    t: TeamStrings,
-    onDismiss: () -> Unit,
-    onSave: (TeamProfile) -> Unit,
-) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var name by rememberSaveable { mutableStateOf(profile.name) }
-    var emoji by rememberSaveable { mutableStateOf(profile.emoji) }
-    var photo by rememberSaveable { mutableStateOf(profile.photo) }
-    var photoFailed by remember { mutableStateOf(false) }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) {
-            scope.launch {
-                val made = withContext(Dispatchers.IO) { TeamPhoto.prepare(context, uri) }
-                if (made != null) photo = made
-                photoFailed = made == null
-            }
-        }
-    }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        // Shrinks above the keyboard, so Save stays in reach while typing the name
-        modifier = Modifier.imePadding(),
-        properties = DialogProperties(decorFitsSystemWindows = false),
-        title = { Text(t.profileTitle, fontWeight = FontWeight.Bold) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Avatar(name, TeamRules.MEMBER_COLORS[0], TeamAvatar(emoji, photo), 72.dp)
-                    Column {
-                        TextButton(
-                            onClick = {
-                                picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                            },
-                        ) { Text(t.choosePhoto, fontWeight = FontWeight.Bold) }
-                        if (photo != null) {
-                            TextButton(onClick = { photo = null }) { Text(t.removePhoto, color = DangerRed) }
-                        }
-                    }
-                }
-                if (photoFailed) Text(t.photoFailed, color = DangerRed, fontSize = 13.sp)
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it.take(TeamProfile.MAX_NAME_LENGTH) },
-                    label = { Text(t.name) },
-                    placeholder = { Text(t.namePlaceholder) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = DoneKeyboardOptions,
-                    keyboardActions = doneKeyboardActions(),
-                )
-                Text(t.pickEmoji, fontSize = 13.sp, color = AlpineMuted)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    AVATAR_EMOJIS.forEach { choice ->
-                        val selected = photo == null && emoji == choice
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (selected) OnlineBlueBg else Color.Transparent)
-                                .border(if (selected) 2.dp else 0.dp, if (selected) AlpineBlue else Color.Transparent, RoundedCornerShape(10.dp))
-                                .toggleable(selected, role = Role.Checkbox) {
-                                    emoji = if (selected) "" else choice
-                                    photo = null
-                                },
-                        ) { Text(choice, fontSize = 24.sp) }
-                    }
-                }
-                Text(t.profileFooter, fontSize = 13.sp, color = AlpineMuted)
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(TeamProfile(name, emoji, photo)) }, enabled = name.isNotBlank()) {
-                Text(t.save, fontWeight = FontWeight.Bold)
-            }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(strings.cancelBtn) } },
     )

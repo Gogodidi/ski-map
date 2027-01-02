@@ -3254,7 +3254,7 @@ export function ExplorePlannerPage({
       });
   }, [bridgeState.teammates, watchPin, teammateAgeTick, locale]);
 
-  // Render dedicated live / last-known Watch (留守) pin in Explore Planner
+  // Render dedicated live / last-known Watch (平安回報) pin in Explore Planner
   useEffect(() => {
     const map = mapRef.current;
     if (!mapReady || !map) return;

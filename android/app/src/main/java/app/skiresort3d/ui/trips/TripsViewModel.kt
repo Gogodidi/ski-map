@@ -10,6 +10,9 @@ import app.skiresort3d.data.team.TeamApiException
 import app.skiresort3d.data.team.TeamBackendFactory
 import app.skiresort3d.data.team.TeamMembership
 import app.skiresort3d.data.team.TeamProblem
+import app.skiresort3d.data.db.SkiResortDatabase
+import app.skiresort3d.data.trips.AddedDay
+import app.skiresort3d.data.trips.AddedDays
 import app.skiresort3d.data.trips.DeviceTripStorage
 import app.skiresort3d.data.trips.SavedTrip
 import app.skiresort3d.data.trips.TripApiClient
@@ -21,6 +24,7 @@ import app.skiresort3d.data.trips.TripRoute
 import app.skiresort3d.data.trips.TripSnapshot
 import app.skiresort3d.data.trips.TripStore
 import app.skiresort3d.data.trips.savedRoutes
+import app.skiresort3d.data.trips.skiedJson
 import app.skiresort3d.data.repository.DayRouteRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,7 +33,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
 
 sealed interface TripMessage {
     data class Problem(val problem: TeamProblem) : TripMessage
@@ -178,6 +185,23 @@ class TripsViewModel(application: Application) : AndroidViewModel(application) {
         if (_ownStays.value[resortId] == place) return
         _ownStays.update { if (place == null) it - resortId else it + (resortId to place) }
         stayPrefs.edit().putString(resortId, json.takeIf { place != null }).apply()
+    }
+
+    private val addedDays = AddedDays.onDevice(application)
+    /** What was filled in by hand, by [AddedDays.key]. */
+    val added: StateFlow<Map<String, AddedDay>> = addedDays.days
+
+    fun skiedChanged(resortId: String, json: String) = addedDays.changed(resortId, json)
+
+    /** @param date null for the whole trip */
+    internal fun showSkied(trip: SavedTrip, date: LocalDate?, title: String, records: Collection<DayRecord>, onReady: (String) -> Unit) {
+        viewModelScope.launch {
+            val dao = SkiResortDatabase.getInstance(getApplication()).trackDao()
+            val points = records.flatMap { it.tracks }.map { dao.getPoints(it.id) }
+            val dates = if (date != null) listOf(date) else trip.dates
+            val filled = dates.mapNotNull { added.value[AddedDays.key(trip.resortId, it.toString())] }
+            onReady(withContext(Dispatchers.Default) { skiedJson(title, date, points, filled) })
+        }
     }
 
     fun lodgingPicked(pick: LodgingPick, json: String) {

@@ -62,6 +62,8 @@ import androidx.compose.ui.unit.sp
 import app.skiresort3d.data.db.TrackEntity
 import app.skiresort3d.data.model.ResortItem
 import app.skiresort3d.data.model.UnitSystem
+import app.skiresort3d.data.trips.AddedDay
+import app.skiresort3d.data.trips.AddedDays
 import app.skiresort3d.data.trips.SavedTrip
 import app.skiresort3d.data.trips.TripRoute
 import app.skiresort3d.data.trips.TripSnapshot
@@ -78,7 +80,7 @@ import app.skiresort3d.ui.theme.AlpineMuted
 import java.time.LocalDate
 
 /** What a trip's page can ask for. */
-interface TripActions {
+internal interface TripActions {
     fun back()
     fun openMap()
     fun invite()
@@ -87,6 +89,8 @@ interface TripActions {
     fun chooseLodging(date: LocalDate?)
     fun clearLodging(date: LocalDate?)
     fun showRoute(route: TripRoute, date: LocalDate)
+    /** @param date null for the whole trip, which can only be looked at */
+    fun showSkied(date: LocalDate?, records: Collection<DayRecord>)
     fun openTrack(track: TrackEntity)
     fun shareLocation()
     fun removeMember(member: TripSnapshot.Member)
@@ -95,10 +99,12 @@ interface TripActions {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TripScreen(
+internal fun TripScreen(
     trip: SavedTrip,
     resort: ResortItem?,
     tracks: List<TrackEntity>,
+    /** Filled in by hand, by [AddedDays.key]. */
+    added: Map<String, AddedDay>,
     photos: Map<String, ByteArray>,
     busy: Boolean,
     offline: Boolean,
@@ -112,6 +118,8 @@ fun TripScreen(
     modifier: Modifier = Modifier,
 ) {
     val records = remember(tracks, trip) { recordsByDay(tracks, trip) }
+    val filled = trip.dates.mapNotNull { date -> added[AddedDays.key(trip.resortId, date.toString())]?.let { date to it } }.toMap()
+    val hasTotal = records.isNotEmpty() || filled.isNotEmpty()
     Column(modifier.fillMaxSize().background(AlpineIce)) {
         TopAppBar(
             windowInsets = WindowInsets(0),
@@ -128,7 +136,7 @@ fun TripScreen(
             },
         )
         // During the trip, today is what people come for. The header, the people and a total stand above the days.
-        val todayAt = trip.dates.indexOf(today).let { if (it < 1) 0 else it + 2 + (if (records.isEmpty()) 0 else 1) }
+        val todayAt = trip.dates.indexOf(today).let { if (it < 1) 0 else it + 2 + (if (hasTotal) 1 else 0) }
         LazyColumn(
             state = rememberLazyListState(initialFirstVisibleItemIndex = todayAt),
             modifier = Modifier.fillMaxSize(),
@@ -137,15 +145,16 @@ fun TripScreen(
         ) {
             if (offline) item(key = "offline") { Text(t.offlineView, fontSize = 13.sp, color = AlpineMuted, modifier = Modifier.padding(horizontal = 4.dp)) }
             item(key = "head") { Head(trip, resort, today, localeCode, t, actions) }
-            if (records.isNotEmpty()) item(key = "total") {
+            if (hasTotal) item(key = "total") {
                 TripPanel(t.total) {
-                    Stats(DayRecord(records.values.flatMap { it.tracks }), unitSystem, t)
+                    if (records.isNotEmpty()) Stats(DayRecord(records.values.flatMap { it.tracks }), unitSystem, t)
+                    Skied(t.skiedTrip, filled.values, unitSystem, t) { actions.showSkied(null, records.values) }
                     Text(t.onlyOnPhone, fontSize = 13.sp, color = AlpineMuted)
                 }
             }
             item(key = "people") { People(trip, photos, busy, t, actions) }
             items(trip.dates, key = { it.toString() }) { date ->
-                DayCard(trip, date, records[date], today, unitSystem, localeCode, t, actions)
+                DayCard(trip, date, records[date], filled[date], today, unitSystem, localeCode, t, actions)
             }
             item(key = "location") {
                 TripPanel {
@@ -290,6 +299,7 @@ private fun DayCard(
     trip: SavedTrip,
     date: LocalDate,
     record: DayRecord?,
+    filled: AddedDay?,
     today: LocalDate,
     unitSystem: UnitSystem,
     localeCode: String,
@@ -333,7 +343,24 @@ private fun DayCard(
         } else if (date < today) {
             DayLine(Icons.Rounded.Timeline, t.notRecorded, muted = true)
         }
+        if (record != null || filled != null || date <= today) {
+            val text = if (record == null && filled == null) t.fillIn else t.skiedDay
+            Skied(text, listOfNotNull(filled), unitSystem, t) { actions.showSkied(date, listOfNotNull(record)) }
+        }
     }
+}
+
+/** Opens the map with the way skied. What was filled in by hand stays apart from the recorded numbers. */
+@Composable
+private fun Skied(text: String, filled: Collection<AddedDay>, unitSystem: UnitSystem, t: TripStrings, onClick: () -> Unit) {
+    val runs = filled.sumOf { it.runs }
+    val lifts = filled.sumOf { it.lifts }
+    val detail = when {
+        runs > 0 -> t.filledRuns(runs, formatDist(filled.sumOf { it.distanceM }, unitSystem), formatEle(filled.sumOf { it.dropM }, unitSystem))
+        lifts > 0 -> t.filledLifts(lifts)
+        else -> null
+    }
+    DayLine(Icons.Rounded.Map, text, detail = detail, onClick = onClick)
 }
 
 @Composable

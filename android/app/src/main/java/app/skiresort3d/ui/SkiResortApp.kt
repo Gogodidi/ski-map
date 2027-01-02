@@ -773,14 +773,10 @@ fun SkiResortApp(
                     resorts = state.catalog?.resorts.orEmpty(),
                     suggestedResortId = state.settings.recentResortIds.firstOrNull() ?: matchedResortForDefaultMode?.id,
                     tracks = tracks,
-                    profile = teamUiState.profile,
                     teamId = teamUiState.team?.id,
                     unitSystem = state.settings.unitSystem,
                     localeCode = localeCode,
-                    strings = strings,
-                    teamStrings = teamStrings,
                     t = tripStrings,
-                    onSaveProfile = teamViewModel::saveProfile,
                     onUseCode = useInviteCode,
                     onOpenMap = { openResort(it, "portal", null) },
                     onPickLodging = { pick ->
@@ -797,6 +793,10 @@ fun SkiResortApp(
                     },
                     onNewRoute = { resortId ->
                         webViewPool.openDayPlannerOnMap()
+                        openResort(resortId, "portal", null)
+                    },
+                    onShowSkied = { resortId, json ->
+                        webViewPool.showSkiedOnMap(json)
                         openResort(resortId, "portal", null)
                     },
                     onOpenTrack = { recordsViewModel.openTrackDetail(it.id) },
@@ -885,6 +885,7 @@ fun SkiResortApp(
                     unitSystem = state.settings.unitSystem,
                     strings = strings,
                     teamStrings = teamStrings,
+                    localeCode = localeCode,
                     invitedCode = invitedTeamCode,
                     onInviteHandled = { invitedTeamCode = null },
                     onSaveProfile = teamViewModel::saveProfile,
@@ -1158,6 +1159,9 @@ fun SkiResortApp(
                         lodgingPick = it.copy(mapOpened = true)
                         webViewPool.pickStay(save = it.tripId == null)
                     }
+                },
+                onSkied = { json ->
+                    if (json != null) tripsViewModel.skiedChanged(overlay.resortId, json) else activeResort = null
                 },
                 onOpenArPeaks = { showArPeakFinder = true },
                 onOpenSos = { showSosConfirm = true },

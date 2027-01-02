@@ -46,7 +46,7 @@ const join = async (code, name) => (await call('POST', `teams/${code}/members`, 
 const HOTEL = { id: 'way/12', name: 'Hôtel Aiguille Rouge', lat: 45.5724, lon: 6.8275 };
 const ROUTE = {
   id: 'r1', name: 'Morning', resortId: 'paradiski', createdAt: 1, updatedAt: 2,
-  stops: [{ kind: 'lift', name: 'Transarc', level: '', ids: ['way/1'] }, { kind: 'piste', name: 'Aigle', level: 'intermediate', ids: ['way/2', 'way/3'] }],
+  stops: [{ kind: 'lift', name: 'Transarc', level: 0, ids: ['way/1'] }, { kind: 'piste', name: 'Aigle', level: 1.5, ids: ['way/2', 'way/3'] }],
   start: HOTEL, end: HOTEL,
 };
 

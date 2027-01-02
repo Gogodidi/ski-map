@@ -46,7 +46,7 @@ extension AppStrings {
     var teamSafetyTitle: String { t("安全工具", "安全ツール", "Safety") }
     var teamArTitle: String { t("AR 找山", "AR 山座同定", "AR Peak Finder") }
     func teamWatchRemaining(_ time: String) -> String {
-        String(format: t("留守中・剩 %@", "見守り中・残り%@", "Active · %@ left"), time)
+        String(format: t("進行中・剩 %@", "報告待ち・残り%@", "On · %@ left"), time)
     }
     var teamSharingTitle: String { t("隊伍位置共享", "チーム位置共有", "Team Location Sharing") }
     var teamInviteCode: String { t("邀請碼", "招待コード", "Invite Code") }
@@ -181,7 +181,7 @@ extension AppStrings {
           "家族用のリンクを作らない限り、位置は送られません。",
           "Unless you make a link for family, your position is not sent.")
     }
-    var watchReminderTitle: String { t("留守時間到了", "見守りの時間になりました", "Safety watch: time is up") }
+    var watchReminderTitle: String { t("平安回報：時間到了", "下山報告の時間です", "Safe return: time is up") }
     func watchReminderBody(_ label: String) -> String {
         String(format: t("「%@」的時間到了。請確認你平安，或延長時間。",
                          "「%@」の時間になりました。無事を確認するか、時間を延長してください。",
@@ -192,7 +192,23 @@ extension AppStrings {
           "リマインダーを設定できませんでした。時間になっても通知されません。「設定」で通知が許可されているか確認してください。",
           "The reminder could not be set, so this phone will not notify you when time is up. Check in Settings that notifications are allowed.")
     }
-    var watchStopConfirm: String { t("結束留守計時？", "見守りを終了しますか？", "End the safety watch?") }
+    var watchStopConfirm: String { t("結束平安回報？", "下山報告を終了しますか？", "End safe return?") }
+
+    var watchIntroTitle: String { t("這是做什麼用的？", "下山報告とは？", "What is this for?") }
+    /// What it does and does not do. [graceMinutes]: how long after the planned return family's page calls it overdue.
+    func watchIntro(graceMinutes: Int) -> [String] {
+        [
+            t("出發滑雪前，先設定預計收工時間，平安下山後再回到這裡結束。時間到了還沒結束，這支 iPhone 會提醒你。",
+              "滑り始める前に下山予定を設定し、無事に下山したらここで終了します。時間になっても終了していないと、このiPhoneがあなたに知らせます。",
+              "Before you ski, set when you plan to be back. Once you are down safely, come back here and end it. If you have not ended it by then, this iPhone reminds you."),
+            t("傳連結給家人的話，他們打開網頁就能看到你最後的位置和預計收工時間。超過 \(graceMinutes) 分鐘還沒回報，網頁會標示逾時，但不會主動通知他們，請先和家人說好什麼時候要看。",
+              "家族にリンクを送ると、最後の位置と下山予定をウェブページで見られます。予定を\(graceMinutes)分過ぎても報告がないとページに表示されますが、家族に通知は届きません。いつ確認してもらうか、先に決めておいてください。",
+              "If you send family a link, they can open a page with your last position and planned return. If you are more than \(graceMinutes) minutes late, the page says so, but it does not alert them. Agree beforehand when they should look."),
+            t("它不會自動報警，也不會通知雪場救援。需要救援時，請自己打電話。",
+              "警察やスキー場の救助に自動で連絡することはありません。救助が必要なときは、自分で電話してください。",
+              "It never calls the police or ski patrol for you. If you need rescue, call them yourself."),
+        ]
+    }
 
     // MARK: family.*
 
@@ -202,9 +218,9 @@ extension AppStrings {
     var familyName: String { t("你的名字（家人會看到）", "あなたの名前（家族に表示）", "Your name, as family sees it") }
     var familyMakeLink: String { t("建立連結", "リンクを作る", "Make a link") }
     var familyIntro: String {
-        t("家人不用裝 App，就能在地圖上看到你最後的位置和預計收工時間，也會看到你的名字、留言和手機電量。不會留下路線。結束留守後連結就失效；沒有結束的話，預計收工 24 小時後失效。分享時請讓 App 留在背景，滑掉就會停止更新。",
-          "家族はアプリなしで、地図上の最後の位置と下山予定を見られます。名前、メモ、電池残量も表示されます。経路は残りません。リンクは終了すると使えなくなり、終了しなくても下山予定の24時間後に切れます。共有中はアプリをバックグラウンドに残してください。上にスワイプして終了すると更新が止まります。",
-          "Without the app, family sees your last position on a map and when you plan to be back, with your name, note and battery level. No route is kept. The link stops when you end the watch, or 24 hours after your planned return. Keep the app in the background while sharing: swiping it away stops the updates.")
+        t("家人不用裝 App，就能在地圖上看到你最後的位置和預計收工時間，也會看到你的名字、留言和手機電量。不會留下路線。結束平安回報後，連結就失效；沒有結束的話，預計收工 24 小時後失效。分享時請讓 App 留在背景，滑掉就會停止更新。",
+          "家族はアプリなしで、地図上の最後の位置と下山予定を見られます。名前、メモ、電池残量も表示されます。経路は残りません。リンクは下山報告を終了すると使えなくなり、終了しなくても下山予定の24時間後に切れます。共有中はアプリをバックグラウンドに残してください。上にスワイプして終了すると更新が止まります。",
+          "Without the app, family sees your last position on a map and when you plan to be back, with your name, note and battery level. No route is kept. The link stops when you end safe return, or 24 hours after your planned return. Keep the app in the background while sharing: swiping it away stops the updates.")
     }
     var familySendLink: String { t("傳送連結", "リンクを送る", "Send link") }
     func familyMessage(_ name: String, _ url: String) -> String {

@@ -5,6 +5,7 @@ private final class MemoryTripStorage: TripStorage {
     var trips: Data?
     var tokens: [String: String] = [:]
     var ownStays: Data?
+    var added: Data?
 }
 
 private final class FakeTripApi: TripApi {
@@ -286,7 +287,7 @@ final class TripModelTests: XCTestCase {
     }
 
     func testSavedRoutesComeNewestFirstAndLoseTheLodgingInATrip() throws {
-        let json = #"{"v":1,"savedAt":5,"live":null,"routes":[{"id":"a","name":"","resortId":"paradiski","stops":[{"kind":"lift","name":"Transarc","ids":["l1"]},{"kind":"run","name":"Arpette","level":"blue","ids":["r1"],"at":"10:30"}],"start":{"name":"Home","lat":1,"lon":2},"end":null,"createdAt":1,"updatedAt":1},{"id":"b","name":"Long day","resortId":"paradiski","stops":[],"createdAt":1,"updatedAt":9}]}"#
+        let json = #"{"v":1,"savedAt":5,"live":null,"routes":[{"id":"a","name":"","resortId":"paradiski","stops":[{"kind":"lift","name":"Transarc","ids":["l1"]},{"kind":"piste","name":"Arpette","level":1.5,"ids":["r1"],"at":"r1"}],"start":{"name":"Home","lat":1,"lon":2},"end":null,"createdAt":1,"updatedAt":1},{"id":"b","name":"Long day","resortId":"paradiski","stops":[],"createdAt":1,"updatedAt":9}]}"#
         let routes = TripRoute.saved(in: json)
         XCTAssertEqual(routes.map(\.title), ["Long day", "Transarc → Arpette"])
         XCTAssertNil(routes[1].from(nil).start)
@@ -299,6 +300,26 @@ final class TripModelTests: XCTestCase {
         XCTAssertEqual(link, "https://func-skimap-team.azurewebsites.net/api/join#ABC234")
         XCTAssertEqual(TeamQrHelper.parseJoinCode(from: "Join \"Joint trip\" (Feb 13)\n\(link)"), "ABC234")
         XCTAssertEqual(TeamQrHelper.parseJoinCode(from: "skiresort3d://join/abc234"), "ABC234")
+    }
+
+    func testWhatWasFilledInCanBeShownAgain() throws {
+        XCTAssertNil(AddedDay(json: "nonsense"))
+        XCTAssertNil(AddedDay(json: #"{"date":"soon","stops":[],"runs":0,"lifts":0,"distanceM":0,"dropM":0}"#))
+        let day = try XCTUnwrap(AddedDay(json: #"{"date":"2027-02-14","stops":[{"kind":"piste","name":"Aigle","level":1.5,"ids":["a"],"at":"a"}],"runs":1,"lifts":0,"distanceM":1200,"dropM":300}"#))
+        let json = SkiedView(title: "Day 2", date: CalendarDay("2027-02-14"), tracks: [], added: [day]).json
+        XCTAssertTrue(json.contains(#""date":"2027-02-14""#))
+        XCTAssertTrue(json.contains(#""level":1.5"#))
+        XCTAssertFalse(SkiedView(title: "Trip", date: nil, tracks: [], added: []).json.contains("date"))
+    }
+
+    func testTheWaySkiedBreaksAtAPauseAndLeavesOutPositionsCloseTogether() {
+        func at(_ lat: Double, pause: Bool = false) -> TrackPoint {
+            TrackPoint(id: 0, trackId: "t", seq: 0, timestampMs: 0, lat: lat, lon: 6.8, rawGpsEleM: nil, baroRelEleM: nil,
+                       speedMps: nil, accuracyM: nil, isPauseResumeBreak: pause)
+        }
+        let track = [at(45.5), at(45.50001), at(45.5002), at(45.5102, pause: true), at(45.511)]
+        let view = SkiedView(title: "Day", date: CalendarDay("2027-02-10"), tracks: [track], added: [])
+        XCTAssertEqual(view.tracks, [[[45.5, 6.8], [45.5002, 6.8]], [[45.5102, 6.8], [45.511, 6.8]]])
     }
 
     func testARouteTravelsAsOneText() {
