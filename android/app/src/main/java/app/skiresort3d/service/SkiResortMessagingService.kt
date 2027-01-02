@@ -19,7 +19,9 @@ import kotlinx.coroutines.runBlocking
 class SkiResortMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         // Runs on a thread of its own, and the app may stay awake only as long as this takes.
-        if (message.data["type"] == "team_sync") return runBlocking { TeamPush.fetch(applicationContext) }
+        if (message.data["type"] == "team_sync") {
+            return runBlocking { TeamPush.fetch(applicationContext, message.data["sos"], message.data["call"]) }
+        }
         val title = message.notification?.title ?: message.data["title"] ?: "3D Ski Resort Team"
         val body = message.notification?.body ?: message.data["body"] ?: "Team update available"
         showAlert(title, body)

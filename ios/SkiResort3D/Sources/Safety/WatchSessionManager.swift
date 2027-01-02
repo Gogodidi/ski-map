@@ -19,12 +19,23 @@ final class ForegroundNotifications: NSObject, UNUserNotificationCenterDelegate,
     var onMeetupAnswer: (String, Bool) async -> Void = { _, _ in }
     /// A notification about a meeting point was tapped. Kept until a screen can show it.
     @Published var openedMeetup: String?
+    /// A teammate's call for help was tapped. Kept until a screen can show the team.
+    @Published var openedTeam = false
 
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
+        let info = notification.request.content.userInfo
+        // A call for help is shown in any case: the service may not answer when the app asks.
+        if info[SosNotices.whoKey] != nil, info["type"] as? String == "team_sync" {
+            Task { @MainActor in
+                completionHandler(await SosNotices.shouldShow(info) ? [.banner, .list, .sound] : [])
+                await onTeamPush()
+            }
+            return
+        }
         // The open app fetches the news and shows them itself.
         if notification.request.content.userInfo["type"] as? String == "team_sync" {
             completionHandler([])
@@ -40,7 +51,16 @@ final class ForegroundNotifications: NSObject, UNUserNotificationCenterDelegate,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
         let action = response.actionIdentifier
-        guard let id = response.notification.request.content.userInfo[MeetupNotices.idKey] as? String else {
+        let info = response.notification.request.content.userInfo
+        if info[SosNotices.whoKey] != nil {
+            Task { @MainActor in
+                openedTeam = action == UNNotificationDefaultActionIdentifier
+                await onTeamPush()
+                completionHandler()
+            }
+            return
+        }
+        guard let id = info[MeetupNotices.idKey] as? String else {
             completionHandler()
             return
         }

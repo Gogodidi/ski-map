@@ -15,6 +15,8 @@ protocol TeamStorage: AnyObject {
     var sharesWhileRecording: Bool { get set }
     /// When a call for help ends by itself; nil without one.
     var sosUntil: Date? { get set }
+    /// The teammates' calls for help that this phone has told about, and when each began.
+    var toldCalls: [String: Int64] { get set }
     var rope: TeamRope? { get set }
 }
 
@@ -102,6 +104,11 @@ final class DeviceTeamStorage: TeamStorage {
     var sosUntil: Date? {
         get { defaults.object(forKey: "team.v1.sosUntil") as? Date }
         set { defaults.set(newValue, forKey: "team.v1.sosUntil") }
+    }
+
+    var toldCalls: [String: Int64] {
+        get { (defaults.dictionary(forKey: "team.v1.toldCalls") ?? [:]).compactMapValues { ($0 as? NSNumber)?.int64Value } }
+        set { defaults.set(newValue.mapValues { NSNumber(value: $0) }, forKey: "team.v1.toldCalls") }
     }
 
     var rope: TeamRope? {

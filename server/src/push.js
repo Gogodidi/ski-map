@@ -3,9 +3,10 @@ import { connect } from 'node:http2';
 import { RateLimiter, fail } from './common.js';
 
 /**
- * Wakes a phone when something about a meeting point changes, also when the app is closed.
+ * Wakes a phone when something about a meeting point changes or a teammate calls for help, also when the app is closed.
  *   y_<memberId>  kind (fcm or apns), token, lang, tz, at
- * Android gets no content at all: it is told to ask this service, then writes the notification itself.
+ * Android gets no content: it is told to ask this service, then writes the notification itself. For a call
+ * for help it also gets the member's random id, so that it can say so when this service does not answer.
  * An iPhone shows what Apple delivers, so that holds a name and a time, and never a place.
  * Push is an extra. Without keys, or when Google or Apple fail, the next sync still brings everything.
  */
@@ -18,6 +19,8 @@ const TEXT = {
     invite: (who, when) => [`${who} 約你集合`, `${when}。打開 App 看地點，並回覆去或不去。`],
     change: (who, when) => [`${who} 更改了集合`, `${when}。打開 App 看新的時間和地點。`],
     cancel: (who, when) => [`${who} 取消了集合`, `原定 ${when}。`],
+    sos: (who, when) => [`${who} 發出 SOS`, `${when}。打開 Ski Map 看位置。先打電話或過去確認，必要時打救援電話。`],
+    sosEnd: (who, when) => [`${who} 取消了 SOS`, `${when}。如果不放心，請聯絡對方確認。`],
     yes: (who, when) => [`${who} 會來集合`, when],
     no: (who, when) => [`${who} 不來集合`, when],
   },
@@ -26,6 +29,8 @@ const TEXT = {
     invite: (who, when) => [`${who}さんから集合のお誘い`, `${when}。アプリで場所を見て、参加するか答えてください。`],
     change: (who, when) => [`${who}さんが集合を変更しました`, `${when}。新しい時間と場所をアプリで確認してください。`],
     cancel: (who, when) => [`${who}さんが集合を取り消しました`, `予定は ${when} でした。`],
+    sos: (who, when) => [`${who}さんが SOS を発信`, `${when}。Ski Map で位置を確認し、電話するか向かってください。必要なら救助を呼んでください。`],
+    sosEnd: (who, when) => [`${who}さんが SOS を取り消しました`, `${when}。心配なときは本人に連絡してください。`],
     yes: (who, when) => [`${who}さんは集合に来ます`, when],
     no: (who, when) => [`${who}さんは集合に来ません`, when],
   },
@@ -34,6 +39,8 @@ const TEXT = {
     invite: (who, when) => [`${who} wants to meet`, `${when}. Open the app to see where, and say if you will come.`],
     change: (who, when) => [`${who} changed a meeting point`, `${when}. Open the app to see the new time and place.`],
     cancel: (who, when) => [`${who} cancelled a meeting point`, `It was planned for ${when}.`],
+    sos: (who, when) => [`SOS from ${who}`, `${when}. Open Ski Map to see where. Call or go to them, and call rescue if needed.`],
+    sosEnd: (who, when) => [`${who} ended the SOS`, `${when}. If you are not sure, get in touch with them.`],
     yes: (who, when) => [`${who} is coming`, when],
     no: (who, when) => [`${who} can't come`, when],
   },
@@ -101,13 +108,13 @@ function fcmSender(setting, { clock, fetcher = fetch }) {
     if (!res.ok) throw new Error(`google sign-in ${res.status}`);
     return (await res.json()).access_token;
   });
-  return async (row, { ttl }) => {
+  return async (row, { ttl, data }) => {
     const res = await fetcher(`https://fcm.googleapis.com/v1/projects/${account.project_id}/messages:send`, {
       method: 'POST',
       signal: AbortSignal.timeout(TIMEOUT_MS),
       headers: { Authorization: `Bearer ${await access()}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        message: { token: row.token, data: { type: 'team_sync' }, android: { priority: 'HIGH', ttl: `${ttl}s` } },
+        message: { token: row.token, data: { type: 'team_sync', ...data }, android: { priority: 'HIGH', ttl: `${ttl}s` } },
       }),
     });
     if (res.ok) return 'sent';
@@ -124,12 +131,12 @@ function apnsSender({ key: pem, keyId, teamId, topic, host = 'https://api.push.a
   const access = reuse(40 * 60_000, clock, () =>
     jwt({ alg: 'ES256', kid: keyId }, { iss: teamId, iat: Math.floor(clock() / 1000) }, key));
 
-  return async (row, { ttl, id, text, event }) => {
+  return async (row, { ttl, id, text, event, data }) => {
     const authorization = `bearer ${await access()}`;
     const payload = JSON.stringify({
       aps: { alert: text, sound: 'default', 'content-available': 1, ...(event === 'invite' && { category: 'meetup_invite' }) },
       type: 'team_sync',
-      meetup: id,
+      ...(data ?? { meetup: id }),
     });
     // One connection per message: they are rare, and Azure may freeze the instance in between.
     const { status, body } = await new Promise((resolve, reject) => {
@@ -194,6 +201,8 @@ export function sendersFromEnv(env, options) {
 export function createPush(store, { auth, clock = Date.now, senders = {}, log = () => {} }) {
   /** Someone who keeps changing a meeting point must not keep teammates' phones buzzing. */
   const limit = new RateLimiter(60, 10 * 60_000);
+  /** Counted apart, so that nothing else can use up what a call for help needs. */
+  const sosLimit = new RateLimiter(30, 10 * 60_000);
 
   return {
     /** Null when the call is not about push. */
@@ -226,16 +235,23 @@ export function createPush(store, { auth, clock = Date.now, senders = {}, log = 
     remove: (code, memberId) => store.remove(code, ROW + memberId),
 
     /** Never fails and never takes long: what it announces is already saved. */
-    async send(code, { from, who, to, event, id, at, until }) {
+    async send(code, { from, who, to, event, id, at, until, data }) {
       const now = clock();
-      if (!Object.keys(senders).length || !to.length || !limit.take(`${code}/${from}`, now)) return;
+      if (!Object.keys(senders).length || !to.length || !(data ? sosLimit : limit).take(`${code}/${from}`, now)) return;
       const ttl = Math.max(60, Math.round((until - now) / 1000));
       await Promise.all(to.map(async (member) => {
         try {
           const row = await store.get(code, ROW + member);
           if (!row || !senders[row.kind]) return;
           const text = wording(event, { who, at, lang: row.lang, tz: row.tz });
-          if ((await senders[row.kind](row, { ttl, id, text, event })) === 'gone') await store.remove(code, row.rowKey, row.etag);
+          const sendOnce = () => senders[row.kind](row, { ttl, id, text, event, data });
+          // A call for help is worth a second try, because nobody asks for it again.
+          const sent = await sendOnce().catch((e) => {
+            if (!data) throw e;
+            log(`push: ${e?.message}, trying again`);
+            return sendOnce();
+          });
+          if (sent === 'gone') await store.remove(code, row.rowKey, row.etag);
         } catch (e) {
           log(`push: ${e?.message}`);
         }

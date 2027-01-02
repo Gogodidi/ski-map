@@ -19,7 +19,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_BODY_BYTES = 80 * 1024;
 const MAX_PHOTO_BYTES = 48 * 1024;
 const MAX_PHOTO_SIDE = 512;
-const LOCATION_FIELDS = ['lat', 'lon', 'ele', 'heading', 'speed', 'accuracy', 'at', 'sos'];
+const LOCATION_FIELDS = ['lat', 'lon', 'ele', 'heading', 'speed', 'accuracy', 'at', 'sos', 'sosAt'];
+const CALL_FIELDS = ['sos', 'sosAt'];
 const SAME_FIX_MS = 5000;
 /** The Bluetooth packet has room for this many different members. */
 const SLOTS = 32;
@@ -118,9 +119,11 @@ function withoutPosition(row) {
   return out;
 }
 
-const positionOf = (row) => Object.fromEntries(LOCATION_FIELDS.filter((f) => f !== 'sos' && row[f] !== undefined).map((f) => [f, row[f]]));
+const positionOf = (row) => Object.fromEntries(LOCATION_FIELDS.filter((f) => !CALL_FIELDS.includes(f) && row[f] !== undefined).map((f) => [f, row[f]]));
 
 const memberId = (row) => row.rowKey.slice(2);
+
+const callsForHelp = (row, now) => row.sos === true && now - (row.saidAt ?? 0) < LOCATION_TTL_MS;
 
 /** A free number. They go round, so that the number of someone who just left is not soon someone else's. */
 function freeSlot({ team, members }) {
@@ -159,7 +162,9 @@ function view(state, meId, now) {
         photo: m.photo || '',
         slot: m.slot ?? null,
         // The member calls the team for help, maybe without knowing where they are.
-        sos: m.sos === true && now - (m.saidAt ?? 0) < LOCATION_TTL_MS,
+        sos: callsForHelp(m, now),
+        // When this call began. It tells one call from the next.
+        sosAt: callsForHelp(m, now) ? m.sosAt ?? 0 : 0,
         // When the member last shared, stopped or called. What Bluetooth heard before that is out of date.
         saidAt: m.saidAt ?? 0,
         location: fresh
@@ -329,6 +334,19 @@ export function createApi(store, { clock = Date.now, fetcher, log, senders } = {
     return { status: 201, json: { ...view(after, id, now), token } };
   }
 
+  /** Wakes the others' phones, once when a call for help begins and once when it ends. */
+  const tellSos = (code, ctx, event, sosAt, now) =>
+    push.send(code, {
+      from: ctx.id,
+      who: ctx.me.name,
+      to: ctx.state.members.map(memberId).filter((id) => id !== ctx.id),
+      event,
+      id: `sos-${ctx.id}`,
+      at: now,
+      until: now + LOCATION_TTL_MS,
+      data: { sos: ctx.id, call: event === 'sos' ? String(sosAt) : `${sosAt}-end` },
+    });
+
   /**
    * Writes a position and the call for help into the member's own row, but only if that row is still as it
    * was when the request was let in. So neither outlives a stop, a leave or a removal that came meanwhile.
@@ -337,13 +355,15 @@ export function createApi(store, { clock = Date.now, fetcher, log, senders } = {
     let { me } = ctx;
     for (let attempt = 0; attempt < 4; attempt += 1) {
       const isNewer = position && !(me.at && position.at < me.at - SAME_FIX_MS);
-      const calls = sos ?? me.sos === true;
+      const called = callsForHelp(me, now);
+      const calls = sos ?? called;
       // Phones repeat the call with every sync, so that it gets through without a new position.
-      if (!isNewer && calls === (me.sos === true)) return;
+      if (!isNewer && calls === (me.sos === true) && calls === called) return;
       const next = { ...withoutPosition(me), ...(isNewer ? position : positionOf(me)), seenAt: now, saidAt: now };
-      if (calls) next.sos = true;
+      if (calls) Object.assign(next, { sos: true, sosAt: called ? me.sosAt ?? 0 : now });
       if (await store.replace(next, me.etag)) {
         ctx.state.members[ctx.state.members.indexOf(ctx.me)] = next;
+        if (calls !== called) await tellSos(code, ctx, calls ? 'sos' : 'sosEnd', calls ? now : me.sosAt ?? 0, now);
         return;
       }
       const latest = await store.get(code, me.rowKey);
@@ -361,7 +381,10 @@ export function createApi(store, { clock = Date.now, fetcher, log, senders } = {
   async function stopSharing(code, ctx, now) {
     let { me } = ctx;
     for (let attempt = 0; attempt < 8 && me; attempt += 1) {
-      if (await store.replace({ ...withoutPosition(me), stops: (me.stops ?? 0) + 1, saidAt: now }, me.etag)) return;
+      if (await store.replace({ ...withoutPosition(me), stops: (me.stops ?? 0) + 1, saidAt: now }, me.etag)) {
+        if (callsForHelp(me, now)) await tellSos(code, ctx, 'sosEnd', me.sosAt ?? 0, now);
+        return;
+      }
       me = await store.get(code, me.rowKey);
     }
     if (me) fail(503, 'try_again');
