@@ -263,7 +263,7 @@ final class MainViewModel: ObservableObject {
             .sink { [weak self] loc in
                 guard let self else { return }
                 self.webViewPool.updateLocation(loc)
-                self.bleSafetyRope.updateLocation(loc)
+                self.bleSafetyRope.updateLocation(loc, at: self.locationManager.userLocationAt)
                 if let loc {
                     self.teamBackend.updateMyLocation(loc, at: self.locationManager.userLocationAt)
                     self.familyWatch.updateLocation(loc, at: self.locationManager.userLocationAt)

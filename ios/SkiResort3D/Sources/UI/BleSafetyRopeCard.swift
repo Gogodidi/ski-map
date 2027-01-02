@@ -80,6 +80,11 @@ struct BleSafetyRopeCard: View {
                     }
                 }
             }
+
+            if manager.isActive && manager.notificationsOff {
+                limitRow(s.bleNotificationsOff, systemImage: "bell.slash", color: GS.Color.warning)
+            }
+            limits(strings: s)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .gsCard(cornerRadius: GS.Radius.lg)
@@ -95,6 +100,26 @@ struct BleSafetyRopeCard: View {
     }
 
     // MARK: Pieces
+
+    private func limits(strings s: AppStrings) -> some View {
+        VStack(alignment: .leading, spacing: GS.Space.s4) {
+            ForEach(s.bleLimits, id: \.self) { line in
+                limitRow(line, systemImage: "circle.fill", color: GS.Color.text2)
+            }
+        }
+    }
+
+    private func limitRow(_ text: String, systemImage: String, color: Color) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: GS.Space.s8) {
+            Image(systemName: systemImage)
+                .font(systemImage == "circle.fill" ? .system(size: 5) : GS.Font.footnote)
+                .accessibilityHidden(true)
+            Text(text)
+                .font(GS.Font.footnote)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundColor(color)
+    }
 
     @ViewBuilder
     private func header(strings s: AppStrings) -> some View {
@@ -123,7 +148,7 @@ struct BleSafetyRopeCard: View {
             .background(RoundedRectangle(cornerRadius: GS.Radius.md, style: .continuous).fill(GS.Color.sunken))
             .overlay(RoundedRectangle(cornerRadius: GS.Radius.md, style: .continuous).strokeBorder(GS.Color.borderStrong, lineWidth: 1))
         Button(s.bleStart) {
-            manager.start(ropeCode: codeInput)
+            manager.start(ropeCode: codeInput, strings: s)
         }
         .buttonStyle(GSSecondaryButtonStyle(fullWidth: false))
     }
