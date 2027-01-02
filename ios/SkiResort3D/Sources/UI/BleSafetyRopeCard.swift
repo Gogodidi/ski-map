@@ -1,13 +1,12 @@
 import SwiftUI
 import UIKit
 
-/// BLE safety rope card on the Team tab (NATIVE-SCREENS 6.1, BL1–BL10).
+/// Teammates nearby without a signal. Nothing to set up: it runs by itself while positions are shared.
 struct BleSafetyRopeCard: View {
     @ObservedObject var manager: BleSafetyRopeManager
+    @ObservedObject var team: LiveTeamBackend
     let units: UnitSystem
     let strings: AppStrings
-    @State private var codeInput = "SNOW01"
-    @State private var confirmSos = false
     @State private var lastProximity: [Int: RopeProximity] = [:]
 
     var body: some View {
@@ -24,35 +23,27 @@ struct BleSafetyRopeCard: View {
                     stateChip(strings: s)
                 }
             }
+            Text(s.bleAutomatic)
+                .font(GS.Font.footnote)
+                .foregroundColor(GS.Color.text2)
+                .fixedSize(horizontal: false, vertical: true)
 
-            if !manager.isActive {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: GS.Space.s8) { startControls(strings: s) }
-                    VStack(alignment: .leading, spacing: GS.Space.s8) { startControls(strings: s) }
-                }
-            } else {
-                HStack(spacing: GS.Space.s8) {
-                    Text("\(s.bleCodeLabel) \(manager.ropeCode)")
-                        .font(GS.Font.headline.monospaced())
+            Toggle(isOn: $manager.alertsWhenLost) {
+                VStack(alignment: .leading, spacing: GS.Space.s2) {
+                    Text(s.bleLostSwitch)
+                        .font(GS.Font.headline)
                         .foregroundColor(GS.Color.text)
-                    Spacer(minLength: GS.Space.s8)
-                    Button(role: .destructive) {
-                        manager.stop()
-                    } label: {
-                        Text(s.bleStop)
-                            .font(GS.Font.headline)
-                            .foregroundColor(GS.Color.danger)
-                            .padding(.horizontal, GS.Space.s12)
-                            .frame(minWidth: GS.Size.tapMin, minHeight: GS.Size.tapMin)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
+                    Text(s.bleLostSwitchBody)
+                        .font(GS.Font.footnote)
+                        .foregroundColor(GS.Color.text2)
                 }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .tint(GS.Color.accent)
+            .frame(minHeight: GS.Size.tapMin)
 
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: GS.Space.s8) { toggles(strings: s) }
-                    VStack(spacing: GS.Space.s8) { toggles(strings: s) }
-                }
+            if manager.isActive {
+                waitButton(strings: s)
 
                 if manager.peers.isEmpty {
                     VStack(spacing: GS.Space.s4) {
@@ -88,12 +79,6 @@ struct BleSafetyRopeCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .gsCard(cornerRadius: GS.Radius.lg)
-        .confirmationDialog(s.bleSosConfirm, isPresented: $confirmSos, titleVisibility: .visible) {
-            Button(s.bleSosSend, role: .destructive) {
-                manager.sosAlert = true
-            }
-            Button(s.cancel, role: .cancel) {}
-        }
         .onChange(of: manager.peers) { peers in
             announceLostPeers(peers, strings: s)
         }
@@ -129,71 +114,42 @@ struct BleSafetyRopeCard: View {
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
         HelpButton(topic: "rope-ios", strings: s)
-        GSChip(text: s.bleOfflineTag, systemImage: "wifi.slash")
     }
 
     private func stateChip(strings s: AppStrings) -> some View {
-        GSChip(text: s.bleStateLabel(manager.bluetoothStateText), systemImage: "antenna.radiowaves.left.and.right")
+        GSChip(
+            text: manager.isActive ? s.bleStateLabel(manager.bluetoothStateText) : s.bleStateIdle,
+            systemImage: "antenna.radiowaves.left.and.right"
+        )
     }
 
-    @ViewBuilder
-    private func startControls(strings s: AppStrings) -> some View {
-        TextField(s.bleCodePlaceholder, text: $codeInput)
-            .font(GS.Font.body.monospaced())
-            .textInputAutocapitalization(.characters)
-            .autocorrectionDisabled()
-            .submitLabel(.done)
-            .foregroundColor(GS.Color.text)
-            .padding(.horizontal, GS.Space.s12)
-            .frame(minWidth: 140, minHeight: GS.Size.tapMin)
-            .background(RoundedRectangle(cornerRadius: GS.Radius.md, style: .continuous).fill(GS.Color.sunken))
-            .overlay(RoundedRectangle(cornerRadius: GS.Radius.md, style: .continuous).strokeBorder(GS.Color.borderStrong, lineWidth: 1))
-        Button(s.bleStart) {
-            manager.start(ropeCode: codeInput, strings: s)
-        }
-        .buttonStyle(GSSecondaryButtonStyle(fullWidth: false))
-    }
-
-    @ViewBuilder
-    private func toggles(strings s: AppStrings) -> some View {
-        // BL7 wait for me: warning outline and filled icon when on.
+    private func waitButton(strings s: AppStrings) -> some View {
         RopeToggleButton(
             title: s.bleWait,
             systemImage: manager.waitForMe ? "hand.raised.fill" : "hand.raised",
             isOn: manager.waitForMe,
-            onStyle: .warning,
             strings: s
         ) {
             manager.waitForMe.toggle()
         }
-        // BL8 SOS alert: confirm before broadcasting; turning it off needs no confirmation.
-        RopeToggleButton(
-            title: s.bleSosAlert,
-            systemImage: "sos",
-            isOn: manager.sosAlert,
-            onStyle: .sos,
-            strings: s
-        ) {
-            if manager.sosAlert {
-                manager.sosAlert = false
-            } else {
-                confirmSos = true
-            }
-        }
+    }
+
+    private func name(_ slot: Int) -> String {
+        team.members.first { $0.slot == slot }?.name ?? strings.a11yPeerSlot(slot)
     }
 
     private func peerRow(_ peer: SafetyRopePeer, strings s: AppStrings) -> some View {
         let distance = peer.distanceM.map { UnitFormatter.formatDistance($0, units: units) }
         let reach = distance ?? s.bleSignal(peer.rssi)
         let proximity = Self.proximityStyle(peer.proximity, strings: s)
-        var spoken = [s.a11yPeerSlot(peer.memberSlot)]
+        var spoken = [name(peer.memberSlot)]
         if peer.packet.sosAlert { spoken.append("SOS") } else if peer.packet.waitForMe { spoken.append(s.bleWait) }
         spoken.append(distance.map { s.t("距離 ", "距離 ", "") + $0 } ?? reach)
         spoken.append(proximity.text)
 
         return HStack(spacing: GS.Space.s8) {
-            Text("#\(peer.memberSlot)")
-                .font(GS.Font.headline.monospacedDigit())
+            Text(name(peer.memberSlot))
+                .font(GS.Font.headline)
                 .foregroundColor(GS.Color.text)
             if peer.packet.sosAlert {
                 Text("SOS")
@@ -236,26 +192,20 @@ struct BleSafetyRopeCard: View {
             }
         }
         lastProximity = next
-        guard !newlyLost.isEmpty else { return }
+        guard manager.alertsWhenLost, !newlyLost.isEmpty else { return }
         UINotificationFeedbackGenerator().notificationOccurred(.warning)
         let text = newlyLost
-            .map { s.a11yPeerSlot($0) + s.t("，", "、", ", ") + s.bleProximityLost }
+            .map { name($0) + s.t("，", "、", ", ") + s.bleProximityLost }
             .joined(separator: s.t("；", "。", "; "))
         UIAccessibility.post(notification: .announcement, argument: text)
     }
 }
 
-/// Two side-by-side toggle buttons, 48 tall. Label never holds the state; value says on/off.
+/// Toggle button, 48 tall. Label never holds the state; value says on/off.
 private struct RopeToggleButton: View {
-    enum OnStyle {
-        case warning
-        case sos
-    }
-
     let title: String
     let systemImage: String
     let isOn: Bool
-    let onStyle: OnStyle
     let strings: AppStrings
     let action: () -> Void
 
@@ -263,14 +213,14 @@ private struct RopeToggleButton: View {
         Button(action: action) {
             Label(title, systemImage: systemImage)
                 .font(GS.Font.headline)
-                .foregroundColor(foreground)
+                .foregroundColor(isOn ? GS.Color.warning : GS.Color.text)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, GS.Space.s12)
                 .frame(maxWidth: .infinity, minHeight: GS.Size.tapMin)
-                .background(RoundedRectangle(cornerRadius: GS.Radius.md, style: .continuous).fill(background))
+                .background(RoundedRectangle(cornerRadius: GS.Radius.md, style: .continuous).fill(GS.Color.surface2))
                 .overlay(
                     RoundedRectangle(cornerRadius: GS.Radius.md, style: .continuous)
-                        .strokeBorder(border, lineWidth: isOn && onStyle == .warning ? 2 : 1)
+                        .strokeBorder(isOn ? GS.Color.warning : GS.Color.border, lineWidth: isOn ? 2 : 1)
                 )
                 .contentShape(RoundedRectangle(cornerRadius: GS.Radius.md, style: .continuous))
         }
@@ -278,20 +228,5 @@ private struct RopeToggleButton: View {
         .accessibilityLabel(Text(title))
         .accessibilityValue(Text(isOn ? strings.a11yToggleOn : strings.a11yToggleOff))
         .accessibilityAddTraits(isOn ? [.isSelected] : [])
-    }
-
-    private var foreground: Color {
-        guard isOn else { return GS.Color.text }
-        return onStyle == .sos ? GS.Color.onSos : GS.Color.warning
-    }
-
-    private var background: Color {
-        guard isOn else { return GS.Color.surface2 }
-        return onStyle == .sos ? GS.Color.sos : GS.Color.surface2
-    }
-
-    private var border: Color {
-        guard isOn else { return GS.Color.border }
-        return onStyle == .sos ? GS.Color.sos : GS.Color.warning
     }
 }

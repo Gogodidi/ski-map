@@ -5,9 +5,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.put
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -38,9 +41,10 @@ data class TeamSnapshot(
     val share: Int = 0,
     val team: Team,
     val members: List<Member>,
+    val meetups: List<Meetup> = emptyList(),
 ) {
     @Serializable
-    data class Team(val id: String, val code: String, val name: String, val captainId: String)
+    data class Team(val id: String, val code: String, val name: String, val captainId: String, val rope: String? = null)
 
     @Serializable
     data class Member(
@@ -50,6 +54,11 @@ data class TeamSnapshot(
         val emoji: String = "",
         val photo: String = "",
         val location: Location? = null,
+        val slot: Int? = null,
+        /** Calls the team for help, maybe without a position. */
+        val sos: Boolean = false,
+        /** When the member last shared, called or stopped, on the service's clock. */
+        val saidAt: Long = 0L,
     )
 
     @Serializable
@@ -63,12 +72,23 @@ data class TeamSnapshot(
     )
 }
 
+/** What goes to the team while this phone shares. */
+data class TeamUpload(
+    /** [TeamSnapshot.share] of the last answer. */
+    val share: Int,
+    /** I call for help. Sent each time, so that it gets through without a new position. */
+    val sos: Boolean,
+    /** null when there is nothing new. */
+    val position: LiveMemberLocation?,
+    /** Age of the fix instead of a clock time, so a wrong phone clock does no harm. */
+    val ageMs: Long,
+)
+
 interface TeamApi {
     suspend fun create(teamName: String, profile: TeamProfile): TeamSnapshot
     suspend fun join(code: String, profile: TeamProfile): TeamSnapshot
 
-    /** @param ageMs age of the fix instead of a clock time, so a wrong phone clock does no harm. */
-    suspend fun sync(m: TeamMembership, position: LiveMemberLocation?, ageMs: Long, share: Int): TeamSnapshot
+    suspend fun sync(m: TeamMembership, sent: TeamUpload?): TeamSnapshot
     suspend fun updateProfile(m: TeamMembership, profile: TeamProfile): TeamSnapshot
     suspend fun photo(m: TeamMembership, memberId: String): ByteArray
     suspend fun deleteMyPosition(m: TeamMembership)
@@ -76,19 +96,20 @@ interface TeamApi {
     suspend fun disband(m: TeamMembership)
     suspend fun makeCaptain(m: TeamMembership, memberId: String): TeamSnapshot
     suspend fun remove(m: TeamMembership, memberId: String): TeamSnapshot
+    suspend fun saveMeetup(m: TeamMembership, meetup: Meetup): TeamSnapshot
+    suspend fun cancelMeetup(m: TeamMembership, id: String): TeamSnapshot
+
+    /** Without an [answer] it only says that this version has arrived. */
+    suspend fun answerMeetup(m: TeamMembership, id: String, rev: Int, answer: String?): TeamSnapshot
+
+    /** @return whether the service can really send push messages to this phone. */
+    suspend fun registerPush(m: TeamMembership, address: PushAddress): Boolean
+    suspend fun removePush(m: TeamMembership)
 }
 
 /** Client of the team location service in `/server`. */
 class TeamApiClient(private val baseUrl: String) : TeamApi {
     private val json = Json { ignoreUnknownKeys = true }
-
-    private fun profileJson(profile: TeamProfile): JsonObject = buildJsonObject {
-        put("name", profile.name)
-        put("emoji", profile.emoji)
-        // null removes an earlier photo.
-        val photo = profile.photo
-        if (photo == null) put("photo", JsonNull) else put("photo", Base64.getEncoder().encodeToString(photo))
-    }
 
     override suspend fun create(teamName: String, profile: TeamProfile) =
         snapshot("POST", "teams", null, buildJsonObject { put("name", teamName); put("profile", profileJson(profile)) })
@@ -96,12 +117,15 @@ class TeamApiClient(private val baseUrl: String) : TeamApi {
     override suspend fun join(code: String, profile: TeamProfile) =
         snapshot("POST", "teams/$code/members", null, buildJsonObject { put("profile", profileJson(profile)) })
 
-    override suspend fun sync(m: TeamMembership, position: LiveMemberLocation?, ageMs: Long, share: Int) =
+    override suspend fun sync(m: TeamMembership, sent: TeamUpload?) =
         snapshot(
             "POST", "teams/${m.code}/sync", m.token,
             buildJsonObject {
-                if (position != null) {
-                    put("share", share)
+                if (sent != null) {
+                    put("share", sent.share)
+                    put("sos", sent.sos)
+                }
+                sent?.position?.let { position ->
                     put(
                         "location",
                         buildJsonObject {
@@ -110,7 +134,7 @@ class TeamApiClient(private val baseUrl: String) : TeamApi {
                             position.ele?.takeIf { it.isFinite() }?.let { put("ele", it) }
                             position.headingDeg?.takeIf { it.isFinite() }?.let { put("heading", it.toDouble()) }
                             position.speedMps?.takeIf { it.isFinite() }?.let { put("speed", it.toDouble()) }
-                            put("ageMs", ageMs)
+                            put("ageMs", sent.ageMs)
                         },
                     )
                 }
@@ -146,6 +170,38 @@ class TeamApiClient(private val baseUrl: String) : TeamApi {
     override suspend fun remove(m: TeamMembership, memberId: String) =
         snapshot("DELETE", "teams/${m.code}/members/$memberId", m.token, null)
 
+    override suspend fun saveMeetup(m: TeamMembership, meetup: Meetup) =
+        snapshot(
+            "PUT", "teams/${m.code}/meetups/${meetup.id}", m.token,
+            buildJsonObject {
+                put("at", meetup.at)
+                put("resort", meetup.resort)
+                put("place", json.encodeToJsonElement(meetup.place))
+                put("invite", JsonArray(meetup.people.map { JsonPrimitive(it.id) }))
+            },
+        )
+
+    override suspend fun cancelMeetup(m: TeamMembership, id: String) =
+        snapshot("DELETE", "teams/${m.code}/meetups/$id", m.token, null)
+
+    override suspend fun answerMeetup(m: TeamMembership, id: String, rev: Int, answer: String?) =
+        snapshot(
+            "POST", "teams/${m.code}/meetups/$id/answer", m.token,
+            buildJsonObject { put("rev", rev); answer?.let { put("answer", it) } },
+        )
+
+    override suspend fun registerPush(m: TeamMembership, address: PushAddress): Boolean {
+        val bytes = send(
+            "PUT", "teams/${m.code}/me/push", m.token,
+            buildJsonObject { put("kind", "fcm"); put("token", address.token); put("lang", address.lang); put("tz", address.tz) },
+        )
+        return runCatching { json.decodeFromString<Map<String, Boolean>>(bytes.decodeToString())["push"] == true }.getOrDefault(false)
+    }
+
+    override suspend fun removePush(m: TeamMembership) {
+        send("DELETE", "teams/${m.code}/me/push", m.token, null)
+    }
+
     private suspend fun snapshot(method: String, path: String, token: String?, body: JsonObject?): TeamSnapshot {
         val bytes = send(method, path, token, body)
         return runCatching { json.decodeFromString<TeamSnapshot>(bytes.decodeToString()) }
@@ -154,16 +210,24 @@ class TeamApiClient(private val baseUrl: String) : TeamApi {
     }
 
     private suspend fun send(method: String, path: String, token: String?, body: JsonObject?): ByteArray =
-        callService("$baseUrl/$path", method, token, body) { TeamApiException(problemOf(it)) }
+        callService("$baseUrl/$path", method, token, body) { TeamApiException(teamProblemOf(it)) }
+}
 
-    private fun problemOf(code: String?): TeamProblem = when (code) {
-        null, "server_error", "try_again" -> TeamProblem.OFFLINE
-        "not_member" -> TeamProblem.NOT_MEMBER
-        "team_not_found" -> TeamProblem.TEAM_NOT_FOUND
-        "team_full" -> TeamProblem.TEAM_FULL
-        "slow_down" -> TeamProblem.SLOW_DOWN
-        else -> TeamProblem.FAILED
-    }
+internal fun profileJson(profile: TeamProfile): JsonObject = buildJsonObject {
+    put("name", profile.name)
+    put("emoji", profile.emoji)
+    // null removes an earlier photo.
+    val photo = profile.photo
+    if (photo == null) put("photo", JsonNull) else put("photo", Base64.getEncoder().encodeToString(photo))
+}
+
+internal fun teamProblemOf(code: String?): TeamProblem = when (code) {
+    null, "server_error", "try_again" -> TeamProblem.OFFLINE
+    "not_member" -> TeamProblem.NOT_MEMBER
+    "team_not_found" -> TeamProblem.TEAM_NOT_FOUND
+    "team_full" -> TeamProblem.TEAM_FULL
+    "slow_down" -> TeamProblem.SLOW_DOWN
+    else -> TeamProblem.FAILED
 }
 
 /**

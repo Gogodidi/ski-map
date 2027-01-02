@@ -1,0 +1,150 @@
+package app.skiresort3d.data.trips
+
+import android.content.Context
+import app.skiresort3d.data.team.TeamApiException
+import app.skiresort3d.data.team.TeamProblem
+import app.skiresort3d.data.team.TeamProfile
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
+
+interface TripStorage {
+    var trips: String?
+}
+
+/** App-private and left out of backups, like the team: whoever has the token is that member. */
+class DeviceTripStorage(context: Context) : TripStorage {
+    private val prefs = context.applicationContext.getSharedPreferences("trips_v1", Context.MODE_PRIVATE)
+    override var trips: String?
+        get() = prefs.getString("trips", null)
+        set(value) = prefs.edit().putString("trips", value).apply()
+}
+
+/**
+ * The ski trips this phone is in. Every change goes to the service first, so what is shown is what the
+ * group sees; without a signal the last known plan stays readable. Calls throw [TeamApiException].
+ */
+class TripStore(
+    private val api: TripApi,
+    private val storage: TripStorage,
+    private val profile: () -> TeamProfile,
+) {
+    private val json = Json { ignoreUnknownKeys = true }
+    private val type = ListSerializer(SavedTrip.serializer())
+    private val calls = Mutex()
+    private val _trips = MutableStateFlow(
+        storage.trips?.let { runCatching { json.decodeFromString(type, it) }.getOrNull() }.orEmpty().filter { it.snapshot.trip != null },
+    )
+    val trips: StateFlow<List<SavedTrip>> = _trips.asStateFlow()
+
+    fun trip(id: String?): SavedTrip? = _trips.value.firstOrNull { it.id == id }
+
+    suspend fun invite(code: String): TripInvite = api.invite(code)
+
+    /** @return the trip's id */
+    suspend fun create(name: String, trip: TripSnapshot.Trip): String = calls.withLock { enter(profile()) { api.create(name, trip, it) } }
+
+    suspend fun join(code: String): String = calls.withLock {
+        _trips.value.firstOrNull { it.code == code }?.id ?: enter(profile()) { api.join(code, it) }
+    }
+
+    private suspend fun enter(profile: TeamProfile, request: suspend (TeamProfile) -> TripSnapshot): String {
+        val snapshot = request(profile)
+        val token = snapshot.token ?: throw TeamApiException(TeamProblem.FAILED)
+        if (snapshot.trip == null) throw TeamApiException(TeamProblem.FAILED)
+        val saved = SavedTrip(snapshot.team.id, snapshot.me, token, snapshot.copy(token = null), profile.hashCode())
+        save(_trips.value + saved)
+        // The answer to joining has no days yet. This also tells the service that its answer arrived.
+        runCatching { put(saved, api.get(saved)) }
+        return saved.id
+    }
+
+    /** @return ids of trips that are gone, or that this phone was removed from. */
+    suspend fun refresh(): List<String> = calls.withLock {
+        val gone = mutableListOf<String>()
+        var offline: TeamApiException? = null
+        for (trip in _trips.value) {
+            try {
+                val profile = profile()
+                if (profile.name.isNotBlank() && profile.hashCode() != trip.profileKey) {
+                    api.updateProfile(trip, profile)
+                    save(_trips.value.map { if (it.id == trip.id) it.copy(profileKey = profile.hashCode()) else it })
+                }
+                put(trip, api.get(trip))
+            } catch (e: TeamApiException) {
+                if (e.problem == TeamProblem.NOT_MEMBER) {
+                    drop(trip.id)
+                    gone += trip.id
+                } else {
+                    offline = e
+                }
+            }
+        }
+        offline?.let { throw it }
+        gone
+    }
+
+    suspend fun change(id: String, name: String, trip: TripSnapshot.Trip) = update(id) { api.change(it, name, trip) }
+
+    suspend fun saveDay(id: String, date: String, day: TripDay) = update(id) {
+        try {
+            api.saveDay(it, date, day)
+        } catch (e: TripDayChangedException) {
+            // Show what the other person wrote before anyone replaces it.
+            runCatching { put(it, api.get(it)) }
+            throw e
+        }
+    }
+
+    /** @param date null for the whole trip, otherwise only that night. */
+    suspend fun saveLodging(id: String, place: TripPlace?, date: String? = null) = update(id) {
+        val me = it.me ?: throw TeamApiException(TeamProblem.NOT_MEMBER)
+        if (date == null) api.saveLodging(it, place, me.stays)
+        else api.saveLodging(it, me.stay, if (place == null) me.stays - date else me.stays + (date to place))
+    }
+
+    suspend fun removeMember(id: String, memberId: String) = update(id) {
+        api.removeMember(it, memberId)
+        api.get(it)
+    }
+
+    suspend fun leave(id: String) = end(id) { api.leave(it) }
+
+    suspend fun delete(id: String) = end(id) { api.delete(it) }
+
+    private suspend fun end(id: String, request: suspend (SavedTrip) -> Unit) = calls.withLock {
+        val trip = trip(id) ?: return@withLock
+        try {
+            request(trip)
+        } catch (e: TeamApiException) {
+            if (e.problem != TeamProblem.NOT_MEMBER) throw e
+        }
+        drop(id)
+    }
+
+    private suspend fun update(id: String, request: suspend (SavedTrip) -> TripSnapshot) = calls.withLock {
+        val trip = trip(id) ?: throw TeamApiException(TeamProblem.NOT_MEMBER)
+        try {
+            put(trip, request(trip))
+        } catch (e: TeamApiException) {
+            if (e.problem == TeamProblem.NOT_MEMBER) drop(id)
+            throw e
+        }
+    }
+
+    private fun put(trip: SavedTrip, snapshot: TripSnapshot) {
+        if (snapshot.trip == null) return
+        save(_trips.value.map { if (it.id == trip.id) it.copy(snapshot = snapshot.copy(token = null)) else it })
+    }
+
+    private fun drop(id: String) = save(_trips.value.filterNot { it.id == id })
+
+    private fun save(trips: List<SavedTrip>) {
+        _trips.value = trips
+        storage.trips = json.encodeToString(type, trips)
+    }
+}

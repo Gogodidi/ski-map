@@ -22,13 +22,20 @@ final class RopeAlertTests: XCTestCase {
         let center = Center()
         let alerts = RopeAlerts(center: center)
         alerts.strings = AppStrings(language: .en)
-        alerts.planLost(slot: 3, afterSec: 45)
-        alerts.planLost(slot: 4, afterSec: 45)
+        alerts.planLost(slot: 3, who: "Mei", afterSec: 45)
+        alerts.planLost(slot: 4, who: "Jo", afterSec: 45)
         alerts.cancelLost(slot: 3)
         await alerts.settle()
         XCTAssertEqual(Array(center.pending.keys), [RopeAlerts.lostId(4)])
         let trigger = center.pending[RopeAlerts.lostId(4)]?.trigger as? UNTimeIntervalNotificationTrigger
         XCTAssertEqual(trigger?.timeInterval, 45)
+
+        XCTAssertEqual(center.pending[RopeAlerts.lostId(4)]?.content.title, "Lost contact with Jo")
+
+        alerts.teammateAsks(slot: 3, who: "Mei", sos: true)
+        alerts.cancelAllLost()
+        await alerts.settle()
+        XCTAssertEqual(center.pending.values.map(\.content.title), ["SOS from Mei"])
 
         alerts.cancelAll()
         await alerts.settle()

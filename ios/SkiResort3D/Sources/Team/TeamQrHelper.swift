@@ -10,6 +10,12 @@ enum TeamQrHelper {
         "skiresort3d://join/\(code.trimmingCharacters(in: .whitespacesAndNewlines).uppercased())"
     }
 
+    /// The page that shows a ski trip's invitation, also to friends without the app.
+    static func tripURL(for code: String) -> URL {
+        URL(string: "\(TeamConfig.apiBaseURL.absoluteString)/join#\(code)")!
+    }
+
+    /// Takes a code, a link, or a whole message with a link in it.
     static func parseJoinCode(from raw: String) -> String? {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         if let url = URL(string: trimmed), url.scheme == "skiresort3d", url.host == "join" {
@@ -19,6 +25,9 @@ enum TeamQrHelper {
         let upper = trimmed.uppercased()
         if upper.count == 6, upper.allSatisfy({ $0.isLetter || $0.isNumber }) {
             return upper
+        }
+        if let link = trimmed.range(of: "join[/#][A-Za-z0-9]{6}(?![A-Za-z0-9])", options: .regularExpression) {
+            return String(trimmed[link].suffix(6)).uppercased()
         }
         return nil
     }

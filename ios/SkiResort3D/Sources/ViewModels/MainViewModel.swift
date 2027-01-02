@@ -1,10 +1,11 @@
 import Foundation
+import UserNotifications
 import Combine
 import SwiftUI
 
 enum MainTab: Hashable {
     case resorts
-    case explore
+    case trips
     case records
     case team
 }
@@ -43,7 +44,14 @@ final class MainViewModel: ObservableObject {
     @Published var downloadStatuses: [String: PackDownloadStatus] = [:]
     @Published var updatablePackIds: Set<String> = []
     @Published var pendingPackPrompt: ResortItem?
-    @Published var activeResortSession: ActiveResortSession?
+    @Published var activeResortSession: ActiveResortSession? {
+        didSet {
+            guard activeResortSession == nil else { return }
+            lodgingPick = nil
+            webViewPool.mapRequest = nil
+        }
+    }
+    private var lodgingPick: LodgingPick?
     /// Runs and lifts of the ski day that is open in Records.
     @Published private(set) var dayAnalysis: TrackDayAnalysis?
     @Published var savedTracks: [TrackRecord] = []
@@ -67,7 +75,6 @@ final class MainViewModel: ObservableObject {
     /// Name and avatar are asked for before anything else, once. The rest of the app opens after it.
     @Published private(set) var profileSetupOpen: Bool
     private var urlAfterSetup: URL?
-    @Published var showLocationDenied = false
     /// A recording was not started, because it would stay empty.
     @Published var showRecordingLocationDenied = false
     /// Starts once the user has answered the location prompt.
@@ -83,6 +90,7 @@ final class MainViewModel: ObservableObject {
 
     let settingsStore: SettingsStore
     let resortSortStore: ResortSortStore
+    let dayRouteStore: DayRouteStore
     let packRepository: PackRepository
     let packDownloadManager: PackDownloadManager
     let updateManager: AppUpdateManager
@@ -93,6 +101,8 @@ final class MainViewModel: ObservableObject {
     let familyWatch: FamilyWatchSharing
     let bleSafetyRope: BleSafetyRopeManager
     let teamBackend: LiveTeamBackend
+    let trips: TripsModel
+    let meetupFlow = MeetupFlow()
     let reliveExportBridge = ReliveExportBridge()
 
     private var cancellables = Set<AnyCancellable>()
@@ -105,10 +115,12 @@ final class MainViewModel: ObservableObject {
     init(
         settingsStore: SettingsStore? = nil,
         resortSortStore: ResortSortStore? = nil,
+        dayRouteStore: DayRouteStore? = nil,
         packRepository: PackRepository = .shared,
         database: SkiResortDatabase = .shared,
         teamBackend: LiveTeamBackend? = nil,
-        familyWatch: FamilyWatchSharing? = nil
+        familyWatch: FamilyWatchSharing? = nil,
+        trips: TripsModel? = nil
     ) {
         // First, before this launch writes anything: an existing manifest means the app ran before.
         self.wasUpdated = WhatsNewHistory.recordLaunch(
@@ -119,6 +131,7 @@ final class MainViewModel: ObservableObject {
         )
         self.settingsStore = settingsStore ?? SettingsStore()
         self.resortSortStore = resortSortStore ?? ResortSortStore()
+        self.dayRouteStore = dayRouteStore ?? DayRouteStore()
         self.packRepository = packRepository
         self.packDownloadManager = PackDownloadManager(repository: packRepository)
         self.updateManager = AppUpdateManager()
@@ -130,6 +143,7 @@ final class MainViewModel: ObservableObject {
         self.bleSafetyRope = BleSafetyRopeManager()
         let team = teamBackend ?? LiveTeamBackend()
         self.teamBackend = team
+        self.trips = trips ?? TripsModel(team: team)
         self.profileSetupOpen = team.profile.trimmedName.isEmpty || !team.profile.hasAvatar
         self.catalog = packRepository.loadCatalog()
         self.remoteManifest = packDownloadManager.getCachedManifest()
@@ -183,14 +197,34 @@ final class MainViewModel: ObservableObject {
             }
             .store(in: &cancellables)
 
-        // The switch must not say "on" when iOS gives no positions.
-        Publishers.CombineLatest(self.locationManager.$authorizationStatus, self.teamBackend.$isSharing)
+        // The team sees where I am while I record, and only then.
+        self.locationManager.$recordingState
+            .removeDuplicates()
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] status, sharing in
-                guard let self, sharing, status == .denied || status == .restricted else { return }
-                self.teamBackend.setSharing(false)
+            .sink { [weak self] state in self?.teamBackend.setRecording(state) }
+            .store(in: &cancellables)
+        self.locationManager.onForgotten = { [weak self] in self?.endForgottenRecording() }
+
+        // Bluetooth goes with it, for where there is no signal. The system asks for permission with the first start.
+        Publishers.CombineLatest3(self.teamBackend.$isSharing, self.teamBackend.$rope, self.teamBackend.$isSos)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] sharing, rope, sos in self?.keepRopeInStep(sharing: sharing, rope: rope, sos: sos) }
+            .store(in: &cancellables)
+        self.bleSafetyRope.nameOf = { [weak self] slot in
+            self?.teamBackend.members.first { $0.slot == slot }?.name
+        }
+        self.bleSafetyRope.$peers
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                // When it stops there are no peers any more, but what they last said stays true.
+                guard let self, self.bleSafetyRope.isActive else { return }
+                self.teamBackend.setNearby(self.bleSafetyRope.reports)
             }
             .store(in: &cancellables)
+        self.teamBackend.onTeammateSos = { [weak self] member in
+            guard let self, let slot = member.slot else { return }
+            self.bleSafetyRope.teammateCallsForHelp(slot: slot, strings: self.strings)
+        }
 
         Publishers.CombineLatest(self.teamBackend.$members, self.teamBackend.$photos)
             .receive(on: DispatchQueue.main)
@@ -199,6 +233,48 @@ final class MainViewModel: ObservableObject {
                 self.webViewPool.pushTeammates(self.teamBackend.buildBridgePayloads())
                 self.objectWillChange.send()
             }
+            .store(in: &cancellables)
+
+        // On the map of a trip's resort: where everyone stays. Elsewhere the map shows this phone's own stay.
+        Publishers.CombineLatest3($activeResortSession, self.trips.$trips, self.trips.$ownStays)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] session, trips, own in
+                self?.webViewPool.pushStays(trips.staysForMap(resortId: session?.resort.id, ownStays: own, today: .today))
+            }
+            .store(in: &cancellables)
+
+        Publishers.CombineLatest($activeResortSession, self.teamBackend.meetups.$state)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] session, meetups in
+                self?.webViewPool.pushMeetups(meetups.flags(resort: session?.resort.id))
+            }
+            .store(in: &cancellables)
+
+        // A map that closed without an answer chose nothing.
+        $activeResortSession
+            .filter { $0 == nil }
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self, self.activeResortSession == nil else { return }
+                self.meetupFlow.choosingPlace = false
+            }
+            .store(in: &cancellables)
+
+        ForegroundNotifications.shared.$openedMeetup
+            .compactMap { $0 }
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] id in
+                self?.meetupFlow.openId = id
+                ForegroundNotifications.shared.openedMeetup = nil
+            }
+            .store(in: &cancellables)
+
+        // "This trip" in the resort list follows the next trip.
+        self.trips.$trips
+            .map { $0.next(.today)?.resortId }
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
 
         self.locationManager.$userLocation
@@ -219,6 +295,7 @@ final class MainViewModel: ObservableObject {
             }
             .store(in: &cancellables)
 
+        self.webViewPool.savedDayRoutes = { [weak self] in self?.dayRouteStore.json }
         self.webViewPool.onPageFinished = { [weak self] slot in
             guard let self else { return }
             self.webViewPool.updateLocation(self.locationManager.userLocation, slot: slot)
@@ -244,6 +321,7 @@ final class MainViewModel: ObservableObject {
             // A link that launched the app opens its screen first, and then the notes stay away.
             try? await Task.sleep(nanoseconds: 600_000_000)
             guard activeResortSession == nil, pendingPackPrompt == nil, invitedTeamCode == nil, !showTeamProfile,
+                  !trips.isBusy, trips.invitation == nil,
                   !showSosSheet, !showWatchSheet, !showArPeakFinder, !showSettings, !showUpdateAlert else { return }
             whatsNew = WhatsNewRelease.current
         }
@@ -255,20 +333,189 @@ final class MainViewModel: ObservableObject {
             urlAfterSetup = url
             return
         }
-        if whatsNew != nil {
-            // The map can't be presented while the notes are still closing.
+        let isInvite = url.host == "join"
+        if whatsNew != nil || (isInvite && (activeResortSession != nil || showSettings)) {
+            // Nothing can be presented while the notes, or what covers the tabs, are still closing.
             whatsNew = nil
+            if isInvite {
+                activeResortSession = nil
+                showSettings = false
+            }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.handleIncomingURL(url) }
             return
         }
         if url.host == "resort", let resortId = url.pathComponents.dropFirst().first {
             openResort(id: resortId, from: "deeplink")
         } else if url.host == "explore" {
-            selectedTab = .explore
-        } else if url.host == "join", let code = url.pathComponents.dropFirst().first {
-            selectedTab = .team
-            invitedTeamCode = code.uppercased()
+            openPlanner()
+        } else if isInvite, let code = TeamQrHelper.parseJoinCode(from: url.absoluteString) {
+            openTrips()
+            useInviteCode(code, agreed: false)
         }
+    }
+
+    // MARK: - Trips
+
+    func openPlanner() {
+        trips.path = [.planner]
+        selectedTab = .trips
+    }
+
+    func openTrips() {
+        trips.path = []
+        selectedTab = .trips
+    }
+
+    /// A code can be for a trip or for a plain team.
+    /// - Parameter agreed: the person typed or scanned it to join. A link asks first, because joining a team shares their position.
+    func useInviteCode(_ text: String, agreed: Bool) {
+        guard let code = TeamQrHelper.parseJoinCode(from: text) else {
+            trips.problem = .teamNotFound
+            return
+        }
+        trips.lookUp(code: code, onTrip: { [weak self] in self?.openTrips() }, onTeam: { [weak self] code in
+            guard let self else { return }
+            self.selectedTab = .team
+            if agreed { self.joinTeam(code: code) } else { self.invitedTeamCode = code }
+        })
+    }
+
+    /// The resort of the next trip, or the one this app was made for.
+    var tripResortId: String? { trips.trips.next(.today)?.resortId ?? TripConfig.currentTripResortId }
+
+    func pickLodging(_ pick: LodgingPick) {
+        openMap(pick.resortId, for: .pickStay(save: pick.tripId == nil))
+        // Without the offline map the download question comes first, and nothing opens.
+        if activeResortSession != nil { lodgingPick = pick }
+    }
+
+    /// Opens the map and lets it do this first.
+    func openMap(_ resortId: String, for request: MapRequest) {
+        webViewPool.mapRequest = request
+        openResort(id: resortId, from: "list")
+        // The map did not open, so a later one must not start with this.
+        if activeResortSession == nil { webViewPool.mapRequest = nil }
+    }
+
+    func resort(_ id: String?) -> ResortItem? { catalog.resorts.first { $0.id == id } }
+
+    // MARK: - Meeting points
+
+    /// Opens the map to choose where to meet, or asks on the map that is open.
+    func pickMeetupPlace(resort: String? = nil) {
+        let nearest = nearestResort().flatMap { $0.distanceKm < 15 ? $0.resort.id : nil }
+        guard let id = activeResortSession?.resort.id ?? resort ?? nearest ?? tripResortId else { return }
+        if activeResortSession != nil {
+            webViewPool.sendAgain(.pickMeetup)
+        } else {
+            openMap(id, for: .pickMeetup)
+        }
+        // Without the offline map the download question comes first, and nothing opens.
+        meetupFlow.choosingPlace = activeResortSession != nil
+    }
+
+    func newMeetupFromMap(resortId: String) {
+        if teamBackend.activeRoom == nil {
+            meetupFlow.problem = strings.meetNeedTeam
+        } else if !teamBackend.members.contains(where: { $0.id != teamBackend.myId }) {
+            meetupFlow.problem = strings.meetNeedPeople
+        } else {
+            meetupFlow.draft = nil
+            pickMeetupPlace(resort: resortId)
+        }
+    }
+
+    func sendMeetup(_ draft: MeetupDraft) {
+        let center = teamBackend.meetups
+        let invite = Array(draft.invite)
+        if let id = draft.id {
+            center.change(id, at: draft.at, resort: draft.resort, place: draft.place, invite: invite)
+            meetupFlow.openId = id
+        } else {
+            meetupFlow.openId = center.plan(at: draft.at, resort: draft.resort, place: draft.place, invite: invite)
+        }
+        meetupFlow.draft = nil
+        askToRemind()
+    }
+
+    func answerMeetup(_ id: String, yes: Bool) {
+        teamBackend.meetups.answer(id, yes: yes)
+        MeetupNotices.dismiss(id)
+        if yes { askToRemind() }
+    }
+
+    func showMeetup(_ meetup: Meetup) {
+        let request = MapRequest.showPlace(lat: meetup.place.lat, lon: meetup.place.lon)
+        if activeResortSession?.resort.id == meetup.resort {
+            webViewPool.sendAgain(request)
+        } else {
+            openMap(meetup.resort, for: request)
+        }
+    }
+
+    /// iOS turns reminders away until notifications are allowed.
+    private func askToRemind() {
+        Task {
+            _ = await UNUserNotificationCenter.current().askToNotify()
+            teamBackend.meetups.remindAgain()
+        }
+    }
+
+    func showRoute(_ route: TripRoute) {
+        guard let json = route.json else { return }
+        openMap(route.resortId, for: .route(json: json))
+    }
+
+    /// A trip's route starts and ends where each of us stays.
+    func showRoute(_ route: TripRoute, of trip: SavedTrip, on date: CalendarDay) {
+        showRoute(route.from(trip.me?.stay(on: date) ?? trips.ownStays[trip.resortId]))
+    }
+
+    /// - Parameter date: nil for the whole trip, which can only be looked at.
+    func showSkied(_ trip: SavedTrip, on date: CalendarDay?, tracks: [TrackRecord]) {
+        let title = date.map { "\(strings.tripDay(trip.start.days(to: $0) + 1)) · \(strings.tripDayLabel($0))" } ?? trip.name
+        let added = trips.filledIn(trip, on: date.map { [$0] } ?? trip.dates)
+        Task {
+            var points: [[TrackPoint]] = []
+            for track in tracks { points.append(await fetchTrackPoints(trackId: track.id)) }
+            openMap(trip.resortId, for: .skied(json: SkiedView(title: title, date: date, tracks: points, added: added).json))
+        }
+    }
+
+    func skied(json: String?) {
+        if let json, let session = activeResortSession {
+            trips.skiedChanged(resortId: session.resort.id, json: json)
+        } else if json == nil {
+            activeResortSession = nil
+        }
+    }
+
+    func lodgingPicked(json: String) {
+        guard let pick = lodgingPick else { return }
+        trips.lodgingPicked(pick, json: json)
+        activeResortSession = nil
+    }
+
+    func ownStayChanged(resortId: String, json: String) {
+        trips.ownStayChanged(resortId: resortId, json: json)
+        // The map has just opened: a request made while the page was loading may not have arrived.
+        guard let pick = lodgingPick, !pick.mapOpened else { return }
+        lodgingPick?.mapOpened = true
+        webViewPool.sendAgain(.pickStay(save: pick.tripId == nil))
+    }
+
+    func shareLocation(with trip: SavedTrip) {
+        if teamBackend.enterTrip(trip.membership, inviteCode: trip.code, name: trip.name) || teamBackend.notice != nil {
+            // The Team tab also shows what went wrong.
+            selectedTab = .team
+        }
+    }
+
+    /// The current team is a ski trip: stopping then does not leave the trip.
+    var teamIsTrip: Bool { trips.trips.contains { $0.id == teamBackend.teamId } }
+
+    func stopUsingTripAsTeam() {
+        Task { await teamBackend.exitTrip() }
     }
 
     func refreshCatalog() {
@@ -332,6 +579,11 @@ final class MainViewModel: ObservableObject {
         } else {
             pendingPackPrompt = resort
         }
+    }
+
+    /// Opens the map on the route being skied, with the rider's position.
+    func openDayRoute(_ live: LiveDayRoute) {
+        openMap(live.resortId, for: .dayRoute)
     }
 
     /// SOS must open on every tap, even if an earlier request was left set without a sheet on screen.
@@ -492,7 +744,7 @@ final class MainViewModel: ObservableObject {
         if let rid = route.resortId {
             openResort(id: rid, from: "nav")
         } else {
-            selectedTab = .explore
+            openPlanner()
         }
     }
 
@@ -636,12 +888,19 @@ final class MainViewModel: ObservableObject {
         Task { await teamBackend.leaveRoom() }
     }
 
-    func setTeamSharing(_ on: Bool) {
-        if on && (locationManager.authorizationStatus == .denied || locationManager.authorizationStatus == .restricted) {
-            showLocationDenied = true
+    private func keepRopeInStep(sharing: Bool, rope: TeamRope?, sos: Bool) {
+        guard sharing, let rope else {
+            bleSafetyRope.stop()
             return
         }
-        teamBackend.setSharing(on)
+        let isCaptain = rope.people.contains { $0.slot == rope.slot && $0.isLeader }
+        bleSafetyRope.start(ropeCode: rope.key, slot: rope.slot, isCaptain: isCaptain, strings: strings)
+        bleSafetyRope.sosAlert = sos
+    }
+
+    /// Calls the team for help with my position, also when I record nothing.
+    func setTeamSos(_ on: Bool) {
+        teamBackend.setSos(on)
     }
 
     // MARK: - Recording & Replay
@@ -665,6 +924,19 @@ final class MainViewModel: ObservableObject {
             resortTitle: resort?.localizedName(for: settingsStore.settings.language.resolvedCode),
             powerMode: settingsStore.settings.powerMode
         )
+    }
+
+    private func endForgottenRecording() {
+        Task {
+            await stopRecording()
+            let content = UNMutableNotificationContent()
+            content.title = strings.recordingForgottenTitle
+            content.body = strings.recordingForgottenBody
+            content.sound = .default
+            try? await UNUserNotificationCenter.current().add(
+                UNNotificationRequest(identifier: "skiresort3d.recording.forgotten", content: content, trigger: nil)
+            )
+        }
     }
 
     func stopRecording() async {

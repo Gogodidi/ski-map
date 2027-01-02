@@ -23,6 +23,7 @@ struct RecordsView: View {
                 Section {
                     RecordingSectionCard(
                         locationManager: viewModel.locationManager,
+                        team: viewModel.teamBackend,
                         selectedActivity: $selectedActivity,
                         strings: s,
                         units: units,
@@ -303,6 +304,7 @@ struct RecordsView: View {
 /// so the elapsed time and live numbers would otherwise not tick.
 private struct RecordingSectionCard: View {
     @ObservedObject var locationManager: LocationRecordingManager
+    @ObservedObject var team: LiveTeamBackend
     @Binding var selectedActivity: RecordingActivityType
     let strings: AppStrings
     let units: UnitSystem
@@ -383,6 +385,13 @@ private struct RecordingSectionCard: View {
                 Text(activity)
                     .font(GS.Font.subhead)
                     .foregroundColor(GS.Color.text2)
+            }
+
+            if let room = team.activeRoom, team.isSharing {
+                Label(strings.teamRecordingShares(room.name.isEmpty ? room.inviteCode : room.name), systemImage: "person.2.fill")
+                    .font(GS.Font.footnote)
+                    .foregroundColor(GS.Color.text2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             if landscape {

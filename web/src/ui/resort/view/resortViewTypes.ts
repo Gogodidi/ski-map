@@ -1,18 +1,36 @@
 import type { ReactNode } from 'react';
 import { useFormat } from '../../i18n.tsx';
 import type { RunLabel } from '../../../scene/runLabels.ts';
+import type { DiningInfo, DiningScope, MealType } from '../../../data/dining.ts';
 import type { RunStatus } from '../../../data/resortConditions.ts';
 import type { Resort3dMessages } from '../../locales.ts';
+import type { MeetupFlag } from '../../../planner/meetups.ts';
+import type { ChainStop, RouteChain } from '../../../scene/routeChain.ts';
 
-export type PanelTab = 'forecast' | 'lastLift' | 'route' | 'pistes' | 'lifts' | 'plan' | 'about';
+export type PanelTab = 'forecast' | 'lastLift' | 'route' | 'pistes' | 'lifts' | 'plan' | 'day' | 'about';
 /** A panel that takes over the drawer until the person taps Done. */
-export type DrawerPage = 'layers' | 'analysis' | 'heatmap' | 'stay';
+export type DrawerPage = 'layers' | 'analysis' | 'heatmap' | 'stay' | 'meet' | 'dining';
 export type SheetSnap = 'fold' | 'summary' | 'expand';
 export type RouteFilter = 'any' | 'avoidAdvanced' | 'beginner';
 export type EndpointSide = 'from' | 'to';
 export type EndpointAt = 'start' | 'end';
 export type CameraTargetMode = 'whole' | 'start' | 'end' | 'vehicle';
 export type LiftGroup = 'chair' | 'gondola' | 'surface' | 'carpet';
+
+/** What can be switched off in the legend: a piste level as text, or all lifts. */
+export type LegendKey = '1' | '1.5' | '2' | '3' | 'lift';
+
+export function legendKeyOf(entry: { kind: 'piste' | 'lift'; level: number }): string {
+  return entry.kind === 'lift' ? 'lift' : String(entry.level);
+}
+
+/** A numbered stop of the route on the map. */
+export interface RouteMark {
+  lat: number;
+  lon: number;
+  label: string;
+  state: 'ahead' | 'now' | 'done';
+}
 
 export interface LatLon {
   lat: number;
@@ -119,7 +137,7 @@ export interface ResortSpot {
 
 export interface ResortPoi {
   id: string;
-  kind: 'parking' | 'lodging';
+  kind: 'parking' | 'lodging' | 'dining';
   type: string;
   lat: number;
   lon: number;
@@ -129,6 +147,10 @@ export interface ResortPoi {
   stars?: string | number;
   rooms?: string | number;
   website?: string;
+  /** Metres above the sea, once the place is on the map. */
+  ele?: number;
+  /** What a restaurant serves, and when. */
+  dining?: DiningInfo;
 }
 
 export interface LayerState {
@@ -143,6 +165,7 @@ export interface LayerState {
   runNames: boolean;
   parking: boolean;
   lodging: boolean;
+  dining: boolean;
   spots: boolean;
 }
 
@@ -197,12 +220,18 @@ export interface Ski3dViewerHandle {
   ) => void;
   setSpots: (opts: { spots: Array<Record<string, unknown>>; selected: string | null }) => void;
   setPoi: (opts: { id: string | null }) => void;
-  /** Adds places to stay that the resort pack does not have. Returns how many lie on the map. */
+  /** Adds places to stay or eat that the resort pack does not have. Returns how many lie on the map. */
   addLodging?: (list: ResortPoi[]) => number;
   /** Every place to stay on the map, from the pack and added. */
   lodging?: () => ResortPoi[];
+  /** Every place to eat or drink on the map. */
+  dining?: () => ResortPoi[];
+  /** Shows only places that serve this, or all with null. */
+  setMealFilter?: (type: MealType | null, scope: DiningScope) => void;
   /** Pins that always show: where this person and their friends stay. */
   setStays?: (stays: Array<{ id: string; lat: number; lon: number; label: string; mine: boolean }>) => void;
+  /** Flags of meeting points. A tap on one is sent as 'meetupSelected'. */
+  setMeetups?: (flags: MeetupFlag[]) => void;
   /** While on, a tap on the ground gives its place as 'groundPicked' and selects nothing else. */
   setGroundPick?: (on: boolean) => void;
   /** Moves the camera close to a place, without touching the dot of the phone's own position. */
@@ -211,7 +240,18 @@ export interface Ski3dViewerHandle {
   setInsets: (insets: { left: number; bottom: number; top: number; still: boolean }) => void;
   setCamera: (opts: { mode: string; presetId?: string }) => void;
   setActive: (active: boolean) => void;
-  setPlan: (plan: { steps: unknown[] } | null) => void;
+  /** `still` leaves the camera where it is; `whole` brings all of it into view; `picking` keeps the other runs clear enough to tap. */
+  setPlan: (plan: { steps: unknown[] } | null, opts?: { still?: boolean; picking?: boolean; whole?: boolean }) => void;
+  setRouteMarks?: (marks: RouteMark[]) => void;
+  setLegendOff?: (keys: string[]) => void;
+  runGroups?: () => string[][];
+  planChain?: (
+    stops: readonly ChainStop[],
+    opts?: { from?: LatLon | null; onFoot?: boolean; to?: LatLon | null },
+  ) => RouteChain;
+  /** Where someone skied, drawn on the ground until an empty list takes it away. */
+  setSkied?: (lines: SkiedLine[], opts?: { frame?: boolean }) => void;
+  stepPaths?: (steps: RouteStep[]) => Array<Array<[number, number]>>;
   flyPlan: (opts: { speed: number }) => void;
   controlFlight: (opts: { action: 'toggle' | 'stop' }) => void;
   seekFlight: (opts: { t: number }) => void;
@@ -314,6 +354,7 @@ export const LAYER_ORDER: Array<keyof LayerState> = [
   'labels',
   'parking',
   'lodging',
+  'dining',
   'spots',
 ];
 
@@ -333,6 +374,12 @@ export const SKI3D_LOCALE_MAP: Record<string, string> = {
 export function getLevelKey(level: number): string {
   if (level === BLUE_LEVEL) return 'blue';
   return LEVEL_KEYS[level] ?? 'unknown';
+}
+
+export interface SkiedLine {
+  path: Array<[number, number]>;
+  /** Added by hand, not recorded by the phone. */
+  filled: boolean;
 }
 
 export function formatLength(metres: number): string {

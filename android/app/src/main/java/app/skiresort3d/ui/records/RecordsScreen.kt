@@ -102,6 +102,8 @@ fun RecordsScreen(
     unitSystem: UnitSystem,
     strings: AppStrings,
     localeCode: String,
+    /** Says that the team sees this recording's position. null while it does not. */
+    sharingNote: String? = null,
     onStartRecording: (String) -> Unit,
     onPauseRecording: () -> Unit,
     onResumeRecording: () -> Unit,
@@ -291,6 +293,7 @@ fun RecordsScreen(
                         unitSystem = unitSystem,
                         strings = strings,
                         onModeSelected = { selectedMode = it },
+                        sharingNote = sharingNote,
                         onStart = { onStartRecording(selectedMode) },
                         onPause = onPauseRecording,
                         onResume = onResumeRecording,
@@ -459,6 +462,7 @@ private fun RecordingControlCard(
     unitSystem: UnitSystem,
     strings: AppStrings,
     onModeSelected: (String) -> Unit,
+    sharingNote: String?,
     onStart: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
@@ -537,6 +541,7 @@ private fun RecordingControlCard(
                         color = AlpineInk,
                     )
                 }
+                sharingNote?.let { Text(it, fontSize = 13.sp, color = AlpineMuted) }
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     LiveMetricBox(

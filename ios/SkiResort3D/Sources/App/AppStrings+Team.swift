@@ -41,16 +41,60 @@ extension AppStrings {
 
     // MARK: Sharing
 
-    var teamShareMine: String { t("分享我的位置", "自分の位置を共有", "Share My Location") }
-    func teamShareMineOn(_ hours: Int) -> String {
-        t(
-            "隊友看得到你，鎖屏也會更新。\(hours) 小時後自動關閉。",
-            "メンバーに表示中。画面ロック中も更新し、\(hours)時間後に自動でオフになります。",
-            "Your teammates can see you, also with the screen locked. Turns off after \(hours) hours."
-        )
+    var teamShareMine: String { t("紀錄時分享我的位置", "記録中に位置を共有", "Share My Location While Recording") }
+    var teamShareMineOn: String {
+        t("正在分享。隊友看得到你，鎖屏也會更新；暫停或結束紀錄就停止。",
+          "共有中です。画面ロック中も更新し、一時停止や終了で止まります。",
+          "Sharing now, also with the screen locked. It stops when you pause or stop recording.")
+    }
+    var teamShareMineWaiting: String {
+        t("隊友現在看不到你。按「開始紀錄」後才會分享。",
+          "今はメンバーに表示されていません。「記録開始」を押すと共有します。",
+          "Your teammates can't see you now. Sharing begins when you start recording.")
+    }
+    var teamShareMinePaused: String {
+        t("紀錄已暫停，隊友看不到你。", "記録は一時停止中で、メンバーには表示されません。", "Recording is paused, so your teammates can't see you.")
     }
     var teamShareMineOff: String {
-        t("隊友現在看不到你的位置。", "メンバーにあなたの位置は表示されていません。", "Your teammates can't see where you are.")
+        t("紀錄時隊友也看不到你的位置。", "記録中もメンバーに位置は表示されません。", "Your teammates can't see where you are, even while you record.")
+    }
+    var teamShareSos: String {
+        t("正在發 SOS，沒有在紀錄也會分享位置。", "SOS 発信中は、記録していなくても位置を共有します。", "While you send an SOS, your location is shared even without recording.")
+    }
+    var teamSosSend: String { t("向隊友發 SOS 和我的位置", "メンバーに SOS と位置を送る", "Send SOS and My Location to My Team") }
+    var teamSosButton: String { t("發 SOS", "SOS を送る", "Send SOS") }
+    var teamSosConfirm: String {
+        t("隊友會收到 SOS，並持續看到你的位置，直到你取消。這不會通知救援。",
+          "メンバーに SOS が届き、取り消すまで位置が表示されます。救助隊には通知されません。",
+          "Your team gets an SOS and keeps seeing where you are until you end it. This does not alert rescue.")
+    }
+    var teamSosOn: String { t("正在向隊友求救", "メンバーに SOS を発信中", "Calling your team for help") }
+    func teamSosProgress(_ delivery: SosDelivery) -> String {
+        switch delivery {
+        case .sending:
+            return t("SOS 正在送出。沒有網路時，只有附近的隊友能用藍牙收到。",
+                     "SOS を送信しています。通信できない間は、近くのメンバーにだけ Bluetooth で届きます。",
+                     "Sending the SOS. Without a connection, only teammates nearby can get it, over Bluetooth.")
+        case .withoutPosition:
+            return t("SOS 已送出，但還不知道你的位置。請開啟定位，或打電話說明你在哪裡。",
+                     "SOS は送信済みですが、まだ位置がわかりません。位置情報をオンにするか、電話で場所を伝えてください。",
+                     "The SOS is sent, but your location is not known yet. Turn on location, or call and say where you are.")
+        case .delivered:
+            return t("SOS 已送出。隊友的手機有網路時就會收到。",
+                     "SOS を送信しました。メンバーのスマホが通信できるときに届きます。",
+                     "The SOS is sent. Teammates get it when their phone has a connection.")
+        }
+    }
+    var teamSosEnd: String { t("我沒事了，取消 SOS", "無事です。SOS を取り消す", "I'm OK, End SOS") }
+    var teamPositionNearby: String { t("藍牙", "Bluetooth", "Bluetooth") }
+    func teamRecordingShares(_ team: String) -> String {
+        t("「\(team)」的隊友看得到你的位置", "「\(team)」のメンバーに位置を共有中", "Your location is shared with \(team)")
+    }
+    var recordingForgottenTitle: String { t("已自動結束紀錄", "記録を自動で終了しました", "Recording ended automatically") }
+    var recordingForgottenBody: String {
+        t("你在同一個地方超過 2 小時，或已紀錄 12 小時。紀錄已儲存，位置也不再分享。",
+          "同じ場所に2時間以上いたか、記録が12時間に達しました。記録は保存され、位置の共有も止まりました。",
+          "You stayed in one place for over 2 hours, or recorded for 12. The recording is saved and your location is no longer shared.")
     }
     var teamShareMineRemoving: String {
         t(
@@ -84,7 +128,9 @@ extension AppStrings {
 
     func teamInviteTitle(_ code: String) -> String { t("加入隊伍 \(code)？", "チーム \(code) に参加しますか？", "Join team \(code)?") }
     var teamInviteBody: String {
-        t("加入後，隊友會看到你的名字、頭像和位置。", "参加すると、あなたの名前・アイコン・位置がメンバーに表示されます。", "Your teammates will see your name, avatar and location.")
+        t("加入後，隊友會看到你的名字和頭像。只有在你按「開始紀錄」之後，他們才看得到你的位置；暫停或結束就停止。沒有訊號時，會用藍牙告訴附近的隊友。",
+          "参加すると、名前とアイコンがメンバーに表示されます。位置が表示されるのは「記録開始」を押してからで、一時停止や終了で止まります。電波がないときは Bluetooth で近くのメンバーに伝えます。",
+          "Your teammates will see your name and avatar. They see your location only after you start recording, until you pause or stop. Without a signal, Bluetooth tells teammates nearby.")
     }
     var teamMakeLeader: String { t("設為隊長", "リーダーにする", "Make Leader") }
     var teamRemoveMember: String { t("移出隊伍", "チームから外す", "Remove from Team") }
@@ -93,9 +139,6 @@ extension AppStrings {
         t("邀請碼會換新，舊的不能再用。", "招待コードが新しくなり、古いコードは使えなくなります。", "The invite code changes, and the old one stops working.")
     }
     func a11yMemberActions(_ name: String) -> String { t("\(name) 的選項", "\(name) の操作", "Options for \(name)") }
-    var teamLocationDenied: String {
-        t("請先在設定裡允許 Ski Map 使用位置。", "設定で Ski Map に位置情報を許可してください。", "Allow Ski Map to use your location in Settings first.")
-    }
     var teamOpenSettings: String { t("打開設定", "設定を開く", "Open Settings") }
 
     func teamNotice(_ notice: LiveTeamBackend.Notice) -> String {

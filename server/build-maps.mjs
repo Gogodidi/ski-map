@@ -3,6 +3,7 @@
 //   index.json    each map's id, bounding box and rescue number
 //   <id>.json.gz  runs, lifts and place names
 //   <id>.png      relief, drawn from the height data
+// Also join/resorts.json, the resort names on the invite page.
 // Usage: node build-maps.mjs [id ...]
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { deflateSync, gzipSync, constants } from 'node:zlib';
@@ -128,6 +129,18 @@ function patrols() {
   if (found.paradiski.length !== 2 || Object.keys(found).length < 20) throw new Error('rescue numbers not found');
   return found;
 }
+
+/** Each resort's name in the three languages of the apps. */
+function resortNames() {
+  const source = read('web/src/data/resortMetadata.ts').toString();
+  const names = {};
+  for (const { id, name } of json('web/src/data/resortsCatalog.json').resorts) {
+    const line = new RegExp(`^\\s*'?${id}'?: \\{ ja: '([^']+)', en: (?:'([^']+)'|"([^"]+)")`, 'm').exec(source);
+    names[id] = { zh: name, ja: line?.[1] ?? name, en: line?.[2] ?? line?.[3] ?? name };
+  }
+  return names;
+}
+writeFileSync(new URL('join/resorts.json', import.meta.url), JSON.stringify(resortNames()));
 
 const wanted = process.argv.slice(2);
 const phones = patrols();

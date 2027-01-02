@@ -1,4 +1,6 @@
+import { setMeetupFlags, type MeetupFlag } from '../planner/meetups.ts';
 import { setSharedStays, type SharedStay } from '../planner/myStay.ts';
+import { adoptDayRoutes } from '../planner/dayRoute.ts';
 import type { SavedRoute } from '../types/route.ts';
 
 export interface BridgeLocation {
@@ -16,6 +18,8 @@ export interface BridgeTeammate extends BridgeLocation {
   /** A `data:image/jpeg;base64,…` photo or one emoji. Without it the pin shows a dot in `color`. */
   avatar?: string;
   updatedAt?: number;
+  /** Calls the team for help. */
+  sos?: boolean;
 }
 
 export interface BridgeReplaySegment {
@@ -121,6 +125,22 @@ export interface SkiResortBridgeApi {
    * With `save` the place also becomes the stay saved on this phone.
    */
   pickStay: (save?: boolean) => void;
+  /** Meeting points to mark with a flag. A tap on one comes as `AndroidHost.onMeetupTapped`. */
+  setMeetups: (list: MeetupFlag[]) => void;
+  /** Opens the page to choose where to meet. The answer comes as `AndroidHost.onMeetupPicked`. */
+  pickMeetup: () => void;
+  /** Moves the map to a place, also when the map is still loading. */
+  showPlace: (place: { lat: number; lon: number }) => void;
+  /** The routes the app kept, sent when the page opens. */
+  setDayRoutes: (json: string) => void;
+  /** Opens the route being skied, from the app's own shortcut. */
+  openDayRoute: () => void;
+  /** Starts choosing stops for a new route. */
+  openDayPlanner: () => void;
+  /** Shows one route, such as a friend's, without adding it to the saved ones. */
+  showDayRoute: (json: string) => void;
+  /** Shows where someone skied. With a date, they can add what the phone missed. */
+  showSkied: (json: string) => void;
   loadRouteJson: (json: string | SavedRoute) => void;
   exportRouteJson: () => SavedRoute | null;
   exportRouteGpx: () => string | null;
@@ -140,6 +160,12 @@ export interface BridgeHandlers {
   exportRouteGpx?: () => string | null;
   handleBack?: () => boolean;
   pickStay?: (save: boolean) => void;
+  openDayRoute?: () => void;
+  openDayPlanner?: () => void;
+  showDayRoute?: (json: string) => void;
+  pickMeetup?: () => void;
+  showPlace?: (place: { lat: number; lon: number }) => void;
+  showSkied?: (json: string) => void;
 }
 
 declare global {
@@ -167,7 +193,18 @@ declare global {
       onStayPicked?: (json: string) => void;
       /** The stay saved on this phone for a resort, sent when its map opens and after each change. */
       onStayChanged?: (resortId: string, json: string) => void;
+      /** The person wants to plan a meeting point. The app answers with `pickMeetup` once it can go on. */
+      onMeetupNew?: () => void;
+      /** The chosen place `{name,lat,lon}` as JSON, or an empty text when nothing was chosen. */
+      onMeetupPicked?: (json: string) => void;
+      onMeetupTapped?: (id: string) => void;
       onChromeReady?: (ready: boolean) => void;
+      /** Keeps the rider's own routes with the app, and lets it show the one being skied. */
+      onDayRoutesChanged?: (json: string) => void;
+      /** What someone added to a day by hand: `{date,stops,runs,lifts,distanceM,dropM}`. */
+      onSkiedChanged?: (json: string) => void;
+      /** They are done looking at where they skied. */
+      onSkiedClosed?: () => void;
     };
   }
 }
@@ -188,6 +225,16 @@ const listeners = new Set<BridgeListener>();
 let activeHandlers: BridgeHandlers = {};
 /** The app asked for a place to stay before the map was ready. */
 let stayPickWaiting: { save: boolean } | null = null;
+/** Asked for before the map was ready. */
+let waiting: { needs: keyof BridgeHandlers; ask: (handlers: BridgeHandlers) => void } | null = null;
+
+function whenMapReady(
+  ask: (handlers: BridgeHandlers) => void,
+  needs: keyof BridgeHandlers = 'openDayRoute',
+): void {
+  if (activeHandlers[needs]) ask(activeHandlers);
+  else waiting = { needs, ask };
+}
 
 function cloneState(): BridgeState {
   return {
@@ -227,6 +274,11 @@ export function registerBridgeHandlers(handlers: BridgeHandlers): () => void {
     const { save } = stayPickWaiting;
     stayPickWaiting = null;
     handlers.pickStay(save);
+  }
+  if (waiting && handlers[waiting.needs]) {
+    const { ask } = waiting;
+    waiting = null;
+    ask(activeHandlers);
   }
   return () => {
     const next: BridgeHandlers = { ...activeHandlers };
@@ -340,6 +392,32 @@ export function ensureSkiResortBridge(): SkiResortBridgeApi {
     pickStay(save = false) {
       if (activeHandlers.pickStay) activeHandlers.pickStay(save === true);
       else stayPickWaiting = { save: save === true };
+    },
+    setMeetups(list) {
+      setMeetupFlags(list);
+    },
+    pickMeetup() {
+      whenMapReady((handlers) => handlers.pickMeetup?.(), 'pickMeetup');
+    },
+    showPlace(place) {
+      if (Number.isFinite(place?.lat) && Number.isFinite(place?.lon)) {
+        whenMapReady((handlers) => handlers.showPlace?.({ lat: place.lat, lon: place.lon }), 'showPlace');
+      }
+    },
+    setDayRoutes(json) {
+      if (typeof json === 'string') adoptDayRoutes(json);
+    },
+    openDayRoute() {
+      whenMapReady((handlers) => handlers.openDayRoute?.());
+    },
+    openDayPlanner() {
+      whenMapReady((handlers) => handlers.openDayPlanner?.());
+    },
+    showDayRoute(json) {
+      if (typeof json === 'string') whenMapReady((handlers) => handlers.showDayRoute?.(json));
+    },
+    showSkied(json) {
+      if (typeof json === 'string') whenMapReady((handlers) => handlers.showSkied?.(json));
     },
     loadRouteJson(json) {
       let parsed: SavedRoute | null = null;
