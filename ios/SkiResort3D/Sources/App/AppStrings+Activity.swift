@@ -110,6 +110,12 @@ extension AppStrings {
           "時間になると、このiPhoneでお知らせします。家族用のリンクを作らない限り、位置は送られません。",
           "This phone reminds you when time is up. Unless you make a link for family, your position is not sent.")
     }
+    /// Beside the warning that the reminder is not set.
+    var watchPrivacyOnlyNote: String {
+        t("沒有給家人連結時，不會傳出位置。",
+          "家族用のリンクを作らない限り、位置は送られません。",
+          "Unless you make a link for family, your position is not sent.")
+    }
     var watchReminderTitle: String { t("留守時間到了", "見守りの時間になりました", "Safety watch: time is up") }
     func watchReminderBody(_ label: String) -> String {
         String(format: t("「%@」的時間到了。請確認你平安，或延長時間。",

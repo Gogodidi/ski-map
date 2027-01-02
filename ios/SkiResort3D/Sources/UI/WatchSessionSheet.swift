@@ -75,7 +75,7 @@ private struct WatchSessionContent: View {
                     } header: {
                         Text(s.watchActive)
                     } footer: {
-                        Text(s.watchPrivacyNote)
+                        Text(watch.remindersOff ? s.watchPrivacyOnlyNote : s.watchPrivacyNote)
                     }
 
                     if family.link != nil {
