@@ -28,6 +28,20 @@ private struct WatchSessionContent: View {
 
         NavigationStack {
             Form {
+                if watch.remindersOff {
+                    Section {
+                        Label(s.watchRemindersOff, systemImage: "bell.slash.fill")
+                            .font(GS.Font.subhead)
+                            .foregroundColor(GS.Color.warning)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button(s.teamOpenSettings) {
+                            if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                        }
+                        .frame(minHeight: GS.Size.tapMin)
+                    }
+                    .listRowBackground(GS.Color.surface)
+                }
+
                 if let session = watch.activeSession {
                     Section {
                         VStack(alignment: .leading, spacing: GS.Space.s12) {
@@ -146,7 +160,11 @@ private struct WatchSessionContent: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            watch.refreshRemindersOff(strings: s)
+        }
         .onAppear {
+            watch.refreshRemindersOff(strings: s)
             // Localized default name; only once, so a name the user cleared stays cleared.
             if !didSeedLabel {
                 didSeedLabel = true

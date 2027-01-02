@@ -1194,6 +1194,15 @@ fun SkiResortApp(
         is NearestLocationUiEvent.AutoOpenResort, null -> Unit
     }
 
+    // Starts with the question, so the position is often there when the page opens
+    var sosLocating by remember { mutableStateOf(false) }
+    val sosNeedsLocation = showSosConfirm || showSosSheet
+    val mayLocateForSos = sosNeedsLocation && viewModel.hasLocationPermission()
+    LaunchedEffect(mayLocateForSos) {
+        sosLocating = mayLocateForSos
+        if (mayLocateForSos) viewModel.followLocationForSos { sosLocating = false }
+    }
+
     if (showSosConfirm) {
         AlertDialog(
             onDismissRequest = { showSosConfirm = false },
@@ -1249,17 +1258,25 @@ fun SkiResortApp(
     }
 
     if (showSosSheet) {
+        val sosLoc = listOfNotNull(activeRecording.lastLocation, state.userLocation).maxByOrNull { it.timestampMs }
+        val sosResorts = state.catalog?.resorts.orEmpty()
         val sosResortId = ResortEmergencyDirectory.resortIdFor(
-            location = liveLoc?.let { it.lat to it.lon },
+            location = sosLoc?.let { it.lat to it.lon },
             openResortId = activeResort?.resortId,
-            resorts = state.catalog?.resorts.orEmpty(),
+            resorts = sosResorts,
         )
         // The message names a resort only when the rider is in it, or when there is no position to go by
-        val sosResortName = if (liveLoc != null) matchedResortForDefaultMode?.displayName(localeCode) else activeResort?.resortName
+        val sosResortName = if (sosLoc != null) {
+            DemElevationSampler.findContainingResort(sosLoc.lat, sosLoc.lon, sosResorts)?.displayName(localeCode)
+        } else {
+            activeResort?.resortName
+        }
         SosSheet(
             resortId = sosResortId,
             resortName = sosResortName,
-            location = liveLoc,
+            location = sosLoc,
+            locating = sosLocating,
+            onAllowLocation = if (viewModel.hasLocationPermission()) null else ({ runWithLocationPermission {} }),
             localeCode = localeCode,
             strings = strings,
             activeWatchShareUrl = activeWatchSession?.family?.let { watchRepo.shareUrl() },

@@ -1,5 +1,5 @@
 {
-  "zh-TW": "3D 地圖會顯示渡假村、附近雪場、山峰、山屋和主要纜車的名字，離線也看得到。\n紀錄會自動分出每一趟滑行和纜車，可以看雪道名稱、落差、速度和坡度，也能單獨重播那一趟。\n雪場列表可以換排序：近期看過、離我最近、已下載優先、名稱、落差最大。",
-  "ja": "3D マップに、リゾート、近くのスキー場、山、山小屋、主なリフトの名前を表示します。オフラインでも見られます。\n記録を 1 本ごとの滑走とリフトに自動で分けます。コース名、標高差、速度、斜度を確認でき、その 1 本だけを再生することもできます。\nスキー場リストを、最近見た順、近い順、ダウンロード済み優先、名前順、標高差順に並べ替えられます。",
-  "en": "The 3D map now names villages, nearby resorts, peaks, mountain huts and main lifts, even offline.\nEach ski day is split into runs and lifts. See the piste, vertical drop, speed and slope of a run, and replay just that one.\nSort the resorts list by recently viewed, nearest, downloaded first, name or vertical drop."
+  "zh-TW": "3D 地圖會顯示渡假村、附近雪場、山峰、山屋和主要纜車的名字，離線也看得到。\n紀錄會自動分出每一趟滑行和纜車，可以看雪道名稱、落差、速度和坡度，也能單獨重播那一趟。\n雪場列表可以換排序：近期看過、離我最近、已下載優先、名稱、落差最大。\n看得到隊友的即時位置，約每 10 秒更新，8 小時後自動停止分享。可以設定自己的名字和頭像。隊友也要更新到 1.2.0。\n「留守」改為計時提醒，不會把位置傳給家人。",
+  "ja": "3D マップに、リゾート、近くのスキー場、山、山小屋、主なリフトの名前を表示します。オフラインでも見られます。\n記録を 1 本ごとの滑走とリフトに自動で分けます。コース名、標高差、速度、斜度を確認でき、その 1 本だけを再生することもできます。\nスキー場リストを、最近見た順、近い順、ダウンロード済み優先、名前順、標高差順に並べ替えられます。\nチームメイトの現在地が見られます。約 10 秒ごとに更新され、8 時間後に共有は自動で止まります。自分の名前とアイコンも設定できます。相手も 1.2.0 への更新が必要です。\n「見守り」はタイマーの通知になりました。家族に位置は送りません。",
+  "en": "The 3D map now names villages, nearby resorts, peaks, mountain huts and main lifts, even offline.\nEach ski day is split into runs and lifts. See the piste, vertical drop, speed and slope of a run, and replay just that one.\nSort the resorts list by recently viewed, nearest, downloaded first, name or vertical drop.\nSee where your teammates are, updated about every 10 seconds. Sharing stops by itself after 8 hours. You can set your own name and avatar. Teammates need 1.2.0 too.\nThe safety watch is now a timer reminder. It does not send your position to family."
 }
