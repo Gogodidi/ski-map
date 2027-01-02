@@ -39,6 +39,7 @@ class AndroidHostBridge(
     private val onMeetupTapped: (String) -> Unit = {},
     private val onChromeReady: (Boolean) -> Unit = {},
     private val onDayRoutesChanged: (String) -> Unit = {},
+    private val onSkied: (String?) -> Unit = {},
 ) {
     @JavascriptInterface
     fun openView(view: String, resortId: String?) {
@@ -164,6 +165,18 @@ class AndroidHostBridge(
     fun onDayRoutesChanged(json: String) {
         onDayRoutesChanged.invoke(json)
     }
+
+    /** Someone filled in a run that the phone did not record, or took one away again. */
+    @JavascriptInterface
+    fun onSkiedChanged(json: String) {
+        onSkied.invoke(json)
+    }
+
+    /** They are done looking at where they skied. */
+    @JavascriptInterface
+    fun onSkiedClosed() {
+        onSkied.invoke(null)
+    }
 }
 
 /**
@@ -191,6 +204,7 @@ fun PooledSkiResortWebView(
     onStayPicked: (String) -> Unit = {},
     onStayChanged: (String, String) -> Unit = { _, _ -> },
     meetups: MapMeetups = MapMeetups(),
+    onSkied: (String?) -> Unit = {},
 ) {
     val currentMeetups by rememberUpdatedState(meetups)
     val currentHistoryCallback by rememberUpdatedState(onHistoryUrlChanged)
@@ -207,6 +221,7 @@ fun PooledSkiResortWebView(
     val currentOpenAr by rememberUpdatedState(onOpenAr)
     val currentStayPicked by rememberUpdatedState(onStayPicked)
     val currentStayChanged by rememberUpdatedState(onStayChanged)
+    val currentSkied by rememberUpdatedState(onSkied)
 
     val callbacks = remember {
         PoolCallbacks(
@@ -225,6 +240,7 @@ fun PooledSkiResortWebView(
             onStayPicked = { json -> currentStayPicked(json) },
             onStayChanged = { id, json -> currentStayChanged(id, json) },
             meetups = MapMeetups({ currentMeetups.onNew() }, { currentMeetups.onPicked(it) }, { currentMeetups.onTapped(it) }),
+            onSkied = { json -> currentSkied(json) },
         )
     }
 

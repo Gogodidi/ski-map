@@ -170,6 +170,8 @@ const LEVEL_HEX: Record<number, number> = {
 const RIDE_DOWN_PENALTY_S = 900;
 const LIFT_HEX = 0x1f2329;
 const ROUTE_HEX = 0x1d6fd8;
+/** Where someone skied: a pink no run colour uses. */
+const SKIED_HEX = 0xd61f8f;
 const FLOWN_HEX = 0xa9d1fb;
 const WALK_HEX = 0xf19a24;
 
@@ -1026,6 +1028,8 @@ export class CleanPisteGraph {
   private readonly liftOverviewGroup = new THREE.Group();
   private readonly liftDetailGroup = new THREE.Group();
   private readonly overlayGroup = new THREE.Group();
+  private readonly skiedGroup = new THREE.Group();
+  private readonly skiedDisposables: Array<{ dispose(): void }> = [];
 
   private readonly edges = new Map<string, InternalEdge>();
   private readonly routeNetworks = new Map<string, RouteNetwork>();
@@ -1108,6 +1112,7 @@ export class CleanPisteGraph {
       this.pistesGroup,
       this.liftsGroup,
       this.overlayGroup,
+      this.skiedGroup,
     );
 
     this.build(pisteMap);
@@ -1921,7 +1926,7 @@ export class CleanPisteGraph {
       this.liftSurfaceMat.uniforms.uOpacity.value = surfaceAlpha;
       this.liftSurfaceMat.transparent = surfaceAlpha < 0.999;
     }
-    for (const obj of this.overlayGroup.children) {
+    for (const obj of [...this.overlayGroup.children, ...this.skiedGroup.children]) {
       if (obj instanceof THREE.Mesh && obj.material instanceof THREE.ShaderMaterial) {
         if (obj.material.uniforms.uViewport) {
           obj.material.uniforms.uViewport.value.set(width, height);
@@ -2091,6 +2096,40 @@ export class CleanPisteGraph {
     );
     for (const child of toRemove) {
       this.overlayGroup.remove(child);
+    }
+  }
+
+  /** Where someone skied: whole lines as recorded, broken lines for what they filled in themselves. */
+  showSkied(lines: ReadonlyArray<{ pts: Array<[number, number, number]>; filled: boolean }>): void {
+    for (const d of this.skiedDisposables) d.dispose();
+    this.skiedDisposables.length = 0;
+    this.skiedGroup.clear();
+    for (const filled of [false, true]) {
+      const polys = lines
+        .filter((line) => line.filled === filled && line.pts.length > 1)
+        .map((line) => ({ pts: line.pts, yOffset: 6 }));
+      if (polys.length === 0) continue;
+      const geo = buildSdfSegmentGeometry(polys, filled);
+      this.skiedDisposables.push(geo);
+      for (const pass of [0, 1, 2] as const) {
+        const mat = createSdfMaterial({
+          color: SKIED_HEX,
+          haloColor: 0xffffff,
+          widthMode: 2,
+          widthScale: 1.25,
+          haloPx: 1.4,
+          opacity: 0.96,
+          dashed: filled,
+          depthTest: false,
+          edgePass: pass,
+          stencilBit: filled ? 128 : 64,
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.frustumCulled = false;
+        mesh.renderOrder = (filled ? 17.5 : 17) + pass * 0.1;
+        this.skiedGroup.add(mesh);
+        this.skiedDisposables.push(mat);
+      }
     }
   }
 
@@ -3526,6 +3565,7 @@ export class CleanPisteGraph {
     this.flightActive = false;
     this.clearFlightGroup();
     this.clearOverlayMeshes();
+    this.showSkied([]);
     for (const d of this.disposables) d.dispose();
     this.disposables.length = 0;
     const disposePinGroup = (pin: THREE.Group) => {

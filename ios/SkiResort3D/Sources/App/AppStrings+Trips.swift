@@ -50,6 +50,17 @@ extension AppStrings {
     var tripRemoveRoute: String { t("移除路線", "ルートを外す", "Remove route") }
     var tripNoSavedRoutes: String { t("還沒有儲存的路線。在 3D 地圖上把纜車和雪道連起來並儲存，就能在這裡選。", "保存したルートがありません。3D地図でリフトとコースをつないで保存すると、ここで選べます。", "No saved routes. Link lifts and runs on the 3D map and save them, then choose one here.") }
     var tripNotRecorded: String { t("沒有紀錄", "記録なし", "Nothing recorded") }
+    var tripSkiedDay: String { t("在地圖上看滑過的路線，或補上缺的", "滑ったルートを地図で見る・追加する", "See or add to where I skied") }
+    var tripSkiedAll: String { t("在地圖上看整段假期滑過的路線", "旅行中に滑ったルートを地図で見る", "See where I skied on this trip") }
+    var tripFillIn: String { t("補上沒記錄到的路線", "記録されなかったコースを追加する", "Add runs that were not recorded") }
+    func tripFilled(runs: Int, distance: String, drop: String) -> String {
+        t("自己補上 \(runs) 趟 · \(distance) · 落差 \(drop)",
+          "手動で追加 \(runs) 本 · \(distance) · 標高差 \(drop)",
+          "Added by you: \(runs) \(runs == 1 ? "run" : "runs") · \(distance) · \(drop) drop")
+    }
+    func tripFilled(lifts: Int) -> String {
+        t("自己補上 \(lifts) 座纜車", "手動で追加 リフト \(lifts) 基", "Added by you: \(lifts) \(lifts == 1 ? "lift" : "lifts")")
+    }
     var tripRuns: String { t("趟數", "本数", "Runs") }
     var tripDown: String { t("下降", "下降", "Vertical") }
     var tripDistance: String { t("距離", "距離", "Distance") }

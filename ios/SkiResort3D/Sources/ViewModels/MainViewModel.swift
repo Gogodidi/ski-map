@@ -72,6 +72,9 @@ final class MainViewModel: ObservableObject {
     @Published var alreadyImportedTitle: String?
     @Published var showReliveMediaPicker = false
     @Published var showTeamProfile = false
+    /// Name and avatar are asked for before anything else, once. The rest of the app opens after it.
+    @Published private(set) var profileSetupOpen: Bool
+    private var urlAfterSetup: URL?
     @Published var showLocationDenied = false
     /// A recording was not started, because it would stay empty.
     @Published var showRecordingLocationDenied = false
@@ -142,6 +145,7 @@ final class MainViewModel: ObservableObject {
         let team = teamBackend ?? LiveTeamBackend()
         self.teamBackend = team
         self.trips = trips ?? TripsModel(team: team)
+        self.profileSetupOpen = team.profile.trimmedName.isEmpty || !team.profile.hasAvatar
         self.catalog = packRepository.loadCatalog()
         self.remoteManifest = packDownloadManager.getCachedManifest()
 
@@ -306,6 +310,10 @@ final class MainViewModel: ObservableObject {
 
     func handleIncomingURL(_ url: URL) {
         guard url.scheme == "skiresort3d" else { return }
+        if profileSetupOpen {
+            urlAfterSetup = url
+            return
+        }
         let isInvite = url.host == "join"
         if whatsNew != nil || (isInvite && (activeResortSession != nil || showSettings)) {
             // Nothing can be presented while the notes, or what covers the tabs, are still closing.
@@ -442,6 +450,25 @@ final class MainViewModel: ObservableObject {
     /// A trip's route starts and ends where each of us stays.
     func showRoute(_ route: TripRoute, of trip: SavedTrip, on date: CalendarDay) {
         showRoute(route.from(trip.me?.stay(on: date) ?? trips.ownStays[trip.resortId]))
+    }
+
+    /// - Parameter date: nil for the whole trip, which can only be looked at.
+    func showSkied(_ trip: SavedTrip, on date: CalendarDay?, tracks: [TrackRecord]) {
+        let title = date.map { "\(strings.tripDay(trip.start.days(to: $0) + 1)) · \(strings.tripDayLabel($0))" } ?? trip.name
+        let added = trips.filledIn(trip, on: date.map { [$0] } ?? trip.dates)
+        Task {
+            var points: [[TrackPoint]] = []
+            for track in tracks { points.append(await fetchTrackPoints(trackId: track.id)) }
+            openMap(trip.resortId, for: .skied(json: SkiedView(title: title, date: date, tracks: points, added: added).json))
+        }
+    }
+
+    func skied(json: String?) {
+        if let json, let session = activeResortSession {
+            trips.skiedChanged(resortId: session.resort.id, json: json)
+        } else if json == nil {
+            activeResortSession = nil
+        }
     }
 
     func lodgingPicked(json: String) {
@@ -816,6 +843,15 @@ final class MainViewModel: ObservableObject {
                 await teamBackend.joinRoom(code: code)
             }
         }
+    }
+
+    func finishProfileSetup(_ profile: TeamProfile) {
+        teamBackend.saveProfile(profile)
+        profileSetupOpen = false
+        guard let url = urlAfterSetup else { return }
+        urlAfterSetup = nil
+        // The tabs must be on screen before they can show an invitation or a map.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { self.handleIncomingURL(url) }
     }
 
     func saveTeamProfile(_ profile: TeamProfile) {

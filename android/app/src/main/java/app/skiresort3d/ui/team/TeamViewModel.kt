@@ -6,6 +6,9 @@ import android.content.Intent
 import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import app.skiresort3d.data.db.RouteEntity
 import app.skiresort3d.data.db.SkiResortDatabase
 import app.skiresort3d.data.model.RouteWaypoint
@@ -585,6 +588,19 @@ class TeamViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun saveProfile(profile: TeamProfile) = runBusy { backend.saveProfile(profile) }
+
+    /** Name and avatar are asked for before anything else, once. Only the real team service shows them to anyone. */
+    var profileSetupOpen by mutableStateOf(
+        backend.backendMode == TeamBackendMode.AZURE && backend.profile.value.let { it.name.isBlank() || !it.hasAvatar },
+    )
+        private set
+
+    val currentProfile: TeamProfile get() = backend.profile.value
+
+    fun finishProfileSetup(profile: TeamProfile) {
+        saveProfile(profile)
+        profileSetupOpen = false
+    }
 
     val problem: StateFlow<TeamProblem?> = backend.problem
 

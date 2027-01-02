@@ -239,6 +239,8 @@ export interface Ski3dViewerHandle {
     stops: readonly ChainStop[],
     opts?: { from?: LatLon | null; onFoot?: boolean; to?: LatLon | null },
   ) => RouteChain;
+  /** Where someone skied, drawn on the ground until an empty list takes it away. */
+  setSkied?: (lines: SkiedLine[], opts?: { frame?: boolean }) => void;
   stepPaths?: (steps: RouteStep[]) => Array<Array<[number, number]>>;
   flyPlan: (opts: { speed: number }) => void;
   controlFlight: (opts: { action: 'toggle' | 'stop' }) => void;
@@ -361,6 +363,12 @@ export const SKI3D_LOCALE_MAP: Record<string, string> = {
 export function getLevelKey(level: number): string {
   if (level === BLUE_LEVEL) return 'blue';
   return LEVEL_KEYS[level] ?? 'unknown';
+}
+
+export interface SkiedLine {
+  path: Array<[number, number]>;
+  /** Added by hand, not recorded by the phone. */
+  filled: boolean;
 }
 
 export function formatLength(metres: number): string {

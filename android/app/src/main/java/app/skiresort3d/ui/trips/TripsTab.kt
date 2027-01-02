@@ -30,16 +30,12 @@ import androidx.lifecycle.repeatOnLifecycle
 import app.skiresort3d.data.db.TrackEntity
 import app.skiresort3d.data.model.ResortItem
 import app.skiresort3d.data.model.UnitSystem
-import app.skiresort3d.data.team.TeamProfile
 import app.skiresort3d.data.team.TeamQrHelper
 import app.skiresort3d.data.trips.SavedTrip
 import app.skiresort3d.data.trips.TripPlace
 import app.skiresort3d.data.trips.TripRoute
 import app.skiresort3d.data.trips.TripSnapshot
 import app.skiresort3d.data.trips.inOrder
-import app.skiresort3d.ui.i18n.AppStrings
-import app.skiresort3d.ui.team.ProfileDialog
-import app.skiresort3d.ui.team.TeamStrings
 import app.skiresort3d.ui.theme.AlpineIce
 import app.skiresort3d.ui.theme.AlpineInk
 import app.skiresort3d.ui.theme.AlpineMuted
@@ -100,20 +96,18 @@ fun TripsTab(
     resorts: List<ResortItem>,
     suggestedResortId: String?,
     tracks: List<TrackEntity>,
-    profile: TeamProfile,
     /** The team that positions are shared with. */
     teamId: String?,
     unitSystem: UnitSystem,
     localeCode: String,
-    strings: AppStrings,
-    teamStrings: TeamStrings,
     t: TripStrings,
-    onSaveProfile: (TeamProfile) -> Unit,
     onUseCode: (String) -> Unit,
     onOpenMap: (String) -> Unit,
     onPickLodging: (LodgingPick) -> Unit,
     onShowRoute: (TripRoute) -> Unit,
     onNewRoute: (String) -> Unit,
+    /** Resort, and what the map shows. */
+    onShowSkied: (String, String) -> Unit,
     onOpenTrack: (TrackEntity) -> Unit,
     onOpenTeam: () -> Unit,
     onOpenPlanner: () -> Unit,
@@ -128,6 +122,7 @@ fun TripsTab(
     val photos by viewModel.photos.collectAsStateWithLifecycle()
     val invitation by viewModel.invitation.collectAsStateWithLifecycle()
     val ownStays by viewModel.ownStays.collectAsStateWithLifecycle()
+    val added by viewModel.added.collectAsStateWithLifecycle()
     val routes by viewModel.routes.collectAsStateWithLifecycle()
     val resortsById = remember(resorts) { resorts.associateBy { it.id } }
     val today = LocalDate.now()
@@ -138,17 +133,6 @@ fun TripsTab(
     var inviting by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf(false) }
     var editingDay by rememberSaveable { mutableStateOf<String?>(null) }
-    var editingProfile by rememberSaveable { mutableStateOf(false) }
-    // What the person wanted to do when it turned out that they have no name yet.
-    var afterProfile by remember { mutableStateOf<(() -> Unit)?>(null) }
-    val withProfile: (() -> Unit) -> Unit = { action ->
-        if (profile.name.isBlank()) {
-            afterProfile = action
-            editingProfile = true
-        } else {
-            action()
-        }
-    }
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
@@ -190,6 +174,7 @@ fun TripsTab(
             trip = trip,
             resort = resortsById[trip.resortId],
             tracks = tracks,
+            added = added,
             photos = photos,
             busy = busy,
             offline = offline,
@@ -210,6 +195,10 @@ fun TripsTab(
                     // It starts and ends where each of us stays.
                     val stay = trip.me?.stayOn(date) ?: ownStays[trip.resortId]
                     onShowRoute(route.copy(start = stay, end = stay))
+                }
+                override fun showSkied(date: LocalDate?, records: Collection<DayRecord>) {
+                    val title = date?.let { "${t.day(trip.dates.indexOf(it) + 1)} · ${dayLabel(it, localeCode)}" } ?: trip.name
+                    viewModel.showSkied(trip, date, title, records) { onShowSkied(trip.resortId, it) }
                 }
                 override fun openTrack(track: TrackEntity) = onOpenTrack(track)
                 override fun shareLocation() {
@@ -249,10 +238,8 @@ fun TripsTab(
     if (creating) {
         TripForm(null, resorts, suggestedResortId, today, localeCode, t, { creating = false }) { name, dates ->
             creating = false
-            withProfile {
-                // The next step is always to get the others in.
-                viewModel.create(name, dates) { inviting = true }
-            }
+            // The next step is always to get the others in.
+            viewModel.create(name, dates) { inviting = true }
         }
     }
     if (joining) {
@@ -275,27 +262,10 @@ fun TripsTab(
             },
         )
     }
-    invitation?.takeIf { !editingProfile }?.let { invited ->
+    invitation?.let { invited ->
         InvitationDialog(invited, resortsById[invited.invite.trip?.resort], localeCode, t, viewModel::dismissInvitation) {
             viewModel.dismissInvitation()
-            withProfile { viewModel.join(invited.code) }
+            viewModel.join(invited.code)
         }
-    }
-    if (editingProfile) {
-        ProfileDialog(
-            profile = profile,
-            strings = strings,
-            t = teamStrings,
-            onDismiss = {
-                editingProfile = false
-                afterProfile = null
-            },
-            onSave = {
-                editingProfile = false
-                onSaveProfile(it)
-                afterProfile?.invoke()
-                afterProfile = null
-            },
-        )
     }
 }

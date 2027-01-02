@@ -15,9 +15,9 @@ interface WatchOverlayBannerProps {
 
 const COPY = {
   'zh-TW': {
-    loading: '正在連線留守頁…',
+    loading: '正在連線平安回報頁面…',
     unconfigured: '尚未設定 Firebase 即時資料庫（VITE_FIREBASE_RTDB_URL）。請在 .env.local 或部署環境變數中填入你自己的 Firebase RTDB 網址。',
-    notFound: '找不到此留守連結，可能已結束或被刪除。',
+    notFound: '找不到這個平安回報連結，可能已結束或被刪除。',
     live: '即時連線中',
     offlineStale: (ago: string) => `訊號中斷・顯示最後位置（${ago}）`,
     overdue: '已逾時未回報！請留意安全',
@@ -39,9 +39,9 @@ const COPY = {
     expand: '展開',
   },
   ja: {
-    loading: '見守りページに接続中…',
+    loading: '下山報告のページに接続中…',
     unconfigured: 'Firebase Realtime Database（VITE_FIREBASE_RTDB_URL）が未設定です。.env.local またはデプロイ環境変数にご自身の Firebase RTDB URL を設定してください。',
-    notFound: 'この見守りリンクは見つかりません（終了・削除済みの可能性があります）。',
+    notFound: 'この下山報告リンクは見つかりません（終了・削除済みの可能性があります）。',
     live: 'リアルタイム接続中',
     offlineStale: (ago: string) => `圏外・最終位置を表示（${ago}）`,
     overdue: '予定時刻を超過しています！',
@@ -63,14 +63,14 @@ const COPY = {
     expand: '展開',
   },
   en: {
-    loading: 'Connecting to watch page…',
+    loading: 'Connecting to the safe return page…',
     unconfigured: 'Firebase RTDB (VITE_FIREBASE_RTDB_URL) is not configured. Please set your own Firebase RTDB URL in .env.local or your hosting environment variables.',
-    notFound: 'Watch link not found. It may have ended or been deleted.',
+    notFound: 'Safe return link not found. It may have ended or been deleted.',
     live: 'Live Tracking',
     offlineStale: (ago: string) => `Signal lost · Last known (${ago})`,
     overdue: 'Overdue! Expected return exceeded',
     sos: 'EMERGENCY SOS ALERT!',
-    safeReturned: 'Safely returned (watch ended)',
+    safeReturned: 'Back safely (sharing ended)',
     elevation: 'Ele',
     speed: 'Speed',
     battery: 'Battery',

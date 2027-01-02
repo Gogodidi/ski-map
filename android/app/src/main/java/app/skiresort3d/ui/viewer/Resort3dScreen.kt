@@ -113,6 +113,7 @@ fun Resort3dScreen(
     onStayPicked: (String) -> Unit = {},
     onStayChanged: (String, String) -> Unit = { _, _ -> },
     meetups: MapMeetups = MapMeetups(),
+    onSkied: (String?) -> Unit = {},
     onOpenSos: () -> Unit = {},
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -197,6 +198,7 @@ fun Resort3dScreen(
             onStayPicked = onStayPicked,
             onStayChanged = onStayChanged,
             meetups = meetups,
+            onSkied = onSkied,
         )
 
         // The page draws these itself. Until it does, or after it crashed, they must still be there.

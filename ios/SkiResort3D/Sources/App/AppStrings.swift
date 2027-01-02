@@ -201,13 +201,13 @@ struct AppStrings {
     var share: String { t("分享", "共有", "Share") }
     var sendSms: String { t("發送簡訊", "SMS送信", "Send SMS") }
     var emergencyContacts: String { t("緊急聯絡電話", "緊急連絡先", "Emergency Contacts") }
-    var watchTitle: String { t("安全留守計時", "見守りタイマー", "Safety Watch") }
-    var watchActive: String { t("留守中", "見守り中", "Active") }
+    var watchTitle: String { t("平安回報", "下山報告", "Safe return") }
+    var watchActive: String { t("平安回報進行中", "下山報告待ち", "Safe return is on") }
     var watchLabel: String { t("行程名稱", "メモ", "Session") }
     var watchRemaining: String { t("剩餘時間", "残り時間", "Remaining") }
     var watchExtend: String { t("延長 30 分鐘", "30分延長", "Extend +30m") }
-    var watchStop: String { t("結束留守", "終了", "End Watch") }
-    var watchStartTitle: String { t("啟動安全留守", "見守り開始", "Start Watch Session") }
+    var watchStop: String { t("結束平安回報", "下山報告を終了", "End safe return") }
+    var watchStartTitle: String { t("設定平安回報", "下山報告を設定", "Set up safe return") }
 
     // Phase 2: AR Peak Finder
     var arTitle: String { t("AR 山峰識別", "AR 山座同定", "AR Peak Finder") }

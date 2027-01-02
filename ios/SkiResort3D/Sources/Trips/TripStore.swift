@@ -1,3 +1,4 @@
+import Combine
 import CryptoKit
 import Foundation
 
@@ -8,6 +9,8 @@ protocol TripStorage: AnyObject {
     var tokens: [String: String] { get set }
     /// The stay saved on this phone for each resort, as the map last told.
     var ownStays: Data? { get set }
+    /// Runs filled in by hand. They stay on this phone, like the recordings.
+    var added: Data? { get set }
 }
 
 /// The tokens in the Keychain (this device only), the rest in UserDefaults.
@@ -34,6 +37,11 @@ final class DeviceTripStorage: TripStorage {
     var ownStays: Data? {
         get { defaults.data(forKey: "trips.v1.ownStays") }
         set { defaults.set(newValue, forKey: "trips.v1.ownStays") }
+    }
+
+    var added: Data? {
+        get { defaults.data(forKey: "trips.v1.added") }
+        set { defaults.set(newValue, forKey: "trips.v1.added") }
     }
 }
 

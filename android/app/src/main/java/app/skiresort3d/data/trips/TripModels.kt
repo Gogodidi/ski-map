@@ -13,7 +13,8 @@ data class TripPlace(val id: String? = null, val name: String, val lat: Double, 
 data class TripRouteStop(
     val kind: String,
     val name: String = "",
-    val level: String = "",
+    /** As the map counts it: blue is 1.5. */
+    val level: Double = 0.0,
     val ids: List<String> = emptyList(),
     val at: String? = null,
 )

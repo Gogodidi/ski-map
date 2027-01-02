@@ -36,6 +36,8 @@ final class TripsModel: ObservableObject {
     /// By photo version, which changes with the picture.
     @Published private(set) var photos: [String: Data] = [:]
     @Published private(set) var ownStays: [String: TripPlace] = [:]
+    /// Runs filled in by hand, by `AddedDay.key`.
+    @Published private(set) var added: [String: AddedDay] = [:]
 
     private let team: LiveTeamBackend
     private let photoApi: TeamApi
@@ -53,6 +55,7 @@ final class TripsModel: ObservableObject {
         self.storage = storage
         store = TripStore(api: api, storage: storage) { [weak team] in team?.profile ?? TeamProfile() }
         ownStays = storage.ownStays.flatMap { try? JSONDecoder().decode([String: TripPlace].self, from: $0) } ?? [:]
+        added = storage.added.flatMap { try? JSONDecoder().decode([String: AddedDay].self, from: $0) } ?? [:]
         store.$trips.assign(to: &$trips)
     }
 
@@ -136,6 +139,17 @@ final class TripsModel: ObservableObject {
         guard ownStays[resortId] != place else { return }
         ownStays[resortId] = place
         storage.ownStays = try? JSONEncoder().encode(ownStays)
+    }
+
+    func skiedChanged(resortId: String, json: String) {
+        guard let day = AddedDay(json: json), let date = CalendarDay(day.date) else { return }
+        added[AddedDay.key(resortId, date)] = day.stops.isEmpty ? nil : day
+        storage.added = try? JSONEncoder().encode(added)
+    }
+
+    /// What was filled in on these days of a trip.
+    func filledIn(_ trip: SavedTrip, on dates: [CalendarDay]) -> [AddedDay] {
+        dates.compactMap { added[AddedDay.key(trip.resortId, $0)] }
     }
 
     func lodgingPicked(_ pick: LodgingPick, json: String) {

@@ -1,0 +1,28 @@
+/* The same pink as the lines on the map: whole for recorded, broken for filled in */
+.sk-key {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--gs-color-text2);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.sk-line {
+  width: 24px;
+  height: 4px;
+  border-radius: 2px;
+  background: #d61f8f;
+}
+
+.sk-line.is-filled {
+  margin-left: 10px;
+  border-radius: 0;
+  background: repeating-linear-gradient(90deg, #d61f8f 0 6px, transparent 6px 9px);
+}
+
+.dr-chip.sk-fixed {
+  padding-left: 14px;
+  cursor: default;
+}

@@ -22,7 +22,7 @@ struct TripDetailView: View {
                     TripHeader(trip: trip, resort: viewModel.resort(trip.resortId), today: today, strings: s,
                                onMap: { viewModel.openResort(id: trip.resortId, from: "list") },
                                onInvite: { show(.invite(trip.id)) })
-                    if !records.isEmpty { total(records, strings: s) }
+                    total(records, strings: s)
                     TripPeople(model: model, trip: trip)
                     ForEach(trip.dates) { date in
                         TripDayCard(model: model, trip: trip, date: date, record: records[date], today: today) { show(.day(trip.id, date)) }
@@ -72,14 +72,19 @@ struct TripDetailView: View {
         }
     }
 
+    @ViewBuilder
     private func total(_ records: [CalendarDay: TripDayRecord], strings s: AppStrings) -> some View {
-        TripPanel(title: s.tripTotal) {
-            TripStats(
-                record: TripDayRecord(tracks: records.values.flatMap(\.tracks)),
-                units: viewModel.settingsStore.settings.unitSystem,
-                strings: s
-            )
-            Text(s.tripOnlyOnPhone).font(GS.Font.footnote).foregroundColor(GS.Color.text2)
+        let tracks = records.values.flatMap(\.tracks)
+        let added = model.filledIn(trip, on: trip.dates)
+        let units = viewModel.settingsStore.settings.unitSystem
+        if !tracks.isEmpty || !added.isEmpty {
+            TripPanel(title: s.tripTotal) {
+                if !tracks.isEmpty { TripStats(record: TripDayRecord(tracks: tracks), units: units, strings: s) }
+                TripSkiedLine(text: s.tripSkiedAll, added: added, units: units, strings: s) {
+                    viewModel.showSkied(trip, on: nil, tracks: tracks)
+                }
+                Text(s.tripOnlyOnPhone).font(GS.Font.footnote).foregroundColor(GS.Color.text2)
+            }
         }
     }
 
@@ -235,6 +240,21 @@ private struct TripDayCard: View {
             }
             if let other = trip.me?.stays[date.text] { TripLine(systemImage: "bed.double", text: other.name) }
             recorded(strings: s)
+            skied(strings: s)
+        }
+    }
+
+    @ViewBuilder
+    private func skied(strings s: AppStrings) -> some View {
+        let added = model.filledIn(trip, on: [date])
+        let nothing = record == nil && added.isEmpty
+        if !nothing || date <= today {
+            TripSkiedLine(
+                text: nothing ? s.tripFillIn : s.tripSkiedDay,
+                added: added,
+                units: viewModel.settingsStore.settings.unitSystem,
+                strings: s
+            ) { viewModel.showSkied(trip, on: date, tracks: record?.tracks ?? []) }
         }
     }
 

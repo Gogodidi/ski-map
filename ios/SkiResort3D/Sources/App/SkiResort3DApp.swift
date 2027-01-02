@@ -8,7 +8,15 @@ struct SkiResort3DApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            Group {
+                if viewModel.profileSetupOpen {
+                    ProfileSetupView(profile: viewModel.teamBackend.profile, strings: viewModel.strings) { profile in
+                        withAnimation { viewModel.finishProfileSetup(profile) }
+                    }
+                } else {
+                    ContentView()
+                }
+            }
                 .environmentObject(viewModel)
                 .background(KeyboardDismissOnTap())
                 .onOpenURL { url in
