@@ -198,8 +198,8 @@ private struct WatchStatusTrailing: View {
             if watch.remainingSec >= 0 {
                 GSChip(
                     text: strings.teamWatchRemaining(UnitFormatter.formatDuration(watch.remainingSec)),
-                    systemImage: "timer",
-                    tone: watch.remainingSec < 15 * 60 ? .warning : .success
+                    systemImage: watch.remindersOff ? "bell.slash.fill" : "timer",
+                    tone: watch.remindersOff || watch.remainingSec < 15 * 60 ? .warning : .success
                 )
             } else {
                 GSChip(

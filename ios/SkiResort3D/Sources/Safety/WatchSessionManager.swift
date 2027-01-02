@@ -22,23 +22,59 @@ final class ForegroundNotifications: NSObject, UNUserNotificationCenterDelegate 
     }
 }
 
+/// The parts of the notification center that the reminder needs, so tests can stand in for iOS.
+protocol ReminderCenter {
+    func askToNotify() async -> Bool
+    func notificationsDenied() async -> Bool
+    func pendingRequest(_ identifier: String) async -> UNNotificationRequest?
+    func add(_ request: UNNotificationRequest) async throws
+    func removePendingNotificationRequests(withIdentifiers identifiers: [String])
+}
+
+extension UNUserNotificationCenter: ReminderCenter {
+    func askToNotify() async -> Bool {
+        (try? await requestAuthorization(options: [.alert, .sound, .badge])) ?? false
+    }
+
+    func notificationsDenied() async -> Bool {
+        await notificationSettings().authorizationStatus == .denied
+    }
+
+    func pendingRequest(_ identifier: String) async -> UNNotificationRequest? {
+        await pendingNotificationRequests().first { $0.identifier == identifier }
+    }
+}
+
 /// Manages safety check-in ("Watch") session deadlines and overdue local notifications.
 @MainActor
 final class WatchSessionManager: ObservableObject {
     @Published private(set) var activeSession: WatchSession?
     @Published private(set) var remainingSec: Int64 = 0
-    /// Notifications are not allowed, so the reminder cannot appear.
+    /// The reminder cannot appear: notifications are not allowed, or iOS refused the request.
     @Published private(set) var remindersOff = false
 
     private let notificationId = "skiresort3d.watch.overdue"
+    private let deadlineKey = "deadline"
     private let storageKey = "skiresort3d.ios.watch_session.v1"
     private var countdownTimer: Timer?
+    private var scheduleTask: Task<Void, Never>?
 
     var isActive: Bool { activeSession != nil }
 
-    init() {
+    private let center: ReminderCenter
+    private let defaults: UserDefaults
+    private let retryDelayNs: UInt64
+
+    init(
+        center: ReminderCenter = UNUserNotificationCenter.current(),
+        defaults: UserDefaults = .standard,
+        retryDelayNs: UInt64 = 1_000_000_000
+    ) {
+        self.center = center
+        self.defaults = defaults
+        self.retryDelayNs = retryDelayNs
         UNUserNotificationCenter.current().delegate = ForegroundNotifications.shared
-        if let data = UserDefaults.standard.data(forKey: storageKey),
+        if let data = defaults.data(forKey: storageKey),
            let decoded = try? JSONDecoder().decode(WatchSession.self, from: data) {
             activeSession = decoded
             startTimer()
@@ -74,26 +110,34 @@ final class WatchSessionManager: ObservableObject {
 
     func stopSession() {
         activeSession = nil
+        scheduleTask?.cancel()
         remainingSec = 0
         countdownTimer?.invalidate()
         countdownTimer = nil
-        UserDefaults.standard.removeObject(forKey: storageKey)
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [notificationId])
+        defaults.removeObject(forKey: storageKey)
+        center.removePendingNotificationRequests(withIdentifiers: [notificationId])
     }
 
-    /// The user may have changed the notification setting outside the app.
-    func refreshRemindersOff(strings: AppStrings) {
-        UNUserNotificationCenter.current().getNotificationSettings { [weak self] settings in
-            let denied = settings.authorizationStatus == .denied
-            Task { @MainActor in
-                guard let self else { return }
-                let allowedNow = self.remindersOff && !denied
-                self.remindersOff = denied
-                // The reminder was not scheduled while notifications were off
-                if allowedNow, let session = self.activeSession, session.deadline > Date() {
-                    self.scheduleNotification(for: session, strings: strings)
-                }
+    /// Makes sure iOS holds the reminder of the running watch for the right time, also after a restart or a
+    /// change in Settings, and sets it again if not. While notifications are off, iOS ignores removals and
+    /// brings the old reminder back once they are allowed.
+    func checkReminder(strings: AppStrings) async {
+        let denied = await center.notificationsDenied()
+        guard let session = activeSession, session.deadline > Date() else {
+            remindersOff = denied
+            if activeSession == nil {
+                center.removePendingNotificationRequests(withIdentifiers: [notificationId])
             }
+            return
+        }
+        if denied {
+            remindersOff = true
+        } else if let request = await center.pendingRequest(notificationId),
+                  request.content.userInfo[deadlineKey] as? Double == session.deadline.timeIntervalSince1970 {
+            remindersOff = false
+        } else if activeSession == session {
+            scheduleNotification(for: session, strings: strings)
+            await scheduleTask?.value
         }
     }
 
@@ -115,25 +159,40 @@ final class WatchSessionManager: ObservableObject {
 
     private func save(_ session: WatchSession) {
         if let data = try? JSONEncoder().encode(session) {
-            UserDefaults.standard.set(data, forKey: storageKey)
+            defaults.set(data, forKey: storageKey)
         }
     }
 
     private func scheduleNotification(for session: WatchSession, strings: AppStrings) {
-        let center = UNUserNotificationCenter.current()
-        let notificationId = notificationId
-        center.requestAuthorization(options: [.alert, .sound, .badge]) { [weak self] granted, _ in
-            Task { @MainActor in self?.remindersOff = !granted }
-            guard granted else { return }
-            center.removePendingNotificationRequests(withIdentifiers: [notificationId])
+        scheduleTask?.cancel()
+        scheduleTask = Task { [weak self, center, notificationId, deadlineKey, retryDelayNs] in
+            let granted = await center.askToNotify()
+            guard !Task.isCancelled else { return }
+            guard granted else {
+                self?.remindersOff = true
+                return
+            }
             let content = UNMutableNotificationContent()
             content.title = strings.watchReminderTitle
             content.body = strings.watchReminderBody(session.label)
             content.sound = .default
-            let interval = max(5, session.deadline.timeIntervalSinceNow)
-            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
-            let req = UNNotificationRequest(identifier: notificationId, content: content, trigger: trigger)
-            center.add(req)
+            content.userInfo = [deadlineKey: session.deadline.timeIntervalSince1970]
+            // Right after the user first allows notifications, iOS can still refuse the request
+            for attempt in 0..<4 {
+                if attempt > 0 { try? await Task.sleep(nanoseconds: retryDelayNs) }
+                guard !Task.isCancelled else { return }
+                let interval = max(5, session.deadline.timeIntervalSinceNow)
+                let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
+                // The same identifier replaces the earlier reminder
+                let request = UNNotificationRequest(identifier: notificationId, content: content, trigger: trigger)
+                guard (try? await center.add(request)) != nil else { continue }
+                if let self, self.activeSession == nil {
+                    center.removePendingNotificationRequests(withIdentifiers: [notificationId])
+                }
+                self?.remindersOff = false
+                return
+            }
+            self?.remindersOff = true
         }
     }
 }

@@ -160,11 +160,8 @@ private struct WatchSessionContent: View {
             }
         }
         .presentationDetents([.medium, .large])
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
-            watch.refreshRemindersOff(strings: s)
-        }
+        .task { await watch.checkReminder(strings: s) }
         .onAppear {
-            watch.refreshRemindersOff(strings: s)
             // Localized default name; only once, so a name the user cleared stays cleared.
             if !didSeedLabel {
                 didSeedLabel = true
