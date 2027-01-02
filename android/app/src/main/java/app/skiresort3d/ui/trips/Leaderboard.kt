@@ -165,7 +165,7 @@ private fun scoreOf(record: DayRecord) = DayScore(
     drop = whole(record.dropM, DayScore.MAX_DROP_M),
     distance = whole(record.distanceM, DayScore.MAX_DISTANCE_M),
     time = whole(record.tracks.sumOf(::skiingSec), DayScore.MAX_TIME_SEC),
-    speed = record.tracks.map { it.maxSpeedKmh }.filter { it.isFinite() && it > 0 && it < GPS_ERROR_KMH }.maxOrNull()
+    speed = record.skied.map { it.maxSpeedKmh }.filter { it.isFinite() && it > 0 && it < GPS_ERROR_KMH }.maxOrNull()
         ?.let { (it * 10).roundToInt() / 10.0 } ?: 0.0,
 )
 

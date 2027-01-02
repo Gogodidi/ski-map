@@ -407,7 +407,7 @@ class TeamLocationService : Service() {
             else -> " · Auto-off ${autoStopMinutes / 60}h${autoStopMinutes % 60}m"
         }
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(notice?.title ?: "Sharing location with $teamName")
             .setContentText(notice?.text ?: "Every ${intervalSec}s$suffix")
             .setOngoing(true)
@@ -452,7 +452,7 @@ class TeamLocationService : Service() {
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             val notification = NotificationCompat.Builder(context, STALLED_CHANNEL_ID)
-                .setSmallIcon(R.mipmap.ic_launcher)
+                .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(strings.title)
                 .setContentText(strings.stalled)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(strings.stalled))

@@ -226,6 +226,11 @@ final class TripStoreTests: XCTestCase {
         XCTAssertEqual(Array(days.keys), [second])
         XCTAssertEqual(days[second]?.tracks.map(\.id), ["early", "late"])
         XCTAssertEqual(days[second]?.runs, 7)
+        // The bus to the resort: no run, no top speed
+        let bus = track("bus", "2027-02-14T08:00:00", runs: 0)
+        XCTAssertEqual(TripDayRecord(tracks: [bus]).maxSpeedKmh, 0)
+        XCTAssertEqual(DayScore(TripDayRecord(tracks: [bus])).speed, 0)
+        XCTAssertEqual(TripDayRecord(tracks: [bus, track("run", "2027-02-14T09:00:00")]).maxSpeedKmh, 50)
     }
 
     func testTotalsAreSharedOnceExplainedUntilTurnedOffAndOnlySentWhenTheyChange() async throws {

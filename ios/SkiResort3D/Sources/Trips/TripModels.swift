@@ -280,7 +280,9 @@ struct TripDayRecord: Equatable {
     var runs: Int { tracks.reduce(0) { $0 + $1.skiRunCount } }
     var dropM: Double { tracks.reduce(0) { $0 + $1.skiVerticalDropM } }
     var distanceM: Double { tracks.reduce(0) { $0 + $1.skiDescentDistanceM } }
-    var maxSpeedKmh: Double { tracks.map(\.maxSpeedKmh).max() ?? 0 }
+    /// Only from recordings with a run: the others may have been on a bus.
+    var skied: [TrackRecord] { tracks.filter { $0.skiRunCount > 0 } }
+    var maxSpeedKmh: Double { skied.map(\.maxSpeedKmh).max() ?? 0 }
 
     static func byDay(_ tracks: [TrackRecord], trip: SavedTrip, timeZone: TimeZone = .current) -> [CalendarDay: TripDayRecord] {
         byDay(tracks, timeZone: timeZone).filter { $0.key >= trip.start && $0.key <= trip.end }
