@@ -24,7 +24,7 @@ const TAB_HELP: Partial<Record<PanelTab, string>> = {
   pistes: 'pistes',
   lifts: 'lifts',
 };
-const MAP_HELP = [...Object.values(TAB_HELP), 'layers', 'analysis', 'heatmap'];
+const MAP_HELP = [...Object.values(TAB_HELP), 'stay', 'layers', 'analysis', 'heatmap'];
 
 /** Height of the title row: what stays visible when the drawer is folded. */
 export const DRAWER_HEAD_PX = 50;

@@ -1065,6 +1065,50 @@
      "It never calls the police or ski patrol for you. If you need rescue, call them yourself."
     ]
    }
+  },
+  "stay": {
+   "zh-TW": {
+    "title": "我的住宿",
+    "what": "選好你住哪裡，地圖會一直標出來，算回程時間時也會用到它。",
+    "how": [
+     "搜尋住宿名稱，或在清單裡選，離纜車近的排前面。",
+     "找不到時，直接在地圖上點位置，再取個名字。",
+     "之後隨時可以移除或換一間。"
+    ],
+    "know": [
+     "每個雪場各記一個住宿點，存在這支手機裡。",
+     "這裡只是記下位置，不能訂房。",
+     "住宿資料來自公開地圖，可能缺漏或位置有誤差。"
+    ]
+   },
+   "ja": {
+    "title": "自分の宿",
+    "what": "泊まる場所を選ぶと、地図にいつも表示され、帰りの時間の計算にも使われます。",
+    "how": [
+     "宿の名前で検索するか、リストから選びます。リフトに近い順に並びます。",
+     "見つからないときは、地図で場所をタップして名前を付けます。",
+     "あとからいつでも削除や変更ができます。"
+    ],
+    "know": [
+     "宿泊先はスキー場ごとに1か所で、このスマートフォンに保存されます。",
+     "場所を記録するだけで、予約はできません。",
+     "宿の情報は公開地図のもので、抜けや位置のずれがあることがあります。"
+    ]
+   },
+   "en": {
+    "title": "My stay",
+    "what": "Pick where you are staying. The map always shows it, and it is used to work out the way back.",
+    "how": [
+     "Search by name, or pick from the list. Places near a lift come first.",
+     "If it is missing, tap the place on the map and give it a name.",
+     "You can remove or change it at any time."
+    ],
+    "know": [
+     "Each resort keeps one stay, saved on this phone.",
+     "This only marks the place. You cannot book here.",
+     "Places come from public maps, so some are missing or slightly off."
+    ]
+   }
   }
  }
 }
