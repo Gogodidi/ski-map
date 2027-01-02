@@ -61,6 +61,10 @@ final class MainViewModel: ObservableObject {
     @Published var showReliveMediaPicker = false
     @Published var shareExportItems: [URL]?
 
+    /// Notes of this version, while their sheet is shown.
+    @Published var whatsNew: WhatsNewRelease?
+    private var wasUpdated: Bool
+
     let settingsStore: SettingsStore
     let resortSortStore: ResortSortStore
     let packRepository: PackRepository
@@ -90,6 +94,13 @@ final class MainViewModel: ObservableObject {
         packRepository: PackRepository = .shared,
         database: SkiResortDatabase = .shared
     ) {
+        // First, before this launch writes anything: an existing manifest means the app ran before.
+        self.wasUpdated = WhatsNewHistory.recordLaunch(
+            version: AppUpdateManager.currentVersionName,
+            hasEarlierData: FileManager.default.fileExists(
+                atPath: packRepository.appSupportURL.appendingPathComponent("packs_manifest.json").path
+            )
+        )
         self.settingsStore = settingsStore ?? SettingsStore()
         self.resortSortStore = resortSortStore ?? ResortSortStore()
         self.packRepository = packRepository
@@ -156,6 +167,7 @@ final class MainViewModel: ObservableObject {
 
     func onAppear() {
         locationManager.requestLocationPermission()
+        showWhatsNewAfterUpdate()
         Task {
             await loadTracks()
             await loadRoutes()
@@ -165,8 +177,26 @@ final class MainViewModel: ObservableObject {
         }
     }
 
+    private func showWhatsNewAfterUpdate() {
+        guard wasUpdated else { return }
+        wasUpdated = false
+        Task {
+            // A link that launched the app opens its screen first, and then the notes stay away.
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            guard activeResortSession == nil, pendingPackPrompt == nil,
+                  !showSosSheet, !showWatchSheet, !showArPeakFinder, !showSettings, !showUpdateAlert else { return }
+            whatsNew = WhatsNewRelease.current
+        }
+    }
+
     func handleIncomingURL(_ url: URL) {
         guard url.scheme == "skiresort3d" else { return }
+        if whatsNew != nil {
+            // The map can't be presented while the notes are still closing.
+            whatsNew = nil
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.handleIncomingURL(url) }
+            return
+        }
         if url.host == "resort", let resortId = url.pathComponents.dropFirst().first {
             openResort(id: resortId, from: "deeplink")
         } else if url.host == "explore" {
