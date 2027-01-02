@@ -207,7 +207,7 @@ struct TripInviteView: View {
 
     var body: some View {
         let s = viewModel.strings
-        let link = TeamQrHelper.tripURL(for: trip.code)
+        let link = TeamQrHelper.inviteURL(for: trip.code)
         let message = s.tripInviteMessage(name: trip.name, dates: s.tripDatesLabel(trip.start, trip.end))
         NavigationStack {
             ScrollView {

@@ -209,7 +209,7 @@ class TripStoreTest {
 
     @Test
     fun theInviteLinkGivesItsCode() {
-        val link = TeamRules.buildTripLink("https://example.net/api", "abc234")
+        val link = TeamRules.buildInviteLink("https://example.net/api", "abc234")
         assertEquals("https://example.net/api/join#ABC234", link)
         assertEquals("ABC234", TeamRules.normalizeInviteCode("Join \"Joint trip\" (Feb 13)\n$link"))
         assertTrue(TeamRules.isInviteLink(link))

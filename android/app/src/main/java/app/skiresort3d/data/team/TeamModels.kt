@@ -224,8 +224,10 @@ object TeamRules {
 
     fun isInviteLink(text: String): Boolean = INVITE_LINK.containsMatchIn(text)
 
-    /** Opens in any browser, so it also helps someone who does not have the app yet. */
-    fun buildTripLink(apiUrl: String, code: String): String = "$apiUrl/join#${code.uppercase()}"
-
-    fun buildInviteLink(code: String): String = "skiresort3d://join/${code.uppercase()}"
+    /**
+     * For a trip or a team. Opens in any browser, so it also helps someone who does not have the app yet.
+     * Without a service (the demo team) there is no such page, and only the app can open the link.
+     */
+    fun buildInviteLink(apiUrl: String, code: String): String =
+        if (apiUrl.isEmpty()) "skiresort3d://join/${code.uppercase()}" else "$apiUrl/join#${code.uppercase()}"
 }
