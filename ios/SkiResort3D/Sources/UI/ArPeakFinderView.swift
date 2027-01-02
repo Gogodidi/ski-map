@@ -107,7 +107,7 @@ struct ArPeakFinderView: View {
 
             VStack(spacing: 0) {
                 HStack(alignment: .top, spacing: GS.Space.s8) {
-                    // AR1: 48 tall, overlay color, no blur.
+                    // AR1: 48 tall, glass.
                     Button {
                         dismiss()
                     } label: {
@@ -122,8 +122,7 @@ struct ArPeakFinderView: View {
                         .padding(.leading, GS.Space.s12)
                         .padding(.trailing, GS.Space.s16)
                         .frame(minHeight: GS.Size.tapMin)
-                        .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(GS.Color.overlay))
-                        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(GS.Color.overlayBorder, lineWidth: 1))
+                        .gsOverlaySurface(cornerRadius: 24)
                         .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                     }
                     .buttonStyle(.plain)
@@ -137,8 +136,7 @@ struct ArPeakFinderView: View {
                         .foregroundColor(GS.Color.text)
                         .padding(.horizontal, GS.Space.s16)
                         .frame(minHeight: GS.Size.tapMin)
-                        .background(Capsule().fill(GS.Color.overlay))
-                        .overlay(Capsule().strokeBorder(GS.Color.overlayBorder, lineWidth: 1))
+                        .gsOverlayCapsule()
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(Text(
                             s.a11yHeading(headingInt) + s.t("，", "、", ", ")
@@ -170,8 +168,7 @@ struct ArPeakFinderView: View {
                 .padding(.horizontal, GS.Space.s16)
                 .padding(.vertical, GS.Space.s12)
                 .frame(maxWidth: GS.Size.contentMaxWidth, minHeight: 64)
-                .background(RoundedRectangle(cornerRadius: GS.Radius.lg, style: .continuous).fill(GS.Color.overlay))
-                .overlay(RoundedRectangle(cornerRadius: GS.Radius.lg, style: .continuous).strokeBorder(GS.Color.overlayBorder, lineWidth: 1))
+                .gsOverlaySurface(cornerRadius: GS.Radius.lg)
                 .padding(.horizontal, GS.Space.s16)
                 .padding(.bottom, GS.Space.s16)
             }

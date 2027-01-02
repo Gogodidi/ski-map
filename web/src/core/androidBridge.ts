@@ -1,3 +1,4 @@
+import { adoptDayRoutes } from '../planner/dayRoute.ts';
 import { setSharedStays, type SharedStay } from '../planner/myStay.ts';
 import type { SavedRoute } from '../types/route.ts';
 
@@ -114,6 +115,14 @@ export interface SkiResortBridgeApi {
   clearSkiPlan: () => void;
   setNavigationRoute: (route: BridgeNavOverlay | null) => void;
   setWatchActive: (active: boolean) => void;
+  /** The routes the app kept, sent when the page opens. */
+  setDayRoutes: (json: string) => void;
+  /** Opens the route being skied, from the app's own shortcut. */
+  openDayRoute: () => void;
+  /** Starts choosing stops for a new route. */
+  openDayPlanner: () => void;
+  /** Shows one route, such as a friend's, without adding it to the saved ones. */
+  showDayRoute: (json: string) => void;
   /** Where the members of a ski trip stay. The one with `mine` takes the place of the stay saved on this phone. */
   setStays: (list: Array<Omit<SharedStay, 'id'> & { id?: string }>) => void;
   /**
@@ -139,6 +148,9 @@ export interface BridgeHandlers {
   exportRouteJson?: () => SavedRoute | null;
   exportRouteGpx?: () => string | null;
   handleBack?: () => boolean;
+  openDayRoute?: () => void;
+  openDayPlanner?: () => void;
+  showDayRoute?: (json: string) => void;
   pickStay?: (save: boolean) => void;
 }
 
@@ -168,6 +180,8 @@ declare global {
       /** The stay saved on this phone for a resort, sent when its map opens and after each change. */
       onStayChanged?: (resortId: string, json: string) => void;
       onChromeReady?: (ready: boolean) => void;
+      /** Keeps the rider's own routes with the app, and lets it show the one being skied. */
+      onDayRoutesChanged?: (json: string) => void;
     };
   }
 }
@@ -186,6 +200,13 @@ const state: BridgeState = {
 
 const listeners = new Set<BridgeListener>();
 let activeHandlers: BridgeHandlers = {};
+/** Asked for before the map was ready. */
+let waitingDayRoute: ((handlers: BridgeHandlers) => void) | null = null;
+
+function whenMapReady(ask: (handlers: BridgeHandlers) => void): void {
+  if (activeHandlers.openDayRoute) ask(activeHandlers);
+  else waitingDayRoute = ask;
+}
 /** The app asked for a place to stay before the map was ready. */
 let stayPickWaiting: { save: boolean } | null = null;
 
@@ -223,6 +244,11 @@ function emit(): void {
 
 export function registerBridgeHandlers(handlers: BridgeHandlers): () => void {
   activeHandlers = { ...activeHandlers, ...handlers };
+  if (waitingDayRoute && handlers.openDayRoute) {
+    const ask = waitingDayRoute;
+    waitingDayRoute = null;
+    ask(activeHandlers);
+  }
   if (stayPickWaiting && handlers.pickStay) {
     const { save } = stayPickWaiting;
     stayPickWaiting = null;
@@ -322,6 +348,18 @@ export function ensureSkiResortBridge(): SkiResortBridgeApi {
     setWatchActive(active) {
       state.watchActive = Boolean(active);
       emit();
+    },
+    setDayRoutes(json) {
+      if (typeof json === 'string') adoptDayRoutes(json);
+    },
+    openDayRoute() {
+      whenMapReady((handlers) => handlers.openDayRoute?.());
+    },
+    openDayPlanner() {
+      whenMapReady((handlers) => handlers.openDayPlanner?.());
+    },
+    showDayRoute(json) {
+      if (typeof json === 'string') whenMapReady((handlers) => handlers.showDayRoute?.(json));
     },
     setStays(list) {
       setSharedStays(list);

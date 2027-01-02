@@ -52,12 +52,12 @@ export function routeFilterLabel(m: Resort3dMessages, opt: RouteFilter, hasBlueR
 
 export const FooterPortalContext = createContext<HTMLDivElement | null>(null);
 
-function PanelFooterPortal({ children }: { children: ReactNode }) {
+export function PanelFooterPortal({ children }: { children: ReactNode }) {
   const target = useContext(FooterPortalContext);
   return target ? createPortal(children, target) : <>{children}</>;
 }
 
-function EntryMark({ entry }: { entry: CatalogEntry }) {
+export function EntryMark({ entry }: { entry: Pick<CatalogEntry, 'kind' | 'level'> }) {
   if (entry.kind === 'lift') {
     return (
       <Icon
@@ -102,7 +102,7 @@ function TextLinkButton({
   );
 }
 
-function SearchInput({
+export function SearchInput({
   value,
   onChange,
   placeholder,
