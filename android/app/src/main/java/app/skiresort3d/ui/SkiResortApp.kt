@@ -59,6 +59,7 @@ import app.skiresort3d.data.db.RouteEntity
 import app.skiresort3d.data.geo.DemElevationSampler
 import app.skiresort3d.data.geo.GeoUtils
 import app.skiresort3d.data.model.ResortItem
+import app.skiresort3d.data.model.ResortSortMode
 import app.skiresort3d.ui.ar.ArPeakFinderScreen
 import app.skiresort3d.ui.explore.ExploreScreen
 import app.skiresort3d.ui.i18n.appStringsFor
@@ -67,7 +68,11 @@ import app.skiresort3d.ui.navigation.RoutesToastEvent
 import app.skiresort3d.ui.records.RecordsScreen
 import app.skiresort3d.ui.records.RecordsToastEvent
 import app.skiresort3d.ui.records.RecordsViewModel
+import app.skiresort3d.data.tracking.RideLeg
+import app.skiresort3d.ui.i18n.rideStringsFor
+import app.skiresort3d.ui.records.RunDetailScreen
 import app.skiresort3d.ui.records.TrackDetailScreen
+import app.skiresort3d.ui.records.runPlace
 import app.skiresort3d.ui.resorts.ResortsListScreen
 import app.skiresort3d.data.safety.WatchLastLocation
 import app.skiresort3d.data.safety.WatchSessionRepository
@@ -77,6 +82,7 @@ import app.skiresort3d.ui.safety.SosSheet
 import app.skiresort3d.ui.safety.WatchSessionSheet
 import app.skiresort3d.ui.safety.watchTimerStringsFor
 import app.skiresort3d.ui.safety.readDeviceBatteryPct
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import app.skiresort3d.ui.settings.SettingsSheet
 import app.skiresort3d.ui.team.LiveTeamScreen
@@ -98,6 +104,8 @@ import app.skiresort3d.ui.theme.OnlineBlueBg
 import app.skiresort3d.data.repository.AppUpdateManager
 import app.skiresort3d.ui.update.AppUpdateDialog
 import app.skiresort3d.ui.update.AutoUpdatePermissionPrompt
+import app.skiresort3d.ui.update.WhatsNew
+import app.skiresort3d.ui.update.WhatsNewSheet
 import app.skiresort3d.ui.viewer.ReplaySession
 import app.skiresort3d.ui.viewer.Resort3dScreen
 import app.skiresort3d.ui.webview.WebSlot
@@ -174,6 +182,8 @@ fun SkiResortApp(
     var activeResort by remember { mutableStateOf<ActiveResortOverlay?>(null) }
     var exploreReplaySession by remember { mutableStateOf<ReplaySession?>(null) }
     var showSettings by remember { mutableStateOf(false) }
+    var whatsNewPending by remember { mutableStateOf(WhatsNew.shouldShow(context)) }
+    var showWhatsNew by remember { mutableStateOf(false) }
     var showSosConfirm by remember { mutableStateOf(false) }
     var showSosSheet by remember { mutableStateOf(false) }
     var showArPeakFinder by remember { mutableStateOf(false) }
@@ -383,6 +393,7 @@ fun SkiResortApp(
         if (resort != null && !resort.packBundled && !viewModel.packRepository.isPackBundled(resortId)) {
             missingPackOpen = PendingResortOpen(resort = resort, from = from, replaySession = replay)
         } else {
+            if (resort != null) viewModel.markResortViewed(resortId)
             val name = resort?.displayName(localeCode) ?: resortId
             activeResort = ActiveResortOverlay(
                 resortId = resortId,
@@ -445,6 +456,13 @@ fun SkiResortApp(
         runWithLocationPermission {
             viewModel.locateNearestResort(autoOpenIfClose = autoOpenIfClose, activeResortId = activeResortId)
         }
+    }
+
+    // A saved "nearest" order needs a location again after a restart
+    val needsSortLocation = activeTab == AppTab.RESORTS &&
+        state.settings.resortSort == ResortSortMode.NEAREST && state.userLocation == null
+    LaunchedEffect(needsSortLocation) {
+        if (needsSortLocation) viewModel.locateQuietly()
     }
 
     val launchNavigationForRoute: (RouteEntity) -> Unit = { route ->
@@ -550,6 +568,13 @@ fun SkiResortApp(
                         }
                     },
                     onRequestNearestResort = { requestLocationFlow(true, null) },
+                    onSortChange = { mode ->
+                        viewModel.setResortSort(mode)
+                        if (mode == ResortSortMode.NEAREST && state.userLocation == null) {
+                            requestLocationFlow(false, null)
+                        }
+                    },
+                    onRequestSortLocation = { requestLocationFlow(false, null) },
                     onOpenSettings = { showSettings = true },
                     modifier = formMod,
                 )
@@ -605,6 +630,7 @@ fun SkiResortApp(
                     recordingIntervalSec = state.settings.recordingIntervalSec,
                     unitSystem = state.settings.unitSystem,
                     strings = strings,
+                    localeCode = localeCode,
                     onStartRecording = { mode ->
                         runWithLocationPermission {
                             recordsViewModel.startRecording(
@@ -756,29 +782,51 @@ fun SkiResortApp(
         }
 
         selectedDetail?.let { detail ->
+            val rides = rideStringsFor(localeCode)
+            // The 3D map opens on top, so closing the replay comes back to the same day or run.
+            val replay: (RideLeg?) -> Unit = { run ->
+                val runTitle = run?.let { "${rides.runName(it.runNumber)} · ${runPlace(it, rides)}" }
+                val session = recordsViewModel.buildReplaySession(detail, run, runTitle)
+                if (session != null) {
+                    if (session.useThreeJs && session.resortId != null) {
+                        openResort(session.resortId, "portal", session)
+                    } else {
+                        recordsViewModel.closeTrackDetail()
+                        exploreReplaySession = session
+                        activeTab = AppTab.EXPLORE
+                    }
+                }
+            }
             TrackDetailScreen(
                 detail = detail,
                 unitSystem = state.settings.unitSystem,
                 strings = strings,
+                rides = rides,
                 onBack = { recordsViewModel.closeTrackDetail() },
                 onRename = { name -> recordsViewModel.renameTrack(detail.track.id, name) },
                 onSwitchMode = { mode -> recordsViewModel.switchActivityType(detail.track.id, mode) },
                 onDelete = { recordsViewModel.deleteTrack(detail.track.id) },
                 onShareGpx = { recordsViewModel.exportTrackGpx(context, detail.track.id) },
-                onReplay3d = {
-                    val session = recordsViewModel.buildReplaySession(detail)
-                    if (session != null) {
-                        recordsViewModel.closeTrackDetail()
-                        if (session.useThreeJs && session.resortId != null) {
-                            openResort(session.resortId, "portal", session)
-                        } else {
-                            exploreReplaySession = session
-                            activeTab = AppTab.EXPLORE
-                        }
-                    }
-                },
+                onReplay3d = { replay(null) },
+                onOpenRun = { recordsViewModel.openRun(it) },
                 modifier = Modifier.fillMaxSize(),
             )
+            val analysis = detail.analysis
+            val run = analysis?.runs?.firstOrNull { it.runNumber == detail.openRun }
+            if (analysis != null && run != null) {
+                RunDetailScreen(
+                    run = run,
+                    analysis = analysis,
+                    points = detail.points,
+                    unitSystem = state.settings.unitSystem,
+                    strings = strings,
+                    rides = rides,
+                    onBack = { recordsViewModel.openRun(null) },
+                    onOpenRun = { recordsViewModel.openRun(it) },
+                    onReplay = { replay(run) },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
 
         activeResort?.let { overlay ->
@@ -1261,11 +1309,31 @@ fun SkiResortApp(
             onKeepScreenOnChanged = viewModel::setKeepScreenOnNav,
             isCheckingUpdate = appUpdateState.isChecking,
             onCheckForUpdate = { viewModel.checkForAppUpdateManually() },
+            onShowWhatsNew = {
+                showSettings = false
+                showWhatsNew = true
+            },
             onDismiss = { showSettings = false },
         )
     }
 
-    if (AppUpdateManager.ENABLED && appUpdateState.availableUpdate == null) {
+    // Nothing may cover a map, SOS or the safety watch, so the news waits until the lists are in view
+    val whatsNewMayShow = whatsNewPending && activeResort == null && !showSettings && !showSosConfirm &&
+        !showSosSheet && !showWatchSheet && !showArPeakFinder && missingPackOpen == null &&
+        !showLocationDisclosure && appUpdateState.availableUpdate == null
+    LaunchedEffect(whatsNewMayShow) {
+        if (whatsNewMayShow) {
+            delay(500)
+            whatsNewPending = false
+            showWhatsNew = true
+            WhatsNew.markSeen(context)
+        }
+    }
+    if (showWhatsNew) {
+        WhatsNewSheet(localeCode = localeCode, onDismiss = { showWhatsNew = false })
+    }
+
+    if (AppUpdateManager.ENABLED && appUpdateState.availableUpdate == null && !whatsNewPending && !showWhatsNew) {
         AutoUpdatePermissionPrompt(localeCode = localeCode)
     }
 

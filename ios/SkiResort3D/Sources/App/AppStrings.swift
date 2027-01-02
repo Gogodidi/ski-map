@@ -138,6 +138,12 @@ struct AppStrings {
         )
     }
 
+    // What's new
+    var whatsNewTitle: String { t("這版新功能", "このバージョンの新機能", "What's New") }
+    /// %@ version name.
+    var whatsNewVersion: String { t("版本 %@", "バージョン %@", "Version %@") }
+    var whatsNewDone: String { t("知道了", "OK", "Got It") }
+
     // About
     var about: String { t("關於", "このアプリについて", "About") }
     var aboutBody: String {

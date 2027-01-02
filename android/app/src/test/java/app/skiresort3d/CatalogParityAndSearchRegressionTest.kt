@@ -103,6 +103,8 @@ class CatalogParityAndSearchRegressionTest {
         assertNotNull(niseko)
         assertEquals("niseko-united", niseko!!.id)
         assertNull(DemElevationSampler.findContainingResort(35.6812, 139.7671, catalog.resorts))
+        // Arc 2000 is 8 km from the middle of Paradiski.
+        assertEquals("paradiski", DemElevationSampler.findContainingResort(45.572, 6.83, catalog.resorts)?.id)
     }
 
     @Test

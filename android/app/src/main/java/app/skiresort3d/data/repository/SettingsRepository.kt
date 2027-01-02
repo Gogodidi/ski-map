@@ -12,6 +12,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.skiresort3d.data.model.AppLocale
 import app.skiresort3d.data.model.AppSettings
+import app.skiresort3d.data.model.RecentResorts
+import app.skiresort3d.data.model.ResortSortMode
 import app.skiresort3d.data.model.UnitSystem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -32,6 +34,8 @@ class SettingsRepository(
         val KEEP_SCREEN_ON_NAV = booleanPreferencesKey("keep_screen_on_nav")
         val SKIPPED_UPDATE_VERSION_CODE = intPreferencesKey("skipped_update_version_code")
         val LAST_UPDATE_CHECK_AT_MS = longPreferencesKey("last_update_check_at_ms")
+        val RESORT_SORT = stringPreferencesKey("resort_sort")
+        val RECENT_RESORT_IDS = stringPreferencesKey("recent_resort_ids")
     }
 
     val settingsFlow: Flow<AppSettings> = context.settingsDataStore.data.map { prefs ->
@@ -44,6 +48,8 @@ class SettingsRepository(
             keepScreenOnNav = prefs[Keys.KEEP_SCREEN_ON_NAV] ?: true,
             skippedUpdateVersionCode = prefs[Keys.SKIPPED_UPDATE_VERSION_CODE] ?: 0,
             lastUpdateCheckAtMs = prefs[Keys.LAST_UPDATE_CHECK_AT_MS] ?: 0L,
+            resortSort = ResortSortMode.fromStorage(prefs[Keys.RESORT_SORT]),
+            recentResortIds = RecentResorts.decode(prefs[Keys.RECENT_RESORT_IDS]),
         )
     }
 
@@ -92,6 +98,19 @@ class SettingsRepository(
     suspend fun setLastUpdateCheckAtMs(timestampMs: Long) {
         context.settingsDataStore.edit { prefs ->
             prefs[Keys.LAST_UPDATE_CHECK_AT_MS] = timestampMs
+        }
+    }
+
+    suspend fun setResortSort(mode: ResortSortMode) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[Keys.RESORT_SORT] = mode.storageValue
+        }
+    }
+
+    suspend fun addRecentResort(resortId: String) {
+        context.settingsDataStore.edit { prefs ->
+            val ids = RecentResorts.decode(prefs[Keys.RECENT_RESORT_IDS])
+            prefs[Keys.RECENT_RESORT_IDS] = RecentResorts.encode(RecentResorts.add(ids, resortId))
         }
     }
 }

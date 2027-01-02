@@ -120,6 +120,12 @@ test('profile: rename, swap and remove the photo', async () => {
   assert.equal(await bad({ name: 'x', photo: Buffer.from('<svg onload=1>').toString('base64') }), 400);
   assert.equal(await bad({ name: 'x', photo: jpeg(192, 192, 50_000) }), 413);
   assert.equal(await bad({ name: 'x', photo: jpeg(10_000, 10_000) }), 400, 'small file, huge picture');
+  const good = Buffer.from(JPEG, 'base64');
+  for (const marker of [0x01, 0xd0, 0xff]) {
+    // Decoders skip these without a length, so they would read on at a different place.
+    const sneaky = Buffer.concat([good.subarray(0, 2), Buffer.from([0xff, marker, 0, 4, 0, 0]), good.subarray(2)]);
+    assert.equal(await bad({ name: 'x', photo: sneaky.toString('base64') }), 400);
+  }
   assert.equal((await call('PUT', path, { token: a.token, body: '{' })).status, 400);
 });
 
@@ -230,7 +236,7 @@ test('removing someone changes the invite code, and everyone else stays', async 
   assert.equal(new Set(codes).size, 3);
   const d = await join(codes[2], { name: 'D' });
   assert.deepEqual([d.status, d.json.team.id, d.json.members.length], [201, a.team.id, 2]);
-  now += 2 * 3600_000;
+  now += 26 * 3600_000;
   await call('POST', `${path}/sync`, { token: a.token, body: {} });
   await dev.api.cleanUp();
   assert.equal((await join(codes[2], { name: 'E' })).status, 201, 'cleaning up keeps the code in use');
@@ -247,7 +253,11 @@ test('cleaning up removes what cut-off requests and uninstalled phones leave beh
   await sync(a);
   await sync(b);
   await dev.store.put({ partitionKey: a.team.id, rowKey: 'z_0000000000000000', at: now, data: new Uint8Array(3) });
-  now += 2 * 3600_000;
+  now += 2 * 24 * 3600_000;
+  await dev.api.cleanUp();
+  assert.ok(await dev.store.get(a.team.id, `b_${lost.me}`), 'no signal for two days is not gone');
+  assert.equal(await dev.store.get(a.team.id, 'z_0000000000000000'), null);
+  now += 6 * 24 * 3600_000;
   await dev.api.cleanUp();
   assert.equal((await sync(lost)).status, 401);
   assert.equal(await dev.store.get(a.team.id, 'z_0000000000000000'), null);
@@ -258,6 +268,43 @@ test('cleaning up removes what cut-off requests and uninstalled phones leave beh
   await dev.api.cleanUp();
   assert.equal((await sync(a)).json.members.length, 1, 'B has not been in touch for 100 days');
   assert.equal(await dev.store.get(a.team.id, `z_${b.me}`), null);
+});
+
+test('someone who is back in touch during the clean-up stays', async () => {
+  const a = await create();
+  now += 8 * 24 * 3600_000;
+  const { store } = dev;
+  const wrapped = Object.create(store);
+  wrapped.all = async function* all() {
+    for await (const row of store.all()) yield row;
+    await call('POST', `teams/${a.team.id}/sync`, { token: a.token, body: { location: SPOT } });
+  };
+  await createApi(wrapped, { clock: () => now }).cleanUp();
+  assert.equal((await call('POST', `teams/${a.team.id}/sync`, { token: a.token, body: {} })).status, 200);
+});
+
+test('a position that arrives after sharing stopped is turned away, and sharing again works', async () => {
+  const a = await create();
+  const path = `teams/${a.team.id}`;
+  const sync = (share) => call('POST', `${path}/sync`, { token: a.token, body: { location: SPOT, share } });
+  assert.equal((await sync(a.share)).json.members[0].location.lat, SPOT.lat);
+  await call('DELETE', `${path}/me/location`, { token: a.token });
+  const late = (await sync(a.share)).json;
+  assert.equal(late.members[0].location, null);
+  assert.equal((await sync(late.share)).json.members[0].location.lat, SPOT.lat);
+});
+
+test('if removing someone fails halfway, the old code is dead and trying again works', async () => {
+  const a = await create();
+  const b = (await join(a.team.code, { name: 'B' })).json;
+  const broken = Object.create(dev.store);
+  broken.remove = async () => { throw new Error('storage down'); };
+  const req = { method: 'DELETE', path: `teams/${a.team.id}/members/${b.me}`, ip: 'x', header: () => `Bearer ${a.token}` };
+  await assert.rejects(createApi(broken, { clock: () => now }).handle(req));
+  assert.equal((await join(a.team.code, { name: 'B again' })).status, 404);
+  const retry = await call('DELETE', `teams/${a.team.id}/members/${b.me}`, { token: a.token });
+  assert.equal(retry.json.members.length, 1);
+  assert.equal((await join(retry.json.team.code, { name: 'C' })).status, 201);
 });
 
 test('two people leaving at once leave nothing behind', async () => {
@@ -292,6 +339,7 @@ test('a team holds 20 people, also when they join at once, and guessing codes is
   assert.ok(size <= 20 && size >= 2, `size ${size}`);
   for (let i = size; i < 20; i += 1) assert.equal((await join(a.team.code, { name: 'more' })).status, 201);
   assert.equal((await join(a.team.code, { name: 'late' })).status, 409);
+  now += 11 * 60_000;
   // 100, because macOS turns away more than 128 connections opened in the same moment.
   const guesses = await Promise.all(Array.from({ length: 100 }, () => join('ZZZZZ2', { name: 'x' })));
   assert.equal(guesses.filter((r) => r.status === 404).length, 20, 'also when they are sent all at once');

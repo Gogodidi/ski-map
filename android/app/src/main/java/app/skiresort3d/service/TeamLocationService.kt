@@ -279,7 +279,6 @@ class TeamLocationService : Service() {
         val stopGen = sessionGeneration
         isStopping = true
         autoStopJob?.cancel()
-        releaseWakeLock()
         runCatching { fusedClient.removeLocationUpdates(locationCallback) }
         TeamLocationBridge.setState(TeamSharingState(isSharing = false))
         serviceScope.launch {
@@ -291,6 +290,8 @@ class TeamLocationService : Service() {
             }
             withContext(Dispatchers.Main) {
                 if (isStopping && sessionGeneration == stopGen) {
+                    // Only now: with the screen locked, deleting my position needs the phone awake.
+                    releaseWakeLock()
                     runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
                     stopSelf()
                 }

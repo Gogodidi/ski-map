@@ -9,7 +9,6 @@ export const MAX_MEMBERS = 20;
 export const LOCATION_TTL_MS = 24 * 60 * 60 * 1000;
 export const TEAM_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
-const HOUR_MS = 60 * 60 * 1000;
 const MAX_BODY_BYTES = 80 * 1024;
 const MAX_PHOTO_BYTES = 48 * 1024;
 const MAX_PHOTO_SIDE = 512;
@@ -61,8 +60,10 @@ function jpegSize(bytes) {
     const length = bytes.readUInt16BE(at + 2);
     if (marker === 0xda) return size;
     if (length < 2) return null;
-    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
-      // A second frame could hide the real size.
+    const frame = marker === 0xc0 || marker === 0xc2;
+    // Only what phone cameras and encoders write. Anything else could make a decoder read it differently.
+    if (!frame && !(marker >= 0xe0 && marker <= 0xef) && ![0xc4, 0xdb, 0xdd, 0xfe].includes(marker)) return null;
+    if (frame) {
       if (size || at + 9 > bytes.length) return null;
       size = { height: bytes.readUInt16BE(at + 5), width: bytes.readUInt16BE(at + 7) };
     }
@@ -154,7 +155,9 @@ function splitRows(rows) {
 
 function withoutPosition(row) {
   const out = { ...row };
-  for (const field of [...LOCATION_FIELDS, 'etag', 'timestamp']) delete out[field];
+  for (const field of Object.keys(out)) {
+    if (LOCATION_FIELDS.includes(field) || ['etag', 'timestamp'].includes(field) || field.startsWith('odata.')) delete out[field];
+  }
   return out;
 }
 
@@ -171,6 +174,8 @@ function view(state, meId, now) {
   return {
     now,
     me: meId,
+    // Sent back with each position. It changes when sharing stops, which makes later arrivals invalid.
+    share: state.members.find((m) => memberId(m) === meId)?.stops ?? 0,
     // id is the team's address and never changes; code is the current invite code.
     team: { id: state.team.partitionKey, code: state.team.code, name: state.team.name, captainId: captain },
     members: state.members.map((m) => {
@@ -309,9 +314,11 @@ export function createApi(store, { clock = Date.now } = {}) {
     const { id, token } = await addMember(teamId, state, profile, photo, now);
     // Several people can join in the same moment, so count again with everyone in.
     const after = await load(teamId);
-    if (!after || after.members.length > MAX_MEMBERS) {
+    // The code may also have changed meanwhile, to keep someone out.
+    const valid = after?.team.code === code;
+    if (!valid || after.members.length > MAX_MEMBERS) {
       await removeMember(teamId, id);
-      fail(after ? 409 : 404, after ? 'team_full' : 'team_not_found');
+      fail(valid ? 409 : 404, valid ? 'team_full' : 'team_not_found');
     }
     return { status: 201, json: { ...view(after, id, now), token } };
   }
@@ -352,7 +359,9 @@ export function createApi(store, { clock = Date.now } = {}) {
 
   async function sync(req, body, code, now) {
     const ctx = await auth(req, code);
-    if (body?.location) await savePosition(code, ctx, parseLocation(body.location, now), now);
+    // Without the number the position counts as current; the apps always send it.
+    const current = body?.share === undefined || body.share === (ctx.me.stops ?? 0);
+    if (body?.location && current) await savePosition(code, ctx, parseLocation(body.location, now), now);
     else if (now - (ctx.me.seenAt ?? 0) > DAY_MS) {
       await store.merge({ partitionKey: code, rowKey: ctx.me.rowKey, seenAt: now });
     }
@@ -410,9 +419,10 @@ export function createApi(store, { clock = Date.now } = {}) {
     requireCaptain(ctx);
     if (id === ctx.id) fail(400, 'cannot_remove_self');
     if (!ctx.state.members.some((m) => memberId(m) === id)) fail(404, 'no_member');
-    await removeMember(code, id);
-    // Otherwise the removed person could come straight back with the code they know.
+    // First, so that they can't come straight back with the code they know. If the next step fails,
+    // the captain can simply try again.
     await changeCode(ctx.state.team, now);
+    await removeMember(code, id);
     ctx.state.members = ctx.state.members.filter((m) => memberId(m) !== id);
     return { status: 200, json: view(ctx.state, ctx.id, now) };
   }
@@ -498,8 +508,13 @@ export function createApi(store, { clock = Date.now } = {}) {
           if (row.alias) aliases.push(row);
           else teams.set(code, row);
         } else if (row.rowKey.startsWith('b_')) {
-          const gone = row.seenAt ? now - row.seenAt >= TEAM_TTL_MS : now - row.joinedAt >= HOUR_MS;
-          if (gone) jobs.push(() => removeMember(code, memberId(row)));
+          const gone = row.seenAt ? now - row.seenAt >= TEAM_TTL_MS : now - row.joinedAt >= 7 * DAY_MS;
+          // By etag: someone who has just been in touch stays.
+          if (gone) {
+            jobs.push(async () => {
+              if (await store.remove(code, row.rowKey, row.etag)) await store.remove(code, `z_${memberId(row)}`);
+            });
+          }
           else {
             members.set(code, (members.get(code) ?? new Set()).add(memberId(row)));
             if (row.at && now - row.at >= LOCATION_TTL_MS) {
@@ -513,14 +528,21 @@ export function createApi(store, { clock = Date.now } = {}) {
         } else if (row.rowKey.startsWith('z_')) photos.push(row);
         else jobs.push(() => store.remove(code, row.rowKey));
       }
-      // An hour's grace, because a team, a photo or a new code is written just before what it belongs to.
-      const old = (row) => now - (row.at ?? row.activeAt ?? 0) >= HOUR_MS;
+      // A day's grace, because a team, a photo or a new code is written just before what it belongs to.
+      const old = (row) => now - (row.at ?? row.activeAt ?? 0) >= DAY_MS;
       for (const row of photos) {
         if (old(row) && !members.get(row.partitionKey)?.has(memberId(row))) {
           jobs.push(() => store.remove(row.partitionKey, row.rowKey));
         }
       }
-      for (const [code, team] of teams) if (old(team) && !members.has(code)) jobs.push(() => removeTeam(team));
+      for (const [code, team] of teams) {
+        if (old(team) && !members.has(code)) {
+          jobs.push(async () => {
+            const latest = await load(code);
+            if (latest?.members.length === 0) await removeTeam(latest.team);
+          });
+        }
+      }
       for (const row of aliases) {
         if (old(row) && teams.get(row.alias)?.code !== row.partitionKey) jobs.push(() => store.removeTeam(row.partitionKey));
       }

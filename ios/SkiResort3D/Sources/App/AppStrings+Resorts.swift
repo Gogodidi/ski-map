@@ -35,6 +35,40 @@ extension AppStrings {
     var listNoResultsHint: String { t("試試雪場英文名或地區名。", "英語名やエリア名でもお試しください。", "Try the English name or a region.") }
     var listClearSearch: String { t("清除搜尋", "検索をクリア", "Clear Search") }
 
+    // MARK: Resorts list order
+
+    var sortTitle: String { t("排序方式", "並べ替え", "Sort By") }
+
+    func sortModeName(_ mode: ResortSortMode) -> String {
+        switch mode {
+        case .region: return t("地區", "エリア", "Region")
+        case .recent: return t("近期看過", "最近見た順", "Recently Viewed")
+        case .nearest: return t("離我最近", "近い順", "Nearest")
+        case .downloaded: return t("已下載優先", "ダウンロード済み優先", "Downloaded First")
+        case .name: return t("名稱", "名前", "Name")
+        case .verticalDrop: return t("落差最大", "標高差が大きい順", "Biggest Vertical Drop")
+        }
+    }
+
+    var sortSectionRecent: String { t("近期看過", "最近見たスキー場", "Recently Viewed") }
+    var sortSectionOthers: String { t("其他雪場", "その他のスキー場", "Other Resorts") }
+    var sortSectionDownloaded: String { t("已下載", "ダウンロード済み", "Downloaded") }
+    var sortSectionNotDownloaded: String { t("未下載", "未ダウンロード", "Not Downloaded") }
+    /// %@ elevation difference.
+    var sortVerticalDrop: String { t("落差 %@", "標高差 %@", "%@ drop") }
+    var sortRecentEmpty: String {
+        t("打開過 3D 地圖的雪場會排在這裡。", "3Dマップを開いたスキー場がここに並びます。", "Resorts whose 3D map you open will show up here.")
+    }
+    var sortLocationNeeded: String {
+        t(
+            "需要你的位置，才能依距離排序。請在「設定」允許使用位置。",
+            "近い順に並べるには現在地が必要です。「設定」で位置情報を許可してください。",
+            "Your location is needed to sort by distance. Allow location access in Settings."
+        )
+    }
+    var sortLocating: String { t("正在取得你的位置…", "現在地を取得中…", "Getting your location…") }
+    var sortOpenSettings: String { t("開啟設定", "設定を開く", "Open Settings") }
+
     // MARK: Hero card and download sheet
 
     /// %@ size.
