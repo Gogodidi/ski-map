@@ -123,6 +123,65 @@ test('a resort answers with its own websites, and keeps one part when the other 
   assert.equal(await conditions('constructor'), null);
 });
 
+test('Shiga Kogen: two maps read their own part of one page', async () => {
+  const lift = (name, mark, word) =>
+    `<p class="live-list-a"><span class="live-no">1</span> ${name} <span>X</span></p><p>${mark}<span class="lift-jo">${word}</span></p>`;
+  const area = (name, en, cm, lifts) =>
+    `<h3> ${name}スキー場 <span>${en} SKI AREA</span></h3><p>最終更新：2027/01/02</p><p>天気<span>weather</span></p><p>雪</p><p>積雪<span>snowfall</span></p><p>${cm}cm</p>${lifts}`;
+  const page =
+    '<a href="/lift/kumanoyu/">熊の湯スキー場</a>' +
+    area('サンバレー', 'SUN VALLEY', 50, lift('法坂第1クワッド', '準備中', 'Standby')) +
+    area('奥志賀高原', 'OKUSHIGA KOGEN', '', lift('奥志賀高原第1ペア', '運休中', 'Closed')) +
+    area('焼額山', 'YAKEBITAIYAMA', 80, lift('焼額山第1ゴンドラ', '運行中', 'Open')) +
+    area('熊の湯', 'KUMANOYU', 60, lift('熊の湯第1ペア', '運行中', 'Open')) +
+    area('横手山', 'YOKOTEYAMA', 25, lift('横手山第1スカイA線', '運休中', 'Closed') + lift('横手山第1スカイB線', '運行中', 'Open'));
+  const conditions = createConditions({
+    clock: () => at('12:00'),
+    fetcher: answers({ 'https://www.shigakogen-ski.or.jp/lift/index.php': page }),
+    log: () => {},
+  });
+  const [north] = (await conditions('shiga-kogen')).sources;
+  assert.deepEqual(north.items.map((i) => [i.name, i.status]), [
+    ['法坂第1クワッド', 'soon'],
+    ['第1ペア', 'closed'],
+    ['焼額山第1ゴンドラリフト', 'open'],
+  ]);
+  assert.deepEqual(north.snow.places.map((p) => [p.name, p.totalCm]), [['焼額山', 80]]);
+  const [south] = (await conditions('shiga-yokoteyama')).sources;
+  assert.deepEqual(south.items.map((i) => i.status), ['open', 'closed', 'open']);
+  assert.deepEqual(south.snow.places.map((p) => p.totalCm), [60, 25]);
+});
+
+test("Iwappara: follows the link to today's post, and says nothing when there is none", async () => {
+  const post = (slug, title) =>
+    `<li><a href="https://iwa-ppara.com/gelandecond/${slug}/" class="x"><h2 class="t">${title}</h2></a></li>`;
+  const row = (name, hours) => `<tr><td>${name}</td><td class="c">${hours}</td></tr>`;
+  const today =
+    '<p>積雪</p><p>気温</p><p>35</p><p>cm</p><h3>リフト運行状況</h3>' +
+    row('山頂クワッドリフト', '9:00～16:00') + row('第1ロマンスリフト', '運休') + row('第2ペアリフト', '13:00～20:00') +
+    '<h3>アトラクション</h3>' + row('キッズパラダイス', '9:00～16:00');
+  let list = post('20270102', '2027年 1月 3日の営業について') + post('20270101', '2027年 1月 2日の営業について');
+  const make = () =>
+    createConditions({
+      clock: () => at('12:00'),
+      fetcher: answers({
+        'https://www.iwa-ppara.com/gelandecond/': list,
+        'https://iwa-ppara.com/gelandecond/20270101/': today,
+      }),
+      log: () => {},
+    });
+  const [found] = (await make()('iwappara')).sources;
+  assert.deepEqual(found.items.map((i) => [i.name, i.status]), [
+    ['山頂クワッドリフト', 'open'],
+    ['第1ロマンスリフト', 'closed'],
+    ['第2ペアリフト', 'soon'],
+  ]);
+  assert.equal(found.snow.places[0].totalCm, 35);
+  list = post('20270102', '2027年 1月 3日の営業について');
+  const [none] = (await make()('iwappara')).sources;
+  assert.deepEqual([none.items, none.at, none.snow], [[], null, null]);
+});
+
 test('a resort that only publishes its snow has no lifts and no time for them', async () => {
   const conditions = createConditions({
     clock: () => at('12:00'),
