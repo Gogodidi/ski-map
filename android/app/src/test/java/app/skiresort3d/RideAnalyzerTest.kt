@@ -92,6 +92,15 @@ class RideAnalyzerTest {
     }
 
     @Test
+    fun aGpsJumpOfThreeReadingsIsNotTheTopSpeed() {
+        val i = analysis().runs[0].let { (it.startIndex + it.endIndex) / 2 }
+        for (speed in listOf(45.0, 90.0)) {
+            val jumped = points.toMutableList().also { for (k in i..i + 2) it[k] = it[k].copy(speedMps = speed) }
+            assertEquals(analysis().runs[0].maxSpeedKmh, analysis(jumped).runs[0].maxSpeedKmh, 3.0)
+        }
+    }
+
+    @Test
     fun trackTotalsMatchTheRuns() {
         val result = TrackStatsCalculator.compute(track, points, dem, trails)
         val runs = result.analysis!!.runs

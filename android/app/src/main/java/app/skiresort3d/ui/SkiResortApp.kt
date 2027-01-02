@@ -235,6 +235,7 @@ fun SkiResortApp(
 
     val tripStrings = remember(localeCode) { tripStringsFor(localeCode) }
     val trips by tripsViewModel.trips.collectAsStateWithLifecycle()
+    val scoreSharing by tripsViewModel.scoreSharing.collectAsStateWithLifecycle()
     val tripMessage by tripsViewModel.message.collectAsStateWithLifecycle()
     val ownStays by tripsViewModel.ownStays.collectAsStateWithLifecycle()
     var lodgingPick by remember { mutableStateOf<LodgingPick?>(null) }
@@ -659,7 +660,10 @@ fun SkiResortApp(
             }
         }
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { TeamLink.refresh() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        TeamLink.refresh()
+        tripsViewModel.sendScores()
+    }
 
     val meetupActions = MeetupActions(
         pickPlace = { resort ->
@@ -1680,6 +1684,8 @@ fun SkiResortApp(
             onRecordingIntervalSelected = viewModel::setRecordingIntervalSec,
             onOffRouteThresholdSelected = viewModel::setOffRouteThresholdM,
             onKeepScreenOnChanged = viewModel::setKeepScreenOnNav,
+            shareScores = scoreSharing.on.takeIf { tripsViewModel.available },
+            onShareScoresChanged = tripsViewModel::shareScores,
             isCheckingUpdate = appUpdateState.isChecking,
             onCheckForUpdate = { viewModel.checkForAppUpdateManually() },
             onShowWhatsNew = {
