@@ -65,6 +65,10 @@ final class MainViewModel: ObservableObject {
     @Published var showReliveMediaPicker = false
     @Published var showTeamProfile = false
     @Published var showLocationDenied = false
+    /// A recording was not started, because it would stay empty.
+    @Published var showRecordingLocationDenied = false
+    /// Starts once the user has answered the location prompt.
+    private var pendingRecording: RecordingActivityType?
     /// An invite code from a link, waiting for the user to agree: joining shares their position.
     @Published var invitedTeamCode: String?
     private var pendingTeamEntry: PendingTeamEntry?
@@ -164,6 +168,15 @@ final class MainViewModel: ObservableObject {
         self.teamBackend.onSharingChanged = { [weak self] on in
             self?.locationManager.setTeamSharing(on)
         }
+
+        self.locationManager.$authorizationStatus
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] status in
+                guard let self, status != .notDetermined, let activity = self.pendingRecording else { return }
+                self.pendingRecording = nil
+                self.startRecording(activityType: activity)
+            }
+            .store(in: &cancellables)
 
         // The switch must not say "on" when iOS gives no positions.
         Publishers.CombineLatest(self.locationManager.$authorizationStatus, self.teamBackend.$isSharing)
@@ -616,6 +629,17 @@ final class MainViewModel: ObservableObject {
     // MARK: - Recording & Replay
 
     func startRecording(activityType: RecordingActivityType) {
+        switch locationManager.canRecord {
+        case nil:
+            pendingRecording = activityType
+            locationManager.requestLocationPermission()
+            return
+        case false?:
+            showRecordingLocationDenied = true
+            return
+        default:
+            break
+        }
         let resort = activeResortSession?.resort
         locationManager.startRecording(
             activityType: activityType,

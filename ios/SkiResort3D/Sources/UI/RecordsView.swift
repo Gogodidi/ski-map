@@ -136,6 +136,7 @@ struct RecordsView: View {
             } message: {
                 Text(viewModel.alreadyImportedTitle ?? "")
             }
+            .modifier(RecordingLocationAlert(viewModel: viewModel))
             .confirmationDialog(
                 s.recordsDeleteRouteConfirm,
                 isPresented: Binding(get: { pendingRouteDelete != nil }, set: { if !$0 { pendingRouteDelete = nil } }),
@@ -607,5 +608,22 @@ private struct RecordsEmptyState: View {
         .padding(.horizontal, GS.Space.s16)
         .padding(.vertical, GS.Space.s24)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Says why a recording did not start: without usable positions it would be saved empty.
+private struct RecordingLocationAlert: ViewModifier {
+    @ObservedObject var viewModel: MainViewModel
+
+    func body(content: Content) -> some View {
+        let s = viewModel.strings
+        content.alert(s.recordingLocationDenied, isPresented: $viewModel.showRecordingLocationDenied) {
+            Button(s.teamOpenSettings) {
+                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            }
+            Button(s.cancel, role: .cancel) {}
+        } message: {
+            Text(s.recordingLocationDeniedBody)
+        }
     }
 }

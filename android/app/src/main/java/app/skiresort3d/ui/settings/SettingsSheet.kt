@@ -2,6 +2,8 @@ package app.skiresort3d.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,7 +56,7 @@ import kotlin.math.abs
 
 private val RADIUS_OPTIONS_KM = listOf(2.0, 5.0, 10.0, 20.0)
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsSheet(
     settings: AppSettings,
@@ -114,7 +116,8 @@ fun SettingsSheet(
                 fontWeight = FontWeight.Bold,
                 color = AlpineMuted,
             )
-            Row(
+            // Wraps, or the last choice has no room for its name on a narrow screen
+            FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -148,7 +151,7 @@ fun SettingsSheet(
                 fontWeight = FontWeight.Bold,
                 color = AlpineMuted,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
                     selected = settings.unitSystem == UnitSystem.METRIC,
                     onClick = { onUnitSelected(UnitSystem.METRIC) },
@@ -169,7 +172,7 @@ fun SettingsSheet(
                 fontWeight = FontWeight.Bold,
                 color = AlpineMuted,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 RADIUS_OPTIONS_KM.forEach { radiusKm ->
                     FilterChip(
                         selected = abs(settings.nearestRadiusKm - radiusKm) < 0.01,
@@ -192,7 +195,7 @@ fun SettingsSheet(
                 fontWeight = FontWeight.Bold,
                 color = AlpineMuted,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
                     selected = settings.recordingIntervalSec == 1,
                     onClick = { onRecordingIntervalSelected(1) },
@@ -213,7 +216,7 @@ fun SettingsSheet(
                 fontWeight = FontWeight.Bold,
                 color = AlpineMuted,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(30, 50, 100).forEach { m ->
                     FilterChip(
                         selected = settings.offRouteThresholdM == m,

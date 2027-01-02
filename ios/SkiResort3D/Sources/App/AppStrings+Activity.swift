@@ -101,6 +101,15 @@ extension AppStrings {
     var bleNoPeersR2: String { t("掃描附近隊友中…", "近くのメンバーを検索中…", "Scanning for nearby teammates…") }
     var bleNoPeersHint: String { t("隊友要開啟同一個安全繩代碼。", "メンバーも同じロープコードで開始してください。", "Teammates need to start the same rope code.") }
 
+    // MARK: recording.*
+
+    var recordingLocationDenied: String { t("還沒有開始紀錄", "記録を開始していません", "Recording has not started") }
+    var recordingLocationDeniedBody: String {
+        t("請在「設定」裡允許 Ski Map 使用位置，並打開「精確位置」，不然紀錄會是空的。",
+          "「設定」で Ski Map に位置情報を許可し、「正確な位置情報」をオンにしてください。オフのままだと記録が空になります。",
+          "In Settings, allow Ski Map to use your location and turn on Precise Location. Otherwise the recording would be empty.")
+    }
+
     // MARK: watch.*
 
     func watchOverdue(_ time: String) -> String { String(format: t("已逾時 %@", "%@ 超過", "Overdue by %@"), time) }
@@ -109,6 +118,12 @@ extension AppStrings {
         t("時間到時，這支手機會提醒你。沒有給家人連結時，不會傳出位置。",
           "時間になると、このiPhoneでお知らせします。家族用のリンクを作らない限り、位置は送られません。",
           "This phone reminds you when time is up. Unless you make a link for family, your position is not sent.")
+    }
+    /// Beside the warning that the reminder is not set.
+    var watchPrivacyOnlyNote: String {
+        t("沒有給家人連結時，不會傳出位置。",
+          "家族用のリンクを作らない限り、位置は送られません。",
+          "Unless you make a link for family, your position is not sent.")
     }
     var watchReminderTitle: String { t("留守時間到了", "見守りの時間になりました", "Safety watch: time is up") }
     func watchReminderBody(_ label: String) -> String {

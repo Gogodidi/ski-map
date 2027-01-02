@@ -55,6 +55,7 @@ sealed interface NearestLocationUiEvent {
         val limitKm: Double = MainViewModel.RESORT_LOCATION_RANGE_KM,
     ) : NearestLocationUiEvent
     data object PermissionDenied : NearestLocationUiEvent
+    data object PreciseLocationNeeded : NearestLocationUiEvent
     data object GpsDisabled : NearestLocationUiEvent
     data object Timeout : NearestLocationUiEvent
     data class Error(val message: String) : NearestLocationUiEvent
@@ -434,6 +435,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun hasLocationPermission(): Boolean = locationRepository.hasLocationPermission()
+
+    fun hasPreciseLocationPermission(): Boolean = locationRepository.hasPreciseLocationPermission()
+
+    fun isLocationEnabled(): Boolean = locationRepository.isLocationEnabled()
+
+    fun reportPreciseLocationNeeded() {
+        _locationEvent.value = NearestLocationUiEvent.PreciseLocationNeeded
+    }
+
+    fun reportLocationOff() {
+        _locationEvent.value = NearestLocationUiEvent.GpsDisabled
+    }
 
     fun consumeLocationEvent() {
         _locationEvent.value = null
