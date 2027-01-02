@@ -10,12 +10,16 @@ struct TrackChartsView: View {
     let units: UnitSystem
     let strings: AppStrings
     var languageCode: String = "en"
+    /// Corrected elevations, one per point; the phone's own readings when nil.
+    var elevations: [Double?]? = nil
     /// TD9: the track's elevation range in meters, shown beside the elevation title.
     var elevationRangeM: (Double, Double)? = nil
     /// Track average speed in km/h for the "Avg 32.1 km/h" note on the speed chart.
     var avgSpeedKmh: Double? = nil
     /// iPhone landscape: the two charts side by side.
     var sideBySide: Bool = false
+    /// A single run: the time axis reads minutes and seconds.
+    var showsSeconds: Bool = false
 
     fileprivate struct Sample: Identifiable {
         let id: Int
@@ -37,7 +41,7 @@ struct TrackChartsView: View {
         for idx in stride(from: 0, to: points.count, by: strideStep) {
             let p = points[idx]
             let minute = Double(p.timestampMs - startMs) / 60_000.0
-            let rawEle = p.rawGpsEleM ?? out.last?.ele ?? 0
+            let rawEle = elevations?[idx] ?? p.rawGpsEleM ?? out.last?.ele ?? 0
             let displayEle = units == .imperial ? rawEle * 3.28084 : rawEle
             let rawSpd = (p.speedMps ?? 0) * 3.6
             let displaySpd = units == .imperial ? rawSpd * 0.621371 : rawSpd
@@ -81,13 +85,15 @@ struct TrackChartsView: View {
             color: GS.Color.accent,
             fillsArea: true,
             height: 160,
+            showsSeconds: showsSeconds,
             accessibilityLabel: s.a11yElevationChart,
             accessibilityValue: s.a11yChartRange("\(Int(lo.rounded())) \(eleUnit)", "\(Int(hi.rounded())) \(eleUnit)"),
             descriptor: TrackChartDescriptor(
                 title: s.a11yElevationChart,
                 xTitle: s.duration,
                 yTitle: "\(s.recordsElevationNow) (\(eleUnit))",
-                samples: data.map { ($0.minute, $0.ele) }
+                samples: data.map { ($0.minute, $0.ele) },
+                showsSeconds: showsSeconds
             )
         )
     }
@@ -109,13 +115,15 @@ struct TrackChartsView: View {
             color: Self.speedColor,
             fillsArea: false,
             height: 120,
+            showsSeconds: showsSeconds,
             accessibilityLabel: s.a11ySpeedChart,
             accessibilityValue: value,
             descriptor: TrackChartDescriptor(
                 title: s.a11ySpeedChart,
                 xTitle: s.duration,
                 yTitle: "\(s.detailSpeedChart) (\(speedUnit))",
-                samples: data.map { ($0.minute, $0.speed) }
+                samples: data.map { ($0.minute, $0.speed) },
+                showsSeconds: showsSeconds
             )
         )
     }
@@ -131,11 +139,22 @@ private struct TrackChartPanel: View {
     let color: Color
     let fillsArea: Bool
     let height: CGFloat
+    let showsSeconds: Bool
     let accessibilityLabel: String
     let accessibilityValue: String
     let descriptor: TrackChartDescriptor
 
     @State private var selected: TrackChartsView.Sample?
+
+    /// Speed starts at 0. Elevation starts just below the lowest point: from 0 m a run looks flat.
+    private var yDomain: ClosedRange<Double> {
+        let values = samples.map { $0[keyPath: value] }
+        let high = values.max() ?? 1
+        guard fillsArea else { return 0...max(high * 1.1, 1) }
+        let low = values.min() ?? 0
+        let margin = max((high - low) * 0.08, 5)
+        return (low - margin)...(high + margin)
+    }
 
     var body: some View {
         let totalMinutes = samples.last?.minute ?? 0
@@ -152,7 +171,8 @@ private struct TrackChartPanel: View {
                     if fillsArea {
                         AreaMark(
                             x: .value("t", item.minute),
-                            y: .value("v", item[keyPath: value])
+                            yStart: .value("v", yDomain.lowerBound),
+                            yEnd: .value("v", item[keyPath: value])
                         )
                         .foregroundStyle(color.opacity(GS.Color.Data.elevationFillOpacity))
                     }
@@ -178,13 +198,13 @@ private struct TrackChartPanel: View {
                 }
             }
             .chartXScale(domain: 0...max(totalMinutes, 1))
-            .chartYScale(domain: .automatic(includesZero: !fillsArea))
+            .chartYScale(domain: yDomain)
             .chartXAxis {
                 AxisMarks(values: ticks) { mark in
                     AxisGridLine().foregroundStyle(GS.Color.border)
                     AxisValueLabel {
                         if let minutes = mark.as(Double.self) {
-                            Text(GSActivityFormat.elapsedLabel(minutes: minutes))
+                            Text(GSActivityFormat.elapsedLabel(minutes: minutes, showsSeconds: showsSeconds))
                                 .font(GS.Font.footnote.monospacedDigit())
                                 .foregroundColor(GS.Color.text3)
                         }
@@ -248,7 +268,7 @@ private struct TrackChartPanel: View {
             Text(String(format: "%.0f %@", sample[keyPath: value], unit))
                 .font(GS.Font.footnote.weight(.semibold).monospacedDigit())
                 .foregroundColor(GS.Color.text)
-            Text(GSActivityFormat.elapsedLabel(minutes: sample.minute))
+            Text(GSActivityFormat.elapsedLabel(minutes: sample.minute, showsSeconds: showsSeconds))
                 .font(GS.Font.footnote.monospacedDigit())
                 .foregroundColor(GS.Color.text2)
         }
@@ -272,6 +292,7 @@ private struct TrackChartDescriptor: AXChartDescriptorRepresentable {
     let xTitle: String
     let yTitle: String
     let samples: [(Double, Double)]
+    let showsSeconds: Bool
 
     func makeChartDescriptor() -> AXChartDescriptor {
         let xs = samples.map(\.0)
@@ -280,7 +301,7 @@ private struct TrackChartDescriptor: AXChartDescriptorRepresentable {
             title: xTitle,
             range: (xs.min() ?? 0)...(max(xs.max() ?? 1, (xs.min() ?? 0) + 1)),
             gridlinePositions: []
-        ) { GSActivityFormat.elapsedLabel(minutes: $0) }
+        ) { GSActivityFormat.elapsedLabel(minutes: $0, showsSeconds: showsSeconds) }
         let yAxis = AXNumericDataAxisDescriptor(
             title: yTitle,
             range: (ys.min() ?? 0)...(max(ys.max() ?? 1, (ys.min() ?? 0) + 1)),

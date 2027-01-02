@@ -64,10 +64,18 @@ struct RecordsView: View {
                             trackRow(track, strings: s, units: units)
                         }
                     } header: {
-                        Text(GSActivityFormat.dayHeader(group.day, languageCode: lang))
-                            .font(GS.Font.subhead)
-                            .foregroundColor(GS.Color.text2)
-                            .textCase(nil)
+                        VStack(alignment: .leading, spacing: GS.Space.s2) {
+                            Text(GSActivityFormat.dayHeader(group.day, languageCode: lang))
+                                .font(GS.Font.headline)
+                                .foregroundColor(GS.Color.text)
+                            if let totals = dayTotals(group.tracks, strings: s, units: units) {
+                                Text(totals)
+                                    .font(GS.Font.subhead.monospacedDigit())
+                                    .foregroundColor(GS.Color.text2)
+                            }
+                        }
+                        .textCase(nil)
+                        .accessibilityElement(children: .combine)
                     }
                 }
             }
@@ -88,8 +96,14 @@ struct RecordsView: View {
                     .accessibilityLabel(Text(s.settings))
                 }
             }
-            .navigationDestination(for: String.self) { trackId in
-                TrackDetailView(trackId: trackId)
+            .navigationDestination(for: String.self) { value in
+                // "<track id>" is the day, "<track id>#<number>" one run of it.
+                let parts = value.split(separator: "#").map(String.init)
+                if parts.count == 2, let number = Int(parts[1]) {
+                    RunDetailView(trackId: parts[0], runNumber: number)
+                } else {
+                    TrackDetailView(trackId: value) { number in path.append("\(value)#\(number)") }
+                }
             }
             .fileImporter(
                 isPresented: $showFileImporter,
@@ -142,6 +156,17 @@ struct RecordsView: View {
             .foregroundColor(GS.Color.text)
             .textCase(nil)
             .accessibilityAddTraits(.isHeader)
+    }
+
+    /// "5 趟 · 落差 2493 m · 最快 65.2 km/h" across the ski recordings of one day.
+    private func dayTotals(_ tracks: [TrackRecord], strings s: AppStrings, units: UnitSystem) -> String? {
+        let ski = tracks.filter { $0.activityType == "ski" && $0.skiRunCount > 0 }
+        guard !ski.isEmpty else { return nil }
+        return [
+            s.recordsRunsCount(ski.reduce(0) { $0 + $1.skiRunCount }),
+            s.rideDayDrop(UnitFormatter.formatElevation(ski.reduce(0) { $0 + $1.skiVerticalDropM }, units: units)),
+            s.rideDayTopSpeed(UnitFormatter.formatSpeed(ski.map(\.maxSpeedKmh).max() ?? 0, units: units)),
+        ].joined(separator: " · ")
     }
 
     // MARK: Rows
