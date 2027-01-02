@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import app.skiresort3d.data.db.TrackPointEntity
 import app.skiresort3d.data.model.UnitSystem
 import app.skiresort3d.data.tracking.RideAnalysis
+import app.skiresort3d.data.tracking.PathPoint
 import app.skiresort3d.data.tracking.RideLeg
 import app.skiresort3d.data.tracking.TrackStatsCalculator
 import app.skiresort3d.ui.i18n.RideStrings
@@ -210,18 +211,29 @@ internal fun RunRoute(
     unitSystem: UnitSystem,
     rides: RideStrings,
     modifier: Modifier = Modifier,
+    /** The run with its turns, when the phone's movement was recorded. */
+    path: List<PathPoint>? = null,
 ) {
-    val idx = remember(points, run) { sampleIndices(run.startIndex, run.endIndex) }
-    val speeds = remember(points, run) { smoothedSpeeds(points, idx) }
+    val line = remember(points, run, path) {
+        val drawn = path?.takeIf { it.size >= 2 }
+            ?: sampleIndices(run.startIndex, run.endIndex).map { PathPoint(points[it].timestampMs, points[it].lat, points[it].lon) }
+        val all = TrackStatsCalculator.speedsMps(points)
+        var j = run.startIndex
+        drawn to drawn.map { p ->
+            while (j < run.endIndex && points[j].timestampMs < p.timeMs) j++
+            all[j] * 3.6
+        }
+    }
+    val (spots, speeds) = line
     val top = run.maxSpeedKmh.coerceAtLeast(1.0)
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ChartTitle(rides.routeTitle, null)
         Canvas(
             modifier = Modifier.fillMaxWidth().height(220.dp).semantics { contentDescription = rides.routeTitle },
         ) {
-            val k = cos(Math.toRadians(points[idx[0]].lat))
-            val xs = idx.map { points[it].lon * k }
-            val ys = idx.map { -points[it].lat }
+            val k = cos(Math.toRadians(spots[0].lat))
+            val xs = spots.map { it.lon * k }
+            val ys = spots.map { -it.lat }
             val pad = 14.dp.toPx()
             val w = (xs.max() - xs.min()).coerceAtLeast(1e-7)
             val h = (ys.max() - ys.min()).coerceAtLeast(1e-7)
@@ -229,7 +241,7 @@ internal fun RunRoute(
             val ox = (size.width - w * scale) / 2
             val oy = (size.height - h * scale) / 2
             fun at(i: Int) = Offset((ox + (xs[i] - xs.min()) * scale).toFloat(), (oy + (ys[i] - ys.min()) * scale).toFloat())
-            val pts = idx.indices.map { at(it) }
+            val pts = spots.indices.map { at(it) }
             for (i in 1 until pts.size) {
                 drawLine(speedColor(speeds[i] / top), pts[i - 1], pts[i], 5.dp.toPx(), StrokeCap.Round)
             }

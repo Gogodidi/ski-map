@@ -2,6 +2,8 @@ package app.skiresort3d.ui.records
 
 import android.app.Application
 import android.content.Context
+import android.content.Intent
+import androidx.core.content.FileProvider
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
@@ -17,10 +19,13 @@ import app.skiresort3d.data.model.ResortItem
 import app.skiresort3d.data.repository.PackRepository
 import app.skiresort3d.data.repository.TrackRepository
 import app.skiresort3d.data.tracking.ComputedTrackStats
+import app.skiresort3d.data.tracking.MotionLog
 import app.skiresort3d.data.tracking.ReplayJsonBuilder
 import app.skiresort3d.data.tracking.ReplaySummary
 import app.skiresort3d.data.tracking.RideAnalysis
 import app.skiresort3d.data.tracking.RideLeg
+import app.skiresort3d.data.tracking.RunTurns
+import app.skiresort3d.data.tracking.TurnDetector
 import app.skiresort3d.service.ActiveRecordingState
 import app.skiresort3d.service.RecordingController
 import app.skiresort3d.service.RecordingStatus
@@ -35,6 +40,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.UUID
 
 data class TrackDetailState(
@@ -43,6 +49,8 @@ data class TrackDetailState(
     val segments: List<TrackSegmentEntity>,
     /** Runs and lifts of a ski day; null while it is worked out, and for hikes. */
     val analysis: RideAnalysis? = null,
+    /** By run number; empty for recordings without sensor data. */
+    val turns: Map<Int, RunTurns> = emptyMap(),
     /** The run that is open on top of the day. */
     val openRun: Int? = null,
 )
@@ -142,9 +150,22 @@ class RecordsViewModel(application: Application) : AndroidViewModel(application)
 
     private suspend fun showAnalysis(computed: ComputedTrackStats?) {
         val id = computed?.updatedTrack?.id ?: return
-        val detail = TrackDetailState(computed.updatedTrack, trackRepo.getPoints(id), trackRepo.getSegments(id), computed.analysis)
+        val points = trackRepo.getPoints(id)
+        val detail = TrackDetailState(
+            computed.updatedTrack, points, trackRepo.getSegments(id), computed.analysis, findTurns(id, points, computed.analysis),
+        )
         if (_selectedDetail.value?.track?.id == id) _selectedDetail.value = detail
     }
+
+    private suspend fun findTurns(trackId: String, points: List<TrackPointEntity>, analysis: RideAnalysis?): Map<Int, RunTurns> =
+        withContext(Dispatchers.Default) {
+            val file = MotionLog.file(appContext.filesDir, trackId)
+            if (analysis == null || !file.exists()) return@withContext emptyMap()
+            val motion = runCatching { MotionLog.trace(file.readBytes()) }.getOrNull() ?: return@withContext emptyMap()
+            analysis.runs.mapNotNull { run ->
+                TurnDetector.analyze(points.subList(run.startIndex, run.endIndex + 1), motion)?.let { run.runNumber to it }
+            }.toMap()
+        }
 
     fun openRun(runNumber: Int?) {
         _selectedDetail.value = _selectedDetail.value?.copy(openRun = runNumber)
@@ -179,6 +200,7 @@ class RecordsViewModel(application: Application) : AndroidViewModel(application)
         }
         viewModelScope.launch {
             trackRepo.deleteTrack(trackId)
+            MotionLog.file(appContext.filesDir, trackId).delete()
             if (_selectedDetail.value?.track?.id == trackId) {
                 _selectedDetail.value = null
             }
@@ -195,6 +217,27 @@ class RecordsViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    /** The sensor file and the GPS points, to compare the found turns with a film of the run. */
+    fun exportMotion(context: Context, detail: TrackDetailState) {
+        viewModelScope.launch {
+            val files = withContext(Dispatchers.IO) {
+                runCatching {
+                    val dir = File(context.cacheDir, "exports").apply { mkdirs() }
+                    val name = "ski-map-${detail.track.id.take(8)}"
+                    val gpx = File(dir, "$name.gpx").apply { writeText(GpxSerializer.toGpx11Xml(detail.track, detail.points)) }
+                    val motion = MotionLog.file(appContext.filesDir, detail.track.id).copyTo(File(dir, "$name.skm"), overwrite = true)
+                    listOf(gpx, motion).map { FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", it) }
+                }.getOrNull()
+            } ?: return@launch
+            val intent = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                type = "application/octet-stream"
+                putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(files))
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(Intent.createChooser(intent, detail.track.title).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+
     /** The whole day, or only [run]. */
     fun buildReplaySession(detail: TrackDetailState, run: RideLeg? = null, runTitle: String? = null): ReplaySession? {
         val points = if (run == null) detail.points else detail.points.subList(run.startIndex, run.endIndex + 1)
@@ -202,6 +245,8 @@ class RecordsViewModel(application: Application) : AndroidViewModel(application)
         val json = ReplayJsonBuilder.buildJson(
             detail.track, points, segments,
             summary = ReplaySummary.of(detail.track, detail.analysis, run),
+            // One run is drawn with its turns; a whole day would have too many points for the map.
+            path = run?.let { detail.turns[it.runNumber]?.path },
         ) ?: return null
         val useThreeJs = detail.track.activityType == "ski" &&
             !detail.track.resortId.isNullOrBlank() &&

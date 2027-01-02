@@ -540,6 +540,7 @@ export function ExplorePlannerPage({
       activityMode: 'ski' | 'hike';
       points: RawTrackPoint[];
       summary?: ReliveTrackSummary;
+      turnsEstimated?: boolean;
     }>
   >([]);
   const [reliveOpen, setReliveOpen] = useState<boolean>(false);
@@ -745,6 +746,7 @@ export function ExplorePlannerPage({
           activityMode: rt.activityMode,
           privacyMaskMeters: relivePrivacyMaskM,
           summary: rt.summary,
+          turnsEstimated: rt.turnsEstimated,
         }),
       ),
     [reliveRawTracks, relivePrivacyMaskM],
@@ -1007,6 +1009,7 @@ export function ExplorePlannerPage({
         activityMode: 'ski' | 'hike';
         points: RawTrackPoint[];
         summary?: ReliveTrackSummary;
+        turnsEstimated?: boolean;
       }>,
     ) => {
       const map = mapRef.current;
@@ -1077,6 +1080,7 @@ export function ExplorePlannerPage({
             timeMs: epochMs,
           })),
           summary: bridgeState.replayTrack.summary,
+          turnsEstimated: bridgeState.replayTrack.turnsEstimated,
         },
       ]);
       return;
@@ -3385,6 +3389,7 @@ export function ExplorePlannerPage({
             timeMs: epochMs,
           })),
           summary: single.summary,
+          turnsEstimated: single.turnsEstimated,
         },
       ]);
       return;

@@ -41,6 +41,8 @@ object ReplayJsonBuilder {
         segments: List<TrackSegmentEntity>,
         timezone: String = java.util.TimeZone.getDefault().id,
         summary: ReplaySummary? = null,
+        /** The run with its turns, drawn instead of the GPS points. */
+        path: List<PathPoint>? = null,
     ): String? {
         if (points.isEmpty()) return null
 
@@ -53,6 +55,7 @@ object ReplayJsonBuilder {
         }
         sb.append("""],"points":[""")
 
+        val pointsAt = sb.length
         val indexMap = IntArray(points.size) { -1 }
         var lastT = Long.MIN_VALUE
         var validCount = 0
@@ -67,6 +70,14 @@ object ReplayJsonBuilder {
             validCount++
         }
         if (validCount == 0) return null
+        if (path != null && path.size >= 2) {
+            sb.setLength(pointsAt)
+            path.forEachIndexed { i, p ->
+                if (i > 0) sb.append(',')
+                sb.append('[').append(p.timeMs).append(',').append(p.lat).append(',').append(p.lon).append(']')
+            }
+            validCount = path.size
+        }
 
         // Fill forward/backward so clamped skipped indices map to the nearest valid emitted point
         var lastValid = 0
@@ -102,6 +113,7 @@ object ReplayJsonBuilder {
             sb.append(""","difficulty":"intermediate"}""")
         }
         sb.append("""],"media":[]""")
+        if (path != null && path.size >= 2) sb.append(",\"turnsEstimated\":true")
         if (summary != null) sb.append(",\"summary\":").append(summary.toJson())
         sb.append('}')
         return sb.toString()

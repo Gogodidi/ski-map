@@ -24,6 +24,9 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
 
     private let locationManager = CLLocationManager()
     private let altimeter = CMAltimeter()
+    private let motion = MotionRecorder()
+    /// Turns are only for skiing, and not in battery saver mode.
+    private var recordsMotion = false
     private let database: SkiResortDatabase
     private let packRepository: PackRepository
 
@@ -137,6 +140,8 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
 
         activeTrack = track
         recordingState = .recording
+        recordsMotion = activityType == .ski && powerMode == .standard
+        if recordsMotion { motion.start(trackId: track.id) }
         seqCounter = 0
         livePointCount = 0
         liveDistanceM = 0
@@ -162,12 +167,14 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
         guard recordingState == .recording else { return }
         recordingState = .paused
         pendingBreakFlag = true
+        motion.pause()
     }
 
     func resumeRecording() {
         guard recordingState == .paused else { return }
         recordingState = .recording
         pendingBreakFlag = true
+        if recordsMotion, let track = activeTrack { motion.start(trackId: track.id) }
     }
 
     func stopRecording() async -> TrackRecord? {
@@ -176,6 +183,7 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
         recordingTimer?.invalidate()
         recordingTimer = nil
         altimeter.stopRelativeAltitudeUpdates()
+        await motion.stop()
         locationManager.allowsBackgroundLocationUpdates = false
         locationManager.showsBackgroundLocationIndicator = false
 

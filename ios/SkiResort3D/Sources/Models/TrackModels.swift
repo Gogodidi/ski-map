@@ -115,17 +115,21 @@ struct ReplayTrackPayload: Codable, Equatable {
     let segments: [ReplaySegmentPayload]
     let media: [ReplayMediaPayload]
     var summary: ReplaySummaryPayload?
+    /// True when the turns between the GPS points were worked out from the phone's movement.
+    var turnsEstimated: Bool?
 
     static func build(
         track: TrackRecord,
         points: [TrackPoint],
         segments: [TrackSegment],
+        path: [PathPoint]? = nil,
         summary: ReplaySummaryPayload? = nil
     ) -> ReplayTrackPayload {
         var strictlyIncreasingPoints: [[Double]] = []
         strictlyIncreasingPoints.reserveCapacity(points.count)
         var lastTs: Int64 = Int64.min
-        for p in points {
+        for p in path ?? [] { strictlyIncreasingPoints.append([Double(p.timeMs), p.lat, p.lon]) }
+        for p in points where path == nil {
             let ts = p.timestampMs > lastTs ? p.timestampMs : (lastTs + 1)
             lastTs = ts
             strictlyIncreasingPoints.append([Double(ts), p.lat, p.lon])
@@ -149,7 +153,8 @@ struct ReplayTrackPayload: Codable, Equatable {
             points: strictlyIncreasingPoints,
             segments: replaySegments,
             media: [],
-            summary: summary
+            summary: summary,
+            turnsEstimated: path == nil ? nil : true
         )
     }
 }

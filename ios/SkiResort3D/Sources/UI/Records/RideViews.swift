@@ -207,25 +207,26 @@ struct RunRouteView: View {
     private static let ramp = Array(GS.Color.Data.speed.dropFirst())
     private static let rampHex: [UInt32] = [0x7FA8EE, 0x3F6FD8, 0x5B3FB8, 0x8E2C8A]
 
-    init(run: RideLeg, points: [TrackPoint], units: UnitSystem, strings: AppStrings) {
+    /// `turnPath` is the run with its turns, when the phone's movement was recorded.
+    init(run: RideLeg, points: [TrackPoint], units: UnitSystem, strings: AppStrings, turnPath: [PathPoint]? = nil) {
         self.run = run
         self.units = units
         self.strings = strings
-        let step = max(1, (run.endIndex - run.startIndex) / 500)
-        var indices = Array(stride(from: run.startIndex, to: run.endIndex, by: step))
-        indices.append(run.endIndex)
-        let k = cos(points[run.startIndex].lat * .pi / 180)
-        let raw: [Double] = indices.enumerated().map { n, i in
-            if let speed = points[i].speedMps { return speed * 3.6 }
-            let q = points[indices[max(n - 1, 0)]]
-            let sec = Double(points[i].timestampMs - q.timestampMs) / 1000
-            guard sec > 0 else { return 0 }
-            return GeoUtils.haversineDistanceMeters(lat1: q.lat, lon1: q.lon, lat2: points[i].lat, lon2: points[i].lon) / sec * 3.6
+        let drawn: [PathPoint]
+        if let turnPath, turnPath.count >= 2 {
+            drawn = turnPath
+        } else {
+            let step = max(1, (run.endIndex - run.startIndex) / 500)
+            var indices = Array(stride(from: run.startIndex, to: run.endIndex, by: step))
+            indices.append(run.endIndex)
+            drawn = indices.map { PathPoint(timeMs: points[$0].timestampMs, lat: points[$0].lat, lon: points[$0].lon) }
         }
-        path = indices.enumerated().map { n, i in
-            // Median of three, so one GPS glitch does not paint a fast spot.
-            let speed = n == 0 || n == raw.count - 1 ? raw[n] : [raw[n - 1], raw[n], raw[n + 1]].sorted()[1]
-            return (points[i].lon * k, -points[i].lat, speed)
+        let speeds = TrackStatsCalculator.speedsMps(points: points)
+        let k = cos(points[run.startIndex].lat * .pi / 180)
+        var j = run.startIndex
+        path = drawn.map { p in
+            while j < run.endIndex, points[j].timestampMs < p.timeMs { j += 1 }
+            return (p.lon * k, -p.lat, speeds[j] * 3.6)
         }
     }
 

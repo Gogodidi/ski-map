@@ -48,7 +48,7 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Ski Map uses your location to show your position on 3D ski resort maps, find the nearest resort, sort resorts by distance, and record tracks.</string>
 	<key>NSMotionUsageDescription</key>
-	<string>Ski Map uses the barometer to improve elevation and vertical drop accuracy during ski and hike recordings.</string>
+	<string>Ski Map uses the barometer to improve elevation and vertical drop, and the movement of your phone to count your turns, while you record.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

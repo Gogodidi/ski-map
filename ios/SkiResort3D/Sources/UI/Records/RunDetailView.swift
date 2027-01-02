@@ -39,8 +39,12 @@ struct RunDetailView: View {
                 }
                 .buttonStyle(.gsPrimary)
 
-                RunRouteView(run: run, points: day.points, units: units, strings: s)
+                RunRouteView(run: run, points: day.points, units: units, strings: s, turnPath: day.turns[run.runNumber]?.path)
                     .gsCard(cornerRadius: GS.Radius.lg)
+                if let turns = day.turns[run.runNumber], turns.turns.count >= TurnsView.minimumShown {
+                    TurnsView(turns: turns, strings: s)
+                        .gsCard(cornerRadius: GS.Radius.lg)
+                }
                 stats(run: run, strings: s, units: units)
                 if !run.pistes.isEmpty { pistes(run: run, strings: s, units: units) }
                 TrackChartsView(

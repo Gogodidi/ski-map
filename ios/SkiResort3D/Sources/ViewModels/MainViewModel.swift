@@ -333,6 +333,7 @@ final class MainViewModel: ObservableObject {
 
     func deleteTrack(id: String) async {
         await database.deleteTrack(id: id)
+        MotionLog.delete(trackId: id)
         await loadTracks()
     }
 
@@ -606,12 +607,14 @@ final class MainViewModel: ObservableObject {
     func analyzeDay(track: TrackRecord, points: [TrackPoint]) async {
         if dayAnalysis?.trackId == track.id { return }
         let repository = packRepository
-        let computed = await Task.detached(priority: .userInitiated) {
-            TrackAnalysisService.compute(track: track, points: points, repository: repository)
+        let (computed, turns) = await Task.detached(priority: .userInitiated) {
+            let computed = TrackAnalysisService.compute(track: track, points: points, repository: repository)
+            return (computed, TrackAnalysisService.turns(track: track, points: points, analysis: computed.analysis))
         }.value
         guard let analysis = computed.analysis else { return }
         dayAnalysis = TrackDayAnalysis(
-            trackId: track.id, points: points, elevations: computed.filteredElevations, analysis: analysis
+            trackId: track.id, points: points, elevations: computed.filteredElevations, analysis: analysis,
+            turns: turns
         )
         // Deleted while this ran: saving would bring the track back.
         guard computed.updatedTrack != track, savedTracks.contains(where: { $0.id == track.id }) else { return }
@@ -629,9 +632,11 @@ final class MainViewModel: ObservableObject {
             points = points.filter { $0.timestampMs >= run.startTimeMs && $0.timestampMs <= run.endTimeMs }
             segments = []
         }
+        // One run is drawn with its turns; a whole day would have too many points for the map.
+        let path = run.flatMap { dayAnalysis?.trackId == trackId ? dayAnalysis?.turns[$0.runNumber]?.path : nil }
         guard !points.isEmpty else { return }
         let payload = ReplayTrackPayload.build(
-            track: track, points: points, segments: segments,
+            track: track, points: points, segments: segments, path: path,
             summary: .of(track: track, analysis: dayAnalysis?.trackId == trackId ? dayAnalysis?.analysis : nil, run: run)
         )
 

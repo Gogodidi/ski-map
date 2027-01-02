@@ -258,6 +258,7 @@ export function useSkiResortPlanner({
       smoothWindow?: number;
       points: RawTrackPoint[];
       summary?: ReliveTrackSummary;
+      turnsEstimated?: boolean;
     }>
   >([]);
   const [reliveOpen, setReliveOpen] = useState(false);
@@ -660,6 +661,7 @@ export function useSkiResortPlanner({
           privacyMaskMeters: relivePrivacyMaskM,
           smoothWindow: rt.smoothWindow,
           summary: rt.summary,
+          turnsEstimated: rt.turnsEstimated,
         }),
       ),
     [reliveRawTracks, relivePrivacyMaskM],
@@ -769,7 +771,7 @@ export function useSkiResortPlanner({
           return;
         }
         setReliveRawTracks([
-          { id: 'self', name: resortName, color: '#f97316', isSelf: true, points: pts, summary: single.summary },
+          { id: 'self', name: resortName, color: '#f97316', isSelf: true, points: pts, summary: single.summary, turnsEstimated: single.turnsEstimated },
         ]);
         reliveElapsedRef.current = 0;
         setReliveElapsedSec(0);

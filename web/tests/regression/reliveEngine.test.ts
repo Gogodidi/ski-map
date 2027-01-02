@@ -90,6 +90,24 @@ describe('reliveEngine', () => {
     expect(track.highlights.find((h) => h.kind === 'best_run')).toMatchObject({ value: 211 });
   });
 
+  it('keeps the turns of a run that was drawn with them', () => {
+    const t0 = Date.UTC(2026, 1, 10, 9, 0, 0);
+    // 10 m to each side, one turn every 2 seconds at about 40 km/h, 5 points a second.
+    const raw = Array.from({ length: 200 }, (_, i) => ({
+      lat: 45.6 - (i * 2) / 111195,
+      lon: 6.8 + (5 * Math.sin((i * Math.PI) / 10)) / 77800,
+      ele: 2000 - i * 0.5,
+      timeMs: t0 + i * 200,
+    }));
+    const swing = (turnsEstimated: boolean) => {
+      const lons = processReliveTrack(raw, { activityMode: 'ski', turnsEstimated }).points.map((p) => p.lon);
+      return (Math.max(...lons) - Math.min(...lons)) * 77800;
+    };
+    expect(swing(true)).toBeGreaterThan(9.5);
+    expect(processReliveTrack(raw, { turnsEstimated: true }).points.length).toBeGreaterThan(100);
+    expect(processReliveTrack(raw).points.length).toBeLessThan(50);
+  });
+
   it('does not ski across a place where GPS was lost', () => {
     const t0 = Date.UTC(2026, 1, 10, 9, 0, 0);
     const row = (lat: number, ele: number, fromMs: number) =>
