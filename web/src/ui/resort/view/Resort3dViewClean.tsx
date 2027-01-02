@@ -171,7 +171,7 @@ function readSafeArea(probe: HTMLElement | null) {
 /** Everyone whose data is in a map, for the About tab. */
 const MAP_SOURCES: Array<{ id: keyof Resort3dMessages['credits']; url?: string; license?: string }> = [
   { id: 'osm', url: 'https://www.openstreetmap.org/copyright', license: 'ODbL-1.0' },
-  { id: 'overture', url: 'https://docs.overturemaps.org/attribution/', license: 'CDLA-Permissive-2.0' },
+  { id: 'overture', url: 'https://docs.overturemaps.org/attribution/', license: 'CDLA-Permissive-2.0, Apache-2.0' },
   { id: 'ign', url: 'https://geoservices.ign.fr/', license: 'Etalab-2.0' },
   { id: 'gsi', url: 'https://maps.gsi.go.jp/development/ichiran.html' },
   {
