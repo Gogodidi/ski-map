@@ -146,6 +146,22 @@ struct RunDetailView: View {
                 }
                 .accessibilityElement(children: .combine)
             }
+            if run.otherDistanceM >= 50 {
+                HStack(spacing: GS.Space.s8) {
+                    Circle()
+                        .strokeBorder(GS.Color.text2, lineWidth: 1.5)
+                        .frame(width: 12, height: 12)
+                        .accessibilityHidden(true)
+                    Text(s.rideOtherGround)
+                        .font(GS.Font.body)
+                        .foregroundColor(GS.Color.text)
+                    Spacer(minLength: GS.Space.s8)
+                    Text(UnitFormatter.formatDistance(run.otherDistanceM, units: units))
+                        .font(GS.Font.subhead.monospacedDigit())
+                        .foregroundColor(GS.Color.text)
+                }
+                .accessibilityElement(children: .combine)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .gsCard(cornerRadius: GS.Radius.lg)

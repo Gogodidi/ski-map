@@ -25,7 +25,12 @@ import java.util.Locale
 
 object WatchReminderScheduler {
     private const val REQUEST_CODE_REMINDER = 5101
-    private const val REQUEST_CODE_DUE = 5106
+    private const val REQUEST_CODE_REMINDER_IDLE = 5106
+    private const val REQUEST_CODE_DUE = 5107
+    private const val REQUEST_CODE_DUE_IDLE = 5108
+
+    /** The shortest window Android allows without the exact-alarm permission. */
+    private const val REMINDER_WINDOW_MS = 10 * 60_000L
 
     fun schedule(context: Context, session: WatchSession, nowMs: Long = System.currentTimeMillis()) {
         val triggerAtMs = WatchSessionUtils.computeReminderTriggerMs(
@@ -35,18 +40,32 @@ object WatchReminderScheduler {
         cancel(context)
 
         val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-        for ((code, at) in listOf(REQUEST_CODE_REMINDER to triggerAtMs, REQUEST_CODE_DUE to session.expectedReturnAtMs)) {
+        // On its own, setAndAllowWhileIdle may come up to an hour late, after the planned return. The window
+        // keeps the reminder before it; the other alarm is for a phone in deep sleep, where windows wait.
+        for ((at, windowCode, idleCode) in listOf(
+            Triple(triggerAtMs, REQUEST_CODE_REMINDER, REQUEST_CODE_REMINDER_IDLE),
+            Triple(session.expectedReturnAtMs, REQUEST_CODE_DUE, REQUEST_CODE_DUE_IDLE),
+        )) {
             if (at == null || at <= nowMs) continue
-            val pi = buildReminderPendingIntent(context, code, session.token, session.expectedReturnAtMs)
-            runCatching { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi) }
+            fun reminder(requestCode: Int) =
+                buildReminderPendingIntent(context, requestCode, session.token, session.expectedReturnAtMs)
+            runCatching { am.setWindow(AlarmManager.RTC_WAKEUP, at, REMINDER_WINDOW_MS, reminder(windowCode)) }
+            runCatching { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, reminder(idleCode)) }
+        }
+    }
+
+    /** Whichever alarm comes first shows the reminder, and the other one is dropped. [dueToo]: also those at the planned return. */
+    fun cancelAlarms(context: Context, dueToo: Boolean) {
+        val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        val codes = listOf(REQUEST_CODE_REMINDER, REQUEST_CODE_REMINDER_IDLE) +
+            if (dueToo) listOf(REQUEST_CODE_DUE, REQUEST_CODE_DUE_IDLE) else emptyList()
+        for (requestCode in codes) {
+            runCatching { am.cancel(buildReminderPendingIntent(context, requestCode, "", 0L)) }
         }
     }
 
     fun cancel(context: Context) {
-        val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-        for (code in listOf(REQUEST_CODE_REMINDER, REQUEST_CODE_DUE)) {
-            runCatching { am.cancel(buildReminderPendingIntent(context, code, "", 0L)) }
-        }
+        cancelAlarms(context, dueToo = true)
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
         runCatching { nm?.cancel(WatchReminderReceiver.NOTIF_REMINDER_ID) }
     }
@@ -99,6 +118,7 @@ class WatchReminderReceiver : BroadcastReceiver() {
                 val token = intent.getStringExtra(EXTRA_TOKEN).orEmpty()
                 val active = repo.activeSession.value ?: return
                 if (!active.isActive || (token.isNotBlank() && active.token != token)) return
+                WatchReminderScheduler.cancelAlarms(appCtx, dueToo = System.currentTimeMillis() >= active.expectedReturnAtMs)
                 showReminderNotification(appCtx, active)
             }
 
@@ -169,7 +189,10 @@ class WatchReminderReceiver : BroadcastReceiver() {
 
         val notif = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle(if (System.currentTimeMillis() < session.expectedReturnAtMs) strings.soon else strings.due)
+            .setContentTitle(
+                WatchSessionUtils.minutesUntil(session.expectedReturnAtMs, System.currentTimeMillis())
+                    .let { if (it > 0) strings.soon(it) else strings.due },
+            )
             .setContentText(strings.body(timeStr))
             .setStyle(NotificationCompat.BigTextStyle().bigText(strings.body(timeStr)))
             .setPriority(NotificationCompat.PRIORITY_HIGH)

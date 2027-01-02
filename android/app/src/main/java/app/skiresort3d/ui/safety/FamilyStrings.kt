@@ -38,7 +38,7 @@ data class FamilyStrings(
 /** The notifications before and at the planned return. */
 data class ReminderStrings(
     val channel: String,
-    val soon: String,
+    val soon: (minutes: Long) -> String,
     val due: String,
     val body: (time: String) -> String,
     val extend: String,
@@ -75,7 +75,7 @@ fun familyStringsFor(localeCode: String): FamilyStrings = when {
         cannotStart = "位置情報を使えないため、共有を開始できませんでした。スマートフォンの設定で位置情報を許可してください。",
         clearSos = "SOS表示を取り消す",
         notice = SharingNotice("家族に位置を共有中", "リンクを知っている人が最後の位置を見られます", "共有を止める", "家族への位置共有"),
-        reminder = ReminderStrings("下山予定のお知らせ", "下山予定まであと15分です", "下山予定の時刻です", { "下山予定は $it です。予定を延ばすか、無事に下山したことを記録してください。" }, "1時間延ばす", "無事に下山した"),
+        reminder = ReminderStrings("下山予定のお知らせ", { "下山予定まであと${it}分です" }, "下山予定の時刻です", { "下山予定は $it です。予定を延ばすか、無事に下山したことを記録してください。" }, "1時間延ばす", "無事に下山した"),
     )
     localeCode.startsWith("en") -> FamilyStrings(
         title = "Safety watch",
@@ -106,7 +106,7 @@ fun familyStringsFor(localeCode: String): FamilyStrings = when {
         cannotStart = "Sharing could not start because location is off for this app. Allow it in the phone's settings.",
         clearSos = "Take back the SOS",
         notice = SharingNotice("Family can see where you are", "Anyone with the link sees your last position", "Stop sharing", "Position for family"),
-        reminder = ReminderStrings("Planned return", "15 minutes to your planned return", "It is time for your planned return", { "You planned to be back at $it. Extend it, or say that you are back safely." }, "Extend by 1 hour", "I'm back safely"),
+        reminder = ReminderStrings("Planned return", { "$it min to your planned return" }, "It is time for your planned return", { "You planned to be back at $it. Extend it, or say that you are back safely." }, "Extend by 1 hour", "I'm back safely"),
     )
     else -> FamilyStrings(
         title = "留守",
@@ -137,6 +137,6 @@ fun familyStringsFor(localeCode: String): FamilyStrings = when {
         cannotStart = "這個 App 不能使用定位，所以無法開始分享。請到手機設定開啟定位權限。",
         clearSos = "取消求助標示",
         notice = SharingNotice("家人看得到你的位置", "有連結的人可以看到你最後的位置", "停止分享", "給家人的位置分享"),
-        reminder = ReminderStrings("預計收工提醒", "離預計收工時間還有 15 分鐘", "預計收工時間到了", { "你預計 $it 收工。要延長時間，或標記已平安下山？" }, "延長 1 小時", "我已平安下山"),
+        reminder = ReminderStrings("預計收工提醒", { "離預計收工時間還有 $it 分鐘" }, "預計收工時間到了", { "你預計 $it 收工。要延長時間，或標記已平安下山？" }, "延長 1 小時", "我已平安下山"),
     )
 }

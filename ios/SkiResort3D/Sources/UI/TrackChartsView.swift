@@ -37,13 +37,14 @@ struct TrackChartsView: View {
     private var samples: [Sample] {
         guard let startMs = points.first?.timestampMs, !points.isEmpty else { return [] }
         let strideStep = max(1, points.count / 120)
+        let speeds = TrackStatsCalculator.speedsMps(points: points)
         var out: [Sample] = []
         for idx in stride(from: 0, to: points.count, by: strideStep) {
             let p = points[idx]
             let minute = Double(p.timestampMs - startMs) / 60_000.0
             let rawEle = elevations?[idx] ?? p.rawGpsEleM ?? out.last?.ele ?? 0
             let displayEle = units == .imperial ? rawEle * 3.28084 : rawEle
-            let rawSpd = (p.speedMps ?? 0) * 3.6
+            let rawSpd = speeds[idx] * 3.6
             let displaySpd = units == .imperial ? rawSpd * 0.621371 : rawSpd
             out.append(Sample(id: idx, minute: minute, ele: displayEle, speed: displaySpd))
         }

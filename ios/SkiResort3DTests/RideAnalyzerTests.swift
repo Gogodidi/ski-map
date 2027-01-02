@@ -170,6 +170,45 @@ final class RideAnalyzerTests: XCTestCase {
         )
         XCTAssertNil(TrackAnalysisService.resortId(for: [tokyo], resorts: PackRepository().loadCatalog().resorts))
     }
+
+    /// GPS was lost for 93 s after run 2 and came back 2.5 km away; runs 1 and 2 follow the same line.
+    func testAJumpAfterLostGpsIsNotPartOfTheRun() throws {
+        let url = try XCTUnwrap(Bundle.forRideTests.url(forResource: "les-arcs-gap-day", withExtension: "gpx"))
+        let gap = try TrackFileImporter.importFile(at: url, activityType: "ski").points
+        let runs = try XCTUnwrap(compute(gap).analysis).runs
+        XCTAssertEqual(runs[0].dropM, runs[1].dropM, accuracy: 5)
+        XCTAssertEqual(runs[0].distanceM, runs[1].distanceM, accuracy: 50)
+        XCTAssertEqual(runs[0].maxSpeedKmh, runs[1].maxSpeedKmh, accuracy: 3)
+        // The file has no speed values; the chart still has to show one.
+        XCTAssertGreaterThan(try XCTUnwrap(TrackStatsCalculator.speedsMps(points: gap).max()), 8)
+    }
+
+    func testARunEndsWhereGpsIsLostAndComesBackFarAway() throws {
+        let run = try XCTUnwrap(compute().analysis).runs[0]
+        let middle = run.startIndex + (run.endIndex - run.startIndex) / 3
+        // 61 seconds in the middle of run 1 are missing.
+        let lost = points.enumerated().filter { i, p in
+            i <= middle || p.timestampMs - points[middle].timestampMs > 60_000 || i > run.endIndex
+        }.map(\.element)
+        let parts = try XCTUnwrap(compute(lost).analysis).runs.filter { $0.startTimeMs < run.endTimeMs }
+        XCTAssertEqual(parts.count, 2)
+        XCTAssertEqual(parts[0].endTimeMs, points[middle].timestampMs)
+        XCTAssertLessThan(parts.reduce(0) { $0 + $1.dropM }, run.dropM - 30)
+        XCTAssertLessThan(parts.reduce(0) { $0 + $1.distanceM }, run.distanceM - 200)
+    }
+
+    func testTheReplayGetsTheNumbersOfTheRecordPage() throws {
+        let result = compute()
+        let analysis = try XCTUnwrap(result.analysis)
+        let day = try XCTUnwrap(ReplaySummaryPayload.of(track: result.updatedTrack, analysis: analysis, run: nil))
+        XCTAssertEqual(day.dropM, result.updatedTrack.skiVerticalDropM, accuracy: 0.01)
+        XCTAssertEqual(day.maxSpeedKmh, result.updatedTrack.maxSpeedKmh, accuracy: 0.01)
+        XCTAssertEqual(day.distanceM, result.updatedTrack.totalDistanceM, accuracy: 0.01)
+        XCTAssertEqual(day.runs.count, analysis.runs.count)
+        let one = try XCTUnwrap(ReplaySummaryPayload.of(track: result.updatedTrack, analysis: analysis, run: analysis.runs[1]))
+        XCTAssertEqual(one.dropM, analysis.runs[1].dropM, accuracy: 0.01)
+        XCTAssertEqual(one.runs.map(\.startMs), [analysis.runs[1].startTimeMs])
+    }
 }
 
 private extension Bundle {

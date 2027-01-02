@@ -35,6 +35,9 @@ data class RideLeg(
     /** Names of the pistes, longest stretches only, each once. */
     val pisteNames: List<String> get() = pistes.mapNotNull { it.name }.distinct()
 
+    /** Distance outside the listed pistes: off piste, or stretches too short to list. */
+    val otherDistanceM: Double get() = (distanceM - pistes.sumOf { it.distanceM }).coerceAtLeast(0.0)
+
     /** Difficulty of the piste that took up most of the run. */
     val mainDifficulty: String? get() = pistes.maxByOrNull { it.distanceM }?.difficulty
 }
@@ -67,6 +70,9 @@ object RideAnalyzer {
     private const val MIN_LIFT_SEC = 30.0
     private const val LIFT_STOP_SEC = 240.0
     private const val MOVING_MPS = 0.7
+    /** GPS was gone this long and came back this far away: nobody knows how, so the run ends there. */
+    private const val LOST_SEC = 60.0
+    private const val LOST_M = 200.0
     private const val HYSTERESIS_M = 5.0
     private const val SLOPE_WINDOW_M = 50.0
 
@@ -123,11 +129,19 @@ object RideAnalyzer {
             }
         }
 
+        val parts = found.flatMap { f ->
+            if (f.kind == RideLeg.Kind.LIFT) return@flatMap listOf(f)
+            val jumps = (f.start + 1..f.end).filter { secBetween(it - 1, it) >= LOST_SEC && straightM(points, it - 1, it) >= LOST_M }
+            val starts = listOf(f.start) + jumps
+            val ends = jumps.map { it - 1 } + f.end
+            starts.zip(ends).map { (s, e) -> Open(f.kind, s, e, null) }
+        }
+
         val lats = if (trails != null) DoubleArray(points.size) { points[it].lat } else DoubleArray(0)
         val lons = if (trails != null) DoubleArray(points.size) { points[it].lon } else DoubleArray(0)
         val legs = ArrayList<RideLeg>()
         var number = 0
-        for (f in found) {
+        for (f in parts) {
             val isRun = f.kind == RideLeg.Kind.RUN
             var dist = 0.0
             var flat = 0.0
@@ -143,7 +157,7 @@ object RideAnalyzer {
                 }
                 if (speedMps[i] > maxSpeed) maxSpeed = speedMps[i]
             }
-            val (up, down) = if (isRun) climbAndDrop(eles, f.start, f.end) else {
+            val (up, down) = if (isRun) climbAndDrop(eles, stepSec, f.start, f.end) else {
                 val r = rise(f.start, f.end)
                 maxOf(r, 0.0) to maxOf(-r, 0.0)
             }
@@ -176,12 +190,20 @@ object RideAnalyzer {
         return RideAnalysis(legs)
     }
 
-    private fun climbAndDrop(eles: List<Double?>, start: Int, end: Int): Pair<Double, Double> {
+    private fun climbAndDrop(eles: List<Double?>, stepSec: DoubleArray, start: Int, end: Int): Pair<Double, Double> {
         var up = 0.0
         var down = 0.0
         var anchor: Double? = null
         var last: Double? = null
         for (i in start..end) {
+            if (i > start && stepSec[i] <= 0.0) {
+                // A pause or lost GPS: what happened in between is unknown and does not count.
+                val a = anchor
+                val l = last
+                if (a != null && l != null) { if (l > a) up += l - a else down += a - l }
+                anchor = null
+                last = null
+            }
             val e = eles[i] ?: continue
             last = e
             val a = anchor

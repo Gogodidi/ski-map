@@ -88,6 +88,9 @@ object WatchSessionUtils {
         return base + addMinutes.coerceAtLeast(1) * 60_000L
     }
 
+    /** Whole minutes left until [atMs], rounded up; 0 once it has passed. */
+    fun minutesUntil(atMs: Long, nowMs: Long): Long = ((atMs - nowMs).coerceAtLeast(0) + 59_999) / 60_000
+
     /**
      * Computes when the pre-return reminder should fire (default 15 minutes before return).
      * Returns null if the trigger time is already in the past.
