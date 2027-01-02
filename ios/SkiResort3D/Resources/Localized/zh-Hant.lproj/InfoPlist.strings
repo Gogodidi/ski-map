@@ -1,0 +1,7 @@
+/* Why the app asks for each permission. Keep the keys the same as in Info.plist. */
+"NSCameraUsageDescription" = "用相機在 AR 找山峰時顯示山名，以及掃描團隊邀請的 QR Code。";
+"NSBluetoothAlwaysUsageDescription" = "用藍牙在沒有網路時和附近的隊友保持連線（離線安全繩）。";
+"NSPhotoLibraryUsageDescription" = "讓你選照片或影片，放進路線重播影片。";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "螢幕鎖定時也能繼續記錄滑行，並在你分享位置時，讓隊友或家人看到最新的位置。";
+"NSLocationWhenInUseUsageDescription" = "在 3D 地圖上顯示你的位置、找最近的雪場、依距離排序、記錄滑行，並在你開啟分享時把位置給隊友或家人看。";
+"NSMotionUsageDescription" = "記錄時用氣壓計讓海拔和落差更準確，並用手機的動作計算轉彎次數。";

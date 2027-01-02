@@ -36,6 +36,8 @@ const EXPANDED_TOP_GAP_PX = 72;
 const PAGE_MAX_FRACTION = 0.6;
 /** A phone on its side: the keyboard leaves about 120 px, so while typing the card keeps only the field and what it finds. */
 const SHORT_PX = 500;
+/** A small phone upright: filters and opening counts give way to the first results while typing. */
+const SMALL_PX = 700;
 const TYPING_TOP_PX = 4;
 
 export interface MapDrawerProps {
@@ -245,6 +247,7 @@ export function MapDrawer({
         isSide ? 'is-side' : 'is-bottom',
         showFull && 'is-full',
         bare && 'is-bare',
+        typing && containerHeight < SMALL_PX && 'is-lean',
         hidden && 'r3d-hidden',
       )}
       style={

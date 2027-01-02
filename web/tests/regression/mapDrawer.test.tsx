@@ -94,7 +94,7 @@ describe('map drawer', () => {
     const card = screen.getByRole('region', { name: 'My stay' });
     expect(card.style.top).toBe('68px');
     fireEvent.focus(screen.getByLabelText('Search'));
-    expect(card).toHaveClass('is-bare');
+    expect(card).toHaveClass('is-bare', 'is-lean');
     expect(card.style.top).toBe('4px');
     expect(card.style.height).toBe(`${402 - 4 - 21}px`);
     unmount();
