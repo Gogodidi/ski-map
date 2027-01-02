@@ -823,7 +823,7 @@
     ],
     "know": [
      "雪崩等級說的是整個山區，不能代替現場判斷。離開雪道前，請看現場告示並詢問雪道巡邏隊。",
-     "官網沒有提供的項目會寫「沒有資料」。例如 La Plagne 沒有公布新雪，Les Arcs 沒有公布壓雪。",
+     "官網沒有提供的項目會寫「沒有資料」。例如 Les Arcs 沒有公布壓雪。",
      "需要網路。每項資料都會寫出時間，不是今天的會特別提醒。"
     ]
    },
@@ -837,7 +837,7 @@
     ],
     "know": [
      "雪崩の段階は山域全体の目安で、現場での判断の代わりにはなりません。コース外に出る前に、現地の掲示を見てパトロールに確認してください。",
-     "公式サイトにない項目は「情報なし」と表示します。たとえばLa Plagneは新雪、Les Arcsは圧雪を発表していません。",
+     "公式サイトにない項目は「情報なし」と表示します。たとえばLes Arcsは圧雪を発表していません。",
      "通信が必要です。情報には時刻が付き、今日のものでない場合はお知らせします。"
     ]
    },
@@ -851,7 +851,7 @@
     ],
     "know": [
      "The avalanche level is for the whole area and does not replace judgement on the spot. Before you leave the runs, read the signs and ask the ski patrol.",
-     "What a website does not give is shown as \"No data\". La Plagne gives no fresh snow, for example, and Les Arcs gives no grooming.",
+     "What a website does not give is shown as \"No data\". Les Arcs gives no grooming, for example.",
      "It needs a connection. Everything has a time, and you are told when it is not from today."
     ]
    },
