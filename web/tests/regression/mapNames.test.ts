@@ -3,6 +3,7 @@ import catalog from '../../src/data/resortsCatalog.json';
 import { buildMapNames, loadMapPlaces, toMapName, type MapPlace } from '../../src/data/mapPlaces.ts';
 import {
   estimateLabelWidth,
+  fitName,
   isBehindTerrain,
   nameMaxDistance,
   namePriority,
@@ -115,5 +116,31 @@ describe('names behind a ridge', () => {
 
   it('does not let the slope under a place hide it', () => {
     expect(isBehindTerrain({ x: 0, y: 800, z: 0 }, place, (x) => (x > 3800 ? 90 : 0))).toBe(false);
+  });
+});
+
+describe('names and the buttons over the map', () => {
+  const view = { left: 0, top: 0, right: 390, bottom: 640 };
+  const keys = { left: 322, top: 150, right: 378, bottom: 480 };
+  const back = { left: 8, top: 50, right: 110, bottom: 98 };
+  const fit = (sx: number, sy: number, isArea = false) => fitName({ sx, sy }, 100, isArea, view, [keys, back]);
+
+  it('leaves a clear name where it is', () => {
+    expect(fit(200, 300)).toEqual({ sx: 200, sy: 300 });
+    expect(fit(330, 560)).toEqual({ sx: 330, sy: 560 });
+  });
+
+  it('hides a place whose name a button or an edge would cover', () => {
+    expect(fit(300, 300)).toBeNull();
+    expect(fit(120, 70)).toBeNull();
+    expect(fit(30, 300)).toBeNull();
+    expect(fit(200, 635)).toBeNull();
+    expect(fitName({ sx: 200, sy: 20 }, 100, false, view, [{ left: 0, top: 0, right: 390, bottom: 47 }])).toBeNull();
+  });
+
+  it('slides the name of a resort clear of the buttons and edges', () => {
+    expect(fit(340, 300, true)).toEqual({ sx: 272, sy: 300 });
+    expect(fit(60, 70, true)).toEqual({ sx: 160, sy: 70 });
+    expect(fit(10, 300, true)).toEqual({ sx: 50, sy: 300 });
   });
 });

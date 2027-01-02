@@ -22,6 +22,17 @@ const PRIORITY: Record<MapPlaceKind, readonly [number, number, number]> = {
   lift: [50, 50, 50],
 };
 
+/** Camera distance the limits above are made for. */
+const REFERENCE_VIEW_M = 11000;
+
+/** The camera distance at which a whole resort fits the width of the map. */
+export const overviewDistance = (widthPx: number, heightPx: number, leftPx: number): number =>
+  Math.max(5870, (8240 * heightPx) / Math.max(320, widthPx - leftPx));
+
+/** A tall phone starts further away from the resort, so its names have to carry further. */
+export const nameReach = (overviewM: number): number =>
+  Math.min(2, Math.max(1, overviewM / REFERENCE_VIEW_M));
+
 const rankIndex = (rank: number) => Math.min(3, Math.max(1, Math.round(rank))) - 1;
 
 export const nameMaxDistance = (kind: MapPlaceKind, rank: number): number =>
@@ -38,6 +49,51 @@ export function estimateLabelWidth(text: string, fontPx: number, extraPx: number
   let units = 0;
   for (const ch of text) units += (ch.codePointAt(0) ?? 0) >= 0x2e80 ? 1 : 0.58;
   return Math.ceil(units * fontPx + extraPx);
+}
+
+export interface ScreenRect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+const NAME_HALF_HEIGHT = 12;
+
+/**
+ * Where a name is drawn, or null when an edge would cut it off or a button would cover it.
+ * The name of a whole area may slide sideways to fit; other names stay on their place.
+ */
+export function fitName(
+  spot: { sx: number; sy: number },
+  width: number,
+  isArea: boolean,
+  view: ScreenRect,
+  covers: readonly ScreenRect[],
+): { sx: number; sy: number } | null {
+  const { sx, sy } = spot;
+  const half = width / 2;
+  if (sx <= view.left || sx >= view.right) return null;
+  if (sy - NAME_HALF_HEIGHT < view.top || sy + NAME_HALF_HEIGHT > view.bottom) return null;
+  const inRow = covers.filter(
+    (c) => sy + NAME_HALF_HEIGHT > c.top && sy - NAME_HALF_HEIGHT < c.bottom,
+  );
+  if (!isArea) {
+    const free =
+      sx - half >= view.left &&
+      sx + half <= view.right &&
+      inRow.every((c) => sx + half <= c.left || sx - half >= c.right);
+    return free ? spot : null;
+  }
+  let left = view.left;
+  let right = view.right;
+  const middle = (view.left + view.right) / 2;
+  for (const c of inRow) {
+    if ((c.left + c.right) / 2 > middle) right = Math.min(right, c.left);
+    else left = Math.max(left, c.right);
+  }
+  if (right - left < width) return null;
+  return { sx: Math.min(right - half, Math.max(left + half, sx)), sy };
 }
 
 interface Point3 {

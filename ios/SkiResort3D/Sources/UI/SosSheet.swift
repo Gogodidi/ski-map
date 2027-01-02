@@ -32,12 +32,13 @@ private struct SosSheetContent: View {
         let lang = viewModel.settingsStore.settings.language.resolvedCode
         let loc = locationManager.userLocation
         let resort = viewModel.activeResortSession?.resort
-        // Outside a resort page, go by where the phone is
-        let contactsResortId = resort?.id ?? viewModel.nearestResort().flatMap {
-            $0.distanceKm <= 100 ? $0.resort.id : nil
-        }
+        // Where the phone is wins over the map that happens to be open: someone in Hokkaido who is
+        // looking at Les Arcs needs 119, not 112
+        let nearbyResortId = viewModel.nearestResort().flatMap { $0.distanceKm <= 100 ? $0.resort.id : nil }
+        let contactsResortId = nearbyResortId ?? resort?.id
+        let isAtOpenResort = loc == nil || nearbyResortId == resort?.id
         let msg = SosMessageBuilder.buildSosMessage(
-            resortName: resort?.localizedName(for: lang),
+            resortName: isAtOpenResort ? resort?.localizedName(for: lang) : nil,
             lat: loc?.lat,
             lon: loc?.lon,
             elevationM: loc?.ele,
