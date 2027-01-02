@@ -4,6 +4,8 @@ import UIKit
 
 protocol TeamStorage: AnyObject {
     var membership: TeamMembership? { get set }
+    /// The code to invite others with, as last seen.
+    var inviteCode: String { get set }
     var profile: TeamProfile { get set }
     /// When sharing switches itself off; nil while it is off.
     var sharingUntil: Date? { get set }
@@ -62,6 +64,11 @@ final class DeviceTeamStorage: TeamStorage {
                 .flatMap { try? JSONDecoder().decode(TeamProfile.self, from: $0) } ?? TeamProfile()
         }
         set { defaults.set(try? JSONEncoder().encode(newValue), forKey: "team.v1.profile") }
+    }
+
+    var inviteCode: String {
+        get { defaults.string(forKey: "team.v1.inviteCode") ?? "" }
+        set { defaults.set(newValue, forKey: "team.v1.inviteCode") }
     }
 
     var sharingUntil: Date? {

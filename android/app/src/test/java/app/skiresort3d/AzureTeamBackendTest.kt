@@ -24,6 +24,7 @@ import org.junit.Test
 class AzureTeamBackendTest {
     private class MemoryStorage : TeamStorage {
         override var membership: TeamMembership? = null
+        override var inviteCode = ""
         override var profile = TeamProfile(name = "Ann", emoji = "🦊")
         override var positionSent = false
     }
@@ -33,6 +34,7 @@ class AzureTeamBackendTest {
         val calls = mutableListOf<String>()
         var fail: TeamProblem? = null
         var mine: TeamSnapshot.Location? = null
+        var stops = 3
         var boPhoto = "v1"
 
         private fun call(name: String) {
@@ -44,6 +46,7 @@ class AzureTeamBackendTest {
             now = now + HOUR,
             me = "ann",
             token = token,
+            share = stops,
             team = TeamSnapshot.Team("TEAM22", "ABC234", "Crew", "ann"),
             members = listOf(
                 TeamSnapshot.Member("ann", "Ann", "#0284c7", "🦊", "", mine),
@@ -53,14 +56,15 @@ class AzureTeamBackendTest {
 
         override suspend fun create(teamName: String, profile: TeamProfile) = call("create").let { snapshot("token") }
         override suspend fun join(code: String, profile: TeamProfile) = call("join $code").let { snapshot("token") }
-        override suspend fun sync(m: TeamMembership, position: LiveMemberLocation?, ageMs: Long): TeamSnapshot {
+        override suspend fun sync(m: TeamMembership, position: LiveMemberLocation?, ageMs: Long, share: Int): TeamSnapshot {
+            if (position != null) assertEquals(stops, share)
             call(if (position == null) "sync" else "sync ${position.lat} age $ageMs")
             if (position != null) mine = TeamSnapshot.Location(position.lat, position.lon, at = now + HOUR - ageMs)
             return snapshot()
         }
         override suspend fun updateProfile(m: TeamMembership, profile: TeamProfile) = call("profile ${profile.name}").let { snapshot() }
         override suspend fun photo(m: TeamMembership, memberId: String) = call("photo $memberId").let { byteArrayOf(1, 2) }
-        override suspend fun deleteMyPosition(m: TeamMembership) = call("delete").also { mine = null }
+        override suspend fun deleteMyPosition(m: TeamMembership) = call("delete").also { mine = null; stops++ }
         override suspend fun leave(m: TeamMembership) = call("leave")
         override suspend fun disband(m: TeamMembership) = call("disband")
         override suspend fun makeCaptain(m: TeamMembership, memberId: String) = call("captain").let { snapshot() }
@@ -132,6 +136,7 @@ class AzureTeamBackendTest {
         api.calls.clear()
         val restarted = backend()
         assertEquals("TEAM22", storage.membership?.code)
+        assertEquals("ABC234", restarted.currentTeam.value?.inviteCode)
         assertTrue(restarted.removingPosition.value)
         restarted.syncOnce()
         restarted.syncOnce()

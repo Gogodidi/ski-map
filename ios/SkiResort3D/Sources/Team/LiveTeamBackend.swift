@@ -50,6 +50,8 @@ final class LiveTeamBackend: ObservableObject {
     private var membership: TeamMembership?
     private var lastFix: (location: BridgeLocationPayload, at: Date)?
     private var lastSentFixAt: Date?
+    /// nil until the service has answered once since the app started.
+    private var shareNumber: Int?
     private var awaitingFirstFix = false
     private var loop: Task<Void, Never>?
     private var wake: CheckedContinuation<Void, Never>?
@@ -74,7 +76,7 @@ final class LiveTeamBackend: ObservableObject {
         self.profile = storage.profile
         self.membership = storage.membership
         if let membership {
-            activeRoom = TeamRoom(inviteCode: membership.code, name: "")
+            activeRoom = TeamRoom(inviteCode: storage.inviteCode, name: "")
             myId = membership.memberId
             if let until = storage.sharingUntil, until > now() {
                 isSharing = true
@@ -331,14 +333,15 @@ final class LiveTeamBackend: ObservableObject {
                 apply(snapshot)
             }
             var upload: TeamPositionUpload?
-            if isSharing, let fix = lastFix, now().timeIntervalSince(fix.at) < Self.maxFixAge, fix.at != lastSentFixAt {
+            if isSharing, let shareNumber, let fix = lastFix, now().timeIntervalSince(fix.at) < Self.maxFixAge, fix.at != lastSentFixAt {
                 upload = TeamPositionUpload(
                     lat: fix.location.lat,
                     lon: fix.location.lon,
                     ele: fix.location.ele,
                     heading: fix.location.heading.flatMap { (0...360).contains($0) ? $0 : nil },
                     accuracy: fix.location.accuracy,
-                    ageMs: Int64(max(0, now().timeIntervalSince(fix.at)) * 1000)
+                    ageMs: Int64(max(0, now().timeIntervalSince(fix.at)) * 1000),
+                    share: shareNumber
                 )
                 lastSentFixAt = fix.at
             }
@@ -357,6 +360,8 @@ final class LiveTeamBackend: ObservableObject {
     private func apply(_ snapshot: TeamSnapshot) {
         let nowMs = Int64(now().timeIntervalSince1970 * 1000)
         connection = .online
+        shareNumber = snapshot.share
+        if storage.inviteCode != snapshot.team.code { storage.inviteCode = snapshot.team.code }
         activeRoom = TeamRoom(inviteCode: snapshot.team.code, name: snapshot.team.name)
         myId = snapshot.me
         members = snapshot.members.map { m in
@@ -405,6 +410,8 @@ final class LiveTeamBackend: ObservableObject {
         let wasSharing = isSharing
         membership = nil
         storage.membership = nil
+        storage.inviteCode = ""
+        shareNumber = nil
         storage.sharingUntil = nil
         setRemoving(false)
         profileChanged = false

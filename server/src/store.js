@@ -77,11 +77,14 @@ export class TableStore {
     }
   }
 
-  async remove(code, rowKey) {
+  /** With an etag, only if the row is still that version. Returns false when it is not, or is gone. */
+  async remove(code, rowKey, etag = '*') {
     try {
-      await this.client.deleteEntity(code, rowKey);
+      await this.client.deleteEntity(code, rowKey, { etag });
+      return true;
     } catch (e) {
-      if (e.statusCode !== 404) throw e;
+      if (e.statusCode === 404 || e.statusCode === 412) return false;
+      throw e;
     }
   }
 

@@ -44,6 +44,9 @@ class AzureTeamBackend(
     @Volatile private var lastSentAtMs = 0L
     @Volatile private var profileChanged = false
     @Volatile private var stopPending = false
+
+    /** null until the service has answered once since the app started. */
+    private var shareNumber: Int? = null
     private val photos = mutableMapOf<String, ByteArray>()
     private val photoFailedAt = mutableMapOf<String, Long>()
 
@@ -73,7 +76,7 @@ class AzureTeamBackend(
     init {
         refreshUser()
         membership?.let { m ->
-            _currentTeam.value = TeamInfo(id = m.code, name = "", inviteCode = m.code, captainUid = "")
+            _currentTeam.value = TeamInfo(id = m.code, name = "", inviteCode = storage.inviteCode, captainUid = "")
         }
         if (runsLoop) {
             scope.launch {
@@ -256,11 +259,12 @@ class AzureTeamBackend(
                 if (sent == _profile.value) profileChanged = false
                 apply(snapshot)
             }
+            val share = shareNumber
             val fix = lastFix?.takeIf {
-                _sharing.value && it.updatedAtMs != lastSentAtMs && clock() - it.updatedAtMs < MAX_FIX_AGE_MS
+                share != null && _sharing.value && it.updatedAtMs != lastSentAtMs && clock() - it.updatedAtMs < MAX_FIX_AGE_MS
             }
             if (fix != null) setPositionSent(true)
-            val snapshot = api.sync(m, fix, if (fix == null) 0L else (clock() - fix.updatedAtMs).coerceAtLeast(0L))
+            val snapshot = api.sync(m, fix, if (fix == null) 0L else (clock() - fix.updatedAtMs).coerceAtLeast(0L), share ?: 0)
             if (fix != null) lastSentAtMs = fix.updatedAtMs
             apply(snapshot)
             loadPhotos(m, snapshot)
@@ -278,6 +282,8 @@ class AzureTeamBackend(
     private fun apply(snapshot: TeamSnapshot) {
         val now = clock()
         _connection.value = TeamConnection.ONLINE
+        shareNumber = snapshot.share
+        if (storage.inviteCode != snapshot.team.code) storage.inviteCode = snapshot.team.code
         val captain = snapshot.team.captainId
         _currentTeam.value = TeamInfo(
             id = snapshot.team.id,
@@ -333,6 +339,8 @@ class AzureTeamBackend(
         setSharingWithTeam(false)
         membership = null
         storage.membership = null
+        storage.inviteCode = ""
+        shareNumber = null
         setPositionSent(false)
         sharingEnded()
         profileChanged = false

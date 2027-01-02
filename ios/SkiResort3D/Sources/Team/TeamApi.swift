@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 enum TeamConfig {
     /// The team location service (see /server).
@@ -32,6 +33,8 @@ struct TeamPositionUpload: Encodable, Equatable {
     let accuracy: Double?
     /// Age of the fix instead of a clock time, so a wrong phone clock does no harm.
     let ageMs: Int64
+    /// `TeamSnapshot.share` of the last answer.
+    let share: Int
 }
 
 struct TeamSnapshot: Decodable, Equatable {
@@ -62,6 +65,8 @@ struct TeamSnapshot: Decodable, Equatable {
     let now: Int64
     let me: String
     let token: String?
+    /// Goes back with each position, so that one arriving after sharing stopped is turned away.
+    let share: Int
     let team: Team
     let members: [Member]
 }
@@ -120,7 +125,7 @@ final class TeamApiClient: TeamApi {
 
     private struct CreateBody: Encodable { let name: String; let profile: ProfileBody }
     private struct JoinBody: Encodable { let profile: ProfileBody }
-    private struct SyncBody: Encodable { let location: TeamPositionUpload? }
+    private struct SyncBody: Encodable { let location: TeamPositionUpload?; let share: Int? }
     private struct MemberBody: Encodable { let memberId: String }
     private struct ErrorBody: Decodable { let error: String }
 
@@ -133,7 +138,7 @@ final class TeamApiClient: TeamApi {
     }
 
     func sync(_ m: TeamMembership, position: TeamPositionUpload?) async throws -> TeamSnapshot {
-        try await snapshot("POST", "teams/\(m.code)/sync", token: m.token, body: SyncBody(location: position))
+        try await snapshot("POST", "teams/\(m.code)/sync", token: m.token, body: SyncBody(location: position, share: position?.share))
     }
 
     func updateProfile(_ m: TeamMembership, profile: TeamProfile) async throws -> TeamSnapshot {
@@ -141,7 +146,12 @@ final class TeamApiClient: TeamApi {
     }
 
     func photo(_ m: TeamMembership, memberId: String) async throws -> Data {
-        try await send("GET", "teams/\(m.code)/members/\(memberId)/photo", token: m.token, body: nil)
+        let data = try await send("GET", "teams/\(m.code)/members/\(memberId)/photo", token: m.token, body: nil)
+        // The service only takes small pictures. A huge one would crash the screen that draws it.
+        guard let image = UIImage(data: data), max(image.size.width, image.size.height) * image.scale <= 512 else {
+            throw TeamApiError.other("bad_photo")
+        }
+        return data
     }
 
     func deleteMyPosition(_ m: TeamMembership) async throws {

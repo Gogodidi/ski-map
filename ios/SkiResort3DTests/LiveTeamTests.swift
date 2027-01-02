@@ -13,7 +13,7 @@ private final class FakeTeamApi: TeamApi {
         calls.append(call)
         if let error { throw error }
         return TeamSnapshot(
-            now: 1_060_000, me: "me", token: token,
+            now: 1_060_000, me: "me", token: token, share: 3,
             team: .init(id: "TEAM22", code: "ABC234", name: "Les Arcs", captainId: "me"),
             members: [
                 .init(id: "me", name: "Eric", color: "#0284c7", emoji: "", photo: "", location: myLocation),
@@ -41,6 +41,7 @@ private final class FakeTeamApi: TeamApi {
 
 private final class MemoryTeamStorage: TeamStorage {
     var membership: TeamMembership?
+    var inviteCode = ""
     var profile = TeamProfile(name: "Eric")
     var sharingUntil: Date?
     var mustDeletePosition = false
@@ -75,6 +76,7 @@ final class LiveTeamTests: XCTestCase {
         await team.syncOnce()
         XCTAssertEqual(api.uploads.last??.lat, 45.5)
         XCTAssertEqual(api.uploads.last??.ageMs, 3000)
+        XCTAssertEqual(api.uploads.last??.share, 3)
 
         // The same fix is not sent twice.
         await team.syncOnce()
@@ -142,6 +144,7 @@ final class LiveTeamTests: XCTestCase {
     func testReopeningKeepsTheTeam() async {
         storage.membership = TeamMembership(code: "ABC234", memberId: "me", token: "t")
         storage.sharingUntil = clock + 100
+        storage.inviteCode = "ABC234"
         let team = makeBackend()
         XCTAssertEqual(team.activeRoom?.inviteCode, "ABC234")
         XCTAssertTrue(team.isSharing)
@@ -211,7 +214,7 @@ final class LiveTeamTests: XCTestCase {
 
     func testRequestsMatchTheService() async throws {
         StubProtocol.replies = [
-            (201, ##"{"now":5,"me":"0123456789abcdef","token":"tok","team":{"id":"ABC234","code":"ABC234","name":"L","captainId":"0123456789abcdef"},"members":[{"id":"0123456789abcdef","name":"E","color":"#0284c7","emoji":"","photo":"","location":null}]}"##),
+            (201, ##"{"now":5,"me":"0123456789abcdef","token":"tok","share":0,"team":{"id":"ABC234","code":"ABC234","name":"L","captainId":"0123456789abcdef"},"members":[{"id":"0123456789abcdef","name":"E","color":"#0284c7","emoji":"","photo":"","location":null}]}"##),
             (401, #"{"error":"not_member"}"#),
             (401, "<html>Sign in to Wi-Fi</html>"),
         ]

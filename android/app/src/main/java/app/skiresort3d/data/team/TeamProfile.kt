@@ -95,6 +95,9 @@ data class TeamMembership(val code: String, val memberId: String, val token: Str
 
 interface TeamStorage {
     var membership: TeamMembership?
+
+    /** The code to invite others with, as last seen. */
+    var inviteCode: String
     var profile: TeamProfile
 
     /** My last position may be on the service and must be deleted once sharing is off. */
@@ -117,6 +120,10 @@ class DeviceTeamStorage(context: Context) : TeamStorage {
             .putString("memberId", value?.memberId)
             .putString("token", value?.token)
             .apply()
+
+    override var inviteCode: String
+        get() = prefs.getString("inviteCode", "").orEmpty()
+        set(value) = prefs.edit().putString("inviteCode", value).apply()
 
     override var profile: TeamProfile
         get() = TeamProfile(

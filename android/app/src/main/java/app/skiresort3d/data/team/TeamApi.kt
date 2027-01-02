@@ -1,5 +1,6 @@
 package app.skiresort3d.data.team
 
+import android.graphics.BitmapFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import kotlinx.serialization.Serializable
@@ -33,6 +34,8 @@ data class TeamSnapshot(
     val now: Long,
     val me: String,
     val token: String? = null,
+    /** Goes back with each position, so that one arriving after sharing stopped is turned away. */
+    val share: Int = 0,
     val team: Team,
     val members: List<Member>,
 ) {
@@ -65,7 +68,7 @@ interface TeamApi {
     suspend fun join(code: String, profile: TeamProfile): TeamSnapshot
 
     /** @param ageMs age of the fix instead of a clock time, so a wrong phone clock does no harm. */
-    suspend fun sync(m: TeamMembership, position: LiveMemberLocation?, ageMs: Long): TeamSnapshot
+    suspend fun sync(m: TeamMembership, position: LiveMemberLocation?, ageMs: Long, share: Int): TeamSnapshot
     suspend fun updateProfile(m: TeamMembership, profile: TeamProfile): TeamSnapshot
     suspend fun photo(m: TeamMembership, memberId: String): ByteArray
     suspend fun deleteMyPosition(m: TeamMembership)
@@ -93,11 +96,12 @@ class TeamApiClient(private val baseUrl: String) : TeamApi {
     override suspend fun join(code: String, profile: TeamProfile) =
         snapshot("POST", "teams/$code/members", null, buildJsonObject { put("profile", profileJson(profile)) })
 
-    override suspend fun sync(m: TeamMembership, position: LiveMemberLocation?, ageMs: Long) =
+    override suspend fun sync(m: TeamMembership, position: LiveMemberLocation?, ageMs: Long, share: Int) =
         snapshot(
             "POST", "teams/${m.code}/sync", m.token,
             buildJsonObject {
                 if (position != null) {
+                    put("share", share)
                     put(
                         "location",
                         buildJsonObject {
@@ -117,7 +121,12 @@ class TeamApiClient(private val baseUrl: String) : TeamApi {
         snapshot("PUT", "teams/${m.code}/me", m.token, buildJsonObject { put("profile", profileJson(profile)) })
 
     override suspend fun photo(m: TeamMembership, memberId: String) =
-        send("GET", "teams/${m.code}/members/$memberId/photo", m.token, null)
+        send("GET", "teams/${m.code}/members/$memberId/photo", m.token, null).also {
+            // The service only takes small pictures. A huge one would crash the screen that draws it.
+            val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(it, 0, it.size, size)
+            if (size.outWidth !in 1..512 || size.outHeight !in 1..512) throw TeamApiException(TeamProblem.FAILED)
+        }
 
     override suspend fun deleteMyPosition(m: TeamMembership) {
         send("DELETE", "teams/${m.code}/me/location", m.token, null)
