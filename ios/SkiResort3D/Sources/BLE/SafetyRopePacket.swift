@@ -22,6 +22,8 @@ struct SafetyRopePacket: Equatable {
     static let manufacturerId: UInt16 = 0x5352
     static let packetSize = 24
     static let maxTtl = 3
+    /// Versions before 1.5 only know 0 to 15, but they never use the key of a team.
+    static let maxSlot = 31
     static let magic0: UInt8 = 0x53 // 'S'
     static let magic1: UInt8 = 0x52 // 'R'
     static let batteryUnknown: UInt8 = 255
@@ -42,7 +44,7 @@ struct SafetyRopePacket: Equatable {
         bytes[4] = UInt8((teamHash >> 8) & 0xFF)
         bytes[5] = UInt8(teamHash & 0xFF)
 
-        bytes[6] = UInt8(memberSlot & 0x0F)
+        bytes[6] = UInt8(memberSlot & Self.maxSlot)
         bytes[7] = UInt8(seq & 0xFF)
         bytes[8] = UInt8(min(max(ttl, 0), Self.maxTtl))
 
@@ -82,7 +84,7 @@ struct SafetyRopePacket: Equatable {
 
         let teamHash = (UInt32(bytes[2]) << 24) | (UInt32(bytes[3]) << 16) | (UInt32(bytes[4]) << 8) | UInt32(bytes[5])
         let slot = Int(bytes[6])
-        guard (0...15).contains(slot) else { return nil }
+        guard (0...maxSlot).contains(slot) else { return nil }
         let seq = Int(bytes[7])
         let ttl = min(max(Int(bytes[8]), 0), maxTtl)
         let flags = bytes[9]

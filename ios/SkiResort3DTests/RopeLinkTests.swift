@@ -120,15 +120,14 @@ final class RopeLinkTests: XCTestCase {
         XCTAssertEqual(rope.peers[3]?.proximity, .lost)
     }
 
-    func testOwnEchoIsIgnoredAndATakenSlotIsNoticed() {
+    func testOwnEchoIsIgnoredAndNumbersGoUpTo31() {
         let rope = SafetyRopeStateMachine(expectedTeamHash: 7, mySlot: 1)
         XCTAssertFalse(rope.ingest(packet: packet(slot: 1, ttl: 2), rssi: -60, nowMs: 0, myLocation: nil))
-        XCTAssertFalse(rope.slotIsTaken(by: packet(slot: 1, ttl: 2)), "Android passed our own packet on")
-        XCTAssertTrue(rope.slotIsTaken(by: packet(slot: 1)))
-        XCTAssertFalse(rope.slotIsTaken(by: packet(slot: 1, hash: 8)), "another team")
-
-        for slot in 2...14 { rope.ingest(packet: packet(slot: slot), rssi: -60, nowMs: 0, myLocation: nil) }
-        XCTAssertEqual(rope.pickFreeSlot(), 15)
+        XCTAssertEqual(SafetyRopePacket.decode(packet(slot: 31).encode())?.memberSlot, 31)
+        var bytes = [UInt8](packet(slot: 31).encode())
+        bytes[6] = 32
+        bytes[23] = SafetyRopePacket.crc8(bytes, count: 23)
+        XCTAssertNil(SafetyRopePacket.decode(Data(bytes)))
     }
 
     func testOldPositionGivesNoDistance() {

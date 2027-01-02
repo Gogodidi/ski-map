@@ -252,6 +252,9 @@ private final class NoTeamStorage: TeamStorage {
     var profile = TeamProfile(name: "Ann")
     var sharingUntil: Date?
     var mustDeletePosition = false
+    var sharesWhileRecording = true
+    var sosUntil: Date?
+    var rope: TeamRope?
 }
 
 final class TripModelTests: XCTestCase {

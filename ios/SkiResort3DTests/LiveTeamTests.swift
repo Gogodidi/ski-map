@@ -15,10 +15,10 @@ private final class FakeTeamApi: TeamApi {
         if let error { throw error }
         return TeamSnapshot(
             now: 1_060_000, me: "me", token: token, share: 3,
-            team: .init(id: "TEAM22", code: "ABC234", name: "Les Arcs", captainId: "me"),
+            team: .init(id: "TEAM22", code: "ABC234", name: "Les Arcs", captainId: "me", rope: "key1"),
             members: [
-                .init(id: "me", name: "Eric", color: "#0284c7", emoji: "", photo: "", location: myLocation),
-                .init(id: "f", name: "Mei", color: "#7c3aed", emoji: "🦊", photo: "v1", location: friendLocation),
+                .init(id: "me", name: "Eric", color: "#0284c7", emoji: "", photo: "", location: myLocation, slot: 4),
+                .init(id: "f", name: "Mei", color: "#7c3aed", emoji: "🦊", photo: "v1", location: friendLocation, slot: 5),
             ]
         )
     }
@@ -50,6 +50,9 @@ private final class MemoryTeamStorage: TeamStorage {
     var profile = TeamProfile(name: "Eric")
     var sharingUntil: Date?
     var mustDeletePosition = false
+    var sharesWhileRecording = true
+    var sosUntil: Date?
+    var rope: TeamRope?
 }
 
 @MainActor
@@ -68,10 +71,15 @@ final class LiveTeamTests: XCTestCase {
         LiveTeamBackend(api: api, storage: storage, runsLoop: false, now: { self.clock })
     }
 
-    func testCreatingSharesMyPositionAndShowsRealTeammates() async {
+    func testRecordingSharesMyPositionAndShowsRealTeammates() async {
         let team = makeBackend()
         await team.createRoom(name: "Les Arcs")
         XCTAssertEqual(team.activeRoom?.inviteCode, "ABC234")
+        XCTAssertFalse(team.isSharing, "being in a team shares nothing yet")
+        team.updateMyLocation(here, at: clock)
+        await team.syncOnce()
+        XCTAssertNil(api.uploads.last!)
+        team.setRecording(.recording)
         XCTAssertTrue(team.isSharing)
         XCTAssertEqual(storage.membership?.token, "t")
         XCTAssertEqual(storage.membership?.code, "TEAM22", "the address stays when the invite code changes")
@@ -99,7 +107,8 @@ final class LiveTeamTests: XCTestCase {
         await team.createRoom(name: "")
         team.updateMyLocation(here, at: clock)
         api.error = .offline
-        team.setSharing(false)
+        team.setRecording(.recording)
+        team.setRecording(.paused)
         await team.syncOnce()
         XCTAssertEqual(team.connection, .offline)
         XCTAssertTrue(storage.mustDeletePosition)
@@ -119,6 +128,7 @@ final class LiveTeamTests: XCTestCase {
     func testAnOldOrInvalidFixIsNotSentAsCurrent() async {
         let team = makeBackend()
         await team.createRoom(name: "")
+        team.setRecording(.recording)
         team.updateMyLocation(here, at: clock - 3600)
         team.updateMyLocation(BridgeLocationPayload(lat: 1, lon: 1, ele: nil, heading: nil, accuracy: nil), at: clock)
         await team.syncOnce()
@@ -128,6 +138,7 @@ final class LiveTeamTests: XCTestCase {
     func testSharingTurnsItselfOff() async {
         let team = makeBackend()
         await team.createRoom(name: "")
+        team.setRecording(.recording)
         clock += TimeInterval(LiveTeamBackend.sharingHours * 3600 + 1)
         team.updateMyLocation(here, at: clock)
         api.calls = []
@@ -146,18 +157,101 @@ final class LiveTeamTests: XCTestCase {
         XCTAssertEqual(api.calls.first, "delete")
     }
 
-    func testReopeningKeepsTheTeam() async {
+    func testReopeningKeepsTheTeamButARecordingThatWasCutOffIsOver() async {
         storage.membership = TeamMembership(code: "ABC234", memberId: "me", token: "t")
         storage.sharingUntil = clock + 100
         storage.inviteCode = "ABC234"
+        storage.rope = TeamRope(key: "k", slot: 4, people: [.init(id: "f", name: "Mei", color: "#7c3aed", emoji: "", isLeader: false, slot: 5)])
         let team = makeBackend()
         XCTAssertEqual(team.activeRoom?.inviteCode, "ABC234")
+        XCTAssertFalse(team.isSharing)
+        XCTAssertTrue(storage.mustDeletePosition)
+        // Without a signal Bluetooth still knows who is who.
+        XCTAssertEqual(team.rope?.key, "k")
+        team.setNearby([5: NearbyReport(position: nearby(at: clock), isSos: false)])
+        XCTAssertEqual(team.buildBridgePayloads().map(\.name), ["Mei"])
+    }
+
+    private func nearby(at: Date) -> TeamMember.Position {
+        .init(lat: 45.6, lon: 6.9, ele: 2000, heading: nil, updatedAtMs: Int64(at.timeIntervalSince1970 * 1000), isNearby: true)
+    }
+
+    func testTheNewerOfNetworkAndBluetoothIsShown() async {
+        let team = makeBackend()
+        await team.createRoom(name: "")
+        // The service's position is 60 s old.
+        team.setNearby([5: NearbyReport(position: nearby(at: clock - 61), isSos: false)])
+        XCTAssertEqual(team.buildBridgePayloads()[0].lat, 45.57)
+        team.setNearby([5: NearbyReport(position: nearby(at: clock - 5), isSos: false)])
+        XCTAssertEqual(team.buildBridgePayloads()[0].lat, 45.6)
+        XCTAssertEqual(team.members.first { $0.id == "f" }?.position?.isNearby, true)
+        clock += 31 * 60
+        await team.syncOnce()
+        XCTAssertEqual(team.buildBridgePayloads()[0].lat, 45.57)
+    }
+
+    func testCallingForHelpSharesWithoutARecordingUntilItEnds() async {
+        let team = makeBackend()
+        await team.createRoom(name: "")
+        team.updateMyLocation(here, at: clock - 600)
+        team.setSos(true)
         XCTAssertTrue(team.isSharing)
+        await team.syncOnce()
+        XCTAssertEqual(api.uploads.last??.sos, true)
+        XCTAssertEqual(api.uploads.last??.ageMs, 600_000, "an old position with its true age")
+
+        // The app is closed by the system and opened again.
+        let again = makeBackend()
+        XCTAssertTrue(again.isSos)
+        XCTAssertTrue(again.isSharing)
+        again.setSos(false)
+        XCTAssertFalse(again.isSharing)
+        XCTAssertTrue(storage.mustDeletePosition)
+    }
+
+    func testATeammatesCallForHelpIsToldOnce() async {
+        let team = makeBackend()
+        await team.createRoom(name: "")
+        var calls: [String] = []
+        team.onTeammateSos = { calls.append($0.name) }
+        api.friendLocation?.sos = true
+        await team.syncOnce()
+        await team.syncOnce()
+        XCTAssertEqual(calls, ["Mei"])
+        XCTAssertTrue(team.buildBridgePayloads()[0].sos)
+    }
+
+    func testRecordingWithoutSharing() async {
+        let team = makeBackend()
+        await team.createRoom(name: "")
+        team.setSharesWhileRecording(false)
+        team.setRecording(.recording)
+        XCTAssertFalse(team.isSharing)
+        team.setSharesWhileRecording(true)
+        XCTAssertTrue(team.isSharing)
+    }
+
+    func testAForgottenRecordingEnds() {
+        let start = Date(timeIntervalSince1970: 0)
+        var day = ForgottenRecording(startedAt: start)
+        day.moved(toLat: 45.5, lon: 6.8, at: start)
+        // A long lunch, then skiing again.
+        XCTAssertFalse(day.isOver(at: start + 110 * 60))
+        day.moved(toLat: 45.51, lon: 6.8, at: start + 110 * 60)
+        XCTAssertFalse(day.isOver(at: start + 200 * 60))
+        // Small jumps in the hotel are not moving.
+        day.moved(toLat: 45.511, lon: 6.8, at: start + 220 * 60)
+        XCTAssertTrue(day.isOver(at: start + 231 * 60))
+
+        day.paused(true, at: start + 231 * 60)
+        XCTAssertFalse(day.isOver(at: start + 11 * 3600))
+        XCTAssertTrue(day.isOver(at: start + 12 * 3600))
     }
 
     func testRemovedFromTheTeam() async {
         let team = makeBackend()
         await team.createRoom(name: "")
+        team.setRecording(.recording)
         var background: [Bool] = []
         team.onSharingChanged = { background.append($0) }
         api.error = .notMember
@@ -171,11 +265,15 @@ final class LiveTeamTests: XCTestCase {
     func testLeavingWithoutAConnectionStopsSharingButKeepsTheTeam() async {
         let team = makeBackend()
         await team.createRoom(name: "")
+        team.setRecording(.recording)
         api.error = .offline
         await team.leaveRoom()
         XCTAssertNotNil(team.activeRoom)
         XCTAssertFalse(team.isSharing)
         XCTAssertEqual(team.notice, .offline)
+        team.setRecording(.paused)
+        team.setRecording(.recording)
+        XCTAssertFalse(team.isSharing, "going on with the recording must not share again")
         api.error = nil
         await team.leaveRoom()
         XCTAssertNil(team.activeRoom)
@@ -206,6 +304,7 @@ final class LiveTeamTests: XCTestCase {
     func testRefusedProfileDoesNotHoldUpPositions() async {
         let team = makeBackend()
         await team.createRoom(name: "")
+        team.setRecording(.recording)
         team.updateMyLocation(here, at: clock)
         api.profileError = .other("bad_photo")
         team.saveProfile(TeamProfile(name: "Eric L", emoji: "🏂", photo: nil))

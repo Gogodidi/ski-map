@@ -21,6 +21,13 @@ final class BleSafetyRopeManager: NSObject, ObservableObject {
     @Published private(set) var ropeCode: String = ""
     @Published private(set) var peers: [SafetyRopePeer] = []
     @Published var sosAlert = false
+    /// Friends often ski apart on purpose, so an alert about each lost contact is only for those who ask for it.
+    @Published var alertsWhenLost: Bool {
+        didSet {
+            defaults.set(alertsWhenLost, forKey: Self.alertsKey)
+            if !alertsWhenLost { alerts.cancelAllLost() }
+        }
+    }
     @Published var waitForMe = false
     @Published private(set) var bluetoothStateText: String = "idle"
     @Published private(set) var notificationsOff = false
@@ -36,6 +43,12 @@ final class BleSafetyRopeManager: NSObject, ObservableObject {
     private var broadcastTimer: Timer?
     private var seqCounter = 0
     private var memberSlot = 1
+    private var isCaptain = false
+    private let defaults: UserDefaults
+    private static let alertsKey = "rope.v1.alertsWhenLost"
+    /// Phones that ask during this time still hear that I left.
+    private static let goodbyeNs: UInt64 = 10_000_000_000
+    private var goodbye: Task<Void, Never>?
     private var latestLocation: BridgeLocationPayload?
     private var latestLocationAt = Date.distantPast
 
@@ -44,14 +57,20 @@ final class BleSafetyRopeManager: NSObject, ObservableObject {
     private var phones: [UUID: CBPeripheral] = [:]
     private var readReplies: [UUID: Data] = [:]
     private var calling: [Int: Bool] = [:]
+    /// The same call can come over Bluetooth and through the team service.
+    private var lastSosAlert: [Int: Date] = [:]
+    /// The name of the teammate with this number.
+    var nameOf: ((Int) -> String?)?
     private var lastSendMs: Int64 = 0
     private var awakeTask: UIBackgroundTaskIdentifier = .invalid
     private let alerts: RopeAlerts
     private let center: ReminderCenter
     private var cancellables = Set<AnyCancellable>()
 
-    init(center: ReminderCenter = UNUserNotificationCenter.current()) {
+    init(center: ReminderCenter = UNUserNotificationCenter.current(), defaults: UserDefaults = .standard) {
         self.center = center
+        self.defaults = defaults
+        self.alertsWhenLost = defaults.bool(forKey: Self.alertsKey)
         self.alerts = RopeAlerts(center: center)
         super.init()
         NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)
@@ -70,13 +89,16 @@ final class BleSafetyRopeManager: NSObject, ObservableObject {
         latestLocationAt = at
     }
 
-    /// Starting the code that already runs changes nothing. Another code replaces it.
-    func start(ropeCode: String, isCaptain: Bool = false, strings: AppStrings) {
+    /// Starting the key that already runs changes nothing. Another key or number replaces it.
+    /// - Parameter slot: this phone's number, which the team service gives each member.
+    func start(ropeCode: String, slot: Int, isCaptain: Bool, strings: AppStrings) {
         let cleaned = ropeCode.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        guard !cleaned.isEmpty, !(isActive && cleaned == self.ropeCode) else { return }
+        self.isCaptain = isCaptain
+        guard !cleaned.isEmpty, !(isActive && cleaned == self.ropeCode && slot == memberSlot) else { return }
         if isActive { stop() }
+        endGoodbye()
         self.ropeCode = cleaned
-        self.memberSlot = isCaptain ? 0 : Int.random(in: 1...15)
+        self.memberSlot = slot
         self.stateMachine = SafetyRopeStateMachine(
             expectedTeamHash: SafetyRopePacket.computeTeamHash(ropeCode: cleaned),
             mySlot: memberSlot
@@ -117,7 +139,6 @@ final class BleSafetyRopeManager: NSObject, ObservableObject {
     func stop() {
         guard isActive else { return }
         isActive = false
-        let goodbye = characteristic
         sosAlert = false
         waitForMe = false
         broadcastTimer?.invalidate()
@@ -129,30 +150,45 @@ final class BleSafetyRopeManager: NSObject, ObservableObject {
         }
         phones = [:]
         table.removeAll()
-        peripheralManager?.stopAdvertising()
-        endAwakeTask()
-        sayGoodbye(goodbye)
-        characteristic = nil
-        readReplies = [:]
+        sayGoodbye()
         alerts.cancelAll()
         peers = []
         stateMachine = nil
         bluetoothStateText = "stopped"
     }
 
-    private func sayGoodbye(_ char: CBMutableCharacteristic?) {
-        guard let char, let pm = peripheralManager, pm.state == .poweredOn else { return }
-        var packet = buildCurrentPacket()
-        packet.isLeaving = true
-        pm.updateValue(packet.encode(), for: char, onSubscribedCentrals: nil)
-        stayAwakeUntilNextSend()
-        Task {
-            // Removing the service at once could drop the packet that is still on its way.
-            try? await Task.sleep(nanoseconds: 1_000_000_000)
-            guard !self.isActive else { return }
-            if pm.state == .poweredOn { pm.removeAllServices() }
-            self.endAwakeTask()
+    /// iPhones are told at once. Android phones come and ask every few seconds, so the answer stays a little longer.
+    private func sayGoodbye() {
+        guard let char = characteristic, let pm = peripheralManager, pm.state == .poweredOn else {
+            endGoodbye()
+            return
         }
+        pm.updateValue(currentReply().encode(), for: char, onSubscribedCentrals: nil)
+        stayAwakeUntilNextSend()
+        goodbye = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: Self.goodbyeNs)
+            if !Task.isCancelled { self?.endGoodbye() }
+        }
+    }
+
+    private func endGoodbye() {
+        goodbye?.cancel()
+        goodbye = nil
+        guard !isActive else { return }
+        if let pm = peripheralManager, pm.state == .poweredOn {
+            pm.stopAdvertising()
+            pm.removeAllServices()
+        }
+        characteristic = nil
+        readReplies = [:]
+        endAwakeTask()
+    }
+
+    /// After the stop the packet says only that I left, not where I am.
+    private func currentReply() -> SafetyRopePacket {
+        var packet = buildCurrentPacket()
+        packet.isLeaving = !isActive
+        return packet
     }
 
     private func cameToForeground() {
@@ -168,19 +204,20 @@ final class BleSafetyRopeManager: NSObject, ObservableObject {
     private func buildCurrentPacket() -> SafetyRopePacket {
         seqCounter = (seqCounter + 1) & 0xFF
         let hash = SafetyRopePacket.computeTeamHash(ropeCode: ropeCode)
-        let age = latestLocation == nil ? 0 : Date().timeIntervalSince(latestLocationAt)
+        let location = isActive ? latestLocation : nil
+        let age = location == nil ? 0 : Date().timeIntervalSince(latestLocationAt)
         return SafetyRopePacket(
             teamHash: hash,
             memberSlot: memberSlot,
             seq: seqCounter,
             ttl: SafetyRopePacket.maxTtl,
-            isCaptain: memberSlot == 0,
+            isCaptain: isCaptain,
             sosAlert: sosAlert,
             waitForMe: waitForMe,
-            hasGps: latestLocation != nil,
-            lat: latestLocation?.lat ?? 0,
-            lon: latestLocation?.lon ?? 0,
-            eleM: Int(latestLocation?.ele ?? 0),
+            hasGps: location != nil,
+            lat: location?.lat ?? 0,
+            lon: location?.lon ?? 0,
+            eleM: Int(location?.ele ?? 0),
             ageSec: Int(min(max(age, 0), 65_535)),
             batteryPct: nil
         )
@@ -232,7 +269,6 @@ final class BleSafetyRopeManager: NSObject, ObservableObject {
         pm.add(service)
         pm.startAdvertising([
             CBAdvertisementDataServiceUUIDsKey: [Self.serviceUUID],
-            CBAdvertisementDataLocalNameKey: "SR3D-\(ropeCode.prefix(4))",
         ])
     }
 
@@ -309,7 +345,8 @@ final class BleSafetyRopeManager: NSObject, ObservableObject {
 
     private func planLost(_ slot: Int) {
         let timeout = stateMachine?.lostTimeoutMs ?? 45_000
-        alerts.planLost(slot: slot, afterSec: TimeInterval(timeout) / 1000)
+        guard alertsWhenLost else { return }
+        alerts.planLost(slot: slot, who: who(slot), afterSec: TimeInterval(timeout) / 1000)
     }
 
     private static func packetCharacteristic(of phone: CBPeripheral) -> CBCharacteristic? {
@@ -320,10 +357,10 @@ final class BleSafetyRopeManager: NSObject, ObservableObject {
     // MARK: - Receiving
 
     private func receive(_ packet: SafetyRopePacket, rssi: Int) {
-        guard isActive, let stateMachine else { return }
-        if stateMachine.slotIsTaken(by: packet), memberSlot != 0 {
-            memberSlot = stateMachine.pickFreeSlot()
-            stateMachine.mySlot = memberSlot
+        guard isActive, let stateMachine, packet.teamHash == stateMachine.expectedTeamHash else { return }
+        if packet.isLeaving {
+            if packet.memberSlot != memberSlot { forget(slot: packet.memberSlot) }
+            return
         }
         let locationIsFresh = Date().timeIntervalSince(latestLocationAt) <= Double(SafetyRopeStateMachine.maxPositionAgeSec)
         guard stateMachine.ingest(
@@ -335,9 +372,22 @@ final class BleSafetyRopeManager: NSObject, ObservableObject {
         // Once per call: when it starts, and when "wait" turns into SOS.
         let calls = packet.sosAlert || packet.waitForMe
         if calls, calling[packet.memberSlot] == nil || (packet.sosAlert && calling[packet.memberSlot] == false) {
-            alerts.teammateAsks(slot: packet.memberSlot, sos: packet.sosAlert)
+            if packet.sosAlert {
+                teammateCallsForHelp(slot: packet.memberSlot, strings: alerts.strings)
+            } else {
+                alerts.teammateAsks(slot: packet.memberSlot, who: who(packet.memberSlot), sos: false)
+            }
         }
         calling[packet.memberSlot] = calls ? packet.sosAlert : nil
+    }
+
+    private func who(_ slot: Int) -> String { nameOf?(slot) ?? "#\(slot)" }
+
+    func teammateCallsForHelp(slot: Int, strings: AppStrings?) {
+        alerts.strings = strings ?? alerts.strings
+        if let last = lastSosAlert[slot], Date().timeIntervalSince(last) < 600 { return }
+        lastSosAlert[slot] = Date()
+        alerts.teammateAsks(slot: slot, who: who(slot), sos: true)
     }
 
     private func forget(slot: Int) {
@@ -345,6 +395,7 @@ final class BleSafetyRopeManager: NSObject, ObservableObject {
         peers = stateMachine?.sortedPeers() ?? []
         alerts.cancelLost(slot: slot)
         calling[slot] = nil
+        lastSosAlert[slot] = nil
     }
 
     private func receive(_ data: Data, from phone: CBPeripheral) {
@@ -505,13 +556,13 @@ extension BleSafetyRopeManager: CBPeripheralManagerDelegate {
 
     nonisolated func peripheralManager(_ peripheral: CBPeripheralManager, didReceiveRead request: CBATTRequest) {
         MainActor.assumeIsolated {
-            guard isActive, request.characteristic.uuid == Self.packetCharacteristicUUID else {
+            guard isActive || goodbye != nil, request.characteristic.uuid == Self.packetCharacteristicUUID else {
                 peripheral.respond(to: request, withResult: .attributeNotFound)
                 return
             }
             // A long value is fetched in parts. They must all come from the same packet.
             let central = request.central.identifier
-            let data = request.offset == 0 ? buildCurrentPacket().encode() : readReplies[central] ?? Data()
+            let data = request.offset == 0 ? currentReply().encode() : readReplies[central] ?? Data()
             guard request.offset <= data.count else {
                 peripheral.respond(to: request, withResult: .invalidOffset)
                 return

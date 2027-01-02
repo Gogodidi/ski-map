@@ -23,6 +23,8 @@ struct TeamMember: Identifiable, Equatable {
         var heading: Double?
         /// When the phone measured it, on this phone's clock.
         var updatedAtMs: Int64
+        /// Heard over Bluetooth, not through the service.
+        var isNearby = false
     }
 
     let id: String
@@ -34,6 +36,10 @@ struct TeamMember: Identifiable, Equatable {
     var isLeader: Bool
     /// nil while the member is not sharing.
     var position: Position?
+    /// The member's number in Bluetooth packets.
+    var slot: Int?
+    /// The member calls the team for help.
+    var isSos = false
 }
 
 struct TeamRoom: Equatable {
@@ -51,6 +57,30 @@ struct BridgeTeammatePayload: Codable, Equatable {
     let ele: Double?
     let heading: Double?
     let updatedAt: Int64
+    let sos: Bool
+}
+
+/// What this phone needs to find its team over Bluetooth. Kept on the phone, because there may be no
+/// signal when the app starts on the mountain.
+struct TeamRope: Codable, Equatable {
+    struct Person: Codable, Equatable {
+        let id: String
+        let name: String
+        let color: String
+        let emoji: String
+        let isLeader: Bool
+        let slot: Int?
+    }
+
+    let key: String
+    let slot: Int
+    let people: [Person]
+}
+
+/// What a teammate's phone last said over Bluetooth.
+struct NearbyReport: Equatable {
+    var position: TeamMember.Position?
+    var isSos: Bool
 }
 
 /// A place where a member of a ski trip stays. `mine` marks the one of the person with this phone.

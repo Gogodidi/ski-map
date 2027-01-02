@@ -1,4 +1,5 @@
 import Foundation
+import UserNotifications
 import Combine
 import SwiftUI
 
@@ -71,7 +72,6 @@ final class MainViewModel: ObservableObject {
     @Published var alreadyImportedTitle: String?
     @Published var showReliveMediaPicker = false
     @Published var showTeamProfile = false
-    @Published var showLocationDenied = false
     /// A recording was not started, because it would stay empty.
     @Published var showRecordingLocationDenied = false
     /// Starts once the user has answered the location prompt.
@@ -192,14 +192,34 @@ final class MainViewModel: ObservableObject {
             }
             .store(in: &cancellables)
 
-        // The switch must not say "on" when iOS gives no positions.
-        Publishers.CombineLatest(self.locationManager.$authorizationStatus, self.teamBackend.$isSharing)
+        // The team sees where I am while I record, and only then.
+        self.locationManager.$recordingState
+            .removeDuplicates()
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] status, sharing in
-                guard let self, sharing, status == .denied || status == .restricted else { return }
-                self.teamBackend.setSharing(false)
+            .sink { [weak self] state in self?.teamBackend.setRecording(state) }
+            .store(in: &cancellables)
+        self.locationManager.onForgotten = { [weak self] in self?.endForgottenRecording() }
+
+        // Bluetooth goes with it, for where there is no signal. The system asks for permission with the first start.
+        Publishers.CombineLatest3(self.teamBackend.$isSharing, self.teamBackend.$rope, self.teamBackend.$isSos)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] sharing, rope, sos in self?.keepRopeInStep(sharing: sharing, rope: rope, sos: sos) }
+            .store(in: &cancellables)
+        self.bleSafetyRope.nameOf = { [weak self] slot in
+            self?.teamBackend.members.first { $0.slot == slot }?.name
+        }
+        self.bleSafetyRope.$peers
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] peers in
+                // When it stops there are no peers any more, but what they last said stays true.
+                guard let self, self.bleSafetyRope.isActive else { return }
+                self.teamBackend.setNearby(Dictionary(peers.map { ($0.memberSlot, $0.report) }, uniquingKeysWith: { a, _ in a }))
             }
             .store(in: &cancellables)
+        self.teamBackend.onTeammateSos = { [weak self] member in
+            guard let self, let slot = member.slot else { return }
+            self.bleSafetyRope.teammateCallsForHelp(slot: slot, strings: self.strings)
+        }
 
         Publishers.CombineLatest(self.teamBackend.$members, self.teamBackend.$photos)
             .receive(on: DispatchQueue.main)
@@ -743,12 +763,19 @@ final class MainViewModel: ObservableObject {
         Task { await teamBackend.leaveRoom() }
     }
 
-    func setTeamSharing(_ on: Bool) {
-        if on && (locationManager.authorizationStatus == .denied || locationManager.authorizationStatus == .restricted) {
-            showLocationDenied = true
+    private func keepRopeInStep(sharing: Bool, rope: TeamRope?, sos: Bool) {
+        guard sharing, let rope else {
+            bleSafetyRope.stop()
             return
         }
-        teamBackend.setSharing(on)
+        let isCaptain = rope.people.contains { $0.slot == rope.slot && $0.isLeader }
+        bleSafetyRope.start(ropeCode: rope.key, slot: rope.slot, isCaptain: isCaptain, strings: strings)
+        bleSafetyRope.sosAlert = sos
+    }
+
+    /// Calls the team for help with my position, also when I record nothing.
+    func setTeamSos(_ on: Bool) {
+        teamBackend.setSos(on)
     }
 
     // MARK: - Recording & Replay
@@ -772,6 +799,19 @@ final class MainViewModel: ObservableObject {
             resortTitle: resort?.localizedName(for: settingsStore.settings.language.resolvedCode),
             powerMode: settingsStore.settings.powerMode
         )
+    }
+
+    private func endForgottenRecording() {
+        Task {
+            await stopRecording()
+            let content = UNMutableNotificationContent()
+            content.title = strings.recordingForgottenTitle
+            content.body = strings.recordingForgottenBody
+            content.sound = .default
+            try? await UNUserNotificationCenter.current().add(
+                UNNotificationRequest(identifier: "skiresort3d.recording.forgotten", content: content, trigger: nil)
+            )
+        }
     }
 
     func stopRecording() async {

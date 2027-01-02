@@ -18,6 +18,7 @@ const MAX_BODY_BYTES = 80 * 1024;
 const MAX_PHOTO_BYTES = 48 * 1024;
 const MAX_PHOTO_SIDE = 512;
 const LOCATION_FIELDS = ['lat', 'lon', 'ele', 'heading', 'speed', 'accuracy', 'at', 'sos'];
+const SAME_FIX_MS = 5000;
 /** The Bluetooth packet has room for this many different members. */
 const SLOTS = 32;
 
@@ -322,7 +323,8 @@ export function createApi(store, { clock = Date.now, fetcher, log } = {}) {
   async function savePosition(code, ctx, position, now) {
     let { me } = ctx;
     for (let attempt = 0; attempt < 4; attempt += 1) {
-      if (me.at && position.at < me.at) return;
+      // The same fix can come twice, with a call for help added or taken back, and seem a moment older.
+      if (me.at && position.at < me.at - SAME_FIX_MS) return;
       const next = { ...withoutPosition(me), ...position, seenAt: now };
       if (await store.replace(next, me.etag)) {
         ctx.state.members[ctx.state.members.indexOf(ctx.me)] = next;

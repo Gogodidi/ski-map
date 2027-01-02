@@ -35,6 +35,8 @@ struct TeamPositionUpload: Encodable, Equatable {
     let ageMs: Int64
     /// `TeamSnapshot.share` of the last answer.
     let share: Int
+    /// I called my team for help.
+    var sos = false
 }
 
 struct TeamSnapshot: Decodable, Equatable {
@@ -43,6 +45,8 @@ struct TeamSnapshot: Decodable, Equatable {
         let code: String
         let name: String
         let captainId: String
+        /// What teammates recognise each other by over Bluetooth. It changes when someone is removed.
+        var rope: String?
     }
 
     struct Member: Decodable, Equatable {
@@ -52,6 +56,7 @@ struct TeamSnapshot: Decodable, Equatable {
             let ele: Double?
             let heading: Double?
             let at: Int64
+            var sos: Bool?
         }
 
         let id: String
@@ -59,7 +64,9 @@ struct TeamSnapshot: Decodable, Equatable {
         let color: String
         let emoji: String
         let photo: String
-        let location: Location?
+        var location: Location?
+        /// The member's number in Bluetooth packets, 0 to 31.
+        var slot: Int?
     }
 
     let now: Int64

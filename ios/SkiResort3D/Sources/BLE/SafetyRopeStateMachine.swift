@@ -16,6 +16,14 @@ struct SafetyRopePeer: Identifiable, Equatable {
     var distanceM: Double?
     var packet: SafetyRopePacket
     var proximity: RopeProximity
+
+    var report: NearbyReport {
+        let position = TeamMember.Position(
+            lat: packet.lat, lon: packet.lon, ele: Double(packet.eleM), heading: nil,
+            updatedAtMs: lastSeenMs - Int64(packet.ageSec) * 1000, isNearby: true
+        )
+        return NearbyReport(position: packet.hasGps ? position : nil, isSos: packet.sosAlert)
+    }
 }
 
 final class SafetyRopeStateMachine {
@@ -42,18 +50,6 @@ final class SafetyRopeStateMachine {
         self.farDistanceM = farDistanceM
         self.lostTimeoutMs = lostTimeoutMs
         self.mySlot = mySlot
-    }
-
-    /// Slots are picked at random, so two phones can hold the same one and hide each other.
-    /// A packet that was passed on has a lower TTL and is only our own echo.
-    func slotIsTaken(by packet: SafetyRopePacket) -> Bool {
-        packet.teamHash == expectedTeamHash && packet.memberSlot == mySlot && packet.ttl == SafetyRopePacket.maxTtl
-    }
-
-    /// Slot 0 belongs to the captain.
-    func pickFreeSlot() -> Int {
-        let free = (1...15).filter { $0 != mySlot && peers[$0] == nil }
-        return free.randomElement() ?? Int.random(in: 1...15)
     }
 
     /// The connection was there until now, so the time without contact starts here.
