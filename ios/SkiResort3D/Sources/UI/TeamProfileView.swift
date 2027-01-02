@@ -157,6 +157,7 @@ struct AvatarEditor<Intro: View>: View {
     @FocusState private var searching: Bool
 
     private let library = AvatarLibrary.shared
+    private static var picturesTop: String { "picturesTop" }
 
     init(draft: Binding<TeamProfile>, strings: AppStrings, color: String, @ViewBuilder intro: () -> Intro) {
         _draft = draft
@@ -171,31 +172,37 @@ struct AvatarEditor<Intro: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             if !headerScrolls { header }
-            ScrollView {
-                if headerScrolls { header }
-                LazyVGrid(
-                    columns: [GridItem(.adaptive(minimum: 60), spacing: GS.Space.s8)],
-                    spacing: GS.Space.s8,
-                    pinnedViews: .sectionHeaders
-                ) {
-                    Section {
-                        ForEach(shown, id: \.self) { id in pictureButton(id) }
-                    } header: {
-                        filters
-                    } footer: {
-                        VStack(alignment: .leading, spacing: GS.Space.s12) {
-                            if shown.isEmpty {
-                                Text(strings.avatarNoResults).font(GS.Font.body).foregroundColor(GS.Color.text)
+            ScrollViewReader { scroll in
+                ScrollView {
+                    if headerScrolls { header }
+                    LazyVGrid(
+                        columns: [GridItem(.adaptive(minimum: 60), spacing: GS.Space.s8)],
+                        spacing: GS.Space.s8,
+                        pinnedViews: .sectionHeaders
+                    ) {
+                        Section {
+                            ForEach(shown, id: \.self) { id in pictureButton(id) }
+                        } header: {
+                            filters
+                        } footer: {
+                            VStack(alignment: .leading, spacing: GS.Space.s12) {
+                                if shown.isEmpty {
+                                    Text(strings.avatarNoResults).font(GS.Font.body).foregroundColor(GS.Color.text)
+                                }
+                                Text(strings.teamProfileFooter).font(GS.Font.footnote).foregroundColor(GS.Color.text2)
                             }
-                            Text(strings.teamProfileFooter).font(GS.Font.footnote).foregroundColor(GS.Color.text2)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.vertical, GS.Space.s12)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.vertical, GS.Space.s12)
                     }
+                    .padding(.horizontal, GS.Size.edge)
+                    .id(Self.picturesTop)
                 }
-                .padding(.horizontal, GS.Size.edge)
+                .scrollDismissesKeyboard(.immediately)
+                // Otherwise the first new pictures stay above, behind the pinned search bar
+                .onChange(of: query) { _ in scroll.scrollTo(Self.picturesTop, anchor: .top) }
+                .onChange(of: categoryId) { _ in scroll.scrollTo(Self.picturesTop, anchor: .top) }
             }
-            .scrollDismissesKeyboard(.immediately)
         }
         .frame(maxWidth: GS.Size.contentMaxWidth)
         .frame(maxWidth: .infinity)

@@ -1,14 +1,14 @@
 import XCTest
 @testable import SkiResort3D
 
-private final class MemoryTripStorage: TripStorage {
+final class MemoryTripStorage: TripStorage {
     var trips: Data?
     var tokens: [String: String] = [:]
     var ownStays: Data?
     var added: Data?
 }
 
-private final class FakeTripApi: TripApi {
+final class FakeTripApi: TripApi {
     var calls: [String] = []
     var error: TeamApiError?
     var days: [String: TripDay] = [:]
