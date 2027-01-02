@@ -355,6 +355,10 @@ fun SkiResortApp(
                 snackbarHostState.showSnackbar(strings.importSuccessToast(evt.title, evt.pointCount))
                 recordsViewModel.consumeToast()
             }
+            is RecordsToastEvent.AlreadyImported -> {
+                snackbarHostState.showSnackbar(strings.alreadyImportedToast(evt.title))
+                recordsViewModel.consumeToast()
+            }
             RecordsToastEvent.ImportFailed -> {
                 snackbarHostState.showSnackbar(strings.importFailedToast)
                 recordsViewModel.consumeToast()

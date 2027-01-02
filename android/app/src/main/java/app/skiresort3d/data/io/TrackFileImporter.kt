@@ -7,6 +7,7 @@ import java.time.Instant
 import java.time.OffsetDateTime
 import java.util.Locale
 import javax.xml.parsers.DocumentBuilderFactory
+import kotlin.math.abs
 import org.w3c.dom.Element
 import org.w3c.dom.Node
 
@@ -21,6 +22,17 @@ data class ParsedTrackFile(
  * Uses JDK DOM parser (instead of Android XmlPullParser) so it runs directly inside JVM unit tests!
  */
 object TrackFileImporter {
+    private const val SAME_PLACE_DEG = 0.000002
+
+    /**
+     * Two real days never have the same points at the same places. Time is left out on purpose:
+     * a file without times gets new ones at every import.
+     */
+    fun isSameRoute(a: List<TrackPointEntity>, b: List<TrackPointEntity>): Boolean =
+        a.isNotEmpty() && a.size == b.size && a.indices.all { i ->
+            abs(a[i].lat - b[i].lat) < SAME_PLACE_DEG && abs(a[i].lon - b[i].lon) < SAME_PLACE_DEG
+        }
+
     private const val FIT_EPOCH_OFFSET_SEC = 631_065_600L // 1989-12-31T00:00:00Z -> 1970-01-01
     private const val SEMICIRCLE_TO_DEG = 180.0 / 2_147_483_648.0 // 180 / 2^31
 

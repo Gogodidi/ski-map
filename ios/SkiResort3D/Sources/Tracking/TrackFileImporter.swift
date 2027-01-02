@@ -20,6 +20,15 @@ enum TrackImportError: Error, LocalizedError {
 
 /// Pure Swift importer for GPX, TCX, and basic FIT binary track files.
 enum TrackFileImporter {
+    /// Two real days never have the same points at the same places. Time is left out on purpose:
+    /// a file without times gets new ones at every import.
+    static func isSameRoute(_ a: [TrackPoint], _ b: [TrackPoint]) -> Bool {
+        let samePlaceDeg = 0.000002
+        return !a.isEmpty && a.count == b.count && zip(a, b).allSatisfy { p, q in
+            abs(p.lat - q.lat) < samePlaceDeg && abs(p.lon - q.lon) < samePlaceDeg
+        }
+    }
+
     static func importFile(at url: URL, activityType: String = "ski", repository: PackRepository = .shared) throws -> ImportedTrackResult {
         let accessed = url.startAccessingSecurityScopedResource()
         defer { if accessed { url.stopAccessingSecurityScopedResource() } }

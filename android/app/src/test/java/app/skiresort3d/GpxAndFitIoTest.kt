@@ -5,6 +5,7 @@ import app.skiresort3d.data.db.TrackPointEntity
 import app.skiresort3d.data.io.GpxSerializer
 import app.skiresort3d.data.io.TrackFileImporter
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayOutputStream
@@ -37,6 +38,21 @@ class GpxAndFitIoTest {
         assertEquals(3, parsed.points.size)
         assertEquals(42.8670, parsed.points[0].lat, 0.0001)
         assertEquals(1120.0, parsed.points[1].rawEleM ?: 0.0, 0.5)
+    }
+
+    @Test
+    fun importingTheSameFileAgainIsRecognised() {
+        fun gpx(points: String) = "<gpx><trk><trkseg>$points</trkseg></trk></gpx>".toByteArray()
+        val day = """<trkpt lat="45.57" lon="6.80"/><trkpt lat="45.58" lon="6.81"/><trkpt lat="45.59" lon="6.82"/>"""
+        val first = TrackFileImporter.parse(gpx(day), "day.gpx", "a").points
+        // Without times the importer makes them up, so the second copy has other times.
+        val again = TrackFileImporter.parse(gpx(day), "day.gpx", "b").points.map { it.copy(timestampMs = it.timestampMs + 60_000L) }
+        assertTrue(TrackFileImporter.isSameRoute(first, again))
+
+        val moved = again.mapIndexed { i, p -> if (i == 1) p.copy(lat = p.lat + 0.00001) else p }
+        assertFalse(TrackFileImporter.isSameRoute(first, moved))
+        assertFalse(TrackFileImporter.isSameRoute(first, again.dropLast(1)))
+        assertFalse(TrackFileImporter.isSameRoute(emptyList(), emptyList()))
     }
 
     @Test
