@@ -1,0 +1,7 @@
+/* Why the app asks for each permission. Keep the keys the same as in Info.plist. */
+"NSCameraUsageDescription" = "Ski Map uses the camera for the AR Peak Finder overlay and scanning team invite QR codes.";
+"NSBluetoothAlwaysUsageDescription" = "Ski Map uses Bluetooth Low Energy to keep in touch with nearby teammates via the offline BLE Safety Rope.";
+"NSPhotoLibraryUsageDescription" = "Ski Map accesses your photo library when attaching media to Relive video projects.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Ski Map uses background GPS to keep recording your runs, and to keep your team or family up to date while you share your location, when the screen is locked.";
+"NSLocationWhenInUseUsageDescription" = "Ski Map uses your location to show your position on 3D ski resort maps, find the nearest resort, sort resorts by distance, record tracks, and share your position with your team or family when you turn that on.";
+"NSMotionUsageDescription" = "Ski Map uses the barometer to improve elevation and vertical drop, and the movement of your phone to count your turns, while you record.";

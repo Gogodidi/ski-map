@@ -1122,6 +1122,11 @@
   white-space: nowrap;
 }
 
+/* Two buttons beside it: the distance goes to a second line before it is cut */
+.st-current-text span {
+  white-space: normal;
+}
+
 .st-map-btn,
 .st-choose {
   display: inline-flex;
@@ -1226,12 +1231,13 @@
   transition: none;
 }
 
-.is-bare :is(.md-head, .md-tabs, .r3d-filter-row, .r3d-status-links) {
+.is-bare :is(.md-head, .md-tabs),
+.is-lean :is(.r3d-filter-row, .r3d-status-links) {
   display: none;
 }
 
 /* Still read aloud */
-.is-bare .st-count {
+.is-lean .st-count {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -1244,8 +1250,17 @@
   top: calc(var(--gs-safe-top) + 8px);
 }
 
+/* The buttons stand beside the name: below it they would be behind the keyboard */
 .is-short .st-pick {
+  display: grid;
+  width: 480px;
+  grid-template-columns: 1fr auto;
+  align-items: center;
   padding-top: 10px;
+}
+
+.is-short .st-pick-hint {
+  grid-column: 1 / -1;
 }
 
 .is-short .md-tile {

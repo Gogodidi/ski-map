@@ -26,6 +26,7 @@ targets:
       - path: SkiResort3D/Resources/Assets.xcassets
       - path: SkiResort3D/Resources/PrivacyInfo.xcprivacy
         buildPhase: resources
+      - path: SkiResort3D/Resources/Localized
       - path: SkiResort3D/Resources/WhatsNew
         type: folder
         buildPhase: resources
