@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createConditions, parseLaPlagne, parseLesArcs } from '../src/conditions.js';
+import { createConditions, parseLaPlagne, parseLaPlagneSnow, parseLesArcs, parseLesArcsSnow } from '../src/conditions.js';
 
 const paris = (time) => Date.parse(`2027-01-02T${time}:00+01:00`);
 const row = (type, name, { open = true, state = 'open', color = '', from = '9:05', to = '16:30', message = '', trail = 'DOWNHILL_SKIING' } = {}) =>
@@ -52,6 +52,51 @@ test('La Plagne: closed before the first hour is not known yet', () => {
   assert.deepEqual(parseLaPlagne(statics, dynamics, paris('11:00'))[0], { kind: 'lift', name: 'COCHES', status: 'open' });
 });
 
+const live = ({ depth = '168 cm', risk = '4/5', fresh = '55 cm', updated = 'Updated on 02/01/27 à 3h05' } = {}) => `
+  <strong>Saturday 2 January</strong> <span>${updated}</span>
+  <a href="/en/webcams/varet" class="slider--webcams-link">Varet</a> <a href="/en/webcams/varet" class="slider--webcams-link">Varet</a>
+  <a href="/en/livecams/livecam-vagere" class="slider--webcams-link"><span lang="en">Livecam</span> Vagère</a>
+  <div class="live_tile live_tile--snow" data-x="snow"><span class="title--xs">Snow cover in Arc 2000</span><ul>
+  ${Object.entries({ 'Total depth': depth, 'Last snowfall': '02/01/27', Quality: '-', 'Avalanche risk': risk, 'Fresh snow depth': fresh })
+    .map(([k, v]) => `<li><span class="live_tile-grid_column-label">${k}</span>\n <svg class="icon"><use href="/sprite.svg#x"></use></svg>\n <strong class="live_tile-grid_column-value">${v}</strong></li>`)
+    .join('')}</ul></div>`;
+
+test('Les Arcs: snow with the time the page gives, and nothing for what it leaves out', () => {
+  const snow = parseLesArcsSnow(live());
+  assert.equal(snow.at, paris('03:05'));
+  assert.equal(snow.avalanche, 4);
+  assert.deepEqual(snow.places, [{ name: 'Arc 2000', totalCm: 168, freshCm: 55, lastSnow: '2027-01-02' }]);
+  assert.deepEqual(snow.webcams, [
+    { name: 'Varet', url: 'https://www.lesarcs.com/en/webcams/varet' },
+    { name: 'Livecam Vagère', url: 'https://www.lesarcs.com/en/livecams/livecam-vagere' },
+  ]);
+
+  const gaps = parseLesArcsSnow(live({ risk: '-', fresh: '-', updated: '' }));
+  assert.deepEqual([gaps.avalanche, gaps.places[0].freshCm, gaps.at, gaps.dated], [null, null, null, false]);
+  assert.equal(parseLesArcsSnow(live({ updated: 'Updated on 02/04/27 à 9h00' })).at, Date.parse('2027-04-02T09:00:00+02:00'));
+  assert.throws(() => parseLesArcsSnow(live({ depth: '-', risk: '-' })));
+  assert.throws(() => parseLesArcsSnow('<html>new design</html>'));
+});
+
+test('La Plagne: snow by height, the highest avalanche level, and the day a run was groomed', () => {
+  const snow = parseLaPlagneSnow(
+    {
+      snow: [{ id: '1', avalanche: 'CONSIDERABLE', snowTotal: 50 }, { id: '2', avalanche: 'HIGH', snowTotal: 194 }, { id: '3', avalanche: 'NEW_WORD' }],
+      weather: [{ id: '1', name: 'Village', altitude: 1250 }, { id: '2', name: 'LIVE 3000', altitude: 3000 }, { id: '3', name: 'Station', altitude: 2000 }],
+    },
+    5,
+  );
+  assert.deepEqual([snow.at, snow.dated, snow.avalanche], [5, false, 4]);
+  assert.deepEqual(snow.places.map((p) => [p.name, p.altitude, p.totalCm, p.freshCm]), [['LIVE 3000', 3000, 194, null], ['Village', 1250, 50, null]]);
+  assert.equal(parseLaPlagneSnow({ snow: [{ id: '1', avalanche: 'NEW_WORD', snowTotal: 50 }], weather: [{ id: '1', name: 'Village' }] }, 5).avalanche, null);
+
+  const [statics, dynamics] = plagne(['OPEN', 'OPEN']);
+  dynamics.poi[0].trails[0].message = { en_US: 'GROOMED SKI TRAIL ON THE 12/31/26' };
+  // Without a day it can be weeks old
+  dynamics.poi[0].trails[1].groomingStatus = 'GROOMED';
+  assert.deepEqual(parseLaPlagne(statics, dynamics, paris('11:00')).map((x) => x.groomedOn), [undefined, '2026-12-31', undefined]);
+});
+
 test('asks each website once, keeps the last good answer and its time when one fails', async () => {
   let now = paris('10:00');
   let broken = false;
@@ -62,19 +107,23 @@ test('asks each website once, keeps the last good answer and its time when one f
     clock: () => now,
     fetcher: async (url) => {
       calls += 1;
+      if (url.includes('live-les-arcs')) return new Response(live());
       if (url.includes('lesarcs')) return new Response(broken ? '<html>new design</html>' : html);
       return Response.json(url.includes('static') ? statics : dynamics, { headers: { 'last-modified': new Date(now - 60_000).toUTCString() } });
     },
   });
   const [first] = await Promise.all([get(), get(), get()]);
-  assert.equal(calls, 3);
+  assert.equal(calls, 4);
+  assert.deepEqual(first.sources.map((s) => s.snow?.avalanche), [4, undefined]);
   assert.deepEqual(first.sources.map((s) => [s.id, s.items.length, now - s.at]), [['les-arcs', 30, 0], ['la-plagne', 31, 60_000]]);
 
   broken = true;
   const read = now;
   now += 6 * 60_000;
   const later = await get();
-  assert.equal(calls, 6);
+  assert.equal(calls, 8);
+  // The lifts page broke, the snow page did not
+  assert.equal(later.sources[0].snow.avalanche, 4);
   assert.equal(later.sources[0].items.length, 30);
   assert.equal(later.sources[0].at, read);
   assert.ok(later.sources[1].at > read);
@@ -82,5 +131,5 @@ test('asks each website once, keeps the last good answer and its time when one f
 
 test('answers without entries while a website has never been reached', async () => {
   const get = createConditions({ fetcher: async () => { throw new TypeError('fetch failed'); } });
-  assert.deepEqual((await get()).sources.map((s) => [s.at, s.items]), [[null, []], [null, []]]);
+  assert.deepEqual((await get()).sources.map((s) => [s.at, s.items, s.snow]), [[null, [], null], [null, [], null]]);
 });

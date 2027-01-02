@@ -18,6 +18,7 @@ import type { DrawerPage, PanelTab, SheetSnap } from './resortViewTypes.ts';
 
 /** Help card of each tab; the others explain the map as a whole. */
 const TAB_HELP: Partial<Record<PanelTab, string>> = {
+  snow: 'snow',
   forecast: 'forecast',
   lastLift: 'last-lift',
   route: 'route',
@@ -184,6 +185,9 @@ export function MapDrawer({
   const expanded = Boolean(page) || sheet !== 'fold';
   const helpTopic = page?.id ?? (sheet === 'expand' ? TAB_HELP[tab] : undefined) ?? 'map';
 
+  // Not every resort publishes its snow
+  const mapHelp = MAP_HELP.filter((id) => id !== 'snow' || tabs.some((item) => item.id === 'snow'));
+
   return (
     <section
       ref={(node) => {
@@ -244,7 +248,7 @@ export function MapDrawer({
           <h2 ref={titleRef} tabIndex={-1} className="md-title">
             {page ? page.title : title}
           </h2>
-          <HelpButton topic={helpTopic} more={helpTopic === 'map' ? MAP_HELP : undefined} />
+          <HelpButton topic={helpTopic} more={helpTopic === 'map' ? mapHelp : undefined} />
           {!page && status && <span className="md-status">{status}</span>}
           {page?.onReset && (
             <button type="button" className="md-text-btn" onClick={page.onReset}>
@@ -323,6 +327,8 @@ export interface DrawerHomeProps {
   forecast: ResortForecastController;
   lastLift: LastLiftController;
   analysisActive: boolean;
+  /** Today's snow in one row, for resorts that publish it. */
+  snow?: ReactNode;
   onForecast: () => void;
   onLastLift: () => void;
   onRoute: () => void;
@@ -348,6 +354,7 @@ export function DrawerHome({
   forecast,
   lastLift,
   analysisActive,
+  snow,
   onForecast,
   onLastLift,
   onRoute,
@@ -422,6 +429,7 @@ export function DrawerHome({
           <span className="sr-only">{m.dock.lastLift}</span>
         </button>
       </div>
+      {snow}
       <div className="md-tools" role="group" aria-label={m.dock.tools}>
         {tools.map((tool) => (
           <button

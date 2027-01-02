@@ -4,7 +4,7 @@ import type { RunLabel } from '../../../scene/runLabels.ts';
 import type { RunStatus } from '../../../data/resortConditions.ts';
 import type { Resort3dMessages } from '../../locales.ts';
 
-export type PanelTab = 'forecast' | 'lastLift' | 'route' | 'pistes' | 'lifts' | 'plan' | 'about';
+export type PanelTab = 'snow' | 'forecast' | 'lastLift' | 'route' | 'pistes' | 'lifts' | 'plan' | 'about';
 /** A panel that takes over the drawer until the person taps Done. */
 export type DrawerPage = 'layers' | 'analysis' | 'heatmap' | 'stay';
 export type SheetSnap = 'fold' | 'summary' | 'expand';
