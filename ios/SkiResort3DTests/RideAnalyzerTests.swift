@@ -111,6 +111,35 @@ final class RideAnalyzerTests: XCTestCase {
         XCTAssertEqual(result.updatedTrack.maxSpeedKmh, runs.map(\.maxSpeedKmh).max() ?? 0, accuracy: 0.01)
     }
 
+    /// A recording from an older version has no runs, resort or corrected totals until its day is opened.
+    @MainActor
+    func testOpeningADaySavesItsRunsAndKeepsEveryPoint() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("rides-\(UUID().uuidString).sqlite")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let viewModel = MainViewModel(database: SkiResortDatabase(databaseURL: url))
+        var old = compute().updatedTrack
+        old.skiRunCount = 0
+        old.skiVerticalDropM = 0
+        await viewModel.database.upsertTrack(old)
+        for point in points { await viewModel.database.insertPoint(point) }
+        await viewModel.loadTracks()
+
+        let stored = await viewModel.fetchTrackPoints(trackId: old.id)
+        await viewModel.analyzeDay(track: old, points: stored)
+
+        XCTAssertEqual(viewModel.dayAnalysis?.analysis.runs.count, 5)
+        XCTAssertEqual(viewModel.savedTracks.first?.skiRunCount, 5)
+        XCTAssertEqual(viewModel.savedTracks.first?.resortId, "paradiski")
+        let kept = await viewModel.fetchTrackPoints(trackId: old.id)
+        XCTAssertEqual(kept.count, points.count)
+
+        let run = try XCTUnwrap(viewModel.dayAnalysis?.analysis.runs[2])
+        await viewModel.launchReplay(trackId: old.id, run: run)
+        let replayed = try XCTUnwrap(viewModel.activeResortSession?.replayTrack?.points)
+        XCTAssertEqual(replayed.first?.first, Double(run.startTimeMs))
+        XCTAssertEqual(replayed.last?.first, Double(run.endTimeMs))
+    }
+
     func testTheDayIsListedWithItsBreaks() throws {
         let a = try XCTUnwrap(compute().analysis)
         let rows = RideRow.rows(for: a)
