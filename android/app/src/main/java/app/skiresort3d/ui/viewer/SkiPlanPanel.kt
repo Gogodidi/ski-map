@@ -77,6 +77,7 @@ import app.skiresort3d.ui.common.DoneKeyboardOptions
 import app.skiresort3d.ui.common.dismissKeyboardOnTouch
 import app.skiresort3d.ui.common.doneKeyboardActions
 import app.skiresort3d.ui.common.keyboardField
+import app.skiresort3d.ui.help.HelpButton
 import app.skiresort3d.ui.i18n.AppStrings
 import app.skiresort3d.ui.navigation.SkiPlanDraftState
 import app.skiresort3d.ui.records.formatDist
@@ -284,6 +285,7 @@ fun SkiPlanToolbar(
                 IconButton(onClick = { showEditSheet = true }, modifier = Modifier.size(44.dp)) {
                     Icon(Icons.Rounded.Edit, contentDescription = strings.planEditPoints, modifier = Modifier.size(21.dp))
                 }
+                HelpButton("ski-plan", strings.localeCode)
             }
 
             // Collapsible mini elevation profile chart

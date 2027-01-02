@@ -44,6 +44,7 @@ import app.skiresort3d.data.model.AppSettings
 import app.skiresort3d.data.model.UnitSystem
 import app.skiresort3d.data.repository.AppUpdateManager
 import app.skiresort3d.service.BatteryOptimizationHelper
+import app.skiresort3d.ui.help.HelpButton
 import app.skiresort3d.ui.i18n.AppStrings
 import app.skiresort3d.ui.update.AutoUpdateSettingsRow
 import app.skiresort3d.ui.update.WhatsNewSettingsRow
@@ -190,12 +191,15 @@ fun SettingsSheet(
 
             HorizontalDivider()
 
-            Text(
-                text = strings.settingsRecordingInterval,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                color = AlpineMuted,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = strings.settingsRecordingInterval,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = AlpineMuted,
+                )
+                HelpButton("gps", strings.localeCode)
+            }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
                     selected = settings.recordingIntervalSec == 1,

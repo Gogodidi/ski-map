@@ -5,11 +5,6 @@ import app.skiresort3d.service.SharingNotice
 /** Wording of 平安回報 (safe return; "watch" in the code): what stays on this phone, and what family sees when they get a link. */
 data class FamilyStrings(
     val title: String,
-    /** What it does and does not do: shown open the first time. */
-    val introTitle: String,
-    val introAlone: String,
-    val introFamily: String,
-    val introLimits: String,
     val timerOnly: String,
     val startShared: String,
     val startSharedHint: String,
@@ -53,10 +48,6 @@ data class ReminderStrings(
 fun familyStringsFor(localeCode: String): FamilyStrings = when {
     localeCode.startsWith("ja") -> FamilyStrings(
         title = "下山報告",
-        introTitle = "下山報告とは？",
-        introAlone = "滑り始める前に下山予定を設定し、無事に下山したらここで報告します。予定の15分前と予定の時刻に、このスマートフォンがあなたに知らせます。",
-        introFamily = "家族にリンクを送ると、最後の位置と下山予定をウェブページで見られます。猶予時間を過ぎても報告がないとページに表示されますが、家族に通知は届きません。いつ確認してもらうか、先に決めておいてください。",
-        introLimits = "警察やスキー場の救助に自動で連絡することはありません。救助が必要なときは、自分で電話してください。",
         timerOnly = "下山予定の15分前と予定の時刻に、このスマートフォンでお知らせします。位置は送られません。",
         startShared = "開始して家族にリンクを送る",
         startSharedHint = "家族はアプリなしで、地図上の最後の位置と下山予定を見られます。経路は残りません。名前、メモ、電池残量も表示されます。リンクは下山報告を終了すると使えなくなり、終了しなくても下山予定の24時間後に切れます。",
@@ -88,10 +79,6 @@ fun familyStringsFor(localeCode: String): FamilyStrings = when {
     )
     localeCode.startsWith("en") -> FamilyStrings(
         title = "Safe return",
-        introTitle = "What is this for?",
-        introAlone = "Before you ski, set when you plan to be back. Once you are down safely, come back here and say so. This phone reminds you 15 minutes before that time, and again when it comes.",
-        introFamily = "If you send family a link, they can open a page with your last position and planned return. If you are later than the buffer you chose, the page says so, but it does not alert them. Agree beforehand when they should look.",
-        introLimits = "It never calls the police or ski patrol for you. If you need rescue, call them yourself.",
         timerOnly = "This phone reminds you 15 minutes before your planned return, and again when it comes. Your position is not sent.",
         startShared = "Start and send family a link",
         startSharedHint = "Without the app, family sees your last position on a map and when you plan to be back. No route is kept. They also see your name, note and battery level. The link stops when you end safe return, or 24 hours after your planned return.",
@@ -123,10 +110,6 @@ fun familyStringsFor(localeCode: String): FamilyStrings = when {
     )
     else -> FamilyStrings(
         title = "平安回報",
-        introTitle = "這是做什麼用的？",
-        introAlone = "出發滑雪前，先設定預計收工時間，平安下山後再回到這裡回報。預計時間前 15 分鐘和時間到時，這支手機會提醒你。",
-        introFamily = "傳連結給家人的話，他們打開網頁就能看到你最後的位置和預計收工時間。過了緩衝時間還沒回報，網頁會標示逾時，但不會主動通知他們，請先和家人說好什麼時候要看。",
-        introLimits = "它不會自動報警，也不會通知雪場救援。需要救援時，請自己打電話。",
         timerOnly = "預計收工前 15 分鐘和時間到時，這支手機會提醒你。不會傳出位置。",
         startShared = "開始，並傳連結給家人",
         startSharedHint = "家人不用裝 App，就能在地圖上看到你最後的位置和預計收工時間。也會看到你的名字、留言和手機電量。不會留下路線。結束平安回報後，連結就失效；沒有結束的話，預計收工 24 小時後失效。",

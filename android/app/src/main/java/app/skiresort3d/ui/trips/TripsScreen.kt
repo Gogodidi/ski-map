@@ -51,6 +51,7 @@ import app.skiresort3d.data.trips.TripPlace
 import app.skiresort3d.data.trips.TripRoute
 import app.skiresort3d.data.trips.inOrder
 import app.skiresort3d.data.trips.title
+import app.skiresort3d.ui.help.HelpButton
 import app.skiresort3d.ui.theme.AlpineBlue
 import app.skiresort3d.ui.theme.AlpineIce
 import app.skiresort3d.ui.theme.AlpineInk
@@ -89,7 +90,10 @@ fun TripsScreen(
             windowInsets = WindowInsets(0),
             colors = TopAppBarDefaults.topAppBarColors(containerColor = AlpineIce, titleContentColor = AlpineInk),
             title = { Text(t.tab, fontWeight = FontWeight.Bold, fontSize = 24.sp) },
-            actions = { if (busy) CircularProgressIndicator(Modifier.padding(end = 16.dp).size(18.dp), strokeWidth = 2.dp) },
+            actions = {
+                if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                HelpButton("trips", localeCode)
+            },
         )
         LazyColumn(
             modifier = Modifier.fillMaxSize(),

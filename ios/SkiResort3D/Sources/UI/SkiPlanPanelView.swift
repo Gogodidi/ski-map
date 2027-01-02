@@ -73,6 +73,7 @@ struct SkiPlanPanelView: View {
                     .foregroundColor(GS.Color.text)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityFocused($titleFocused)
+                HelpButton(topic: "ski-plan", strings: s)
                 Spacer(minLength: 0)
                 Button(action: onClose) {
                     Image(systemName: "xmark")

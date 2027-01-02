@@ -291,6 +291,17 @@ export function registerBridgeHandlers(handlers: BridgeHandlers): () => void {
   };
 }
 
+const backStack: Array<() => void> = [];
+
+/** While a card is open over any page, the phone's Back key closes it first. */
+export function closeOnBack(close: () => void): () => void {
+  backStack.push(close);
+  return () => {
+    const at = backStack.lastIndexOf(close);
+    if (at >= 0) backStack.splice(at, 1);
+  };
+}
+
 export function notifyNativeSkiPlanChanged(waypoints: BridgePlanWaypoint[]): void {
   state.skiPlanWaypoints = waypoints.map((w) => ({ ...w }));
   try {
@@ -427,6 +438,11 @@ export function ensureSkiResortBridge(): SkiResortBridgeApi {
       return activeHandlers.exportRouteGpx?.() ?? null;
     },
     handleBack() {
+      const close = backStack[backStack.length - 1];
+      if (close) {
+        close();
+        return true;
+      }
       return activeHandlers.handleBack?.() ?? false;
     },
     getState() {
