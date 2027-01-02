@@ -148,6 +148,9 @@ struct Resort3DView: View {
             },
             onDayRoutesChanged: { json in
                 viewModel.dayRouteStore.save(json)
+            },
+            onSkied: { json in
+                viewModel.skied(json: json)
             }
             // onChromeReady: WebViewPool tracks it; this screen observes pool.resortChromeReady.
         )

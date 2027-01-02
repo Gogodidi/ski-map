@@ -354,6 +354,25 @@ final class MainViewModel: ObservableObject {
         showRoute(route.from(trip.me?.stay(on: date) ?? trips.ownStays[trip.resortId]))
     }
 
+    /// - Parameter date: nil for the whole trip, which can only be looked at.
+    func showSkied(_ trip: SavedTrip, on date: CalendarDay?, tracks: [TrackRecord]) {
+        let title = date.map { "\(strings.tripDay(trip.start.days(to: $0) + 1)) · \(strings.tripDayLabel($0))" } ?? trip.name
+        let added = trips.filledIn(trip, on: date.map { [$0] } ?? trip.dates)
+        Task {
+            var points: [[TrackPoint]] = []
+            for track in tracks { points.append(await fetchTrackPoints(trackId: track.id)) }
+            openMap(trip.resortId, for: .skied(json: SkiedView(title: title, date: date, tracks: points, added: added).json))
+        }
+    }
+
+    func skied(json: String?) {
+        if let json, let session = activeResortSession {
+            trips.skiedChanged(resortId: session.resort.id, json: json)
+        } else if json == nil {
+            activeResortSession = nil
+        }
+    }
+
     func lodgingPicked(json: String) {
         guard let pick = lodgingPick else { return }
         trips.lodgingPicked(pick, json: json)

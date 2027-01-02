@@ -73,7 +73,8 @@ function parseRoute(value) {
       return {
         kind: stop.kind,
         name: cleanText(stop.name, 80),
-        level: cleanText(stop.level, 16),
+        // Blue lies between green and red: 1.5
+        level: Number.isFinite(stop.level) && stop.level >= 0 && stop.level <= 9 ? stop.level : 0,
         ids: stop.ids,
         ...(mapId(stop.at) ? { at: stop.at } : {}),
       };
