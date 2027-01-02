@@ -201,7 +201,7 @@ enum RideAnalyzer {
                 distanceM: dist,
                 dropM: drop,
                 climbM: climb,
-                durationSec: max(0, Int64(secBetween(f.start, f.end))),
+                durationSec: TrackStatsCalculator.recordedSec(points, from: f.start, to: f.end),
                 movingSec: Int64(moving),
                 maxSpeedKmh: maxSpeed * 3.6,
                 avgSpeedKmh: moving > 0 ? movingDist / moving * 3.6 : 0,
