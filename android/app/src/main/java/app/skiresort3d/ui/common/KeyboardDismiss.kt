@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.focus.onFocusChanged
@@ -46,8 +47,8 @@ fun Modifier.keyboardField(): Modifier = pointerInput(Unit) {
 }
 
 /**
- * For what holds a text field and the button that goes with it: while the field is in use, all of it is scrolled
- * clear of the keyboard. By itself the page only keeps the field in view.
+ * For a text field, or what holds it and the button that goes with it: while the field is in use, all of it is
+ * scrolled clear of the keyboard, also when that grows. By itself the page only follows the first time.
  */
 @OptIn(ExperimentalFoundationApi::class)
 fun Modifier.keepAboveKeyboard(): Modifier = composed {
@@ -55,7 +56,12 @@ fun Modifier.keepAboveKeyboard(): Modifier = composed {
     var inUse by remember { mutableStateOf(false) }
     val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
     // Starts again with every step of the keyboard, so the last one counts.
-    LaunchedEffect(inUse, keyboard) { if (inUse && keyboard > 0) requester.bringIntoView() }
+    LaunchedEffect(inUse, keyboard) {
+        if (!inUse || keyboard == 0) return@LaunchedEffect
+        // The page gets its new height later in this frame. A switch to a taller keyboard is a single step.
+        withFrameNanos {}
+        requester.bringIntoView()
+    }
     bringIntoViewRequester(requester).onFocusChanged { inUse = it.hasFocus }
 }
 

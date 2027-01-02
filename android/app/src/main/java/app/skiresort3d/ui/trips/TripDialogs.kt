@@ -12,10 +12,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -58,21 +56,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import app.skiresort3d.BuildConfig
 import app.skiresort3d.data.model.ResortItem
 import app.skiresort3d.data.team.TeamQrHelper
 import app.skiresort3d.data.team.TeamRules
 import app.skiresort3d.data.trips.SavedTrip
-import app.skiresort3d.data.trips.TripDay
 import app.skiresort3d.data.trips.TripRoute
 import app.skiresort3d.data.trips.TripSnapshot
 import app.skiresort3d.data.trips.stopNames
 import app.skiresort3d.data.trips.title
 import app.skiresort3d.ui.common.DoneKeyboardOptions
 import app.skiresort3d.ui.common.FormDialog
+import app.skiresort3d.ui.common.WholeScreenDialog
 import app.skiresort3d.ui.common.doneKeyboardActions
+import app.skiresort3d.ui.common.keepAboveKeyboard
 import app.skiresort3d.ui.common.keyboardField
 import app.skiresort3d.ui.theme.AlpineBlue
 import app.skiresort3d.ui.theme.AlpineBorder
@@ -112,17 +109,13 @@ internal fun TripConfirm(question: String, action: String, t: TripStrings, onDis
 /** A page of its own above everything, for choosing from long lists and for the calendar. */
 @Composable
 private fun FullPage(title: String, t: TripStrings, onDismiss: () -> Unit, action: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Surface(color = AlpineIce, modifier = Modifier.fillMaxSize()) {
-            Column(Modifier.systemBarsPadding().imePadding()) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onDismiss) { Text(t.cancel) }
-                    Text(title, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = AlpineInk, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-                    action()
-                }
-                content()
-            }
+    WholeScreenDialog(AlpineIce, onDismiss) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onDismiss) { Text(t.cancel) }
+            Text(title, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = AlpineInk, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+            action()
         }
+        content()
     }
 }
 
@@ -163,7 +156,7 @@ fun TripForm(
             onValueChange = { typed = it.take(MAX_NAME) },
             label = { Text(t.name) },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth().keyboardField(),
+            modifier = Modifier.fillMaxWidth().keepAboveKeyboard().keyboardField(),
             keyboardOptions = DoneKeyboardOptions,
             keyboardActions = doneKeyboardActions(),
         )
@@ -302,7 +295,7 @@ fun JoinByCodeDialog(t: TripStrings, onDismiss: () -> Unit, onScan: () -> Unit, 
             onValueChange = { code = if (TeamRules.isInviteLink(it)) TeamRules.normalizeInviteCode(it) else it.uppercase().take(32) },
             label = { Text(t.codeLabel) },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth().keyboardField(),
+            modifier = Modifier.fillMaxWidth().keepAboveKeyboard().keyboardField(),
             keyboardOptions = DoneKeyboardOptions,
             keyboardActions = doneKeyboardActions(),
         )
@@ -402,7 +395,7 @@ fun DayDialog(
             placeholder = { Text(t.notePlaceholder) },
             minLines = 2,
             maxLines = 5,
-            modifier = Modifier.fillMaxWidth().keyboardField(),
+            modifier = Modifier.fillMaxWidth().keepAboveKeyboard().keyboardField(),
         )
         if (author != null && before.rev > 0) Text(t.by(author), fontSize = 13.sp, color = AlpineMuted)
         Column {
