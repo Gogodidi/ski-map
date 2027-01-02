@@ -36,6 +36,23 @@ fun updateStringsFor(localeCode: String): UpdateStrings = when {
         updatedTitle = { "Ski Map を $it に更新しました" },
         updatedBody = "タップして開く",
     )
+    localeCode.startsWith("fr") -> UpdateStrings(
+        promptTitle = "Activer les mises à jour automatiques ?",
+        promptBody = "Autorisez Ski Map sur l’écran suivant : l’app se mettra ensuite à jour toute seule en Wi-Fi, jamais pendant un enregistrement ni quand vous l’utilisez.",
+        promptAllow = "Ouvrir les réglages",
+        promptLater = "Plus tard",
+        settingTitle = "Mises à jour automatiques",
+        settingOn = "Activées, en Wi-Fi",
+        settingNeedsConfirm = "Activées, à confirmer à chaque fois",
+        settingOff = "Désactivées, autorisation nécessaire",
+        channelName = "Mises à jour de l’app",
+        confirmTitle = "Confirmez la mise à jour de Ski Map",
+        confirmBody = "Touchez, puis choisissez Mettre à jour.",
+        readyTitle = { "Ski Map $it est prête" },
+        readyBody = "Touchez pour ouvrir l’app et la mettre à jour.",
+        updatedTitle = { "Ski Map est passée à la version $it" },
+        updatedBody = "Touchez pour ouvrir",
+    )
     localeCode.startsWith("en") -> UpdateStrings(
         promptTitle = "Turn on automatic updates?",
         promptBody = "Allow Ski Map on the next screen, and it will update itself on Wi-Fi from now on. It never updates while you are recording or using the app.",

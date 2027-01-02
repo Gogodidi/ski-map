@@ -154,7 +154,7 @@ class ArPeakFinderTest {
     @Test
     fun `offline Japan peak database and trilingual AR strings are populated`() {
         assertTrue(ArPeakRepository.JAPAN_PEAKS_OFFLINE.size >= 40)
-        for (loc in listOf("zh-TW", "ja", "en")) {
+        for (loc in listOf("zh-TW", "ja", "en", "fr")) {
             val s = arPeakStringsFor(loc)
             assertTrue(s.title.isNotBlank())
             assertTrue(s.cameraEnableBtn.isNotBlank())

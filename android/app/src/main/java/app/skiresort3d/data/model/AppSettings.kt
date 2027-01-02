@@ -6,17 +6,20 @@ enum class AppLocale(val storageValue: String) {
     SYSTEM("system"),
     ZH_TW("zh-TW"),
     JA("ja"),
-    EN("en");
+    EN("en"),
+    FR("fr");
 
     fun resolveLocaleCode(systemLocale: Locale = Locale.getDefault()): String = when (this) {
         ZH_TW -> "zh-TW"
         JA -> "ja"
         EN -> "en"
+        FR -> "fr"
         SYSTEM -> {
             val lang = systemLocale.language.lowercase(Locale.ROOT)
             when {
                 lang.startsWith("ja") -> "ja"
                 lang.startsWith("zh") -> "zh-TW"
+                lang.startsWith("fr") -> "fr"
                 else -> "en"
             }
         }

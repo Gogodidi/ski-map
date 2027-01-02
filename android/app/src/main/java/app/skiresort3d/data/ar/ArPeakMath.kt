@@ -23,7 +23,7 @@ data class ArPeak(
 ) {
     fun localizedName(localeCode: String): String = when {
         localeCode.startsWith("ja") -> nameJa.ifBlank { nameZh.ifBlank { nameEn } }
-        localeCode.startsWith("en") -> nameEn.ifBlank { nameJa.ifBlank { nameZh } }
+        localeCode.startsWith("en") || localeCode.startsWith("fr") -> nameEn.ifBlank { nameJa.ifBlank { nameZh } }
         else -> nameZh.ifBlank { nameJa.ifBlank { nameEn } }
     }
 }

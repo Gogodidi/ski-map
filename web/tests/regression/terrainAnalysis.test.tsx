@@ -205,7 +205,7 @@ function TestHarness({
 
 describe('TerrainAnalysisPanel UI & i18n', () => {
   it('has complete terrainAnalysis translations across zh-TW, ja, and en', () => {
-    for (const loc of ['zh-TW', 'ja', 'en'] as const) {
+    for (const loc of ['zh-TW', 'ja', 'en', 'fr'] as const) {
       expect(MESSAGES[loc].resort3d.tools.analysis.length).toBeGreaterThan(0);
       const ta = MESSAGES[loc].resort3d.terrainAnalysis;
       for (const [k, v] of Object.entries(ta)) {

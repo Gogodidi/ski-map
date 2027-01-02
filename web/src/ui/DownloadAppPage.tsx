@@ -112,7 +112,7 @@ export function DownloadAppPage({ locale }: { locale: SupportedLocale }) {
             ],
           },
         }
-      : locale === 'en'
+      : locale === 'en' || locale === 'fr'
         ? {
             pageTitle: 'Download Mobile App',
             pageSubtitle:

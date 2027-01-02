@@ -427,10 +427,10 @@ export function getLocalizedViewLabel(
 
   // Generic patterns shared across newer resorts
   if (viewId === 'resort-from-valley') {
-    return locale === 'ja' ? '山麓から全エリアを望む' : 'Full Resort View from Base';
+    return locale === 'ja' ? '山麓から全エリアを望む' : locale === 'fr' ? 'Vue d’ensemble depuis la vallée' : 'Full Resort View from Base';
   }
   if (viewId === 'side-panorama') {
-    return locale === 'ja' ? 'サイドパノラマ視点' : 'Side Panorama View';
+    return locale === 'ja' ? 'サイドパノラマ視点' : locale === 'fr' ? 'Panorama latéral' : 'Side Panorama View';
   }
   if (viewId === 'peak-from-top') {
     const m = defaultLabel.match(/^從山頂遠眺(.+)$/);
@@ -439,10 +439,12 @@ export function getLocalizedViewLabel(
       if (peak) {
         return locale === 'ja'
           ? `山頂から${peak.ja}を望む`
-          : `${peak.en} from Summit`;
+          : locale === 'fr'
+            ? `${peak.en} depuis le sommet`
+            : `${peak.en} from Summit`;
       }
     }
-    return locale === 'ja' ? '山頂からの眺望' : 'Summit Panorama';
+    return locale === 'ja' ? '山頂からの眺望' : locale === 'fr' ? 'Panorama du sommet' : 'Summit Panorama';
   }
   return defaultLabel;
 }
@@ -1078,7 +1080,7 @@ export function localizeSpot<T extends SpotLike>(
       lang: htmlLang,
     };
   }
-  const entry = SPOT_I18N[spot.id]?.[locale];
+  const entry = SPOT_I18N[spot.id]?.[locale === 'fr' ? 'en' : locale];
   if (!entry) {
     return {
       ...spot,

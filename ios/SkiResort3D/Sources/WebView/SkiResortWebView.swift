@@ -33,6 +33,8 @@ struct WebProcessRecovery {
             text = ("地圖無法載入", "手機記憶體不足，地圖已停止。請關閉其他 App 後再試一次。", "重新載入")
         } else if lang.hasPrefix("ja") {
             text = ("地図を読み込めません", "メモリが不足したため、地図が停止しました。ほかのアプリを閉じてから、もう一度お試しください。", "再読み込み")
+        } else if lang.hasPrefix("fr") {
+            text = ("La carte n’a pas pu s’ouvrir", "L’iPhone n’avait plus assez de mémoire et a arrêté la carte. Fermez d’autres apps, puis réessayez.", "Recharger")
         } else {
             text = ("The map couldn't load", "Your iPhone ran low on memory and stopped the map. Close other apps, then try again.", "Reload")
         }

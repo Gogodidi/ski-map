@@ -432,6 +432,12 @@ fun ResortsListScreen(
                 "Delete",
                 "Cancel",
             )
+            "fr" -> listOf(
+                "Supprimer la carte 3D",
+                "Supprimer la carte 3D hors ligne de $resortName ? Vous pourrez la télécharger à nouveau.",
+                "Supprimer",
+                "Annuler",
+            )
             else -> listOf(
                 "刪除 3D 雪場離線地圖",
                 "確定要刪除「$resortName」的 3D 雪場離線地圖嗎？刪除後仍可隨時重新下載。",
@@ -610,7 +616,7 @@ private fun PrefectureSection(
                 Text(
                     text = when (localeCode) {
                         "ja" -> prefecture.jaName
-                        "en" -> prefecture.enName
+                        "en", "fr" -> prefecture.enName
                         else -> prefecture.regionName
                     },
                     fontSize = 20.sp,
@@ -689,6 +695,7 @@ private fun TripCard(
                 text = when (localeCode) {
                     "ja" -> "今回の旅行"
                     "en" -> "This trip"
+                    "fr" -> "Ce séjour"
                     else -> "本次行程"
                 },
                 fontSize = 13.sp,
@@ -820,6 +827,7 @@ private fun ResortCard(
                                 when (localeCode) {
                                     "ja" -> "DL可 ($mbStr)"
                                     "en" -> "Download ($mbStr)"
+                                    "fr" -> "Télécharger ($mbStr)"
                                     else -> "可下載 ($mbStr)"
                                 }
                             } else {
@@ -840,12 +848,14 @@ private fun ResortCard(
                             when (localeCode) {
                                 "ja" -> "更新可 ($mbStr)"
                                 "en" -> "Update ($mbStr)"
+                                "fr" -> "Mise à jour ($mbStr)"
                                 else -> "可更新 ($mbStr)"
                             }
                         } else {
                             when (localeCode) {
                                 "ja" -> "更新可"
                                 "en" -> "Update"
+                                "fr" -> "Mise à jour"
                                 else -> "可更新"
                             }
                         }
@@ -908,6 +918,7 @@ private fun ResortCard(
                             text = when (localeCode) {
                                 "ja" -> "削除"
                                 "en" -> "Delete"
+                                "fr" -> "Supprimer"
                                 else -> "刪除"
                             },
                             color = AlpineMuted,

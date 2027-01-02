@@ -142,6 +142,7 @@ data class TripStrings(
 )
 
 fun tripStringsFor(localeCode: String): TripStrings = when {
+    localeCode.startsWith("fr") -> FrTripStrings
     localeCode.startsWith("ja") -> TripStrings(
         tab = "旅程",
         emptyTitle = "スキー旅行を計画しよう",

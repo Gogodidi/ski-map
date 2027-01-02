@@ -9,7 +9,7 @@ final class HelpCardTests: XCTestCase {
     func testEveryButtonHasACardInEveryLanguage() throws {
         let library = try XCTUnwrap(HelpLibrary.bundled, "WebAssets/help/cards.json is not in the app")
         for topic in topics {
-            for language in ["zh-TW", "ja", "en"] {
+            for language in ["zh-TW", "ja", "en", "fr"] {
                 let card = try XCTUnwrap(library.card(topic, languageCode: language), "\(topic) \(language)")
                 XCTAssertFalse(card.title.isEmpty || card.what.isEmpty || card.how.isEmpty || card.know.isEmpty, topic)
             }

@@ -4,7 +4,8 @@ import type { SupportedLocale } from './locales.ts';
 
 function pick<T>(locale: SupportedLocale, zh: T, ja: T, en: T): T {
   if (locale === 'ja') return ja;
-  if (locale === 'en') return en;
+  // This page is only on the website and has no French yet
+  if (locale === 'en' || locale === 'fr') return en;
   return zh;
 }
 
@@ -1653,7 +1654,7 @@ function DemoFirebaseSetup({ locale }: { locale: SupportedLocale }) {
           'Android APK / iOS IPA 準備',
           'スマホへインストール & 接続確認',
         ]
-      : locale === 'en'
+      : locale === 'en' || locale === 'fr'
         ? [
             'Create GitHub account & fork repos',
             'Create Firebase Spark project & publish rules',

@@ -231,21 +231,24 @@ describe('locales and i18n helpers', () => {
     window.history.replaceState(null, '', '/');
   });
 
-  it('maintains deep key parity and non-empty strings across zh-TW, ja, and en', () => {
+  it('maintains deep key parity and non-empty strings across zh-TW, ja, en and fr', () => {
     const zh = collectLeafEntries(MESSAGES['zh-TW']);
     const ja = collectLeafEntries(MESSAGES.ja);
     const en = collectLeafEntries(MESSAGES.en);
+    const fr = collectLeafEntries(MESSAGES.fr);
 
     const zhKeys = zh.map(([k]) => k).sort();
     expect(ja.map(([k]) => k).sort()).toEqual(zhKeys);
     expect(en.map(([k]) => k).sort()).toEqual(zhKeys);
+    expect(fr.map(([k]) => k).sort()).toEqual(zhKeys);
 
-    // Keys intentionally empty in English (no counter suffix after numbers)
-    const allowedEmptyKeys = new Set(['en.resort3d.route.liftsUnit']);
+    // Keys intentionally empty in English and French (no counter suffix after numbers)
+    const allowedEmptyKeys = new Set(['en.resort3d.route.liftsUnit', 'fr.resort3d.route.liftsUnit']);
     for (const [localeName, list] of [
       ['zh-TW', zh],
       ['ja', ja],
       ['en', en],
+      ['fr', fr],
     ] as const) {
       for (const [key, val] of list) {
         const fqKey = `${localeName}.${key}`;
@@ -269,7 +272,10 @@ describe('locales and i18n helpers', () => {
     window.localStorage.clear();
     expect(detectInitialLocale()).toBe('en');
 
-    vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-FR');
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('fr-CA');
+    expect(detectInitialLocale()).toBe('fr');
+
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-DE');
     expect(detectInitialLocale()).toBe('zh-TW');
   });
 

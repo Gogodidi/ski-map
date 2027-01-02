@@ -486,7 +486,7 @@ class AzureTeamBackendTest {
 
     @Test
     fun everyProblemHasItsOwnTextInEachLanguage() {
-        for (locale in listOf("zh-TW", "ja", "en")) {
+        for (locale in listOf("zh-TW", "ja", "en", "fr")) {
             val strings = teamStringsFor(locale)
             assertEquals(TeamProblem.entries.size, TeamProblem.entries.map(strings.problem).toSet().size)
         }

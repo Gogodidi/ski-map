@@ -46,6 +46,7 @@ data class ReminderStrings(
 )
 
 fun familyStringsFor(localeCode: String): FamilyStrings = when {
+    localeCode.startsWith("fr") -> FrFamilyStrings
     localeCode.startsWith("ja") -> FamilyStrings(
         title = "下山報告",
         timerOnly = "下山予定の15分前と予定の時刻に、このスマートフォンでお知らせします。位置は送られません。",

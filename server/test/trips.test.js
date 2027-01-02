@@ -232,5 +232,5 @@ test('the invite page reads the code after #, and works without the app', async 
   assert.equal(length(TRIP), 8);
   assert.match(dates(TRIP, 'en'), /February 13\s–\s20, 2027/);
   const keys = Object.keys(TEXT.zh).sort();
-  for (const lang of ['ja', 'en']) assert.deepEqual(Object.keys(TEXT[lang]).sort(), keys);
+  for (const lang of ['ja', 'en', 'fr']) assert.deepEqual(Object.keys(TEXT[lang]).sort(), keys);
 });

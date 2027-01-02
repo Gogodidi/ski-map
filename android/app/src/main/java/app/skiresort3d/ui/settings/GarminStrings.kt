@@ -34,6 +34,7 @@ data class GarminStrings(
 )
 
 fun garminStringsFor(localeCode: String): GarminStrings = when {
+    localeCode.startsWith("fr") -> FrGarminStrings
     localeCode.startsWith("ja") -> GarminStrings(
         title = "Garminウォッチ",
         on = "接続済み",

@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -592,8 +595,9 @@ private fun RecordingControlCard(
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(
                         onClick = if (isPaused) onResume else onPause,
-                        modifier = Modifier.weight(1f).height(46.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = 46.dp),
                         shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp),
                     ) {
                         Icon(if (isPaused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, null)
                         Spacer(modifier = Modifier.size(4.dp))
@@ -601,8 +605,9 @@ private fun RecordingControlCard(
                     }
                     Button(
                         onClick = onStop,
-                        modifier = Modifier.weight(1f).height(46.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = 46.dp),
                         shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626)),
                     ) {
                         Icon(Icons.Rounded.Stop, null)
@@ -664,6 +669,7 @@ private fun DayHeader(day: Long, tracks: List<TrackEntity>, unitSystem: UnitSyst
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TrackHistoryCard(
     track: TrackEntity,
@@ -740,7 +746,7 @@ private fun TrackHistoryCard(
                 overflow = TextOverflow.Ellipsis,
             )
 
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(formatDist(track.totalDistanceM, unitSystem), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = AlpineInk)
                 if (isSki) {
                     Text("${rides.runsCount(track.skiRunCount)} · −${formatEle(track.skiVerticalDropM, unitSystem)}", fontSize = 12.sp, color = AlpineMuted)

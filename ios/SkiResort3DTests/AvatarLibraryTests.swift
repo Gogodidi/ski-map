@@ -14,7 +14,7 @@ final class AvatarLibraryTests: XCTestCase {
     }
 
     func testSearchWorksInEveryLanguage() {
-        for word in ["狐狸", "キツネ", "fox", " FOX "] {
+        for word in ["狐狸", "キツネ", "fox", " FOX ", "renard"] {
             XCTAssertTrue(library.search(word).contains { $0.id == "1f98a" }, word)
         }
         XCTAssertFalse(library.search("ox").contains { $0.id == "1f98a" })

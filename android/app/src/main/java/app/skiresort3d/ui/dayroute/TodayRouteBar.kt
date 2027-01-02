@@ -51,6 +51,7 @@ fun TodayRouteBar(live: LiveDayRoute?, localeCode: String, onOpen: (LiveDayRoute
     val (title, hint) = when (localeCode.take(2)) {
         "zh" -> "今日路線" to "在地圖上看現在位置和路線"
         "ja" -> "今日のルート" to "地図で現在地とルートを見る"
+        "fr" -> "Itinéraire du jour" to "Afficher votre position et l’itinéraire sur la carte"
         else -> "Today's route" to "Show your position and route on the map"
     }
     Column {

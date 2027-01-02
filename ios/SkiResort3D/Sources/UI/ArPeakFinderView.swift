@@ -139,7 +139,7 @@ struct ArPeakFinderView: View {
                         .gsOverlayCapsule()
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(Text(
-                            s.a11yHeading(headingInt) + s.t("，", "、", ", ")
+                            s.a11yHeading(headingInt) + s.t("，", "、", ", ", ", ")
                                 + s.compassPointName(GSActivityFormat.compassIndex(heading))
                         ))
                 }

@@ -229,7 +229,7 @@ describe('app bridge', () => {
   });
 
   it('keeps short names within the title row', () => {
-    for (const locale of ['zh-TW', 'ja', 'en']) {
+    for (const locale of ['zh-TW', 'ja', 'en', 'fr']) {
       expect(getResortShortName('paradiski', locale)?.length).toBeLessThanOrEqual(22);
     }
     expect(getResortShortName('niseko-united', 'en')).toBeNull();

@@ -6,8 +6,8 @@ const text = (ageMs: number, lang: string) => teammateAge(now - ageMs, now, lang
 
 describe('teammateAge', () => {
   it('speaks the language of the page', () => {
-    expect(['zh-Hant', 'ja', 'en'].map((l) => text(10_000, l))).toEqual(['現在', '現在', 'Now']);
-    expect(['zh-Hant', 'ja', 'en'].map((l) => text(5 * 60_000, l))).toEqual(['5 分鐘前', '5分前', '5 min ago']);
+    expect(['zh-Hant', 'ja', 'en', 'fr'].map((l) => text(10_000, l))).toEqual(['現在', '現在', 'Now', 'À l’instant']);
+    expect(['zh-Hant', 'ja', 'en', 'fr'].map((l) => text(5 * 60_000, l))).toEqual(['5 分鐘前', '5分前', '5 min ago', 'Il y a 5 min']);
     expect(['zh-Hant', 'ja', 'en'].map((l) => text(125 * 60_000, l))).toEqual(['2 小時前', '2時間前', '2 h ago']);
   });
 

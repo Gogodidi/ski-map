@@ -83,7 +83,7 @@ class ResortSortTest {
 
     @Test
     fun everyLanguageNamesEveryModeAndSection() {
-        listOf("zh-TW", "ja", "en").forEach { locale ->
+        listOf("zh-TW", "ja", "en", "fr").forEach { locale ->
             val strings = resortSortStringsFor(locale)
             assertEquals(ResortSortMode.entries.toSet(), strings.modes.keys)
             assertEquals(Kind.entries.toSet(), strings.sections.keys)

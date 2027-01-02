@@ -79,7 +79,7 @@ final class PackDownloadTests: XCTestCase {
             PackDownloadError.notInManifest("rusutsu"), URLError(.notConnectedToInternet),
             CocoaError(.fileWriteOutOfSpace), ZipExtractionError.invalidArchive("x")
         ]
-        for code in ["zh-TW", "ja", "en"] {
+        for code in ["zh-TW", "ja", "en", "fr"] {
             let texts = errors.map { AppStrings(code: code).packDownloadError($0) }
             XCTAssertEqual(Set(texts).count, errors.count)
             XCTAssertFalse(texts.contains { $0.contains("rusutsu") || $0.contains("503") })

@@ -1,0 +1,7 @@
+/* Why the app asks for each permission. Keep the keys the same as in Info.plist. */
+"NSCameraUsageDescription" = "Ski Map utilise l’appareil photo pour afficher les noms des sommets en réalité augmentée et scanner les QR codes d’invitation.";
+"NSBluetoothAlwaysUsageDescription" = "Ski Map utilise le Bluetooth pour garder le contact avec les coéquipiers proches, même sans réseau.";
+"NSPhotoLibraryUsageDescription" = "Ski Map accède à vos photos quand vous ajoutez des images à une vidéo de votre journée.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Ski Map utilise le GPS en arrière-plan pour continuer à enregistrer vos descentes et, si vous partagez votre position, tenir votre équipe ou vos proches à jour quand l’écran est verrouillé.";
+"NSLocationWhenInUseUsageDescription" = "Ski Map utilise votre position pour vous situer sur les cartes 3D des stations, trouver la station la plus proche, trier les stations par distance, enregistrer vos sorties et partager votre position avec votre équipe ou vos proches quand vous l’activez.";
+"NSMotionUsageDescription" = "Pendant l’enregistrement, Ski Map utilise le baromètre pour mieux mesurer l’altitude et le dénivelé, et les mouvements du téléphone pour compter vos virages.";

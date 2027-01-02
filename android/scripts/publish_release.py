@@ -29,7 +29,7 @@ from pathlib import Path
 ANDROID = Path(__file__).resolve().parents[1]
 ACCOUNT = "stskimap"
 SIGNER_SHA256 = "b749fb3d570f9cda9b9c9a31e1f6bde2e8d567b909c9bbc81d980529eff957c1"
-LOCALES = ("zh-TW", "ja", "en")
+LOCALES = ("zh-TW", "ja", "en", "fr")
 TYPES = {".html": "text/html; charset=utf-8", ".json": "application/json; charset=utf-8",
          ".jpg": "image/jpeg", ".png": "image/png"}
 

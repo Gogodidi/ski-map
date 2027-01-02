@@ -80,6 +80,31 @@ export const TEXT = {
     teamCode: (tab) => `Or enter this code in the app, under ${tab}:`,
     teamTab: { iphone: 'Team', android: 'Team', computer: 'Team' },
   },
+  fr: {
+    invited: 'Invitation à un séjour au ski', team: 'Invitation dans une équipe de ski', people: (n) => `Déjà ${n} ${n > 1 ? 'participants' : 'participant'}`, days: (n) => (n > 1 ? `${n} jours` : `${n} jour`),
+    open: 'Ouvrir dans l’app et rejoindre', get: 'Vous n’avez pas l’app ?',
+    android: 'Télécharger pour Android', iphone: 'Installer l’app iPhone avec TestFlight',
+    copy: 'Copier', copied: 'Copié',
+    privacy: 'Les participants verront votre nom, votre avatar et l’hébergement que vous indiquez. Votre position n’est pas partagée automatiquement.',
+    teamPrivacy: 'Vos coéquipiers verront votre nom, votre avatar et la position que vous partagez.',
+    gone: 'Cette invitation n’est plus valable', goneBody: 'Le séjour ou l’équipe a peut-être été supprimé, ou le code a changé. Demandez un nouveau lien.',
+    broken: 'Le lien est incomplet', brokenBody: 'Rouvrez-le depuis le message, ou demandez qu’on vous le renvoie.',
+    offline: 'Impossible de charger l’invitation', offlineBody: 'Vérifiez votre connexion et rechargez la page. Si vous avez l’app, vous pouvez quand même l’ouvrir.', slow: 'Trop de tentatives', slowBody: 'Attendez 10 minutes et réessayez.',
+    getBody: 'Installez d’abord l’app, puis revenez sur cette page pour rejoindre.',
+    getFirst: 'Vous n’avez pas encore l’app. Installez-la d’abord',
+    noApp: 'Si on vous le demande, touchez « Ouvrir ». S’il ne se passe rien, ou si l’adresse est dite non valide, installez d’abord l’app.',
+    s1: 'Installez l’app',
+    s1i: 'Installez l’app. Si on vous demande d’abord TestFlight, d’Apple, installez-le puis touchez de nouveau le bouton ci-dessus',
+    back: 'Revenez sur cette page',
+    tap: 'Touchez « Ouvrir dans l’app et rejoindre »',
+    old: 'Vous avez déjà l’app ?',
+    oldBody: 'Pour rejoindre un séjour, l’app doit avoir l’onglet « Séjours ». S’il n’y est pas, ou si l’app affiche « Cela n’a pas marché », mettez-la d’abord à jour. La version iPhone peut arriver quelques jours après celle d’Android.',
+    update: 'Mettre à jour l’app',
+    computer: 'Ouvrez ce lien sur votre téléphone, ou saisissez le code ci-dessous dans l’app.',
+    code: 'Ou saisissez ce code dans l’app, onglet « Séjours », « Rejoindre avec un code » :',
+    teamCode: (tab) => `Ou saisissez ce code dans l’app, onglet « ${tab} » :`,
+    teamTab: { iphone: 'Équipe', android: 'Équipe', computer: 'Équipe' },
+  },
 };
 
 export const CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -93,7 +118,7 @@ export const codeFrom = (hash) => {
 /** "2/13 – 2/20, 2027" the way each language writes it. The dates are calendar days, not moments. */
 export function dates({ start, end }, lang) {
   const at = (day) => new Date(`${day}T00:00:00Z`);
-  const format = new Intl.DateTimeFormat({ zh: 'zh-TW', ja: 'ja', en: 'en' }[lang], { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+  const format = new Intl.DateTimeFormat({ zh: 'zh-TW', ja: 'ja', en: 'en', fr: 'fr' }[lang], { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
   return start === end ? format.format(at(start)) : format.formatRange(at(start), at(end));
 }
 export const length = ({ start, end }) => Math.round((Date.parse(end) - Date.parse(start)) / 86_400_000) + 1;

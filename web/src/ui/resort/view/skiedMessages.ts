@@ -47,5 +47,20 @@ const en: SkiedMessages = {
   done: 'Done',
 };
 
+const fr: SkiedMessages = {
+  recorded: 'Enregistré',
+  filled: 'Ajouté par vous',
+  hint: 'Touchez une piste ou une remontée pour ajouter ce qui manque',
+  nothing: 'Rien n’a été enregistré sur cette période',
+  stats: 'Ajouté par vous : {{runs}} pistes · {{km}} · {{drop}} m de dénivelé',
+  liftsOnly: 'Ajouté par vous : {{lifts}} remontées',
+  added: '{{name}} : ajouté',
+  removed: '{{name}} : retiré',
+  full: '{{n}} ajouts par jour au maximum',
+  takeOut: 'Retirer {{name}}',
+  missing: 'Absent de la carte actuelle',
+  done: 'Terminé',
+};
+
 export const skiedMessages = (locale: SupportedLocale): SkiedMessages =>
-  locale === 'ja' ? ja : locale === 'en' ? en : zh;
+  locale === 'ja' ? ja : locale === 'en' ? en : locale === 'fr' ? fr : zh;

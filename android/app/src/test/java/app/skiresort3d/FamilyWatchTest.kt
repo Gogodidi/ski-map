@@ -354,7 +354,7 @@ class FamilyWatchTest {
 
     @Test
     fun theMessageForFamilyHoldsTheLinkOnItsOwnLine() {
-        for (locale in listOf("zh-TW", "ja", "en")) {
+        for (locale in listOf("zh-TW", "ja", "en", "fr")) {
             val text = familyStringsFor(locale).message("Mei", "https://x.test/api/family#k")
             assertTrue(text.contains("Mei") && text.lines().last() == "https://x.test/api/family#k")
         }

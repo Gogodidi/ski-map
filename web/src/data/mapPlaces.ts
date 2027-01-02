@@ -35,7 +35,7 @@ export async function loadMapPlaces(resortId: string): Promise<MapPlace[]> {
 
 export function toMapName(place: MapPlace, locale: SupportedLocale): MapName {
   const { kind, rank, lat, lon, ele } = place;
-  const name = (locale === 'en' ? place.en : locale === 'ja' ? undefined : place.zh) ?? place.name;
+  const name = (locale === 'en' || locale === 'fr' ? place.en : locale === 'ja' ? undefined : place.zh) ?? place.name;
   return { kind, rank, lat, lon, label: ele ? `${name} ${ele}m` : name };
 }
 

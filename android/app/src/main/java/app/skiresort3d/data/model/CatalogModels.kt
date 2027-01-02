@@ -24,13 +24,13 @@ data class PrefectureItem(
 ) {
     fun formatTitle(localeCode: String): String = when (localeCode) {
         "ja" -> jaName
-        "en" -> enName
+        "en", "fr" -> enName
         else -> if (jaName == regionName) regionName else "$regionName / $jaName"
     }
 
     fun areaGroupName(localeCode: String): String = when (localeCode) {
         "ja" -> jaAreaGroup
-        "en" -> enAreaGroup
+        "en", "fr" -> enAreaGroup
         else -> areaGroup
     }
 }
@@ -67,13 +67,14 @@ data class ResortItem(
 ) {
     fun displayName(localeCode: String): String = when (localeCode) {
         "ja" -> nameJa.ifBlank { nameZh }
-        "en" -> nameEn.ifBlank { nameZh }
+        "en", "fr" -> nameEn.ifBlank { nameZh }
         else -> nameZh
     }
 
     fun displaySubtitle(prefecture: PrefectureItem?, localeCode: String): String = when (localeCode) {
         "ja" -> if (prefecture != null) prefecture.withCountry("日本・${prefecture.jaName}", prefecture.jaName) else subtitle
         "en" -> if (prefecture != null) prefecture.withCountry("${prefecture.enName}, Japan", prefecture.enName) else subtitle
+        "fr" -> if (prefecture != null) prefecture.withCountry("${prefecture.enName}, Japon", prefecture.enName) else subtitle
         else -> subtitle.ifBlank { if (prefecture != null) "日本・${prefecture.regionName}" else "" }
     }
 }

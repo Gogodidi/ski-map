@@ -144,7 +144,7 @@ struct BleSafetyRopeCard: View {
         let proximity = Self.proximityStyle(peer.proximity, strings: s)
         var spoken = [name(peer.memberSlot)]
         if peer.packet.sosAlert { spoken.append("SOS") } else if peer.packet.waitForMe { spoken.append(s.bleWait) }
-        spoken.append(distance.map { s.t("距離 ", "距離 ", "") + $0 } ?? reach)
+        spoken.append(distance.map { s.t("距離 ", "距離 ", "", "") + $0 } ?? reach)
         spoken.append(proximity.text)
 
         return HStack(spacing: GS.Space.s8) {
@@ -169,7 +169,7 @@ struct BleSafetyRopeCard: View {
         }
         .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(spoken.joined(separator: s.t("，", "、", ", "))))
+        .accessibilityLabel(Text(spoken.joined(separator: s.t("，", "、", ", ", ", "))))
     }
 
     private static func proximityStyle(_ proximity: RopeProximity, strings s: AppStrings) -> (text: String, icon: String, tone: GSChip.Tone) {
@@ -195,8 +195,8 @@ struct BleSafetyRopeCard: View {
         guard manager.alertsWhenLost, !newlyLost.isEmpty else { return }
         UINotificationFeedbackGenerator().notificationOccurred(.warning)
         let text = newlyLost
-            .map { name($0) + s.t("，", "、", ", ") + s.bleProximityLost }
-            .joined(separator: s.t("；", "。", "; "))
+            .map { name($0) + s.t("，", "、", ", ", ", ") + s.bleProximityLost }
+            .joined(separator: s.t("；", "。", "; ", " ; "))
         UIAccessibility.post(notification: .announcement, argument: text)
     }
 }

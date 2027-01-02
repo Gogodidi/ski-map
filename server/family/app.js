@@ -9,7 +9,7 @@ addEventListener('hashchange', () => location.reload());
 
 const $ = (id) => document.getElementById(id);
 const sheet = $('sheet');
-const locale = { zh: 'zh-TW', ja: 'ja-JP', en: 'en-GB' }[lang];
+const locale = { zh: 'zh-TW', ja: 'ja-JP', en: 'en-GB', fr: 'fr-FR' }[lang];
 document.documentElement.lang = locale;
 document.title = `${t.title} · Gogo Ski Map`;
 

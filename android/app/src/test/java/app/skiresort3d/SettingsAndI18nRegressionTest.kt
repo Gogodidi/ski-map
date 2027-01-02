@@ -5,6 +5,18 @@ import app.skiresort3d.data.model.AppSettings
 import app.skiresort3d.data.model.RecordingActivity
 import app.skiresort3d.data.model.UnitSystem
 import app.skiresort3d.ui.i18n.appStringsFor
+import app.skiresort3d.data.safety.SosMessageBuilder
+import app.skiresort3d.ui.ar.arPeakStringsFor
+import app.skiresort3d.ui.i18n.rideStringsFor
+import app.skiresort3d.ui.resorts.resortSortStringsFor
+import app.skiresort3d.ui.safety.familyStringsFor
+import app.skiresort3d.ui.settings.garminStringsFor
+import app.skiresort3d.ui.team.meetupStringsFor
+import app.skiresort3d.ui.team.ropeStringsFor
+import app.skiresort3d.ui.team.teamStringsFor
+import app.skiresort3d.ui.trips.tripStringsFor
+import app.skiresort3d.ui.update.updateStringsFor
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -27,6 +39,7 @@ class SettingsAndI18nRegressionTest {
         assertEquals("ja", AppLocale.SYSTEM.resolveLocaleCode(Locale.JAPANESE))
         assertEquals("zh-TW", AppLocale.SYSTEM.resolveLocaleCode(Locale.TRADITIONAL_CHINESE))
         assertEquals("en", AppLocale.SYSTEM.resolveLocaleCode(Locale.ENGLISH))
+        assertEquals("fr", AppLocale.SYSTEM.resolveLocaleCode(Locale.CANADA_FRENCH))
         assertEquals("en", AppLocale.SYSTEM.resolveLocaleCode(Locale.GERMAN))
     }
 
@@ -60,7 +73,7 @@ class SettingsAndI18nRegressionTest {
 
     @Test
     fun appStringsProvideNonBlankCopyAndWorkingFormattersForAllLocales() {
-        for (code in listOf("zh-TW", "ja", "en", "unknown-fallback")) {
+        for (code in listOf("zh-TW", "ja", "en", "fr", "unknown-fallback")) {
             val s = appStringsFor(code)
             assertTrue("$code appTitle", s.appTitle.isNotBlank())
             assertTrue("$code tabResorts", s.tabResorts.isNotBlank())
@@ -85,5 +98,25 @@ class SettingsAndI18nRegressionTest {
             assertTrue(s.routeSavedToast("Ridge").contains("Ridge"))
             assertTrue(s.teamRouteUpdatedBanner(3).contains("3"))
         }
+    }
+
+    /** Each text set picks its language by itself, and a missing branch would silently show another language. */
+    @Test
+    fun everyTextSetSpeaksFrench() {
+        assertEquals("Stations", appStringsFor("fr").tabResorts)
+        assertEquals("Descente 3", rideStringsFor("fr").runName(3))
+        assertEquals("1 descente", rideStringsFor("fr").runsCount(1))
+        assertEquals("Séjours", tripStringsFor("fr").tab)
+        assertEquals("Coéquipiers", teamStringsFor("fr").members)
+        // Notifications get the phone's whole language tag
+        assertEquals("Rendez-vous", meetupStringsFor("fr-FR").title)
+        assertEquals("ven. 5/2", meetupStringsFor("fr").dayName(LocalDate.of(2027, 2, 5), LocalDate.of(2027, 1, 2)))
+        assertEquals("Perdu", ropeStringsFor("fr").lost)
+        assertEquals("Retour prévu", familyStringsFor("fr").title)
+        assertEquals("Montre Garmin", garminStringsFor("fr").title)
+        assertEquals("Trier par", resortSortStringsFor("fr").sortBy)
+        assertEquals("Mises à jour automatiques", updateStringsFor("fr").settingTitle)
+        assertEquals("Derrière une crête", arPeakStringsFor("fr").occludedBadge)
+        assertTrue(SosMessageBuilder.buildSosMessage("La Plagne", null, null, null, null, 72, 0L, "fr").startsWith("[SOS URGENCE]"))
     }
 }

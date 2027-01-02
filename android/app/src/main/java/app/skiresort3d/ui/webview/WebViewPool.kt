@@ -417,6 +417,7 @@ class WebViewPool(
             val message = when (entry.lastLocale?.take(2)) {
                 "zh" -> "手機記憶體不足，地圖已停止。請關閉其他 App 後再開啟地圖。"
                 "ja" -> "メモリが不足したため、地図が停止しました。ほかのアプリを閉じてから、もう一度開いてください。"
+                "fr" -> "Le téléphone n’avait plus assez de mémoire et a arrêté la carte. Fermez d’autres apps, puis rouvrez la carte."
                 else -> "Your phone ran low on memory and stopped the map. Close other apps, then open the map again."
             }
             Toast.makeText(context, message, Toast.LENGTH_LONG).show()

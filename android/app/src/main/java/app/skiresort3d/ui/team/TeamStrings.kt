@@ -59,6 +59,7 @@ data class TeamStrings(
 )
 
 fun teamStringsFor(localeCode: String): TeamStrings = when {
+    localeCode.startsWith("fr") -> FrTeamStrings
     localeCode.startsWith("ja") -> TeamStrings(
         profileTitle = "名前とアイコン",
         profileSet = "名前とアイコンを設定",

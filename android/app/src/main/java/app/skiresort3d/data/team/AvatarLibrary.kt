@@ -16,16 +16,16 @@ class AvatarLibrary(
     val pictures: List<Picture>,
 ) {
     @Serializable
-    class Category(val id: String, val zh: String, val ja: String, val en: String, val pictures: List<String>) {
-        fun title(localeCode: String) = pick(localeCode, zh, ja, en)
+    class Category(val id: String, val zh: String, val ja: String, val en: String, val fr: String, val pictures: List<String>) {
+        fun title(localeCode: String) = pick(localeCode, zh, ja, en, fr)
     }
 
-    /** [k] holds more search words, in all three languages. */
+    /** [k] holds more search words, in all four languages. */
     @Serializable
-    class Picture(val id: String, val zh: String, val ja: String, val en: String, val k: String) {
-        fun name(localeCode: String) = pick(localeCode, zh, ja, en)
+    class Picture(val id: String, val zh: String, val ja: String, val en: String, val fr: String, val k: String) {
+        fun name(localeCode: String) = pick(localeCode, zh, ja, en, fr)
 
-        internal val haystack: String get() = " $zh $ja $en $k".lowercase().replace('-', ' ')
+        internal val haystack: String get() = " $zh $ja $en $fr $k".lowercase().replace('-', ' ')
     }
 
     private val byId by lazy { pictures.associateBy { it.id } }
@@ -67,9 +67,10 @@ class AvatarLibrary(
             context.assets.open("$FOLDER/$id.webp").use(BitmapFactory::decodeStream)
         }.getOrNull()?.also { images.put(id, it) }
 
-        private fun pick(localeCode: String, zh: String, ja: String, en: String) = when {
+        private fun pick(localeCode: String, zh: String, ja: String, en: String, fr: String) = when {
             localeCode.startsWith("zh") -> zh
             localeCode.startsWith("ja") -> ja
+            localeCode.startsWith("fr") -> fr
             else -> en
         }
     }

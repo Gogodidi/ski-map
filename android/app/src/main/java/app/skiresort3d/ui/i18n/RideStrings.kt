@@ -233,5 +233,6 @@ private val En = RideStrings(
 fun rideStringsFor(localeCode: String): RideStrings = when (localeCode) {
     "ja" -> Ja
     "en" -> En
+    "fr" -> FrRideStrings
     else -> Zh
 }

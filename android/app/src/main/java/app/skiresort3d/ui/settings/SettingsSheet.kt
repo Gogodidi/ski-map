@@ -155,6 +155,11 @@ fun SettingsSheet(
                     onClick = { onLocaleSelected(AppLocale.EN) },
                     label = { Text("EN", fontSize = 12.sp) },
                 )
+                FilterChip(
+                    selected = settings.locale == AppLocale.FR,
+                    onClick = { onLocaleSelected(AppLocale.FR) },
+                    label = { Text("Français", fontSize = 12.sp) },
+                )
             }
 
             HorizontalDivider()
@@ -264,6 +269,7 @@ fun SettingsSheet(
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = AlpineInk,
+                    modifier = Modifier.weight(1f).padding(end = 8.dp),
                 )
                 Switch(
                     checked = settings.keepScreenOnNav,

@@ -83,6 +83,24 @@ enum SosMessageBuilder {
                 lines.append("See last position: \(watchShareURL)")
             }
 
+        case "fr":
+            lines.append("[SOS URGENCE]")
+            if let resortName, !resortName.isEmpty { lines.append("Lieu : \(resortName)") }
+            if hasFix, let lat, let lon {
+                lines.append("Coordonnées (WGS84) : \(formatDecimal(lat: lat, lon: lon))")
+                lines.append("DMS : \(formatDms(lat, isLat: true)) \(formatDms(lon, isLat: false))")
+                if let eleText { lines.append("Altitude : \(eleText)") }
+                if let accText { lines.append("Précision GPS : \(accText)") }
+                lines.append("Carte : \(googleMapsURL(lat: lat, lon: lon))")
+            } else {
+                lines.append("GPS : position inconnue")
+            }
+            if let batText { lines.append("Batterie : \(batText)") }
+            lines.append("Heure : \(timeText)")
+            if let watchShareURL, !watchShareURL.isEmpty {
+                lines.append("Voir la dernière position : \(watchShareURL)")
+            }
+
         default:
             lines.append("【SOS 緊急求助】")
             if let resortName, !resortName.isEmpty { lines.append("位置：\(resortName)") }

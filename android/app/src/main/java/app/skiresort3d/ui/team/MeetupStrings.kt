@@ -75,7 +75,9 @@ data class MeetupStrings(
     fun dayName(date: LocalDate, today: LocalDate): String = when (date) {
         today -> this.today
         today.plusDays(1) -> tomorrow
-        else -> "${date.monthValue}/${date.dayOfMonth} ${date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)}"
+        else -> date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale).let { day ->
+            if (locale == Locale.FRENCH) "$day ${date.dayOfMonth}/${date.monthValue}" else "${date.monthValue}/${date.dayOfMonth} $day"
+        }
     }
 
     private companion object {
@@ -84,6 +86,7 @@ data class MeetupStrings(
 }
 
 fun meetupStringsFor(localeCode: String): MeetupStrings = when {
+    localeCode.startsWith("fr") -> FrMeetupStrings
     localeCode.startsWith("ja") -> MeetupStrings(
         locale = Locale.JAPANESE,
         title = "集合",

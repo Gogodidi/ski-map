@@ -36,10 +36,10 @@ final class WhatsNewTests: XCTestCase {
         XCTAssertFalse(WhatsNewHistory.recordLaunch(release: "1.4.0-10", hasEarlierData: true, defaults: defaults))
     }
 
-    /// Every release needs its notes in three languages and its art; without them the app shows nothing.
+    /// Every release needs its notes in every language and its art; without them the app shows nothing.
     func testThisBuildHasNotesAndArt() throws {
         let release = try XCTUnwrap(WhatsNewRelease.current, "Add Resources/WhatsNew/<version>-<build>.json, -art.jpg and -art-dark.jpg")
-        let counts = try ["zh-TW", "ja", "en"].map { code -> Int in
+        let counts = try ["zh-TW", "ja", "en", "fr"].map { code -> Int in
             XCTAssertNotNil(release.notes[code])
             return try XCTUnwrap(release.points(languageCode: code)).count
         }
