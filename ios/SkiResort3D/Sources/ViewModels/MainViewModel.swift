@@ -201,7 +201,7 @@ final class MainViewModel: ObservableObject {
         Task {
             // A link that launched the app opens its screen first, and then the notes stay away.
             try? await Task.sleep(nanoseconds: 600_000_000)
-            guard activeResortSession == nil, pendingPackPrompt == nil,
+            guard activeResortSession == nil, pendingPackPrompt == nil, invitedTeamCode == nil, !showTeamProfile,
                   !showSosSheet, !showWatchSheet, !showArPeakFinder, !showSettings, !showUpdateAlert else { return }
             whatsNew = WhatsNewRelease.current
         }

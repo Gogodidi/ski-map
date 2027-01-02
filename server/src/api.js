@@ -502,28 +502,28 @@ export function createApi(store, { clock = Date.now } = {}) {
       const members = new Map();
       const photos = [];
       const jobs = [];
+      const gone = (row) => (row.seenAt ? now - row.seenAt >= TEAM_TTL_MS : now - row.joinedAt >= 7 * DAY_MS);
       for await (const row of store.all()) {
         const code = row.partitionKey;
         if (row.rowKey === 'a_team') {
           if (row.alias) aliases.push(row);
           else teams.set(code, row);
         } else if (row.rowKey.startsWith('b_')) {
-          const gone = row.seenAt ? now - row.seenAt >= TEAM_TTL_MS : now - row.joinedAt >= 7 * DAY_MS;
-          // By etag: someone who has just been in touch stays.
-          if (gone) {
+          // Also when they are about to go: someone who has just been in touch keeps their photo.
+          members.set(code, (members.get(code) ?? new Set()).add(memberId(row)));
+          if (gone(row)) {
+            // Checked again and deleted by etag: someone who has just been in touch stays.
             jobs.push(async () => {
-              if (await store.remove(code, row.rowKey, row.etag)) await store.remove(code, `z_${memberId(row)}`);
+              const latest = await store.get(code, row.rowKey);
+              if (!latest || !gone(latest)) return;
+              if (await store.remove(code, row.rowKey, latest.etag)) await store.remove(code, `z_${memberId(row)}`);
             });
-          }
-          else {
-            members.set(code, (members.get(code) ?? new Set()).add(memberId(row)));
-            if (row.at && now - row.at >= LOCATION_TTL_MS) {
-              // Skipped when the phone has just sent a new one.
-              jobs.push(async () => {
-                const latest = await store.get(code, row.rowKey);
-                if (latest?.at && now - latest.at >= LOCATION_TTL_MS) await store.replace(withoutPosition(latest), latest.etag);
-              });
-            }
+          } else if (row.at && now - row.at >= LOCATION_TTL_MS) {
+            // Skipped when the phone has just sent a new one.
+            jobs.push(async () => {
+              const latest = await store.get(code, row.rowKey);
+              if (latest?.at && now - latest.at >= LOCATION_TTL_MS) await store.replace(withoutPosition(latest), latest.etag);
+            });
           }
         } else if (row.rowKey.startsWith('z_')) photos.push(row);
         else jobs.push(() => store.remove(code, row.rowKey));
@@ -536,7 +536,7 @@ export function createApi(store, { clock = Date.now } = {}) {
         }
       }
       for (const [code, team] of teams) {
-        if (old(team) && !members.has(code)) {
+        if (old(team)) {
           jobs.push(async () => {
             const latest = await load(code);
             if (latest?.members.length === 0) await removeTeam(latest.team);

@@ -36,6 +36,7 @@ class AzureTeamBackendTest {
         var mine: TeamSnapshot.Location? = null
         var stops = 3
         var boPhoto = "v1"
+        var refuseProfile = false
 
         private fun call(name: String) {
             calls += name
@@ -62,7 +63,10 @@ class AzureTeamBackendTest {
             if (position != null) mine = TeamSnapshot.Location(position.lat, position.lon, at = now + HOUR - ageMs)
             return snapshot()
         }
-        override suspend fun updateProfile(m: TeamMembership, profile: TeamProfile) = call("profile ${profile.name}").let { snapshot() }
+        override suspend fun updateProfile(m: TeamMembership, profile: TeamProfile) = call("profile ${profile.name}").let {
+            if (refuseProfile) throw TeamApiException(TeamProblem.FAILED)
+            snapshot()
+        }
         override suspend fun photo(m: TeamMembership, memberId: String) = call("photo $memberId").let { byteArrayOf(1, 2) }
         override suspend fun deleteMyPosition(m: TeamMembership) = call("delete").also { mine = null; stops++ }
         override suspend fun leave(m: TeamMembership) = call("leave")
@@ -197,6 +201,21 @@ class AzureTeamBackendTest {
         b.syncOnce()
         b.syncOnce()
         assertEquals(2, api.calls.count { it == "profile Anna" }) // One failed, one arrived, none after that.
+    }
+
+    @Test
+    fun aRefusedProfileDoesNotHoldUpPositions() = runTest {
+        val b = backend()
+        b.createTeam("Crew")
+        b.setSharingWithTeam(true)
+        api.refuseProfile = true
+        b.saveProfile(TeamProfile("Anna", "🐻"))
+        b.publishLiveLocation(fix(45.5))
+        b.syncOnce()
+        assertEquals(TeamProblem.FAILED, b.problem.value)
+        assertTrue("sync 45.5 age 0" in api.calls)
+        b.syncOnce()
+        assertEquals(1, api.calls.count { it == "profile Anna" })
     }
 
     @Test

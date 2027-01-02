@@ -255,9 +255,16 @@ class AzureTeamBackend(
             sharingEnded()
             if (profileChanged) {
                 val sent = _profile.value
-                val snapshot = api.updateProfile(m, sent)
-                if (sent == _profile.value) profileChanged = false
-                apply(snapshot)
+                try {
+                    val snapshot = api.updateProfile(m, sent)
+                    if (sent == _profile.value) profileChanged = false
+                    apply(snapshot)
+                } catch (e: TeamApiException) {
+                    if (e.problem != TeamProblem.FAILED) throw e
+                    // Refused, so asking again won't help, and it must not hold up the positions.
+                    if (sent == _profile.value) profileChanged = false
+                    _problem.value = TeamProblem.FAILED
+                }
             }
             val share = shareNumber
             val fix = lastFix?.takeIf {

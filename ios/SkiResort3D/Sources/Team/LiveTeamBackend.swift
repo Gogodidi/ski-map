@@ -327,10 +327,18 @@ final class LiveTeamBackend: ObservableObject {
             }
             if profileChanged {
                 let sent = profile
-                let snapshot = try await api.updateProfile(membership, profile: sent)
-                if sent == profile { profileChanged = false }
-                guard self.membership == membership else { return }
-                apply(snapshot)
+                do {
+                    let snapshot = try await api.updateProfile(membership, profile: sent)
+                    if sent == profile { profileChanged = false }
+                    guard self.membership == membership else { return }
+                    apply(snapshot)
+                } catch let error as TeamApiError {
+                    guard case .other = error else { throw error }
+                    guard self.membership == membership else { return }
+                    // Refused, so asking again won't help, and it must not hold up the positions.
+                    if sent == profile { profileChanged = false }
+                    notice = Self.notice(for: error)
+                }
             }
             var upload: TeamPositionUpload?
             if isSharing, let shareNumber, let fix = lastFix, now().timeIntervalSince(fix.at) < Self.maxFixAge, fix.at != lastSentFixAt {

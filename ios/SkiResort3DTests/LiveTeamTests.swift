@@ -6,6 +6,7 @@ private final class FakeTeamApi: TeamApi {
     var calls: [String] = []
     var uploads: [TeamPositionUpload?] = []
     var error: TeamApiError?
+    var profileError: TeamApiError?
     var friendLocation: TeamSnapshot.Member.Location? = .init(lat: 45.57, lon: 6.83, ele: 2100, heading: nil, at: 1_000_000)
     var myLocation: TeamSnapshot.Member.Location?
 
@@ -28,7 +29,11 @@ private final class FakeTeamApi: TeamApi {
         uploads.append(position)
         return try reply("sync")
     }
-    func updateProfile(_ m: TeamMembership, profile: TeamProfile) async throws -> TeamSnapshot { try reply("profile \(profile.name)") }
+    func updateProfile(_ m: TeamMembership, profile: TeamProfile) async throws -> TeamSnapshot {
+        let snapshot = try reply("profile \(profile.name)")
+        if let profileError { throw profileError }
+        return snapshot
+    }
     func photo(_ m: TeamMembership, memberId: String) async throws -> Data {
         calls.append("photo \(memberId)")
         return Data([1, 2, 3])
@@ -196,6 +201,21 @@ final class LiveTeamTests: XCTestCase {
         api.calls = []
         await team.syncOnce()
         XCTAssertFalse(api.calls.contains("profile Eric L"))
+    }
+
+    func testRefusedProfileDoesNotHoldUpPositions() async {
+        let team = makeBackend()
+        await team.createRoom(name: "")
+        team.updateMyLocation(here, at: clock)
+        api.profileError = .other("bad_photo")
+        team.saveProfile(TeamProfile(name: "Eric L", emoji: "🏂", photo: nil))
+        await team.syncOnce()
+        XCTAssertNotNil(team.notice)
+        XCTAssertEqual(team.connection, .online)
+        XCTAssertEqual(api.uploads.last??.lat, 45.5)
+        api.calls = []
+        await team.syncOnce()
+        XCTAssertEqual(api.calls.first, "sync")
     }
 
     func testPhotoIsSquareSmallJpeg() throws {

@@ -272,7 +272,9 @@ test('cleaning up removes what cut-off requests and uninstalled phones leave beh
 
 test('someone who is back in touch during the clean-up stays', async () => {
   const a = await create();
-  now += 8 * 24 * 3600_000;
+  await call('POST', `teams/${a.team.id}/sync`, { token: a.token, body: {} });
+  await call('PUT', `teams/${a.team.id}/me`, { token: a.token, body: { profile: { name: 'A', photo: JPEG } } });
+  now += 91 * 24 * 3600_000;
   const { store } = dev;
   const wrapped = Object.create(store);
   wrapped.all = async function* all() {
@@ -281,6 +283,7 @@ test('someone who is back in touch during the clean-up stays', async () => {
   };
   await createApi(wrapped, { clock: () => now }).cleanUp();
   assert.equal((await call('POST', `teams/${a.team.id}/sync`, { token: a.token, body: {} })).status, 200);
+  assert.ok(await dev.store.get(a.team.id, `z_${a.me}`), 'and keeps the photo');
 });
 
 test('a position that arrives after sharing stopped is turned away, and sharing again works', async () => {

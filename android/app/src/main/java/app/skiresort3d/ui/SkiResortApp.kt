@@ -184,6 +184,8 @@ fun SkiResortApp(
     var showSettings by remember { mutableStateOf(false) }
     var whatsNewPending by remember { mutableStateOf(WhatsNew.shouldShow(context)) }
     var showWhatsNew by remember { mutableStateOf(false) }
+    // Someone who came to join a team has a question and a name to fill in; the news waits for the next start.
+    var invitedThisTime by rememberSaveable { mutableStateOf(false) }
     var showSosConfirm by remember { mutableStateOf(false) }
     var showSosSheet by remember { mutableStateOf(false) }
     var showArPeakFinder by remember { mutableStateOf(false) }
@@ -242,6 +244,8 @@ fun SkiResortApp(
             activeResort = null
             recordsViewModel.closeTrackDetail()
             activeTab = AppTab.TEAM
+            invitedThisTime = true
+            showWhatsNew = false
             // With real teammates a link must not share anything before the person agrees.
             if (isLiveTeam) {
                 invitedTeamCode = TeamRules.normalizeInviteCode(pendingTeamInviteCode)
@@ -1318,7 +1322,7 @@ fun SkiResortApp(
     }
 
     // Nothing may cover a map, SOS or the safety watch, so the news waits until the lists are in view
-    val whatsNewMayShow = whatsNewPending && activeResort == null && !showSettings && !showSosConfirm &&
+    val whatsNewMayShow = whatsNewPending && !invitedThisTime && activeResort == null && !showSettings && !showSosConfirm &&
         !showSosSheet && !showWatchSheet && !showArPeakFinder && missingPackOpen == null &&
         !showLocationDisclosure && appUpdateState.availableUpdate == null
     LaunchedEffect(whatsNewMayShow) {
