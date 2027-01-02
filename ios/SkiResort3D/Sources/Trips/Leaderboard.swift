@@ -1,25 +1,26 @@
 import Foundation
 
 /// Totals for the leaderboard, of one day or added up: metres, seconds and km/h. What was filled in by hand
-/// stays apart. Speed and altitude are the highest, not a sum.
+/// stays apart. `time` is what was spent skiing down, and `speed` the highest, not a sum.
 struct DayScore: Codable, Equatable {
     var runs = 0
     var drop = 0
     var distance = 0
     var time = 0
     var speed = 0.0
-    var altitude = 0
     var addedRuns = 0
     var addedDrop = 0
     /// Days with a recording, where more than one is added up.
     var days = 0
+    /// Of the best single day, where more than one is added up.
+    var bestDrop = 0
+    var bestDistance = 0
 
     /// The service takes no more than this for a day.
     static let maxRuns = 500
     static let maxDropM = 50_000.0
     static let maxDistanceM = 500_000.0
-    static let maxTimeSec: Int64 = 86_400
-    static let maxAltitudeM = 9_000.0
+    static let maxTimeSec = 86_400.0
 
     var isRecorded: Bool { runs > 0 || drop > 0 || distance > 0 || time > 0 }
 
@@ -30,10 +31,11 @@ struct DayScore: Codable, Equatable {
             distance: a.distance + b.distance,
             time: a.time + b.time,
             speed: max(a.speed, b.speed),
-            altitude: max(a.altitude, b.altitude),
             addedRuns: a.addedRuns + b.addedRuns,
             addedDrop: a.addedDrop + b.addedDrop,
-            days: a.days + b.days
+            days: a.days + b.days,
+            bestDrop: max(a.bestDrop, b.bestDrop),
+            bestDistance: max(a.bestDistance, b.bestDistance)
         )
     }
 
@@ -41,6 +43,8 @@ struct DayScore: Codable, Equatable {
         scores.map { score in
             var score = score
             score.days = score.isRecorded ? 1 : 0
+            score.bestDrop = score.drop
+            score.bestDistance = score.distance
             return score
         }.reduce(DayScore(), +)
     }
@@ -56,21 +60,25 @@ extension DayScore {
         distance = try number(.distance)
         time = try number(.time)
         speed = try c.decodeIfPresent(Double.self, forKey: .speed) ?? 0
-        altitude = try number(.altitude)
         addedRuns = try number(.addedRuns)
         addedDrop = try number(.addedDrop)
         days = try number(.days)
+        bestDrop = try number(.bestDrop)
+        bestDistance = try number(.bestDistance)
     }
 
     init(_ record: TripDayRecord) {
         runs = Self.count(record.runs)
         drop = Self.whole(record.dropM, Self.maxDropM)
         distance = Self.whole(record.distanceM, Self.maxDistanceM)
-        time = Int(min(max(record.tracks.reduce(0) { $0 + $1.durationSec }, 0), Self.maxTimeSec))
+        // Skiing down, without lifts and stops. A recording keeps only the average speed that came from it.
+        time = Self.whole(record.tracks.reduce(0) { sum, track in
+            guard track.skiRunCount > 0, track.avgSpeedKmh > 0 else { return sum }
+            return sum + track.skiDescentDistanceM * 3.6 / track.avgSpeedKmh
+        }, Self.maxTimeSec)
         // A top speed this high is a GPS error: older recordings cut those off at 180 km/h.
         let fastest = record.tracks.map(\.maxSpeedKmh).filter { $0.isFinite && $0 > 0 && $0 < 179 }.max()
         speed = ((fastest ?? 0) * 10).rounded() / 10
-        altitude = Self.whole(record.tracks.compactMap(\.maxEleM).max(), Self.maxAltitudeM)
     }
 
     static func whole(_ value: Double?, _ most: Double) -> Int {
@@ -87,19 +95,23 @@ struct TripScores: Equatable {
     var seasons: [String: DayScore] = [:]
 }
 
-/// The seven that Slopes is known to rank its friends by.
+/// The eight of the friends leaderboard in Slopes, in its order.
 enum RankBy: CaseIterable, Hashable {
-    case days, drop, runs, distance, time, speed, altitude
+    case days, drop, bestDrop, runs, time, distance, bestDistance, speed
+
+    /// With only one day, these say nothing new.
+    var needsDays: Bool { self == .days || self == .bestDrop || self == .bestDistance }
 
     func value(_ score: DayScore) -> Double {
         switch self {
         case .days: return Double(score.days)
         case .drop: return Double(score.drop)
+        case .bestDrop: return Double(score.bestDrop)
         case .runs: return Double(score.runs)
-        case .distance: return Double(score.distance)
         case .time: return Double(score.time)
+        case .distance: return Double(score.distance)
+        case .bestDistance: return Double(score.bestDistance)
         case .speed: return score.speed
-        case .altitude: return Double(score.altitude)
         }
     }
 }

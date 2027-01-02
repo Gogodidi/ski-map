@@ -251,10 +251,10 @@ class TripStoreTest {
         assertEquals(ScoreSharing(on = false, explained = true), store().sharing.value)
     }
 
-    private fun track(date: String, runs: Int = 4, speed: Double = 62.83, top: Double? = 3226.4) = TrackEntity(
+    private fun track(date: String, runs: Int = 4, speed: Double = 62.83, distance: Double = 9000.4) = TrackEntity(
         date, date, "ski", "recorded", isFinished = true,
         startedAtMs = LocalDate.parse(date).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli(),
-        skiRunCount = runs, skiVerticalDropM = 1499.6, skiDescentDistanceM = 9000.4, durationSec = 3600, maxSpeedKmh = speed, maxEleM = top,
+        skiRunCount = runs, skiVerticalDropM = 1499.6, skiDescentDistanceM = distance, durationSec = 18_000, maxSpeedKmh = speed, avgSpeedKmh = distance / 1200 * 3.6,
     )
 
     @Test
@@ -262,11 +262,11 @@ class TripStoreTest {
         val store = store()
         val trip = store.trip(store.join("ABC234"))!!
         val added = listOf("2027-02-14", "2027-02-16").associate { AddedDays.key("paradiski", it) to AddedDay(it, runs = 2, dropM = 500.0) }
-        val recorded = DayScore(4, 1500, 9000, 3600, 62.8, 3226)
+        val recorded = DayScore(4, 1500, 9000, 1200, 62.8)
         assertEquals(
             TripScores(
                 mapOf("2027-02-14" to recorded.copy(addedRuns = 2, addedDrop = 500), "2027-02-16" to DayScore(addedRuns = 2, addedDrop = 500)),
-                mapOf("2026" to recorded.copy(days = 1)),
+                mapOf("2026" to recorded.copy(days = 1, bestDrop = 1500, bestDistance = 9000)),
             ),
             scoresOf(trip, listOf(track("2027-02-14")), added, trip.start),
         )
@@ -277,12 +277,12 @@ class TripStoreTest {
         val store = store()
         val trip = store.trip(store.join("ABC234"))!!
         // An old recording in which a GPS jump was cut off at 180 km/h
-        val tracks = listOf(track("2026-06-30"), track("2026-12-20", speed = 180.0, top = null), track("2027-02-14", speed = 50.0), track("2027-03-20"))
+        val tracks = listOf(track("2026-06-30"), track("2026-12-20", speed = 180.0, distance = 12_000.0), track("2027-02-14", speed = 50.0), track("2027-03-20"))
         val during = scoresOf(trip, tracks, emptyMap(), trip.start).seasons
         assertEquals(setOf("2025", "2026"), during.keys)
         assertEquals(3, during.getValue("2026").days)
         val after = scoresOf(trip, tracks, emptyMap(), trip.end.plusDays(40)).seasons.getValue("2026")
-        assertEquals(DayScore(8, 3000, 18000, 7200, 50.0, 3226, days = 2), after)
+        assertEquals(DayScore(8, 3000, 21000, 2400, 50.0, days = 2, bestDrop = 1500, bestDistance = 12_000), after)
     }
 
     @Test
@@ -305,6 +305,7 @@ class TripStoreTest {
         assertEquals(listOf("ann" to 1, "bo" to 2, "cy" to 3, "di" to null), places(RankOver.Trip, RankBy.DROP))
         assertEquals(listOf("bo", "ann", "cy", "di"), places(RankOver.Trip, RankBy.RUNS).map { it.first })
         assertEquals(listOf("ann" to 1, "bo" to 2, "cy" to 2, "di" to null), places(RankOver.Trip, RankBy.DAYS))
+        assertEquals(listOf("ann" to 1, "bo" to 1, "cy" to 3, "di" to null), places(RankOver.Trip, RankBy.BEST_DROP))
         assertEquals("cy" to 1, places(RankOver.Season(2026), RankBy.DAYS).first())
         // The fastest counts, not the sum, and the last day moved Ann up.
         val ann = list(RankOver.Trip, RankBy.SPEED).first()

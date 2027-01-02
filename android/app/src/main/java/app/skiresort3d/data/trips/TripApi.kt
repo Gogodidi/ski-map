@@ -85,6 +85,8 @@ class TripApiClient(private val baseUrl: String) : TripApi {
                 scores.seasons.forEach { (year, season) ->
                     putJsonObject(year) {
                         put("days", season.days)
+                        put("bestDrop", season.bestDrop)
+                        put("bestDistance", season.bestDistance)
                         putTotals(season)
                     }
                 }
@@ -98,7 +100,6 @@ class TripApiClient(private val baseUrl: String) : TripApi {
         put("distance", score.distance)
         put("time", score.time)
         put("speed", score.speed)
-        put("altitude", score.altitude)
     }
 
     override suspend fun deleteScores(t: SavedTrip) = call("DELETE", "teams/${t.id}/me/scores", t.token, null, TripSnapshot.serializer())

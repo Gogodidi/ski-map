@@ -16,8 +16,10 @@ const MAX_ROUTE_BYTES = 8 * 1024;
 const MAX_STOPS = 60;
 const MAX_SEASONS = 20;
 const SEASON_DAYS = 366;
-/** The most that a day can have. Speed is the top speed in km/h, altitude the highest point in metres, time in seconds. */
-const DAY_LIMITS = { runs: 500, drop: 50_000, distance: 500_000, time: 86_400, speed: 250, altitude: 9_000 };
+/** The most that a day can have: metres, seconds of skiing down, and the top speed in km/h. */
+const DAY_LIMITS = { runs: 500, drop: 50_000, distance: 500_000, time: 86_400, speed: 250 };
+/** Of the best single day of a season. */
+const BEST_LIMITS = { bestDrop: DAY_LIMITS.drop, bestDistance: DAY_LIMITS.distance };
 const ADDED_LIMITS = { addedRuns: 500, addedDrop: 50_000 };
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -69,7 +71,7 @@ const rounded = (key, value) => (key === 'speed' ? Math.round(value * 10) / 10 :
 function parseTotals(value, limits, days = 1) {
   return Object.fromEntries(
     Object.entries(limits).map(([key, max]) => {
-      const most = key === 'speed' || key === 'altitude' ? max : max * days;
+      const most = key === 'speed' ? max : max * days;
       return [key, inRange(value?.[key], 0, most) ? rounded(key, value[key]) : fail(400, 'bad_scores')];
     }),
   );
@@ -90,7 +92,7 @@ function parseScores(body) {
     seasons: Object.fromEntries(
       seasons.map(([year, season]) => [
         year,
-        { days: inRange(season?.days, 0, SEASON_DAYS) ? Math.round(season.days) : fail(400, 'bad_scores'), ...parseTotals(season, DAY_LIMITS, SEASON_DAYS) },
+        { ...parseTotals(season, { days: SEASON_DAYS, ...BEST_LIMITS }), ...parseTotals(season, DAY_LIMITS, SEASON_DAYS) },
       ]),
     ),
   };

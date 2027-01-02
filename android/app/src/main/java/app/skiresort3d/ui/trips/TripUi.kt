@@ -62,8 +62,6 @@ internal data class DayRecord(val tracks: List<TrackEntity>) {
     val dropM get() = tracks.sumOf { it.skiVerticalDropM }
     val distanceM get() = tracks.sumOf { it.skiDescentDistanceM }
     val maxSpeedKmh get() = tracks.maxOf { it.maxSpeedKmh }
-    val durationSec get() = tracks.sumOf { it.durationSec }
-    val maxEleM get() = tracks.mapNotNull { it.maxEleM }.maxOrNull()
 }
 
 internal fun recordsByDay(tracks: List<TrackEntity>, trip: SavedTrip, zone: ZoneId = ZoneId.systemDefault()): Map<LocalDate, DayRecord> =

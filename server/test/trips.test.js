@@ -94,8 +94,8 @@ test('the leaderboard shows the totals of those who share them, until they stop'
   const path = `teams/${a.team.id}`;
   const member = async (who) => (await call('GET', `${path}/trip`, a.token)).json.members.find((m) => m.id === who.me);
   const scoresOf = async (who) => (await member(who)).scores;
-  const day = { runs: 12, drop: 5400, distance: 31200, time: 18000, speed: 62.8, altitude: 3226, addedRuns: 2, addedDrop: 600 };
-  const season = { days: 9, runs: 90, drop: 48000, distance: 260000, time: 150000, speed: 71.5, altitude: 3226 };
+  const day = { runs: 12, drop: 5400, distance: 31200, time: 18000, speed: 62.8, addedRuns: 2, addedDrop: 600 };
+  const season = { days: 9, runs: 90, drop: 48000, distance: 260000, time: 150000, speed: 71.5, bestDrop: 7000, bestDistance: 38000 };
   const days = { '2027-02-14': day };
   const seasons = { 2026: season };
   // An update alone never makes anyone share.
@@ -127,7 +127,7 @@ test('the leaderboard shows the totals of those who share them, until they stop'
   assert.deepEqual(await scoresOf(a), {});
   const refused = async (body) => assert.equal((await call('PUT', `${path}/me/scores`, a.token, { join: true, ...body })).status, 400, JSON.stringify(body));
   for (const bad of [{ ...day, runs: -1 }, { ...day, drop: '5' }, { ...day, speed: 900 }, { runs: 1 }, null]) await refused({ days: { '2027-02-14': bad } });
-  for (const bad of [{ ...season, days: 400 }, { ...season, speed: 900 }, null]) await refused({ seasons: { 2026: bad } });
+  for (const bad of [{ ...season, days: 400 }, { ...season, bestDrop: 60_000 }, { ...season, speed: 900 }, null]) await refused({ seasons: { 2026: bad } });
   await refused({ seasons: { winter: season } });
   await refused({ days: { '2027-02-30': day } });
   const plain = (await call('POST', 'teams', null, { name: 'x', profile: { name: 'E' } })).json;

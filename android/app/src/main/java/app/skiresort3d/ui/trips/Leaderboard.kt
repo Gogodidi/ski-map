@@ -70,36 +70,46 @@ import app.skiresort3d.ui.theme.AlpineMuted
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
-/** The seven that Slopes is known to rank its friends by. */
-internal enum class RankBy {
-    DAYS, DROP, RUNS, DISTANCE, TIME, SPEED, ALTITUDE;
+/** The eight of the friends leaderboard in Slopes, in its order. */
+internal enum class RankBy(val needsDays: Boolean = false) {
+    /** With only one day, these say nothing new. */
+    DAYS(needsDays = true),
+    DROP,
+    BEST_DROP(needsDays = true),
+    RUNS,
+    TIME,
+    DISTANCE,
+    BEST_DISTANCE(needsDays = true),
+    SPEED;
 
     fun value(score: DayScore): Double = when (this) {
         DAYS -> score.days.toDouble()
         DROP -> score.drop.toDouble()
+        BEST_DROP -> score.bestDrop.toDouble()
         RUNS -> score.runs.toDouble()
-        DISTANCE -> score.distance.toDouble()
         TIME -> score.time.toDouble()
+        DISTANCE -> score.distance.toDouble()
+        BEST_DISTANCE -> score.bestDistance.toDouble()
         SPEED -> score.speed
-        ALTITUDE -> score.altitude.toDouble()
     }
 
-    fun label(t: TripStrings): String = when (this) {
+    fun label(oneDay: Boolean, t: TripStrings): String = when (this) {
         DAYS -> t.rankDays
-        DROP -> t.rankDrop
+        DROP -> if (oneDay) t.rankDayDrop else t.rankDrop
+        BEST_DROP -> t.rankBestDrop
         RUNS -> t.runs
-        DISTANCE -> t.rankDistance
         TIME -> t.rankTime
+        DISTANCE -> if (oneDay) t.rankDayDistance else t.rankDistance
+        BEST_DISTANCE -> t.rankBestDistance
         SPEED -> t.rankSpeed
-        ALTITUDE -> t.rankAltitude
     }
 
     fun text(value: Double, unitSystem: UnitSystem, t: TripStrings): String = when (this) {
         DAYS -> t.rankDayCount(value.roundToInt())
-        DROP, ALTITUDE -> formatEle(value, unitSystem)
+        DROP, BEST_DROP -> formatEle(value, unitSystem)
         RUNS -> t.rankRuns(value.roundToInt())
-        DISTANCE -> formatDist(value, unitSystem)
         TIME -> (value / 60).roundToInt().let { t.rankDuration(it / 60, it % 60) }
+        DISTANCE, BEST_DISTANCE -> formatDist(value, unitSystem)
         SPEED -> formatSpeed(value, unitSystem)
     }
 }
@@ -142,7 +152,7 @@ internal fun scoresOf(trip: SavedTrip, tracks: List<TrackEntity>, added: Map<Str
         .filterValues { it.isRecorded }
         .entries.groupBy { seasonOf(it.key) }
         .entries.sortedByDescending { it.key }.take(MAX_SEASONS)
-        .associate { (year, scores) -> year.toString() to scores.map { it.value.copy(days = 1) }.reduce(DayScore::plus) }
+        .associate { (year, scores) -> year.toString() to scores.map { it.value.asDay() }.reduce(DayScore::plus) }
     return TripScores(days, seasons)
 }
 
@@ -154,15 +164,18 @@ private fun scoreOf(record: DayRecord) = DayScore(
     runs = record.runs.coerceIn(0, DayScore.MAX_RUNS),
     drop = whole(record.dropM, DayScore.MAX_DROP_M),
     distance = whole(record.distanceM, DayScore.MAX_DISTANCE_M),
-    time = record.durationSec.coerceIn(0L, DayScore.MAX_TIME_SEC.toLong()).toInt(),
+    time = whole(record.tracks.sumOf(::skiingSec), DayScore.MAX_TIME_SEC),
     speed = record.tracks.map { it.maxSpeedKmh }.filter { it.isFinite() && it > 0 && it < GPS_ERROR_KMH }.maxOrNull()
         ?.let { (it * 10).roundToInt() / 10.0 } ?: 0.0,
-    altitude = whole(record.maxEleM, DayScore.MAX_ALTITUDE_M),
 )
+
+/** Skiing down, without lifts and stops. A recording keeps only the average speed that came from it. */
+private fun skiingSec(track: TrackEntity): Double =
+    if (track.skiRunCount > 0 && track.avgSpeedKmh > 0) track.skiDescentDistanceM * 3.6 / track.avgSpeedKmh else 0.0
 
 private fun whole(value: Double?, max: Int): Int = (value?.takeIf { it.isFinite() } ?: 0.0).coerceIn(0.0, max.toDouble()).roundToInt()
 
-private fun List<DayScore>.added(): DayScore = map { it.copy(days = if (it.isRecorded) 1 else 0) }.fold(DayScore(), DayScore::plus)
+private fun List<DayScore>.added(): DayScore = map { it.asDay() }.fold(DayScore(), DayScore::plus)
 
 private fun ranked(totals: List<Pair<TripSnapshot.Member, DayScore>>, by: RankBy): List<Standing> =
     totals.sortedByDescending { by.value(it.second) }.map { (member, total) ->
@@ -238,8 +251,8 @@ internal fun LeaderboardPanel(
         Range.TRIP -> RankOver.Trip
         Range.SEASON -> RankOver.Season(season)
     }
-    // On one day, everyone who skied has one day.
-    val choices = RankBy.entries.filter { it != RankBy.DAYS || range != Range.DAY }
+    val oneDay = range == Range.DAY
+    val choices = RankBy.entries.filter { !oneDay || !it.needsDays }
     val rankedBy = by.takeIf { it in choices } ?: RankBy.DROP
     val list = standings(trip, over, rankedBy, today)
 
@@ -266,7 +279,7 @@ internal fun LeaderboardPanel(
                     FilterChip(
                         selected = choice == rankedBy,
                         onClick = { by = choice },
-                        label = { Text(choice.label(t), fontSize = 14.sp, fontWeight = FontWeight.SemiBold) },
+                        label = { Text(choice.label(oneDay, t), fontSize = 14.sp, fontWeight = FontWeight.SemiBold) },
                         colors = FilterChipDefaults.filterChipColors(
                             labelColor = AlpineInk,
                             selectedContainerColor = Color(0xFFE3EEFB),
@@ -290,7 +303,7 @@ internal fun LeaderboardPanel(
             is RankOver.Season -> t.rankSeasonName(over.year)
         }
         val me = list.firstOrNull { it.member.id == trip.memberId }?.takeIf { it != chosen }
-        Comparison(title, listOfNotNull(me, chosen), trip.memberId, choices, photos, unitSystem, t) { comparing = null }
+        Comparison(title, listOfNotNull(me, chosen), trip.memberId, choices, oneDay, photos, unitSystem, t) { comparing = null }
     }
 }
 
@@ -319,6 +332,7 @@ private fun Comparison(
     who: List<Standing>,
     myId: String,
     rows: List<RankBy>,
+    oneDay: Boolean,
     photos: Map<String, ByteArray>,
     unitSystem: UnitSystem,
     t: TripStrings,
@@ -346,7 +360,7 @@ private fun Comparison(
                     val best = who.maxOf { row.value(it.total) }
                     val tied = who.all { row.value(it.total) == best }
                     Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-                        Text(row.label(t), fontSize = 13.sp, color = AlpineMuted, modifier = Modifier.weight(1f))
+                        Text(row.label(oneDay, t), fontSize = 13.sp, color = AlpineMuted, modifier = Modifier.weight(1f))
                         who.forEach { standing ->
                             val value = row.value(standing.total)
                             Text(

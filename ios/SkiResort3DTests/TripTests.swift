@@ -294,6 +294,7 @@ final class TripStoreTests: XCTestCase {
         XCTAssertEqual(list(.trip, .drop).map(\.place), [1, 2, 3, nil])
         XCTAssertEqual(list(.trip, .runs).map(\.member.id), ["bo", "ann", "cy", "di"])
         XCTAssertEqual(list(.trip, .days).map(\.place), [1, 2, 2, nil])
+        XCTAssertEqual(list(.trip, .bestDrop).map(\.place), [1, 1, 3, nil])
         XCTAssertEqual(list(.season(2026), .days).first?.member.id, "cy")
         // The fastest counts, not the sum, and the last day moved Ann up.
         let ann = try XCTUnwrap(list(.trip, .speed).first)
@@ -306,12 +307,12 @@ final class TripStoreTests: XCTestCase {
         let store = store()
         let id = try await store.join(code: "ABC234")
         let trip = try XCTUnwrap(store.trip(id))
-        func track(_ date: String, speed: Double = 62.83, top: Double? = 3226.4) -> TrackRecord {
+        func track(_ date: String, speed: Double = 62.83, distance: Double = 9000.4) -> TrackRecord {
             TrackRecord(
                 id: date, title: date, activityType: "ski", resortId: nil,
                 startTimeMs: Int64(CalendarDay(date)!.noon().timeIntervalSince1970 * 1000), endTimeMs: nil, isRecording: false, pointCount: 0,
-                totalDistanceM: 0, skiDescentDistanceM: 9000.4, skiVerticalDropM: 1499.6, skiRunCount: 4, liftAscentM: 0, walkAscentM: 0,
-                hikeAscentM: 0, hikeDescentM: 0, durationSec: 3600, movingSec: 0, maxSpeedKmh: speed, avgSpeedKmh: 0, minEleM: nil, maxEleM: top,
+                totalDistanceM: 0, skiDescentDistanceM: distance, skiVerticalDropM: 1499.6, skiRunCount: 4, liftAscentM: 0, walkAscentM: 0,
+                hikeAscentM: 0, hikeDescentM: 0, durationSec: 18_000, movingSec: 0, maxSpeedKmh: speed, avgSpeedKmh: distance / 1200 * 3.6, minEleM: nil, maxEleM: nil,
                 demCorrected: false
             )
         }
@@ -319,17 +320,17 @@ final class TripStoreTests: XCTestCase {
         let filled = try XCTUnwrap(AddedDay(json: #"{"date":"2027-02-16","stops":[],"runs":2,"lifts":0,"distanceM":0,"dropM":500.4}"#))
         let added = [AddedDay.key("paradiski", CalendarDay("2027-02-16")!): filled]
         // The second is an old recording in which a GPS jump was cut off at 180 km/h.
-        let tracks = [track("2026-06-30"), track("2026-12-20", speed: 180, top: nil), track("2027-02-14", speed: 50), track("2027-03-20")]
+        let tracks = [track("2026-06-30"), track("2026-12-20", speed: 180, distance: 12_000), track("2027-02-14", speed: 50), track("2027-03-20")]
         let during = trip.scores(tracks: tracks, added: added, today: trip.start)
         XCTAssertEqual(during.days, [
-            "2027-02-14": DayScore(runs: 4, drop: 1500, distance: 9000, time: 3600, speed: 50, altitude: 3226),
+            "2027-02-14": DayScore(runs: 4, drop: 1500, distance: 9000, time: 1200, speed: 50),
             "2027-02-16": DayScore(addedRuns: 2, addedDrop: 500),
         ])
         XCTAssertEqual(during.seasons.mapValues(\.days), ["2025": 1, "2026": 3])
         let after = trip.scores(tracks: tracks, added: [:], today: trip.end.adding(40)).seasons["2026"]
-        XCTAssertEqual(after, DayScore(runs: 8, drop: 3000, distance: 18_000, time: 7200, speed: 50, altitude: 3226, days: 2))
+        XCTAssertEqual(after, DayScore(runs: 8, drop: 3000, distance: 21_000, time: 2400, speed: 50, days: 2, bestDrop: 1500, bestDistance: 12_000))
         // The service leaves out what does not apply.
-        let sent = Data(#"{"days":2,"runs":8,"drop":3000,"distance":18000,"time":7200,"speed":50,"altitude":3226}"#.utf8)
+        let sent = Data(#"{"days":2,"runs":8,"drop":3000,"distance":21000,"time":2400,"speed":50,"bestDrop":1500,"bestDistance":12000}"#.utf8)
         XCTAssertEqual(try JSONDecoder().decode(DayScore.self, from: sent), after)
     }
 

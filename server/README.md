@@ -31,7 +31,7 @@ A trip is a team with a resort and dates, so joining, leaving, removing and the 
 
 - **Lodging** belongs to each member (one place, and other places for single days). Only people in the trip see it.
 - **Days** hold one note and one planned route for the whole group. A route never carries its author's start and end, which are usually their lodging. `rev` guards against overwriting a plan that someone else just changed.
-- **Leaderboard:** whoever joins a trip shares totals with the others in it, after the app has said so; a switch in the settings turns it off. The phone sends runs, vertical, distance, time, top speed and highest point of each day of the trip, the same for each season with the number of days, and separately what was filled in by hand. No route, no places, no time of day. Turning it off deletes the totals at once, leaving does too.
+- **Leaderboard:** whoever joins a trip shares totals with the others in it, after the app has said so; a switch in the settings turns it off. The phone sends runs, vertical, distance, time skiing down and top speed of each day of the trip, the same for each season with the number of days and the vertical and distance of the best one, and separately what was filled in by hand. No route, no places, no time of day. Turning it off deletes the totals at once, leaving does too.
 - **Invite link:** `/api/join#<code>`. The page shows the trip's name, resort, dates and the number of people, and how to get the app. It never shows who is in the trip. When TestFlight has an open link, put it in `join/text.js`.
 - **How long:** members of a trip stay until 90 days after it ends, even if they don't open the app before it.
 

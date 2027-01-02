@@ -60,7 +60,7 @@ data class TripDay(
 
 /**
  * Totals for the leaderboard, of one day or added up: metres, seconds and km/h. What was filled in by hand
- * stays apart. Speed and altitude are the highest, not a sum.
+ * stays apart. [time] is what was spent skiing down, and [speed] the highest, not a sum.
  */
 @Serializable
 data class DayScore(
@@ -69,11 +69,13 @@ data class DayScore(
     val distance: Int = 0,
     val time: Int = 0,
     val speed: Double = 0.0,
-    val altitude: Int = 0,
     val addedRuns: Int = 0,
     val addedDrop: Int = 0,
     /** Days with a recording, where more than one is added up. */
     val days: Int = 0,
+    /** Of the best single day, where more than one is added up. */
+    val bestDrop: Int = 0,
+    val bestDistance: Int = 0,
 ) {
     operator fun plus(other: DayScore) = DayScore(
         runs + other.runs,
@@ -81,11 +83,15 @@ data class DayScore(
         distance + other.distance,
         time + other.time,
         maxOf(speed, other.speed),
-        maxOf(altitude, other.altitude),
         addedRuns + other.addedRuns,
         addedDrop + other.addedDrop,
         days + other.days,
+        maxOf(bestDrop, other.bestDrop),
+        maxOf(bestDistance, other.bestDistance),
     )
+
+    /** One day, ready to be added to others. */
+    fun asDay() = if (isRecorded) copy(days = 1, bestDrop = drop, bestDistance = distance) else this
 
     val isRecorded: Boolean get() = runs > 0 || drop > 0 || distance > 0 || time > 0
 
@@ -96,7 +102,6 @@ data class DayScore(
         const val MAX_DISTANCE_M = 500_000
         const val MAX_TIME_SEC = 86_400
         const val MAX_SPEED_KMH = 250.0
-        const val MAX_ALTITUDE_M = 9_000
     }
 }
 

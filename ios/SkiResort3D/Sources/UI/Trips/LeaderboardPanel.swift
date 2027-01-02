@@ -38,8 +38,7 @@ struct LeaderboardPanel: View {
         case .season: return .season(season)
         }
     }
-    /// On one day, everyone who skied has one day.
-    private var choices: [RankBy] { RankBy.allCases.filter { $0 != .days || span != .day } }
+    private var choices: [RankBy] { RankBy.allCases.filter { span != .day || !$0.needsDays } }
     private var rankedBy: RankBy { choices.contains(by) ? by : .drop }
 
     var body: some View {
@@ -67,6 +66,7 @@ struct LeaderboardPanel: View {
                 standings: list.filter { $0.id == trip.memberId && $0.id != member.id } + list.filter { $0.id == member.id },
                 myId: trip.memberId,
                 rows: choices,
+                oneDay: span == .day,
                 photos: model.photos,
                 units: units,
                 strings: strings
@@ -98,19 +98,17 @@ struct LeaderboardPanel: View {
     }
 
     private var rankings: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: GS.Space.s8)], spacing: GS.Space.s8) {
+        WrappingRow(spacing: GS.Space.s8) {
             ForEach(choices, id: \.self) { choice in
                 let chosen = choice == rankedBy
                 Button {
                     by = choice
                 } label: {
-                    Text(strings.rankLabel(choice))
+                    Text(strings.rankLabel(choice, oneDay: span == .day))
                         .font(GS.Font.subhead.weight(.semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
                         .foregroundColor(chosen ? GS.Color.accent : GS.Color.text)
-                        .padding(.horizontal, GS.Space.s8)
-                        .frame(maxWidth: .infinity, minHeight: GS.Size.tapMin)
+                        .padding(.horizontal, GS.Space.s12)
+                        .frame(minHeight: GS.Size.tapMin)
                         .background(Capsule().fill(chosen ? GS.Color.accentSoft : GS.Color.surface2))
                         .contentShape(Capsule())
                 }
@@ -262,6 +260,41 @@ struct LeaderboardPanel: View {
     private func elevation(_ metres: Int) -> String { UnitFormatter.formatElevation(Double(metres), units: units) }
 }
 
+/// As many in a row as fit, each as wide as it needs.
+private struct WrappingRow: Layout {
+    let spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? .infinity
+        let placed = frames(subviews, width: width)
+        return CGSize(width: proposal.width ?? (placed.map(\.maxX).max() ?? 0), height: placed.map(\.maxY).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (subview, frame) in zip(subviews, frames(subviews, width: bounds.width)) {
+            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
+        }
+    }
+
+    private func frames(_ subviews: Subviews, width: CGFloat) -> [CGRect] {
+        var out: [CGRect] = []
+        var (x, y, row): (CGFloat, CGFloat, CGFloat) = (0, 0, 0)
+        for subview in subviews {
+            // With very large text, one that is wider than the row wraps inside.
+            let size = subview.sizeThatFits(ProposedViewSize(width: width, height: nil))
+            if x > 0, x + size.width > width {
+                x = 0
+                y += row + spacing
+                row = 0
+            }
+            out.append(CGRect(origin: CGPoint(x: x, y: y), size: size))
+            x += size.width + spacing
+            row = max(row, size.height)
+        }
+        return out
+    }
+}
+
 /// Me and one of the others, side by side, with the better one in blue.
 private struct LeaderboardComparison: View {
     @Environment(\.dismiss) private var dismiss
@@ -269,6 +302,7 @@ private struct LeaderboardComparison: View {
     let standings: [Standing]
     let myId: String
     let rows: [RankBy]
+    let oneDay: Bool
     let photos: [String: Data]
     let units: UnitSystem
     let strings: AppStrings
@@ -308,7 +342,7 @@ private struct LeaderboardComparison: View {
         let best = values.max() ?? 0
         let tied = values.allSatisfy { $0 == best }
         return HStack {
-            Text(strings.rankLabel(by))
+            Text(strings.rankLabel(by, oneDay: oneDay))
                 .font(GS.Font.footnote)
                 .foregroundColor(GS.Color.text2)
                 .frame(maxWidth: .infinity, alignment: .leading)

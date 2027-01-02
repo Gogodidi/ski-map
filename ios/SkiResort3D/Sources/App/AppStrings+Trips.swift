@@ -122,18 +122,21 @@ extension AppStrings {
     var rankSeasonBefore: String { t("前一季", "前のシーズン", "Season before") }
     var rankSeasonAfter: String { t("後一季", "次のシーズン", "Season after") }
     var rankDays: String { t("滑雪天數", "滑走日数", "Days") }
-    var rankDrop: String { t("落差", "標高差", "Vertical") }
-    var rankDistance: String { t("滑行距離", "滑走距離", "Distance") }
-    var rankTime: String { t("滑雪時間", "滞在時間", "Time") }
+    var rankDrop: String { t("總垂降距離", "合計標高差", "Total vertical") }
+    var rankDayDrop: String { t("垂降距離", "標高差", "Vertical") }
+    var rankBestDrop: String { t("單日最高垂降距離", "1日の最大標高差", "Best day vertical") }
+    var rankTime: String { t("滑行時間", "滑走時間", "Ski time") }
+    var rankDistance: String { t("總滑行距離", "合計滑走距離", "Total distance") }
+    var rankDayDistance: String { t("滑行距離", "滑走距離", "Distance") }
+    var rankBestDistance: String { t("單日最長滑行距離", "1日の最長滑走距離", "Best day distance") }
     var rankSpeed: String { t("最高速度", "最高速度", "Top speed") }
-    var rankAltitude: String { t("最高海拔", "最高標高", "Highest point") }
     var rankUp: String { t("名次上升", "順位アップ", "Moved up") }
     var rankCompare: String { t("比較成績", "成績を比べる", "Compare") }
     var rankNone: String { t("還沒有紀錄", "記録なし", "Nothing yet") }
     var rankNobody: String { t("還沒有人分享成績。", "まだ誰も成績を共有していません。", "Nobody shares results yet.") }
     var rankDayBefore: String { t("前一天", "前の日", "Day before") }
     var rankDayAfter: String { t("後一天", "次の日", "Day after") }
-    var rankWhat: String { t("同團的人會看到你單日、整趟和整季的成績：滑雪天數、落差、趟數、滑行距離、滑雪時間、最高速度和最高海拔。整季成績也包含這趟假期以外的日子。看不到路線和幾點去滑。可以在設定裡關閉。", "旅行のメンバーには、1日・旅行全体・シーズンごとの成績（滑走日数、標高差、本数、滑走距離、滞在時間、最高速度、最高標高）が表示されます。シーズンの成績には、この旅行以外の日も含まれます。ルートや滑った時刻は表示されません。設定でオフにできます。", "The people on your trip see your results for each day, the trip and each season: days, vertical, runs, distance, time, top speed and highest point. Season results include days outside this trip. They don't see your route or when you skied. You can turn this off in Settings.") }
+    var rankWhat: String { t("同團的人會看到你單日、整趟和整季的成績：滑雪天數、垂降距離、趟數、滑行時間、滑行距離和最高速度。整季成績也包含這趟假期以外的日子。看不到路線和幾點去滑。可以在設定裡關閉。", "旅行のメンバーには、1日・旅行全体・シーズンごとの成績（滑走日数、標高差、本数、滑走時間、滑走距離、最高速度）が表示されます。シーズンの成績には、この旅行以外の日も含まれます。ルートや滑った時刻は表示されません。設定でオフにできます。", "The people on your trip see your results for each day, the trip and each season: days, vertical, runs, ski time, distance and top speed. Season results include days outside this trip. They don't see your route or when you skied. You can turn this off in Settings.") }
     var rankUnderstood: String { t("知道了，分享成績", "OK、共有する", "OK, share my results") }
     var rankDontShare: String { t("不分享", "共有しない", "Don't share") }
     var rankSharing: String { t("同團的人看得到你的成績，可以在設定裡關閉。名次只算手機記錄的部分，結束紀錄後更新。", "あなたの成績はメンバーに表示されています。設定でオフにできます。順位はスマホで記録した分だけで決まり、記録を終了すると更新されます。", "The others see your results. You can turn this off in Settings. Only what the phone recorded counts, and it updates after you end a recording.") }
@@ -161,25 +164,26 @@ extension AppStrings {
           "Added by hand: \(runs) \(runs == 1 ? "run" : "runs") · \(drop)")
     }
 
-    func rankLabel(_ by: RankBy) -> String {
+    func rankLabel(_ by: RankBy, oneDay: Bool) -> String {
         switch by {
         case .days: return rankDays
-        case .drop: return rankDrop
+        case .drop: return oneDay ? rankDayDrop : rankDrop
+        case .bestDrop: return rankBestDrop
         case .runs: return tripRuns
-        case .distance: return rankDistance
         case .time: return rankTime
+        case .distance: return oneDay ? rankDayDistance : rankDistance
+        case .bestDistance: return rankBestDistance
         case .speed: return rankSpeed
-        case .altitude: return rankAltitude
         }
     }
 
     func rankText(_ by: RankBy, _ value: Double, units: UnitSystem) -> String {
         switch by {
         case .days: return rankDayCount(Int(value.rounded()))
-        case .drop, .altitude: return UnitFormatter.formatElevation(value, units: units)
+        case .drop, .bestDrop: return UnitFormatter.formatElevation(value, units: units)
         case .runs: return rankRuns(Int(value.rounded()))
-        case .distance: return UnitFormatter.formatDistance(value, units: units)
         case .time: return rankDuration(minutes: Int((value / 60).rounded()))
+        case .distance, .bestDistance: return UnitFormatter.formatDistance(value, units: units)
         case .speed: return UnitFormatter.formatSpeed(value, units: units)
         }
     }
