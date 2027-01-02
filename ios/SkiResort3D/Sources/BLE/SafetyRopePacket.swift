@@ -16,6 +16,8 @@ struct SafetyRopePacket: Equatable {
     let eleM: Int
     let ageSec: Int
     let batteryPct: Int?
+    /// The sender stops the rope on purpose, so nobody has to worry. Older versions ignore it.
+    var isLeaving = false
 
     static let manufacturerId: UInt16 = 0x5352
     static let packetSize = 24
@@ -28,6 +30,7 @@ struct SafetyRopePacket: Equatable {
     static let flagSos: UInt8 = 0x02
     static let flagWait: UInt8 = 0x04
     static let flagHasGps: UInt8 = 0x08
+    static let flagLeaving: UInt8 = 0x10
 
     func encode() -> Data {
         var bytes = [UInt8](repeating: 0, count: Self.packetSize)
@@ -49,6 +52,7 @@ struct SafetyRopePacket: Equatable {
         if sosAlert { flags |= Self.flagSos }
         if waitForMe { flags |= Self.flagWait }
         if validGps { flags |= Self.flagHasGps }
+        if isLeaving { flags |= Self.flagLeaving }
         bytes[9] = flags
 
         let latE6 = validGps ? Int32((min(max(lat, -90.0), 90.0) * 1_000_000.0).rounded()) : 0
@@ -103,8 +107,17 @@ struct SafetyRopePacket: Equatable {
             lon: Double(lonE6) / 1_000_000.0,
             eleM: eleM,
             ageSec: ageSec,
-            batteryPct: battery
+            batteryPct: battery,
+            isLeaving: (flags & flagLeaving) != 0
         )
+    }
+
+    /// Android puts the packet after the two bytes of the manufacturer number.
+    static func decode(manufacturerData data: Data) -> SafetyRopePacket? {
+        let bytes = [UInt8](data)
+        guard bytes.count >= packetSize + 2,
+              UInt16(bytes[0]) | (UInt16(bytes[1]) << 8) == manufacturerId else { return nil }
+        return decode(Data(bytes[2..<(2 + packetSize)]))
     }
 
     static func computeTeamHash(ropeCode: String) -> UInt32 {
