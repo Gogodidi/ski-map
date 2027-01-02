@@ -320,6 +320,7 @@ class TeamViewModel(application: Application) : AndroidViewModel(application) {
                 title = strings.notificationTitle(team.name),
                 text = strings.notificationText(AzureTeamBackend.SHARING_HOURS),
                 stop = strings.notificationStop,
+                channel = strings.shareMine,
             ),
         )
         if (!started) backend.setSharingWithTeam(false)

@@ -104,6 +104,17 @@ extension AppStrings {
 
     func watchOverdue(_ time: String) -> String { String(format: t("已逾時 %@", "%@ 超過", "Overdue by %@"), time) }
     var watchDefaultLabel: String { t("滑雪／野雪行程", "スキー・BC", "Ski / BC trip") }
+    var watchPrivacyNote: String {
+        t("時間到時，這支手機會提醒你。不會把位置傳給家人。",
+          "時間になると、このiPhoneでお知らせします。家族に位置は送られません。",
+          "This phone reminds you when time is up. Your family is not sent your location.")
+    }
+    var watchReminderTitle: String { t("留守時間到了", "見守りの時間になりました", "Safety watch: time is up") }
+    func watchReminderBody(_ label: String) -> String {
+        String(format: t("「%@」的時間到了。請確認你平安，或延長時間。",
+                         "「%@」の時間になりました。無事を確認するか、時間を延長してください。",
+                         "Time is up for %@. Confirm you are safe, or add more time."), label)
+    }
     var watchStopConfirm: String { t("結束留守計時？", "見守りを終了しますか？", "End the safety watch?") }
 
     // MARK: sos.*

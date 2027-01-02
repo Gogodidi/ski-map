@@ -40,7 +40,7 @@ private struct WatchSessionContent: View {
 
                         VStack(spacing: GS.Space.s8) {
                             Button {
-                                watch.extendSession(minutes: 30)
+                                watch.extendSession(minutes: 30, strings: s)
                             } label: {
                                 Label(s.watchExtend, systemImage: "plus.circle")
                             }
@@ -58,6 +58,8 @@ private struct WatchSessionContent: View {
                         .listRowBackground(GS.Color.surface)
                     } header: {
                         Text(s.watchActive)
+                    } footer: {
+                        Text(s.watchPrivacyNote)
                     }
                 } else {
                     Section {
@@ -76,7 +78,7 @@ private struct WatchSessionContent: View {
                         .listRowBackground(GS.Color.surface)
 
                         Button {
-                            watch.startSession(label: labelText, durationMinutes: durationMinutes)
+                            watch.startSession(label: labelText, durationMinutes: durationMinutes, strings: s)
                         } label: {
                             Label(s.watchStart, systemImage: "timer")
                         }
@@ -85,6 +87,8 @@ private struct WatchSessionContent: View {
                         .listRowBackground(GS.Color.surface)
                     } header: {
                         Text(s.watchStartTitle)
+                    } footer: {
+                        Text(s.watchPrivacyNote)
                     }
                 }
             }

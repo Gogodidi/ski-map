@@ -55,7 +55,7 @@ data class TeamSharingState(
 )
 
 /** Notification text in the app's language. Without it the service uses its English default. */
-data class SharingNotice(val title: String, val text: String, val stop: String)
+data class SharingNotice(val title: String, val text: String, val stop: String, val channel: String)
 
 /**
  * In-process bridge letting [TeamLocationService] publish live GPS coordinates
@@ -153,8 +153,10 @@ class TeamLocationService : Service() {
                 intervalSec = intent.getIntExtra(EXTRA_INTERVAL_SEC, 5).coerceIn(3, 30)
                 autoStopMinutes = intent.getIntExtra(EXTRA_AUTO_STOP_MIN, 0).coerceAtLeast(0)
                 teamName = intent.getStringExtra(EXTRA_TEAM_NAME) ?: "Team"
-                notice = intent.getStringArrayExtra(EXTRA_NOTICE)?.takeIf { it.size == 3 }
-                    ?.let { SharingNotice(it[0], it[1], it[2]) }
+                notice = intent.getStringArrayExtra(EXTRA_NOTICE)?.takeIf { it.size == 4 }
+                    ?.let { SharingNotice(it[0], it[1], it[2], it[3]) }
+                // Renames the channel too: its name shows in the phone's notification settings.
+                createNotificationChannel()
                 startSharing()
             }
             ACTION_STOP -> stopSharingAndSelf()
@@ -345,7 +347,7 @@ class TeamLocationService : Service() {
         val mgr = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val ch = NotificationChannel(
             CHANNEL_ID,
-            "Team Location Sharing",
+            notice?.channel ?: "Team Location Sharing",
             NotificationManager.IMPORTANCE_LOW,
         )
         mgr.createNotificationChannel(ch)
@@ -414,7 +416,7 @@ class TeamLocationService : Service() {
                 putExtra(EXTRA_TEAM_NAME, teamName)
                 putExtra(EXTRA_INTERVAL_SEC, intervalSec)
                 putExtra(EXTRA_AUTO_STOP_MIN, autoStopMinutes)
-                notice?.let { putExtra(EXTRA_NOTICE, arrayOf(it.title, it.text, it.stop)) }
+                notice?.let { putExtra(EXTRA_NOTICE, arrayOf(it.title, it.text, it.stop, it.channel)) }
             }
             return runCatching { context.startForegroundService(intent) }.isSuccess
         }

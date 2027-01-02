@@ -136,6 +136,7 @@ struct TeamView: View {
             } label: {
                 TeamToolRow(systemImage: "timer", title: s.watchTitle) {
                     WatchStatusTrailing(watch: viewModel.watchSessionManager, strings: s)
+                        .layoutPriority(1)
                 }
             }
             .buttonStyle(.plain)
