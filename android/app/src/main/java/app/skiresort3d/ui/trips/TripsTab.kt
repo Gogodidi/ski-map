@@ -102,6 +102,8 @@ fun TripsTab(
     localeCode: String,
     t: TripStrings,
     onUseCode: (String) -> Unit,
+    /** The map covers this tab. */
+    mapIsOpen: Boolean,
     onOpenMap: (String) -> Unit,
     onPickLodging: (LodgingPick) -> Unit,
     onShowRoute: (TripRoute) -> Unit,
@@ -133,7 +135,6 @@ fun TripsTab(
     var joining by rememberSaveable { mutableStateOf(false) }
     var inviting by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf(false) }
-    var editingDay by rememberSaveable { mutableStateOf<String?>(null) }
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
@@ -190,7 +191,7 @@ fun TripsTab(
                 override fun openMap() = onOpenMap(trip.resortId)
                 override fun invite() { inviting = true }
                 override fun editTrip() { editing = true }
-                override fun editDay(date: LocalDate) { editingDay = date.toString() }
+                override fun editDay(date: LocalDate) = viewModel.editDay(DayDraft(trip.id, date, trip.day(date)))
                 override fun chooseLodging(date: LocalDate?) = onPickLodging(LodgingPick(trip.id, trip.resortId, date?.toString()))
                 override fun clearLodging(date: LocalDate?) { viewModel.saveLodging(trip.id, null, date?.toString()) }
                 override fun showRoute(route: TripRoute, date: LocalDate) {
@@ -219,21 +220,21 @@ fun TripsTab(
                 viewModel.change(trip.id, name, dates)
             }
         }
-        editingDay?.let(LocalDate::parse)?.takeIf { it in trip.dates }?.let { date ->
+        // Out of the way while the map is open, and back with what was typed once it closes.
+        viewModel.dayDraft?.takeIf { !mapIsOpen && it.tripId == trip.id && it.date in trip.dates }?.let { draft ->
+            val date = draft.date.toString()
             DayDialog(
                 trip = trip,
-                date = date,
+                draft = draft,
+                onChange = viewModel::editDay,
                 savedRoutes = routes.filter { it.resortId == trip.resortId },
                 busy = busy,
                 localeCode = localeCode,
                 t = t,
-                onDismiss = { editingDay = null },
-                onLodging = {
-                    editingDay = null
-                    onPickLodging(LodgingPick(trip.id, trip.resortId, date.toString()))
-                },
-                onClearLodging = { viewModel.saveLodging(trip.id, null, date.toString()) },
-                onSave = { day -> viewModel.saveDay(trip.id, date.toString(), day) { editingDay = null } },
+                onDismiss = { viewModel.editDay(null) },
+                onLodging = { onPickLodging(LodgingPick(trip.id, trip.resortId, date)) },
+                onClearLodging = { viewModel.saveLodging(trip.id, null, date) },
+                onSave = { viewModel.saveDay(draft) },
             )
         }
     }

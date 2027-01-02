@@ -135,7 +135,7 @@ struct TripStats: View {
     let strings: AppStrings
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 74), alignment: .leading)], alignment: .leading, spacing: GS.Space.s8) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), alignment: .leading)], alignment: .leading, spacing: GS.Space.s8) {
             stat(strings.tripRuns, "\(record.runs)")
             stat(strings.tripDown, UnitFormatter.formatElevation(record.dropM, units: units))
             stat(strings.tripDistance, UnitFormatter.formatDistance(record.distanceM, units: units))

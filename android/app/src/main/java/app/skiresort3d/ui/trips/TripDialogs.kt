@@ -395,7 +395,8 @@ fun InviteDialog(trip: SavedTrip, t: TripStrings, onDismiss: () -> Unit, onShare
 @Composable
 fun DayDialog(
     trip: SavedTrip,
-    date: LocalDate,
+    draft: DayDraft,
+    onChange: (DayDraft) -> Unit,
     savedRoutes: List<TripRoute>,
     busy: Boolean,
     localeCode: String,
@@ -403,12 +404,11 @@ fun DayDialog(
     onDismiss: () -> Unit,
     onLodging: () -> Unit,
     onClearLodging: () -> Unit,
-    onSave: (TripDay) -> Unit,
+    onSave: () -> Unit,
 ) {
-    // What was there when the person began: the service turns the change away if it is newer by then.
-    val before = remember { trip.day(date) }
-    var note by rememberSaveable { mutableStateOf(before.note) }
-    var route by remember { mutableStateOf(before.route) }
+    val date = draft.date
+    val before = draft.before
+    val route = draft.route
     var choosing by remember { mutableStateOf(false) }
     val author = trip.members.firstOrNull { it.id == before.by }?.name
     val stay = trip.me?.stayOn(date)
@@ -421,8 +421,8 @@ fun DayDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
-                    value = note,
-                    onValueChange = { note = it.take(MAX_NOTE) },
+                    value = draft.note,
+                    onValueChange = { onChange(draft.copy(note = it.take(MAX_NOTE))) },
                     label = { Text(t.note) },
                     placeholder = { Text(t.notePlaceholder) },
                     minLines = 2,
@@ -435,7 +435,7 @@ fun DayDialog(
                     Text(route?.title ?: t.noRoute, fontSize = 16.sp, color = AlpineInk)
                     Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                         TextButton(contentPadding = PaddingValues(0.dp), onClick = { choosing = !choosing }) { Text(t.chooseRoute, fontWeight = FontWeight.Bold) }
-                        if (route != null) TextButton(contentPadding = PaddingValues(0.dp), onClick = { route = null }) { Text(t.removeRoute) }
+                        if (route != null) TextButton(contentPadding = PaddingValues(0.dp), onClick = { onChange(draft.copy(route = null)) }) { Text(t.removeRoute) }
                     }
                     if (choosing) {
                         if (savedRoutes.isEmpty()) Text(t.noSavedRoutes, fontSize = 13.sp, lineHeight = 19.sp, color = AlpineMuted)
@@ -443,7 +443,7 @@ fun DayDialog(
                             Column(
                                 Modifier.fillMaxWidth().clickable {
                                     // Start and end are where its author stays, and the others need not know.
-                                    route = saved.copy(start = null, end = null)
+                                    onChange(draft.copy(route = saved.copy(start = null, end = null)))
                                     choosing = false
                                 }.padding(vertical = 10.dp),
                             ) {
@@ -462,7 +462,7 @@ fun DayDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = !busy, onClick = { onSave(before.copy(note = note.trim(), route = route)) }) { Text(t.save, fontWeight = FontWeight.Bold) }
+            TextButton(enabled = !busy, onClick = onSave) { Text(t.save, fontWeight = FontWeight.Bold) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(t.cancel) } },
     )
