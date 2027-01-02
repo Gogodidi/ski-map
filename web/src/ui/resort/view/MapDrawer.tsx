@@ -278,7 +278,8 @@ export function MapDrawer({
         onPointerCancel={() => {
           const drag = dragRef.current;
           dragRef.current = null;
-          if (drag && drag.at !== null) settle(drag.from, 0);
+          // Android gives up on a touch when the map keeps the page busy; the drag still counts
+          if (drag && drag.at !== null) settle(drag.at, drag.at - drag.from);
         }}
       >
         {canDrag && <span aria-hidden="true" className="md-grabber" />}

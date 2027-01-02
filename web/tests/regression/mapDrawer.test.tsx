@@ -54,6 +54,19 @@ const drawer = (sheet: SheetSnap, extra: Partial<Parameters<typeof MapDrawer>[0]
 );
 
 describe('map drawer', () => {
+  it('still opens when the phone breaks off the drag halfway', () => {
+    const onSheet = vi.fn();
+    wrap(drawer('summary', { onSheet }));
+    const head = screen.getByRole('region').querySelector('.md-head') as HTMLElement;
+    head.setPointerCapture = () => {};
+    const at = (clientY: number) => ({ pointerId: 1, clientY });
+    fireEvent.pointerDown(head, at(700));
+    fireEvent.pointerMove(head, at(600));
+    fireEvent.pointerMove(head, at(200));
+    fireEvent.pointerCancel(head, at(0));
+    expect(onSheet).toHaveBeenCalledWith('expand');
+  });
+
   it('opens fully while typing in a page, so the keyboard does not cover the field', () => {
     vi.useFakeTimers();
     const onRest = vi.fn();
