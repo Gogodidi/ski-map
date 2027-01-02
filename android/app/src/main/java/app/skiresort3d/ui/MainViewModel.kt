@@ -325,6 +325,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { settingsRepository.setUnitSystem(unitSystem) }
     }
 
+    fun setRecordingActivity(activity: String) {
+        viewModelScope.launch { settingsRepository.setRecordingActivity(activity) }
+    }
+
     fun setResortSort(mode: ResortSortMode) {
         viewModelScope.launch { settingsRepository.setResortSort(mode) }
     }
