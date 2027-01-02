@@ -2182,6 +2182,7 @@ export function Resort3dViewClean({
 
   const height = viewportHeight ?? 0;
   const short = !mobile && height > 0 && height < 500;
+  const cachedForecast = forecastCacheLabel(m, format, forecast);
   const sideTop = short || showBack ? (short ? 12 : safeArea.top + 4) + 56 : safeArea.top + 14;
 
   const bottomEdge = isReplayMode
@@ -2459,7 +2460,8 @@ export function Resort3dViewClean({
               onSheet={setSheet}
               hidden={!drawerVisible}
               title={shortTitle}
-              status={forecastCacheLabel(m, format, forecast) ?? (embedded ? m.dock.offlineReady : null)}
+              status={cachedForecast ?? (embedded ? m.dock.offlineReady : null)}
+              statusOptional={!cachedForecast}
               tabs={drawerTabs}
               tab={tab}
               onTab={openTab}

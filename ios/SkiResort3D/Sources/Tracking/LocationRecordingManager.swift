@@ -43,6 +43,7 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
     private var isTeamSharing = false
     private var powerMode = RecordingPowerMode.standard
     private var forgotten: ForgottenRecording?
+    private var clock: RecordingClock?
     private var counter: LiveDayCounter?
     /// The recording should be ended, because the person seems to have forgotten it.
     var onForgotten: (() -> Void)?
@@ -50,6 +51,9 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
     /// again, so that teammates do not take someone who stands still for someone without a connection.
     private static let quietTooLong: TimeInterval = 45
     private var isFamilySharing = false
+
+    /// From here the recorded time counts up to now: the start, moved on by every pause. Nil while paused.
+    var runningSince: Date? { clock?.runningSince }
 
     init(database: SkiResortDatabase = .shared, packRepository: PackRepository = .shared) {
         self.database = database
@@ -189,6 +193,7 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
         )
 
         activeTrack = track
+        clock = RecordingClock(startedAt: Date(timeIntervalSince1970: Double(nowMs) / 1000))
         recordingState = .recording
         recordsMotion = activityType == .ski && powerMode == .standard
         if recordsMotion { motion.start(trackId: track.id) }
@@ -212,8 +217,8 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
             Task { @MainActor in
                 guard let self else { return }
                 self.checkEverySecond()
-                guard self.recordingState == .recording, let start = self.activeTrack?.startTimeMs else { return }
-                self.liveElapsedSec = max(0, (Int64(Date().timeIntervalSince1970 * 1000) - start) / 1000)
+                guard self.recordingState == .recording, let clock = self.clock else { return }
+                self.liveElapsedSec = clock.elapsedSec(at: Date())
             }
         }
     }
@@ -231,8 +236,11 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
 
     func pauseRecording() {
         guard recordingState == .recording else { return }
+        let now = Date()
+        clock?.pause(at: now)
+        if let clock { liveElapsedSec = clock.elapsedSec(at: now) }
         recordingState = .paused
-        forgotten?.paused(true, at: Date())
+        forgotten?.paused(true, at: now)
         pendingBreakFlag = true
         motion.pause()
         // Everything skied up to the pause, not only up to the last count.
@@ -246,8 +254,10 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
 
     func resumeRecording() {
         guard recordingState == .paused else { return }
+        let now = Date()
+        clock?.resume(at: now)
         recordingState = .recording
-        forgotten?.paused(false, at: Date())
+        forgotten?.paused(false, at: now)
         pendingBreakFlag = true
         if recordsMotion, let track = activeTrack { motion.start(trackId: track.id) }
     }
@@ -256,6 +266,7 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
         guard var track = activeTrack else { return nil }
         recordingState = .idle
         forgotten = nil
+        clock = nil
         counter = nil
         recordingTimer?.invalidate()
         recordingTimer = nil

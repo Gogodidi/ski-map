@@ -80,6 +80,7 @@ import app.skiresort3d.ui.theme.AlpineBorder
 import app.skiresort3d.ui.theme.AlpineIce
 import app.skiresort3d.ui.theme.AlpineInk
 import app.skiresort3d.ui.theme.AlpineMuted
+import app.skiresort3d.ui.theme.listPadding
 import java.time.LocalDate
 
 /** What a trip's page can ask for. */
@@ -145,7 +146,7 @@ internal fun TripScreen(
         LazyColumn(
             state = rememberLazyListState(initialFirstVisibleItemIndex = todayAt),
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 24.dp),
+            contentPadding = listPadding(horizontal = 14.dp, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (offline) item(key = "offline") { Text(t.offlineView, fontSize = 13.sp, color = AlpineMuted, modifier = Modifier.padding(horizontal = 4.dp)) }

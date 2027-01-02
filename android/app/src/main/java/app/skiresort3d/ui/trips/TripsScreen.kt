@@ -3,7 +3,6 @@ package app.skiresort3d.ui.trips
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -57,6 +56,7 @@ import app.skiresort3d.ui.theme.AlpineIce
 import app.skiresort3d.ui.theme.AlpineInk
 import app.skiresort3d.ui.theme.AlpineMuted
 import coil.compose.AsyncImage
+import app.skiresort3d.ui.theme.listPadding
 import java.time.LocalDate
 
 /** The second tab: ski trips first, the mountain planner below them. */
@@ -97,7 +97,7 @@ fun TripsScreen(
         )
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 24.dp),
+            contentPadding = listPadding(horizontal = 14.dp, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(ahead, key = { it.id }) { trip -> TripCard(trip, resorts[trip.resortId], photos, today, localeCode, t) { onOpen(trip) } }

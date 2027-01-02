@@ -251,7 +251,8 @@ function ExploreMobileSheetView({
   const toTranslate = (heightExpr: string) => `translateY(calc(100% - ${heightExpr}))`;
   const sheetTransform = (state: ExploreMobileSheet) =>
     state === 'fold'
-      ? toTranslate('calc(32px + max(4px, env(safe-area-inset-bottom)))')
+      ? // The handle and, whole, the first row of tools under it.
+        toTranslate('calc(46px + max(4px, env(safe-area-inset-bottom)))')
       : toTranslate(`${snapHeights[state]}px`);
 
   const currentSnapHeight = snapHeights[sheet];
