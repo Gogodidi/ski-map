@@ -36,6 +36,14 @@ During a safety watch a skier can send family a link. Without the app it shows, 
 | `POST watch/{id}/end` | Phone: delete the position and stop the link |
 | `GET watch` | Page: what family sees |
 
+## What is open today
+
+`GET conditions/paradiski` says which lifts and runs of Les Arcs and La Plagne are open now, read from the two resorts' own websites. No account and no key. It keeps one answer for 5 minutes, so the websites get few requests however many phones ask.
+
+- **Status:** `open`, `part` (partly), `soon` (planned for today, not open yet), `closed` or `unknown`. La Plagne does not say before opening time whether a closed line will open, so that is `unknown`.
+- **Age:** every source carries the time it was read (`at`). If a website fails or changes, the last good answer stays with its old time, and the app shows `unknown` once it is too old.
+- **Terms:** both websites reserve their content. If a resort asks to stop, remove its entry from `SOURCES` in `src/conditions.js` and deploy; the apps then show `unknown`.
+
 ```bash
 node build-maps.mjs                      # maps of the family page
 npm ci && npm test                       # against Azurite

@@ -3,7 +3,9 @@ import { DefaultAzureCredential } from '@azure/identity';
 import { clientKey, createApi } from './api.js';
 import { TableStore } from './store.js';
 
-const api = createApi(TableStore.fromEnv(process.env, () => new DefaultAzureCredential()));
+const api = createApi(TableStore.fromEnv(process.env, () => new DefaultAzureCredential()), {
+  log: (message) => console.warn(`conditions: ${message}`),
+});
 
 /** Reads at most `max` bytes, also when the sender does not say how long the body is. */
 async function readText(request, max) {

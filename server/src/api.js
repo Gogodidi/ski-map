@@ -1,5 +1,6 @@
 import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { ApiError, RateLimiter, cleanText, fail, inRange, sha256 } from './common.js';
+import { createConditions } from './conditions.js';
 import { loadPages } from './pages.js';
 import { createWatches, isWatch } from './watch.js';
 
@@ -147,11 +148,12 @@ function view(state, meId, now) {
   };
 }
 
-export function createApi(store, { clock = Date.now } = {}) {
+export function createApi(store, { clock = Date.now, fetcher, log } = {}) {
   const badCodes = new RateLimiter(20, 10 * 60 * 1000);
   const creates = new RateLimiter(20, 60 * 60 * 1000);
   const watches = createWatches(store);
   const page = loadPages();
+  const conditions = createConditions({ clock, fetcher, log });
 
   async function load(code) {
     const state = splitRows(await store.readTeam(code));
@@ -378,6 +380,15 @@ export function createApi(store, { clock = Date.now } = {}) {
     const parts = req.path.split('/').filter(Boolean);
     const method = req.method.toUpperCase();
     if (parts[0] === 'health' && method === 'GET') return { status: 200, json: { ok: true } };
+    if (parts[0] === 'conditions' && parts[1] === 'paradiski' && parts.length === 2 && method === 'GET') {
+      return {
+        status: 200,
+        bytes: Buffer.from(JSON.stringify(await conditions())),
+        type: 'application/json',
+        // Public, and read by the map inside the apps, which runs on an address of its own
+        headers: { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=60' },
+      };
+    }
     if (parts[0] === 'family' && method === 'GET') return page(parts.join('/')) ?? fail(404, 'not_found');
     if (parts[0] === 'watch' && parts.length === 1 && method === 'GET') return watches.view(req, now);
     if (parts[0] !== 'teams' && parts[0] !== 'watch') fail(404, 'not_found');

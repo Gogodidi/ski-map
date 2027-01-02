@@ -27,6 +27,7 @@ import type {
   PisteMapResponse,
   Poi,
 } from '../types/pack.ts';
+import { getLevelKey } from '../ui/resort/view/resortViewTypes.ts';
 import type {
   CatalogEntry,
   EndpointAt,
@@ -57,6 +58,13 @@ import {
   placeLabels,
   type ScreenRect,
 } from './mapNames.ts';
+import {
+  maxRunsOnScreen,
+  runLabelDistance,
+  runLabelPriority,
+  type RunLabel,
+} from './runLabels.ts';
+import type { RunStatus } from '../data/resortConditions.ts';
 
 interface ManifestWithHome extends PackManifest {
   home?: { x: number; y: number; z: number; a: number; t: number };
@@ -85,6 +93,16 @@ interface NamePinItem {
 
 interface PlacePinItem extends NamePinItem {
   exit: boolean;
+  kind: MapPlaceKind;
+  label: string;
+}
+
+interface RunPinItem extends NamePinItem {
+  run: RunLabel;
+  anchors: THREE.Vector3[];
+  /** Width without the mark for open or closed. */
+  nameWidth: number;
+  mark: HTMLSpanElement;
 }
 
 interface PeakPinItem extends NamePinItem {
@@ -117,6 +135,17 @@ const NAME_ICONS: Record<MapPlaceKind, string> = {
   station: nameIcon('<path d="M3 1h6a1 1 0 0 1 1 1v5.5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1zm.5 1.5v2.5h5V2.5zM3 9.3h6l1 2H2z"/>'),
   lift: nameIcon('<path d="M.5 2.6 11.5.9v1.3L6.6 3v1.3H9a1 1 0 0 1 1 1V10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5.3a1 1 0 0 1 1-1h2.4V3.2L.5 3.9z"/>'),
 };
+const statusMark = (body: string) =>
+  `<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5.4"/>${body}</svg>`;
+/** The shape says it too, for people who do not see the colours apart. */
+const STATUS_MARKS: Record<RunStatus, string> = {
+  open: statusMark('<path d="M3.4 6.2 5.3 8l3.4-3.9"/>'),
+  soon: statusMark('<path d="M6 3.2V6l1.9 1.2"/>'),
+  part: statusMark('<path d="M6 2.6a3.4 3.4 0 0 1 0 6.8z" class="is-solid"/>'),
+  closed: statusMark('<path d="M3.9 3.9l4.2 4.2M8.1 3.9 3.9 8.1"/>'),
+  unknown: statusMark('<path d="M3.8 6h4.4"/>'),
+};
+const RUN_STATUSES: readonly RunStatus[] = ['open', 'part', 'soon', 'closed', 'unknown'];
 /** Frames between two checks of whether a ridge hides a name. */
 const TERRAIN_CHECK_FRAMES = 3;
 /** Time between two looks at where the buttons over the map are. */
@@ -289,6 +318,9 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
   let peakPins: PeakPinItem[] = [];
   let spotPins: SpotPinItem[] = [];
   let placePins: PlacePinItem[] = [];
+  let runPins: RunPinItem[] = [];
+  let namedLifts = new Set<string>();
+  let runStatuses: Readonly<Record<string, RunStatus>> | null = null;
   let poiPins: PoiPinItem[] = [];
   let nearRadiusM = 4096;
   let nameLocale = 'zh-TW';
@@ -313,6 +345,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
     trails: false,
     roads: false,
     labels: false,
+    runNames: false,
     parking: false,
     lodging: false,
     spots: false,
@@ -473,6 +506,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
       height: number;
       priority: number;
       isName: boolean;
+      isRun?: boolean;
       transform: string;
     }
 
@@ -516,7 +550,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
       bottom: h - currentInsets.bottom,
     };
     const reach = nameReach(overviewDistance(w, h, currentInsets.left));
-    const addName = (item: NamePinItem, index: number, isName: boolean) => {
+    const addName = (item: NamePinItem, index: number, isName: boolean, isRun = false) => {
       const dist = camera.position.distanceTo(item.worldPos);
       const spot = dist <= item.maxDist * reach ? projectToScreen(item.worldPos, w, h) : null;
       const screen = spot && fitName(spot, item.width, item.isArea, nameView, nameCovers);
@@ -524,7 +558,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
         hidden.push(item.el);
         return;
       }
-      if (isName && sampler && (item.hiddenByTerrain === null || index % TERRAIN_CHECK_FRAMES === nameFrame)) {
+      if ((isName || isRun) && sampler && (item.hiddenByTerrain === null || index % TERRAIN_CHECK_FRAMES === nameFrame)) {
         const heights = sampler;
         item.hiddenByTerrain = isBehindTerrain(camera.position, item.worldPos, (x, z) =>
           heights.sampleHeight(x, z),
@@ -544,6 +578,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
         // A name already on screen keeps its place, so names do not blink while the map moves
         priority: item.priority + (shown ? 3 : 0),
         isName,
+        isRun,
         transform: `translate(${screen.sx.toFixed(1)}px, ${screen.sy.toFixed(1)}px) translate(-50%, -50%)`,
       });
     };
@@ -559,8 +594,44 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
       addName(item, i, true);
     });
     placePins.forEach((item, i) => {
-      if (currentLayers.labels || item.exit) addName(item, i, !item.exit);
+      // A big lift can also be a landmark: its own label on the line says it already
+      const twice = item.kind === 'lift' && currentLayers.runNames && currentLayers.lifts && namedLifts.has(item.label);
+      if ((currentLayers.labels && !twice) || item.exit) addName(item, i, !item.exit);
       else hidden.push(item.el);
+    });
+    const runMargin = 24;
+    const inView = (pos: THREE.Vector3) => {
+      const s = projectToScreen(pos, w, h);
+      return Boolean(
+        s &&
+          s.sx > nameView.left + runMargin &&
+          s.sx < nameView.right - runMargin &&
+          s.sy > nameView.top + runMargin &&
+          s.sy < nameView.bottom - runMargin,
+      );
+    };
+    runPins.forEach((item, i) => {
+      const lineShown = item.run.kind === 'lift' ? currentLayers.lifts : currentLayers.pistes;
+      if (
+        !currentLayers.runNames ||
+        !lineShown ||
+        camera.position.distanceTo(item.worldPos) > item.maxDist * reach + item.run.lengthM
+      ) {
+        hidden.push(item.el);
+        return;
+      }
+      // Close up, the middle of a long run is often off the screen: name the part that is on it
+      if (item.anchors.length > 1 && (item.hiddenByTerrain || !inView(item.worldPos))) {
+        const start = item.anchors.indexOf(item.worldPos);
+        for (let k = 1; k < item.anchors.length; k++) {
+          const next = item.anchors[(start + k) % item.anchors.length];
+          if (!inView(next)) continue;
+          item.worldPos = next;
+          item.hiddenByTerrain = null;
+          break;
+        }
+      }
+      addName(item, i, false, true);
     });
 
     // Spot pins (selected = 200, normal = 60)
@@ -624,7 +695,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
 
     for (const el of hidden) el.style.display = 'none';
 
-    const kept = placeLabels(candidates, maxNamesOnScreen(w));
+    const kept = placeLabels(candidates, maxNamesOnScreen(w), maxRunsOnScreen(w));
     for (const entry of candidates) {
       if (!kept.has(entry)) {
         entry.el.style.display = 'none';
@@ -801,6 +872,48 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
     text.textContent = label;
     el.appendChild(text);
     return { el, width: estimateLabelWidth(label, rank === 1 ? 13 : 11.5, kind === 'resort' ? 36 : 24) };
+  };
+
+  const showRunStatus = (item: RunPinItem) => {
+    const states = runStatuses ? item.run.ids.map((id) => runStatuses![id] ?? 'unknown') : [];
+    const state = RUN_STATUSES.find((s) => states.includes(s)) ?? null;
+    for (const s of RUN_STATUSES) item.el.classList.toggle(`is-${s}`, s === state);
+    item.mark.innerHTML = state ? STATUS_MARKS[state] : '';
+    item.width = item.nameWidth + (state ? 15 : 0);
+  };
+
+  const buildRunPins = () => {
+    for (const item of runPins) item.el.remove();
+    const labels = pisteGraph?.runLabels() ?? [];
+    namedLifts = new Set(labels.filter((l) => l.kind === 'lift').map((l) => l.name));
+    runPins = labels.map((run) => {
+      const el = document.createElement('div');
+      el.className = `ski3d-run is-${run.kind === 'lift' ? 'lift' : getLevelKey(run.level)}`;
+      if (run.kind === 'lift') el.innerHTML = NAME_ICONS.lift;
+      const text = document.createElement('span');
+      text.textContent = run.name;
+      const mark = document.createElement('span');
+      mark.className = 'ski3d-run-mark';
+      el.append(text, mark);
+      labelLayer.appendChild(el);
+      const anchors = run.anchors.map(([x, y, z]) => new THREE.Vector3(x, y + 6, z));
+      const nameWidth = estimateLabelWidth(run.name, 11, run.kind === 'lift' ? 30 : 16);
+      const item: RunPinItem = {
+        run,
+        el,
+        mark,
+        anchors,
+        worldPos: anchors[0],
+        maxDist: runLabelDistance(run),
+        priority: runLabelPriority(run),
+        nameWidth,
+        width: nameWidth,
+        isArea: false,
+        hiddenByTerrain: null,
+      };
+      showRunStatus(item);
+      return item;
+    });
   };
 
   const buildPeakPins = () => {
@@ -1140,6 +1253,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
         document.documentElement.lang || 'zh-TW',
       );
       scene.add(pisteGraph.root);
+      buildRunPins();
       structuresRig?.setClearZones?.(pisteGraph.stationClearZones);
       applyLayerVisibility();
     },
@@ -1171,6 +1285,8 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
         placePins.push({
           ...pin,
           exit,
+          kind,
+          label,
           worldPos: new THREE.Vector3(x, y, z),
           maxDist: exit ? Infinity : nameMaxDistance(kind, rank),
           priority: exit ? 110 : namePriority(kind, rank),
@@ -1178,6 +1294,15 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
           hiddenByTerrain: exit ? false : null,
         });
       }
+    },
+
+    runLabels() {
+      return runPins.map((item) => item.run);
+    },
+
+    setRunStatus(statuses) {
+      runStatuses = statuses;
+      for (const item of runPins) showRunStatus(item);
     },
 
     setNameCovers(read) {

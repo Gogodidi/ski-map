@@ -437,30 +437,27 @@ private struct GSPressedTrait: ViewModifier {
     }
 }
 
-/// MAP-SPEC back button: 48 tall, radius 24, arrow plus text, overlay color.
+/// Map back button: a quiet 34 pt disc with only an arrow, so it is not pressed by accident.
+/// Same place and size as the page's own `.mc-back`: 44 pt to touch, in a 48 pt tall row.
 struct GSBackButton: View {
     let title: String
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: GS.Space.s4) {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 17, weight: .semibold))
-                Text(title)
-                    .font(GS.Font.headline)
-                    .lineLimit(1)
-            }
-            .foregroundColor(GS.Color.text)
-            .padding(.leading, GS.Space.s12)
-            .padding(.trailing, GS.Space.s16)
-            .frame(minHeight: GS.Size.tapMin)
-            .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(GS.Color.overlay))
-            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(GS.Color.overlayBorder, lineWidth: 1))
-            .gsShadow(GS.Shadow.overlay)
-            .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            Image(systemName: "arrow.left")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(GS.Color.text2)
+                .frame(width: 34, height: 34)
+                .background(Circle().fill(GS.Color.overlay.opacity(0.72)))
+                .overlay(Circle().strokeBorder(GS.Color.overlayBorder, lineWidth: 1))
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .padding(.vertical, 2)
+        .padding(.leading, -5)
     }
 }
 
