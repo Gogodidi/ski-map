@@ -130,7 +130,7 @@ struct RecordsView: View {
                 Text(viewModel.importErrorMessage ?? "")
             }
             .alert(
-                s.recordsAlreadyImported,
+                viewModel.alreadyImportedGotMore ? s.recordsFilledIn : s.recordsAlreadyImported,
                 isPresented: Binding(
                     get: { viewModel.alreadyImportedTitle != nil },
                     set: { if !$0 { viewModel.alreadyImportedTitle = nil } }

@@ -91,7 +91,7 @@ struct GarminView: View {
         } footer: {
             VStack(alignment: .leading, spacing: GS.Space.s4) {
                 if let problem = garmin.problem { warning(problem) }
-                if let result = garmin.lastResult, garmin.problem == nil || result.added > 0 {
+                if let result = garmin.lastResult, garmin.problem == nil || result.added + result.filledIn > 0 {
                     Text(strings.garminResult(result)).font(GS.Font.footnote)
                 }
             }

@@ -131,18 +131,20 @@ class GarminApiClient(private val baseUrl: String = "https://personal.connectapi
     }
 }
 
-enum class GarminImportOutcome { ADDED, ALREADY_RECORDED, NOTHING_TO_SHOW }
-
-interface GarminImporter {
-    /** Whether a recording on this phone already covers that time. */
-    suspend fun isRecorded(span: LongRange): Boolean
-    suspend fun add(zip: ByteArray, activity: GarminActivity): GarminImportOutcome
+enum class GarminImportOutcome {
+    ADDED,
+    /** The phone recorded that time too, and got the parts it lacked. */
+    FILLED_IN,
+    ALREADY_RECORDED,
+    NOTHING_TO_SHOW,
+    /** The phone is still recording that time. */
+    WAITING,
 }
 
-/** The phone and the watch recorded the same skiing when they share half of the shorter recording. */
-fun isSameOuting(a: LongRange, b: LongRange): Boolean {
-    val shared = minOf(a.last, b.last) - maxOf(a.first, b.first)
-    return shared > 0 && shared * 2 >= minOf(a.last - a.first, b.last - b.first)
+interface GarminImporter {
+    /** Whether the phone is still recording that time. Only its whole recording shows what it lacks. */
+    fun mustWait(span: LongRange): Boolean
+    suspend fun add(zip: ByteArray, activity: GarminActivity): GarminImportOutcome
 }
 
 /** The first track file in a ZIP archive with its name, or null without one. */
@@ -174,7 +176,13 @@ class DeviceGarminStorage(context: Context) : GarminStorage {
         set(value) = prefs.edit().putStringSet("done", value.map { it.toString() }.toSet()).apply()
 }
 
-data class GarminResult(val added: Int = 0, val alreadyRecorded: Int = 0, val unreadable: Int = 0)
+data class GarminResult(
+    val added: Int = 0,
+    val filledIn: Int = 0,
+    val alreadyRecorded: Int = 0,
+    val waiting: Int = 0,
+    val unreadable: Int = 0,
+)
 
 data class GarminState(
     val isConnected: Boolean = false,
@@ -235,6 +243,11 @@ class GarminConnect(
         sync()
     }
 
+    /** What had to wait for the phone's recording comes in now. */
+    suspend fun recordingEnded() {
+        if ((_state.value.lastResult?.waiting ?: 0) > 0) sync()
+    }
+
     suspend fun sync() {
         val key = storage.key ?: return
         if (_state.value.isSyncing) return
@@ -245,8 +258,8 @@ class GarminConnect(
             for (activity in skiing(key)) {
                 if (activity.activityId in storage.done) continue
                 val span = activity.span
-                if (span != null && importer.isRecorded(span)) {
-                    result = result.copy(alreadyRecorded = result.alreadyRecorded + 1)
+                if (span != null && importer.mustWait(span)) {
+                    result = result.copy(waiting = result.waiting + 1)
                     continue
                 }
                 val zip = withToken(key) { api.download(it, activity.activityId) }
@@ -262,10 +275,12 @@ class GarminConnect(
                 when (outcome) {
                     GarminImportOutcome.ADDED -> result = result.copy(added = result.added + 1)
                     GarminImportOutcome.ALREADY_RECORDED -> result = result.copy(alreadyRecorded = result.alreadyRecorded + 1)
+                    GarminImportOutcome.FILLED_IN -> result = result.copy(filledIn = result.filledIn + 1)
+                    GarminImportOutcome.WAITING -> result = result.copy(waiting = result.waiting + 1)
                     GarminImportOutcome.NOTHING_TO_SHOW -> Unit
                     null -> result = result.copy(unreadable = result.unreadable + 1)
                 }
-                if (outcome == GarminImportOutcome.ADDED || outcome == GarminImportOutcome.NOTHING_TO_SHOW) {
+                if (outcome != null && outcome != GarminImportOutcome.WAITING) {
                     storage.done += activity.activityId
                 }
             }

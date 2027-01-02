@@ -67,16 +67,17 @@ private final class FakeGarmin: GarminApi, @unchecked Sendable {
 }
 
 private final class FakeImporter: GarminImporting, @unchecked Sendable {
-    var recorded: [ClosedRange<Int64>] = []
+    var recordingSince: Int64?
+    var outcome = GarminImportOutcome.added
     var broken: Set<Int64> = []
     var added: [Int64] = []
 
-    func isRecorded(_ span: ClosedRange<Int64>) async -> Bool { recorded.contains { $0.overlaps(span) } }
+    func mustWait(_ span: ClosedRange<Int64>) -> Bool { recordingSince.map { $0 <= span.upperBound } ?? false }
 
     func add(_ zip: Data, of activity: GarminActivity) async throws -> GarminImportOutcome {
         if broken.contains(activity.activityId) { throw GarminProblem.unexpected }
         added.append(activity.activityId)
-        return .added
+        return outcome
     }
 }
 
@@ -154,17 +155,34 @@ final class GarminTests: XCTestCase {
         XCTAssertEqual(importer.added, [205])
     }
 
-    func testLeavesOutWhatThePhoneRecorded() async {
+    func testWhatThePhoneRecordedTooIsSettledOnceAndStaysAway() async {
         api.list = [activity(1)]
-        importer.recorded = [activity(1).span!]
+        for (outcome, result) in [
+            (GarminImportOutcome.alreadyRecorded, GarminConnect.Result(alreadyRecorded: 1)), (.filledIn, .init(filledIn: 1)),
+        ] {
+            importer.outcome = outcome
+            defaults.removeObject(forKey: "garmin.v1.done")
+            let garmin = connect()
+            await garmin.connect(key: "good")
+            XCTAssertEqual(garmin.lastResult, result)
+            // Also when the phone's recording has been deleted since.
+            importer.outcome = .added
+            await garmin.sync()
+            XCTAssertEqual(garmin.lastResult, .init())
+        }
+        XCTAssertEqual(importer.added, [1, 1])
+    }
+
+    func testWaitsForTheRecordingThatIsStillRunning() async {
+        api.list = [activity(1), activity(2, start: "2027-02-14 06:00:00")]
+        importer.recordingSince = activity(1).span!.lowerBound + 60_000
         let garmin = connect()
         await garmin.connect(key: "good")
-        XCTAssertEqual(garmin.lastResult, .init(alreadyRecorded: 1))
-        XCTAssertEqual(api.downloads, [])
-        // Without the phone's recording, the watch's can come in after all.
-        importer.recorded = []
+        XCTAssertEqual(importer.added, [2])
+        XCTAssertEqual(garmin.lastResult, .init(added: 1, waiting: 1))
+        importer.recordingSince = nil
         await garmin.sync()
-        XCTAssertEqual(importer.added, [1])
+        XCTAssertEqual(importer.added, [2, 1])
     }
 
     func testABrokenFileDoesNotHoldUpTheOthers() async {
@@ -227,12 +245,5 @@ final class GarminTests: XCTestCase {
         XCTAssertEqual(season("2027-02-28"), "2026-09-01 2027-03-01")
         XCTAssertEqual(season("2026-12-31"), "2026-09-01 2027-01-01")
         XCTAssertEqual(season("2026-08-31"), "2025-09-01 2026-09-01")
-    }
-
-    func testSameOutingNeedsHalfOfTheShorterRecording() {
-        XCTAssertTrue(GarminImporter.isSameOuting(0...100, 40...60))
-        XCTAssertTrue(GarminImporter.isSameOuting(0...100, 50...200))
-        XCTAssertFalse(GarminImporter.isSameOuting(0...100, 80...200))
-        XCTAssertFalse(GarminImporter.isSameOuting(0...100, 100...200))
     }
 }

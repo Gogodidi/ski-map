@@ -61,10 +61,10 @@ enum TrackFileImporter {
         fileExtension: String,
         title: String,
         activityType: String = "ski",
+        trackId: String = UUID().uuidString,
         repository: PackRepository = .shared
     ) throws -> ImportedTrackResult {
         let ext = fileExtension.lowercased()
-        let trackId = UUID().uuidString
         let rawPoints: [TrackPoint]
         switch ext {
         case "gpx":

@@ -41,6 +41,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -62,6 +65,7 @@ data class TrackDetailState(
 sealed interface RecordsToastEvent {
     data class ImportSuccess(val title: String, val pointCount: Int) : RecordsToastEvent
     data class AlreadyImported(val title: String) : RecordsToastEvent
+    data class FilledIn(val title: String) : RecordsToastEvent
     data object ImportFailed : RecordsToastEvent
 }
 
@@ -87,13 +91,19 @@ class RecordsViewModel(application: Application) : AndroidViewModel(application)
     private val _toastEvent = MutableStateFlow<RecordsToastEvent?>(null)
     val toastEvent: StateFlow<RecordsToastEvent?> = _toastEvent.asStateFlow()
 
-    private val garmin = GarminConnect(GarminApiClient(), TrackGarminImporter(trackRepo, packRepo), DeviceGarminStorage(appContext))
+    private val garmin = GarminConnect(GarminApiClient(), TrackGarminImporter(trackRepo, packRepo) {
+        activeRecording.value.takeIf { it.status != RecordingStatus.IDLE }?.startedAtMs
+    }, DeviceGarminStorage(appContext))
     val garminState = garmin.state
 
     private var detailLoadJob: Job? = null
 
     init {
         checkUnfinishedTrack()
+        viewModelScope.launch {
+            // Once at the start too: a recording can end without this screen.
+            activeRecording.map { it.status == RecordingStatus.IDLE }.distinctUntilChanged().filter { it }.collect { phoneRecordingEnded() }
+        }
     }
 
     fun checkUnfinishedTrack() {
@@ -102,6 +112,11 @@ class RecordsViewModel(application: Application) : AndroidViewModel(application)
                 _unfinishedTrack.value = trackRepo.findLatestUnfinishedTrack()
             }
         }
+    }
+
+    private suspend fun phoneRecordingEnded() {
+        trackRepo.joinWatchDays()
+        garmin.recordingEnded()
     }
 
     fun connectGarmin(key: String) {
@@ -157,6 +172,7 @@ class RecordsViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             trackRepo.recomputeAndSaveStats(trackId, markFinished = true)
             _unfinishedTrack.value = null
+            trackRepo.joinWatchDays()
         }
     }
 
@@ -211,6 +227,7 @@ class RecordsViewModel(application: Application) : AndroidViewModel(application)
     fun switchActivityType(trackId: String, newType: String) {
         viewModelScope.launch {
             showAnalysis(trackRepo.recompute(trackId, activityTypeOverride = newType))
+            trackRepo.joinWatchDays()
         }
     }
 
@@ -288,6 +305,7 @@ class RecordsViewModel(application: Application) : AndroidViewModel(application)
     fun importFromUri(uri: Uri, openAfterImport: Boolean = true) {
         viewModelScope.launch {
             var existing: TrackEntity? = null
+            var gotMore = false
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     val picked = appContext.contentResolver.openInputStream(uri)?.use { it.readBytes() }
@@ -299,6 +317,13 @@ class RecordsViewModel(application: Application) : AndroidViewModel(application)
                     if (parsed.points.isEmpty()) return@runCatching null
                     existing = trackRepo.findSameTrack(parsed.points)
                     if (existing != null) return@runCatching null
+                    // The same skiing from another app or a watch.
+                    val sameTime = trackRepo.fillIn(parsed.points.sortedBy { it.timestampMs })
+                    if (sameTime.isNotEmpty()) {
+                        gotMore = sameTime.values.any { it }
+                        existing = trackRepo.getTrack((sameTime.entries.firstOrNull { it.value } ?: sameTime.entries.first()).key)
+                        return@runCatching null
+                    }
 
                     val fallbackTitle = fileName?.substringBeforeLast('.')?.takeIf { it.isNotBlank() } ?: "Imported Track"
                     val resorts = runCatching { packRepo.loadCatalog().resorts }.getOrDefault(emptyList())
@@ -323,7 +348,7 @@ class RecordsViewModel(application: Application) : AndroidViewModel(application)
 
             val same = existing
             if (same != null) {
-                _toastEvent.value = RecordsToastEvent.AlreadyImported(same.title)
+                _toastEvent.value = if (gotMore) RecordsToastEvent.FilledIn(same.title) else RecordsToastEvent.AlreadyImported(same.title)
                 if (openAfterImport) {
                     openTrackDetail(same.id)
                 }
