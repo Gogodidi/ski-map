@@ -1395,6 +1395,170 @@
   opacity: 0.8;
 }
 
+/* What is open now, in lists and details */
+.r3d-status {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: #e6ebf0;
+  color: #46596b;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.r3d-entry-row > .r3d-status {
+  margin-left: auto;
+}
+
+.r3d-status.is-open {
+  background: #d9f2e3;
+  color: #0b6b35;
+}
+
+.r3d-status.is-part,
+.r3d-status.is-soon {
+  background: #fdebc8;
+  color: #7a4a00;
+}
+
+.r3d-status.is-closed {
+  background: #fbdcdc;
+  color: #a31515;
+}
+
+.r3d-status-links {
+  display: flex;
+  flex-direction: column;
+}
+
+.r3d-status-line,
+.r3d-status-links a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: 32px;
+  font-size: 13px;
+}
+
+.r3d-status-line a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+}
+
+.r3d-status-line a,
+.r3d-status-links a {
+  color: var(--r3d-link);
+  text-decoration: none;
+}
+
+/* Names of runs (in the colour of the run) and lifts, with a mark for open or closed */
+.ski3d-run {
+  --run: #526b80;
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: none;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 99px;
+  border: 1.5px solid #ffffff;
+  background: var(--run);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  box-shadow: 0 1px 4px rgba(12, 36, 59, 0.3);
+  animation: ski3d-name-in 160ms ease-out;
+  will-change: transform;
+}
+
+.ski3d-run.is-beginner {
+  --run: #137a42;
+}
+
+.ski3d-run.is-blue {
+  --run: #1a5fcb;
+}
+
+.ski3d-run.is-intermediate {
+  --run: #cc3019;
+}
+
+.ski3d-run.is-advanced {
+  --run: #0f1720;
+}
+
+.ski3d-run.is-lift {
+  background: #ffffff;
+  border-color: #18334b;
+  color: #18334b;
+}
+
+.ski3d-run.is-lift .ski3d-name-icon {
+  filter: none;
+}
+
+.ski3d-run-mark:empty {
+  display: none;
+}
+
+.ski3d-run-mark {
+  display: inline-flex;
+  margin-right: -4px;
+}
+
+.ski3d-run-mark circle {
+  fill: #6b7f92;
+  stroke: #ffffff;
+  stroke-width: 1;
+}
+
+.ski3d-run-mark path {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ski3d-run.is-open .ski3d-run-mark circle {
+  fill: #12a150;
+}
+
+.ski3d-run-mark path.is-solid {
+  fill: #ffffff;
+  stroke: none;
+}
+
+.ski3d-run.is-part .ski3d-run-mark circle,
+.ski3d-run.is-soon .ski3d-run-mark circle {
+  fill: #c77700;
+}
+
+.ski3d-run.is-closed .ski3d-run-mark circle {
+  fill: #c81e1e;
+}
+
+.ski3d-run.is-closed > span:not(.ski3d-run-mark) {
+  text-decoration: line-through;
+  opacity: 0.85;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ski3d-run {
+    animation: none;
+  }
+}
+
 /* Map data credit, shown for a moment when the map opens */
 .ski3d-credits {
   position: absolute;

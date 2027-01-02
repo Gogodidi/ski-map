@@ -5,7 +5,11 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { Bed } from 'lucide-react';
+import { Bed, ExternalLink } from 'lucide-react';
+import { getActiveTimeZone } from '../../../core/timeZone.ts';
+import type { OfficialStatusPage } from '../../../data/officialStatus.ts';
+import type { RunCondition, RunStatus } from '../../../data/resortConditions.ts';
+import type { ResortConditions } from './useResortConditions.ts';
 import { Icon } from '../../icons.tsx';
 import { cx } from '../../cx.ts';
 import { useFormat } from '../../i18n.tsx';
@@ -35,6 +39,8 @@ import {
 
 const SELECT_CHEVRON_BG =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5L6 6l4.5-4.5' stroke='%231d5c99' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E\")";
+
+const NO_CONDITIONS: ResortConditions = { available: false, byId: {} };
 
 const KANA_PATTERN = /[\u3040-\u30ff]/;
 const ROUTE_FILTER_OPTIONS: RouteFilter[] = ['any', 'avoidAdvanced', 'beginner'];
@@ -187,12 +193,96 @@ function EntryListRow({
   );
 }
 
+const clockAt = (ms: number) =>
+  new Intl.DateTimeFormat('en-GB', {
+    timeZone: getActiveTimeZone(),
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(ms);
+
+function StatusBadge({ m, status }: { m: Resort3dMessages; status: RunStatus }) {
+  return <span className={cx('r3d-status', `is-${status}`)}>{m.conditions[status]}</span>;
+}
+
+/** How many are open, and when each resort's website said so. */
+function ConditionsSummary({
+  m,
+  kind,
+  entries,
+  conditions,
+  pages,
+}: {
+  m: Resort3dMessages;
+  kind: 'piste' | 'lift';
+  entries: CatalogEntry[];
+  conditions: ResortConditions;
+  pages: OfficialStatusPage[];
+}) {
+  const format = useFormat();
+  if (!conditions.available) return null;
+  return (
+    <div className="r3d-status-links">
+      {pages.map((page) => {
+        // The pieces of one run share one condition, so each run counts once
+        const here = new Set<RunCondition>();
+        for (const entry of entries) {
+          const condition = entry.kind === kind ? conditions.byId[entry.id] : undefined;
+          if (condition?.source.id === page.id) here.add(condition);
+        }
+        const known = [...here].filter((c) => c.status !== 'unknown');
+        const open = known.filter((c) => c.status === 'open' || c.status === 'part').length;
+        const at = [...here][0]?.source.at;
+        return (
+          <a key={page.id} href={page.url} target="_blank" rel="noreferrer">
+            <b>{page.name}</b>
+            <span>
+              {known.length > 0
+                ? format(m.conditions.count, { open, all: known.length })
+                : m.conditions.unknown}
+              {at ? ` · ${format(m.conditions.readAt, { time: clockAt(at) })}` : ''}
+            </span>
+            <ExternalLink size={14} aria-hidden />
+          </a>
+        );
+      })}
+    </div>
+  );
+}
+
+function ConditionLine({
+  m,
+  condition,
+  page,
+}: {
+  m: Resort3dMessages;
+  condition: RunCondition | undefined;
+  page: OfficialStatusPage;
+}) {
+  const format = useFormat();
+  const at = condition?.source.at;
+  return (
+    <div className="r3d-status-line">
+      <StatusBadge m={m} status={condition?.status ?? 'unknown'} />
+      {condition?.from && condition.to && (
+        <span>{format(m.conditions.hours, { from: condition.from, to: condition.to })}</span>
+      )}
+      <a href={page.url} target="_blank" rel="noreferrer">
+        {format(m.conditions.source, { resort: page.name })}
+        {at ? ` ${clockAt(at)}` : ''}
+        <ExternalLink size={13} aria-hidden />
+      </a>
+    </div>
+  );
+}
+
 export function PisteLiftListTab({
   m,
   kind,
   entries,
   regions,
   selected,
+  conditions = NO_CONDITIONS,
+  statusPages = [],
   onSelect,
 }: {
   m: Resort3dMessages;
@@ -200,6 +290,8 @@ export function PisteLiftListTab({
   entries: CatalogEntry[];
   regions: string[];
   selected: CatalogEntry | null;
+  conditions?: ResortConditions;
+  statusPages?: OfficialStatusPage[];
   onSelect: (entry: CatalogEntry) => void;
 }) {
   const { name, describe } = useEntryFormatter(m, regions);
@@ -266,6 +358,8 @@ export function PisteLiftListTab({
         )}
       </div>
 
+      <ConditionsSummary m={m} kind={kind} entries={entries} conditions={conditions} pages={statusPages} />
+
       {filtered.length > 0 ? (
         <ul className="r3d-entry-list">
           {filtered.map((entry) => (
@@ -275,6 +369,11 @@ export function PisteLiftListTab({
                 title={name(entry)}
                 detail={describe(entry)}
                 selected={selected?.id === entry.id}
+                trailing={
+                  conditions.available ? (
+                    <StatusBadge m={m} status={conditions.byId[entry.id]?.status ?? 'unknown'} />
+                  ) : undefined
+                }
                 onClick={() => onSelect(entry)}
               />
             </li>
@@ -404,6 +503,8 @@ export function EndpointPicker({
 export function EntryDetailPanel({
   m,
   entry,
+  conditions = NO_CONDITIONS,
+  statusPages = [],
   regions,
   camera,
   onCamera,
@@ -413,6 +514,8 @@ export function EntryDetailPanel({
 }: {
   m: Resort3dMessages;
   entry: CatalogEntry;
+  conditions?: ResortConditions;
+  statusPages?: OfficialStatusPage[];
   regions: string[];
   camera: CameraTargetMode;
   onCamera: (mode: CameraTargetMode) => void;
@@ -447,6 +550,9 @@ export function EntryDetailPanel({
       <p className="r3d-hint-text" style={{ margin: '-4px 0 0', fontSize: 13 }}>
         {describe(entry, true)}
       </p>
+      {conditions.available && statusPages[0] && (
+        <ConditionLine m={m} condition={conditions.byId[entry.id]} page={statusPages[0]} />
+      )}
 
       <PanelFooterPortal>
         <div className="r3d-action-row">
