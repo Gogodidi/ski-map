@@ -51,7 +51,7 @@ function formatDayHeaderLabel(dateStr: string, locale: string): string {
   const parts = dateStr.split('-').map(Number);
   if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return dateStr;
   const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], 12, 0, 0));
-  const loc = locale === 'ja' ? 'ja-JP' : locale === 'en' ? 'en-US' : 'zh-TW';
+  const loc = locale === 'ja' ? 'ja-JP' : locale === 'en' ? 'en-US' : locale === 'fr' ? 'fr-FR' : 'zh-TW';
   try {
     return new Intl.DateTimeFormat(loc, {
       month: 'numeric',

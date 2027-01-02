@@ -286,7 +286,7 @@ private struct RecordingBannerView: View {
             isRecording ? strings.recordingActive : strings.recordingPaused,
             Self.spokenDuration(elapsedSec, languageCode: strings.languageCode),
             UnitFormatter.formatDistance(distanceM, units: units),
-        ].joined(separator: strings.t("，", "、", ", "))
+        ].joined(separator: strings.t("，", "、", ", ", ", "))
     }
 
     /// "1 小時 12 分" / "1時間12分" / "1 hour, 12 minutes" in the app language.

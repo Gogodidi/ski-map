@@ -7,9 +7,10 @@ struct AvatarLibrary: Decodable {
         let zh: String
         let ja: String
         let en: String
+        let fr: String
         let pictures: [String]
 
-        func title(_ strings: AppStrings) -> String { strings.t(zh, ja, en) }
+        func title(_ strings: AppStrings) -> String { strings.t(zh, ja, en, fr) }
     }
 
     struct Picture: Decodable, Identifiable {
@@ -17,13 +18,14 @@ struct AvatarLibrary: Decodable {
         let zh: String
         let ja: String
         let en: String
-        /// More search words, in all three languages.
+        let fr: String
+        /// More search words, in all four languages.
         let k: String
 
-        func name(_ strings: AppStrings) -> String { strings.t(zh, ja, en) }
+        func name(_ strings: AppStrings) -> String { strings.t(zh, ja, en, fr) }
 
         fileprivate var haystack: String {
-            " " + "\(zh) \(ja) \(en) \(k)".lowercased().replacingOccurrences(of: "-", with: " ")
+            " " + "\(zh) \(ja) \(en) \(fr) \(k)".lowercased().replacingOccurrences(of: "-", with: " ")
         }
     }
 

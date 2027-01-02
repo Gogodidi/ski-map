@@ -1,6 +1,7 @@
+import { FRENCH_MESSAGES } from './locales.fr.ts';
 import type { DiningExtra, DiningInfo, MealType } from '../data/dining.ts';
 
-export type SupportedLocale = 'zh-TW' | 'ja' | 'en';
+export type SupportedLocale = 'zh-TW' | 'ja' | 'en' | 'fr';
 
 export interface LocaleOption {
   code: SupportedLocale;
@@ -13,12 +14,13 @@ export const LOCALE_OPTIONS: readonly LocaleOption[] = [
   { code: 'zh-TW', shortLabel: '繁中', label: '繁體中文', htmlLang: 'zh-Hant' },
   { code: 'ja', shortLabel: '日本語', label: '日本語', htmlLang: 'ja' },
   { code: 'en', shortLabel: 'EN', label: 'English', htmlLang: 'en' },
+  { code: 'fr', shortLabel: 'FR', label: 'Français', htmlLang: 'fr' },
 ];
 
 export const LOCALE_STORAGE_KEY = 'ski3d.locale';
 
 export function isSupportedLocale(value: string | null | undefined): value is SupportedLocale {
-  return value === 'zh-TW' || value === 'ja' || value === 'en';
+  return value === 'zh-TW' || value === 'ja' || value === 'en' || value === 'fr';
 }
 
 export function detectInitialLocale(): SupportedLocale {
@@ -33,6 +35,7 @@ export function detectInitialLocale(): SupportedLocale {
     const navLang = (navigator.language || '').toLowerCase();
     if (navLang.startsWith('ja')) return 'ja';
     if (navLang.startsWith('en')) return 'en';
+    if (navLang.startsWith('fr')) return 'fr';
   } catch {
     // Ignore storage/navigator access errors
   }
@@ -3694,4 +3697,5 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
       },
     },
   },
+  fr: FRENCH_MESSAGES,
 };

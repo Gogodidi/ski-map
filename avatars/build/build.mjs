@@ -16,18 +16,18 @@ const SIDE = 192;
 const OBJECT_SIDE = 132;
 const out = new URL('../library/', import.meta.url).pathname;
 const fluent = path.join(path.dirname(require.resolve('@lobehub/fluent-emoji-3d/package.json')), 'assets');
-const LANGS = { zh: 'zh-hant', ja: 'ja', en: 'en' };
+const LANGS = { zh: 'zh-hant', ja: 'ja', en: 'en', fr: 'fr' };
 
 const categories = [
-  { id: 'snow', zh: '滑雪', ja: 'スキー', en: 'Snow', pick: '⛷️🏂🎿🛷⛸️🏒🥌🏔️⛰️🗻🏕️🚠🚡🚟🚞❄️☃️⛄🌨️🧊🐧🐻‍❄️🦭🥽🧤🧣🧥🧦🥾🎒🧭🗺️⛺🌲🎄♨️☕🫕🔥⛑️🧗‍♀️🧗‍♂️🏆🥇🛖🪵' },
-  { id: 'animals', zh: '動物', ja: 'どうぶつ', en: 'Animals', pick: '🦊🐻🐼🐨🐯🦁🐺🐶🐱🐰🐹🐭🐮🐷🐵🐸🐔🦝🐴🐗🦄🐲🐧🐻‍❄️🦉🦅🦆🦢🦩🦜🦚🐤🐣🐥🐦🦤🪿🕊️🐿️🦔🦫🦦🦥🦘🦡🦨🦇🦌🫎🐕🐩🐈🐈‍⬛🐅🐆🐎🫏🦓🦬🐂🐃🐄🐖🐏🐑🐐🐪🐫🦙🦒🐘🦣🦏🦛🦍🦧🐇🐊🐢🦎🐍🐉🦕🦖🐳🐋🐬🦭🐟🐠🐡🦈🐙🪼🦀🦞🦐🦑🐌🦋🐛🐝🐞🐾🙈🙉🙊' },
-  { id: 'people', zh: '人物', ja: '人物', en: 'People', pick: '' },
-  { id: 'characters', zh: '角色', ja: 'キャラ', en: 'Characters', pick: '🤖👻👽👾🎃🤡👹👺💀🥷🦸‍♀️🦸‍♂️🦹‍♀️🦹‍♂️🧙‍♀️🧙‍♂️🧚‍♀️🧚‍♂️🧛‍♀️🧛‍♂️🧜‍♀️🧜‍♂️🧝‍♀️🧝‍♂️🧞‍♀️🧞‍♂️🧟‍♀️🧟‍♂️🧌🎅🤶👸🤴👩‍🚀👨‍🚀👩‍🍳👨‍🍳👩‍🎤👨‍🎤🕵️‍♀️🕵️‍♂️💂‍♀️💂‍♂️🗿🪆🧸' },
-  { id: 'faces', zh: '表情', ja: '表情', en: 'Faces', pick: '😀😄😁😆😅🤣🙂🙃🫠😉😊😇🥰😍🤩😘🥲😋😛😜🤪🤑🤗🤭🫣🤫🤔🫡🤨😏🙄😴🥵🥶🥴😵‍💫🤯🤠🥳🥸😎🤓🧐😮😳🥺🥹😭😱😤😈😺😸😹😻😼🙀' },
-  { id: 'food', zh: '美食', ja: 'たべもの', en: 'Food', pick: '🍜🍣🍙🍱🍛🍝🍤🍥🍡🍢🥟🥠🥮🍔🍟🍕🌭🥪🌮🌯🥙🥘🍲🫕🥗🍳🥞🧇🥐🥖🥨🥯🍞🧀🥩🍗🍖🥓🍿🍦🍧🍨🍩🍪🎂🍰🧁🥧🍫🍬🍭🍮🍯🍎🍊🍋🍌🍉🍇🍓🫐🍒🍑🥭🍍🥥🥝🍅🥑🌽🥕🌶️🥦🍄🧋☕🍵🫖🥛🧃🥤🍺🍷🍸🍹🍶🥂' },
-  { id: 'nature', zh: '自然', ja: '自然', en: 'Nature', pick: '⭐🌟🌠☀️🌞🌙🌛🌝🌚🪐🌍🌏☄️🌈⛅☁️🌧️⛈️🌪️⚡💧🌊🔥🌋🏝️🏞️🌅🌄🌸🌹🌺🌻🌼🌷🪻🪷💐🌱🪴🌳🌴🌵🌿☘️🍀🍁🍂🍃🐚🪸🪨💎' },
-  { id: 'hobbies', zh: '興趣', ja: '趣味', en: 'Hobbies', pick: '⚽⚾🏀🏐🏈🏉🎾🎳🏓🏸🥊🥋⛳🎣🤿🏄‍♀️🏄‍♂️🏊‍♀️🏊‍♂️🚴‍♀️🚴‍♂️🧘‍♀️🧘‍♂️🛹🛼🪁🪂🎯🎱🎮🕹️🎲🧩🀄🎨🎭🎬📷🎥🎧🎤🎸🎹🎻🎷🎺🥁🪗🎵📚🔭🧶🎪🎡🎢🎠🎈🎁🎉🪩👑🎩🧢🕶️❤️🧡💛💚💙💜🖤🤍' },
-  { id: 'travel', zh: '交通', ja: 'のりもの', en: 'Travel', pick: '🚗🚕🚙🏎️🛻🚌🚐🚑🚒🚓🚚🚜🏍️🛵🚲🛴🛺🚂🚄🚅🚇🚊🚝🚋✈️🛩️🚁🚀🛸🛰️⛵🛶🚤⛴️🚢⚓🛟🧳🗼🗽🏰🏯⛩️🏠🏡' },
+  { id: 'snow', zh: '滑雪', ja: 'スキー', en: 'Snow', fr: 'Ski', pick: '⛷️🏂🎿🛷⛸️🏒🥌🏔️⛰️🗻🏕️🚠🚡🚟🚞❄️☃️⛄🌨️🧊🐧🐻‍❄️🦭🥽🧤🧣🧥🧦🥾🎒🧭🗺️⛺🌲🎄♨️☕🫕🔥⛑️🧗‍♀️🧗‍♂️🏆🥇🛖🪵' },
+  { id: 'animals', zh: '動物', ja: 'どうぶつ', en: 'Animals', fr: 'Animaux', pick: '🦊🐻🐼🐨🐯🦁🐺🐶🐱🐰🐹🐭🐮🐷🐵🐸🐔🦝🐴🐗🦄🐲🐧🐻‍❄️🦉🦅🦆🦢🦩🦜🦚🐤🐣🐥🐦🦤🪿🕊️🐿️🦔🦫🦦🦥🦘🦡🦨🦇🦌🫎🐕🐩🐈🐈‍⬛🐅🐆🐎🫏🦓🦬🐂🐃🐄🐖🐏🐑🐐🐪🐫🦙🦒🐘🦣🦏🦛🦍🦧🐇🐊🐢🦎🐍🐉🦕🦖🐳🐋🐬🦭🐟🐠🐡🦈🐙🪼🦀🦞🦐🦑🐌🦋🐛🐝🐞🐾🙈🙉🙊' },
+  { id: 'people', zh: '人物', ja: '人物', en: 'People', fr: 'Personnages', pick: '' },
+  { id: 'characters', zh: '角色', ja: 'キャラ', en: 'Characters', fr: 'Créatures', pick: '🤖👻👽👾🎃🤡👹👺💀🥷🦸‍♀️🦸‍♂️🦹‍♀️🦹‍♂️🧙‍♀️🧙‍♂️🧚‍♀️🧚‍♂️🧛‍♀️🧛‍♂️🧜‍♀️🧜‍♂️🧝‍♀️🧝‍♂️🧞‍♀️🧞‍♂️🧟‍♀️🧟‍♂️🧌🎅🤶👸🤴👩‍🚀👨‍🚀👩‍🍳👨‍🍳👩‍🎤👨‍🎤🕵️‍♀️🕵️‍♂️💂‍♀️💂‍♂️🗿🪆🧸' },
+  { id: 'faces', zh: '表情', ja: '表情', en: 'Faces', fr: 'Émotions', pick: '😀😄😁😆😅🤣🙂🙃🫠😉😊😇🥰😍🤩😘🥲😋😛😜🤪🤑🤗🤭🫣🤫🤔🫡🤨😏🙄😴🥵🥶🥴😵‍💫🤯🤠🥳🥸😎🤓🧐😮😳🥺🥹😭😱😤😈😺😸😹😻😼🙀' },
+  { id: 'food', zh: '美食', ja: 'たべもの', en: 'Food', fr: 'Cuisine', pick: '🍜🍣🍙🍱🍛🍝🍤🍥🍡🍢🥟🥠🥮🍔🍟🍕🌭🥪🌮🌯🥙🥘🍲🫕🥗🍳🥞🧇🥐🥖🥨🥯🍞🧀🥩🍗🍖🥓🍿🍦🍧🍨🍩🍪🎂🍰🧁🥧🍫🍬🍭🍮🍯🍎🍊🍋🍌🍉🍇🍓🫐🍒🍑🥭🍍🥥🥝🍅🥑🌽🥕🌶️🥦🍄🧋☕🍵🫖🥛🧃🥤🍺🍷🍸🍹🍶🥂' },
+  { id: 'nature', zh: '自然', ja: '自然', en: 'Nature', fr: 'Nature', pick: '⭐🌟🌠☀️🌞🌙🌛🌝🌚🪐🌍🌏☄️🌈⛅☁️🌧️⛈️🌪️⚡💧🌊🔥🌋🏝️🏞️🌅🌄🌸🌹🌺🌻🌼🌷🪻🪷💐🌱🪴🌳🌴🌵🌿☘️🍀🍁🍂🍃🐚🪸🪨💎' },
+  { id: 'hobbies', zh: '興趣', ja: '趣味', en: 'Hobbies', fr: 'Loisirs', pick: '⚽⚾🏀🏐🏈🏉🎾🎳🏓🏸🥊🥋⛳🎣🤿🏄‍♀️🏄‍♂️🏊‍♀️🏊‍♂️🚴‍♀️🚴‍♂️🧘‍♀️🧘‍♂️🛹🛼🪁🪂🎯🎱🎮🕹️🎲🧩🀄🎨🎭🎬📷🎥🎧🎤🎸🎹🎻🎷🎺🥁🪗🎵📚🔭🧶🎪🎡🎢🎠🎈🎁🎉🪩👑🎩🧢🕶️❤️🧡💛💚💙💜🖤🤍' },
+  { id: 'travel', zh: '交通', ja: 'のりもの', en: 'Travel', fr: 'Transports', pick: '🚗🚕🚙🏎️🛻🚌🚐🚑🚒🚓🚚🚜🏍️🛵🚲🛴🛺🚂🚄🚅🚇🚊🚝🚋✈️🛩️🚁🚀🛸🛰️⛵🛶🚤⛴️🚢⚓🛟🧳🗼🗽🏰🏯⛩️🏠🏡' },
 ];
 
 /** Soft colors that every picture stands out on; the first ones are the default backgrounds. */
@@ -59,13 +59,13 @@ async function addEmoji(category) {
       continue;
     }
     const file = [code, id, `${id}-fe0f`].map((n) => path.join(fluent, `${n}.webp`)).find((f) => fs.existsSync(f));
-    const entry = { zh: names.zh.get(id), ja: names.ja.get(id), en: names.en.get(id) };
-    if (!file || !entry.zh || !entry.ja || !entry.en) throw new Error(`no picture or name for ${segment} ${code}`);
+    const entry = { zh: names.zh.get(id), ja: names.ja.get(id), en: names.en.get(id), fr: names.fr.get(id) };
+    if (!file || !entry.zh || !entry.ja || !entry.en || !entry.fr) throw new Error(`no picture or name for ${segment} ${code}`);
     const art = await sharp(file).resize(OBJECT_SIDE, OBJECT_SIDE, { fit: 'contain', background: '#0000' }).png().toBuffer();
     const edge = (SIDE - OBJECT_SIDE) / 2;
     await save(id, await sharp(art).extend({ top: edge, bottom: edge, left: edge, right: edge, background: '#0000' }).png().toBuffer());
     const words = new Set(Object.values(entry).flatMap((e) => (e.tags ?? []).map((t) => t.toLowerCase())));
-    pictures.set(id, { id, c: [category.id], zh: entry.zh.label, ja: entry.ja.label, en: entry.en.label, k: [...words].join(' ') });
+    pictures.set(id, { id, c: [category.id], zh: entry.zh.label, ja: entry.ja.label, en: entry.en.label, fr: entry.fr.label, k: [...words].join(' ') });
   }
 }
 
@@ -99,7 +99,7 @@ async function addPeople() {
       beard: [two((i % 12) + 1)], beardProbability: i % 8 === 6 && i < 20 ? 100 : 0, glasses: [two((i % 11) + 1)], glassesProbability: i % 4 === 1 ? 100 : 0,
     }), (i) => ({ beard: i % 8 === 6 && i < 20, glasses: i % 4 === 1, hat: i === 0 })],
   ];
-  const traits = { glasses: '眼鏡 メガネ glasses', beard: '鬍子 ひげ beard', hat: '帽子 hat' };
+  const traits = { glasses: '眼鏡 メガネ glasses lunettes', beard: '鬍子 ひげ beard barbe', hat: '帽子 hat bonnet' };
   let number = 0;
   for (let i = 0; i < 32; i += 1) {
     for (const [name, style, options, has] of sets) {
@@ -108,7 +108,7 @@ async function addPeople() {
       await save(id, new Resvg(svg).render().asPng());
       number += 1;
       const words = Object.entries(has(i)).filter(([, yes]) => yes).map(([t]) => traits[t]);
-      pictures.set(id, { id, c: ['people'], zh: `人物 ${number}`, ja: `人物 ${number}`, en: `Person ${number}`, k: ['人 顔 臉 portrait face', ...words].join(' ') });
+      pictures.set(id, { id, c: ['people'], zh: `人物 ${number}`, ja: `人物 ${number}`, en: `Person ${number}`, fr: `Personne ${number}`, k: ['人 顔 臉 portrait face visage', ...words].join(' ') });
     }
   }
 }
@@ -124,7 +124,7 @@ const order = categories.map(({ id, pick }) => {
 const index = {
   version: 1,
   backgrounds,
-  categories: categories.map(({ id, zh, ja, en }, i) => ({ id, zh, ja, en, pictures: order[i] })),
+  categories: categories.map(({ id, zh, ja, en, fr }, i) => ({ id, zh, ja, en, fr, pictures: order[i] })),
   pictures: [...pictures.values()].map(({ c, ...rest }) => rest),
 };
 fs.writeFileSync(path.join(out, 'index.json'), `${JSON.stringify(index)}\n`);

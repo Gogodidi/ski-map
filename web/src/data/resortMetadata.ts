@@ -61,7 +61,7 @@ export function formatPrefectureTitle(
 ): string {
   const meta = getPrefectureMeta(regionName);
   if (locale === 'ja') return meta.jaName;
-  if (locale === 'en') return meta.enName;
+  if (locale === 'en' || locale === 'fr') return meta.enName;
   return meta.jaName === meta.regionName
     ? meta.regionName
     : `${meta.regionName} / ${meta.jaName}`;
@@ -73,7 +73,7 @@ export function getPrefectureDisplayName(
 ): string {
   const meta = getPrefectureMeta(regionName);
   if (locale === 'ja') return meta.jaName;
-  if (locale === 'en') return meta.enName;
+  if (locale === 'en' || locale === 'fr') return meta.enName;
   return meta.regionName;
 }
 
@@ -83,7 +83,7 @@ export function getPrefectureAreaGroup(
 ): string {
   const meta = getPrefectureMeta(regionName);
   if (locale === 'ja') return meta.jaAreaGroup;
-  if (locale === 'en') return meta.enAreaGroup;
+  if (locale === 'en' || locale === 'fr') return meta.enAreaGroup;
   return meta.areaGroup;
 }
 
@@ -216,6 +216,7 @@ export function isBackcountryResort(resortId: string): boolean {
 export function getBackcountryBadgeLabel(locale: SupportedLocale = 'zh-TW'): string {
   if (locale === 'ja') return 'BC / 野雪エリア';
   if (locale === 'en') return 'BC / Backcountry';
+  if (locale === 'fr') return 'Hors-piste';
   return 'BC / 野雪區';
 }
 
@@ -238,7 +239,8 @@ export function getLocalizedResortSubtitle(
   if (locale === 'zh-TW') return defaultSubtitle;
   const meta = getPrefectureMeta(regionName);
   if (locale === 'ja') return `日本・${meta.jaName}`;
-  return `${meta.enName}, Japan`;
+  if (meta.enAreaGroup === 'France') return meta.enName;
+  return `${meta.enName}, ${locale === 'fr' ? 'Japon' : 'Japan'}`;
 }
 
 export type ForecastElevation = 'top' | 'mid' | 'bot';
@@ -246,7 +248,8 @@ export type ForecastElevation = 'top' | 'mid' | 'bot';
 export interface WeatherForecastTarget {
   slug: string;
   label?: string;
-  labels?: Record<SupportedLocale, string>;
+  /** French shows the English one: these are names. */
+  labels?: Record<Exclude<SupportedLocale, 'fr'>, string>;
 }
 
 /**
@@ -405,5 +408,5 @@ const RESORT_SHORT_NAMES: Record<string, { zh: string; ja: string; en: string }>
 export function getResortShortName(id: string, locale: string): string | null {
   const names = RESORT_SHORT_NAMES[id];
   if (!names) return null;
-  return locale === 'ja' ? names.ja : locale === 'en' ? names.en : names.zh;
+  return locale === 'ja' ? names.ja : locale === 'en' || locale === 'fr' ? names.en : names.zh;
 }

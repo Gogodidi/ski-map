@@ -20,6 +20,13 @@
    "know": "Good to know",
    "more": "More on this map",
    "close": "Close"
+  },
+  "fr": {
+   "open": "À propos : {title}",
+   "how": "Comment faire",
+   "know": "Bon à savoir",
+   "more": "Autres fonctions de la carte",
+   "close": "Fermer"
   }
  },
  "cards": {
@@ -61,6 +68,19 @@
     "know": [
      "Les Arcs and La Plagne are already in the app.",
      "Sorting by distance needs access to your location."
+    ]
+   },
+   "fr": {
+    "title": "Liste des stations",
+    "what": "Ouvre la carte 3D d’une station. Téléchargée à l’avance, elle marche aussi sans réseau en montagne.",
+    "how": [
+     "Touchez une station pour ouvrir sa carte 3D.",
+     "Une station absente du téléphone doit d’abord être téléchargée. Faites-le en Wi-Fi avant de partir.",
+     "Changez l’ordre en haut à droite, par exemple les plus proches d’abord."
+    ],
+    "know": [
+     "Les Arcs et La Plagne sont déjà dans l’app.",
+     "Le tri par distance demande l’accès à votre position."
     ]
    },
    "art": "resorts"
@@ -106,6 +126,20 @@
     "know": [
      "The map and weather need a connection, so look before you leave.",
      "To plan a ski route, open a resort's 3D map and use My routes."
+    ]
+   },
+   "fr": {
+    "title": "Randonnée et hors-piste",
+    "what": "Préparez une randonnée sur une carte classique : distance, montée et durée. Ce n’est pas ici que l’on prépare un itinéraire à skis.",
+    "how": [
+     "Touchez la carte ou cherchez un lieu pour ajouter vos points de passage.",
+     "Consultez le profil, la durée estimée et la météo du parcours.",
+     "Les itinéraires enregistrés se trouvent dans Activités, où vous pouvez lancer le guidage.",
+     "L’onglet Fréquentation dessine sur la carte tous les endroits où vous avez skié ou marché."
+    ],
+    "know": [
+     "La carte et la météo demandent une connexion : regardez-les avant de partir.",
+     "Pour un itinéraire à skis, ouvrez la carte 3D d’une station et utilisez Mes itinéraires."
     ]
    },
    "art": "explore"
@@ -165,6 +199,24 @@
      "On iPhone it needs iOS 16.2, and iOS 17 for the pause button. iOS closes it after 8 hours; open the app to bring it back."
     ]
    },
+   "fr": {
+    "title": "Enregistrer la journée",
+    "what": "Le GPS du téléphone garde votre parcours, puis l’app montre la vitesse, le dénivelé et le tracé de chaque descente.",
+    "how": [
+     "Lancez l’enregistrement avant la première remontée. Vous pouvez le mettre en pause.",
+     "L’écran verrouillé affiche vos descentes, le dénivelé et la durée. Son bouton de pause agit comme celui de l’app.",
+     "Arrêtez à la fin : l’app sépare toute seule les descentes des remontées.",
+     "Vous pouvez aussi importer des fichiers d’une autre app ou d’une montre."
+    ],
+    "know": [
+     "Dans une équipe, vos coéquipiers voient votre position pendant l’enregistrement. Cela se désactive dans Équipe.",
+     "L’app a besoin de votre position exacte.",
+     "L’enregistrement continue écran éteint. Laissez l’app en arrière-plan, sans la fermer.",
+     "L’enregistrement use plus de batterie. Les réglages ont un mode économie, mais il n’enregistre pas les virages.",
+     "Si vous oubliez d’arrêter, tout s’arrête et s’enregistre après 2 heures au même endroit ou 12 heures au total.",
+     "Sur iPhone, il faut iOS 16.2, et iOS 17 pour le bouton de pause. iOS le ferme au bout de 8 heures ; ouvrez l’app pour le retrouver."
+    ]
+   },
    "art": "recording"
   },
   "routes": {
@@ -210,6 +262,20 @@
      "Do not look at your phone while skiing. Stop somewhere safe first."
     ]
    },
+   "fr": {
+    "title": "Itinéraires et guidage",
+    "what": "Ouvrez un itinéraire enregistré et laissez-vous guider.",
+    "how": [
+     "Choisissez un itinéraire et démarrez le guidage.",
+     "Vous voyez la direction, la distance restante et la durée approximative.",
+     "L’app vous prévient quand vous vous écartez."
+    ],
+    "know": [
+     "Le guidage demande l’accès à votre position.",
+     "Il suit les points de l’itinéraire et ne sait pas si une piste est fermée aujourd’hui. Suivez la signalisation.",
+     "Ne regardez pas le téléphone en skiant. Arrêtez-vous d’abord à un endroit sûr."
+    ]
+   },
    "art": "routes"
   },
   "day": {
@@ -250,6 +316,19 @@
     "know": [
      "Runs and lift rides are told apart automatically and can be wrong now and then.",
      "GPS is less accurate in trees and valleys, so take the top speed as a guide."
+    ]
+   },
+   "fr": {
+    "title": "Votre journée",
+    "what": "Voyez combien de descentes vous avez faites, où, à quelle vitesse et avec quel dénivelé.",
+    "how": [
+     "Le graphique montre les montées et descentes de la journée. Touchez une partie colorée pour ouvrir cette descente.",
+     "En dessous, toutes les descentes, avec la plus rapide, la plus longue et le plus grand dénivelé.",
+     "Lancez le replay pour revoir la journée sur la carte 3D."
+    ],
+    "know": [
+     "Descentes et remontées sont reconnues automatiquement, avec parfois des erreurs.",
+     "Le GPS est moins précis en forêt et dans les vallées : la vitesse max est indicative."
     ]
    },
    "art": "day"
@@ -295,6 +374,20 @@
      "Turns are worked out from how your phone moves and have not been checked against real skiing yet. Take them as a guide.",
      "Turns are only recorded in ski mode with the battery saver off.",
      "A pocket close to your body works better than a backpack."
+    ]
+   },
+   "fr": {
+    "title": "Cette descente",
+    "what": "Voyez les pistes prises, où vous alliez vite, où c’était raide et combien de fois vous avez tourné de chaque côté.",
+    "how": [
+     "Plus la ligne est foncée, plus vous alliez vite.",
+     "Les virages sont comptés à gauche et à droite, pour voir si vous préférez un côté.",
+     "Les flèches en haut à droite passent à la descente précédente ou suivante."
+    ],
+    "know": [
+     "Les virages sont calculés d’après les mouvements du téléphone et pas encore vérifiés en conditions réelles. C’est une indication.",
+     "Les virages ne sont enregistrés qu’en mode ski, sans le mode économie.",
+     "Une poche près du corps marche mieux qu’un sac à dos."
     ]
    },
    "art": "run"
@@ -345,6 +438,21 @@
      "You can see the coordinates offline, but then only teammates nearby get the SOS, over Bluetooth. Calls and texts need a phone signal."
     ]
    },
+   "fr": {
+    "title": "SOS",
+    "what": "En cas de problème, trouvez le bon numéro et envoyez votre position.",
+    "how": [
+     "Appelez d’abord le numéro d’urgence en haut et dites où vous êtes.",
+     "Dans une équipe, envoyez un SOS avec votre position à vos coéquipiers. Elle est partagée même sans enregistrement, jusqu’à ce que vous l’annuliez, 12 heures au plus.",
+     "Envoyez le message avec votre position à vos amis par SMS ou une autre app.",
+     "Si l’endroit est difficile à décrire, lisez les coordonnées affichées."
+    ],
+    "know": [
+     "Un SOS à vos coéquipiers n’atteint pas les secours. Appelez-les vous-même.",
+     "L’app n’appelle et ne prévient jamais personne toute seule. C’est à vous d’appuyer sur le bouton.",
+     "Les coordonnées s’affichent hors ligne, mais le SOS n’atteint alors que les coéquipiers proches, par Bluetooth. Appels et SMS demandent du réseau."
+    ]
+   },
    "art": "sos"
   },
   "ar": {
@@ -388,6 +496,20 @@
      "Only mountains listed in the app get a name.",
      "A mountain it names may be hidden behind a nearer one.",
      "Magnets in gloves or a phone case throw off the direction."
+    ]
+   },
+   "fr": {
+    "title": "Sommets en réalité augmentée",
+    "what": "Pointez le téléphone vers l’horizon : l’écran nomme les montagnes.",
+    "how": [
+     "Autorisez la caméra, tenez le téléphone droit et tournez lentement.",
+     "Si les noms sont décalés, ajustez à gauche ou à droite jusqu’à ce qu’ils soient sur les sommets."
+    ],
+    "know": [
+     "Cela marche hors ligne, mais demande la caméra et votre position.",
+     "Seules les montagnes connues de l’app ont un nom.",
+     "Une montagne nommée peut être cachée par une autre plus proche.",
+     "Les aimants d’un gant ou d’une coque faussent la direction."
     ]
    },
    "art": "ar"
@@ -436,6 +558,21 @@
      "It needs a connection. Friends with no update for 3 minutes turn grey on the map.",
      "It also updates with the phone locked. If you forget to stop, it ends by itself after 2 hours in one place or 12 hours in total.",
      "A team holds up to 20 people. When you leave, your name and position are deleted from the server."
+    ]
+   },
+   "fr": {
+    "title": "Position de l’équipe",
+    "what": "Les amis qui skient ensemble se voient sur la carte.",
+    "how": [
+     "Une personne crée l’équipe et donne aux autres le code à 6 caractères ou le QR code.",
+     "Vos amis vous voient dès que vous lancez l’enregistrement. La pause ou l’arrêt y met fin.",
+     "Repérez les avatars de vos amis sur la carte 3D."
+    ],
+    "know": [
+     "Rejoindre une équipe ne partage pas votre position. Vous pouvez aussi désactiver le partage pendant l’enregistrement.",
+     "Il faut une connexion. Sans nouvelles depuis 3 minutes, un ami devient gris sur la carte.",
+     "La position est aussi envoyée téléphone verrouillé. Si vous oubliez d’arrêter, tout s’arrête après 2 heures au même endroit ou 12 heures au total.",
+     "Une équipe compte 20 personnes au plus. Quand vous la quittez, votre nom et votre position sont supprimés du serveur."
     ]
    },
    "art": "team"
@@ -495,6 +632,24 @@
      "Your position is sent over Bluetooth, so someone nearby with special tools could read it."
     ]
    },
+   "fr": {
+    "title": "Coéquipiers sans réseau",
+    "what": "Sans réseau, le Bluetooth trouve les coéquipiers proches et indique leur distance.",
+    "how": [
+     "Rejoignez la même équipe et lancez l’enregistrement. La recherche de vos coéquipiers se fait toute seule, sans code.",
+     "Avant de partir, chacun ouvre Ski Map et vérifie que tout le monde se voit avant de verrouiller le téléphone.",
+     "Si vous restez ensemble, activez l’alerte de perte d’un coéquipier. Elle prévient après environ 45 secondes sans signal.",
+     "Touchez le bouton d’attente quand les autres doivent s’arrêter."
+    ],
+    "know": [
+     "Cette fonction n’a pas encore été essayée en conditions réelles. Testez-la ensemble avant, et ne comptez pas que sur elle.",
+     "Vos coéquipiers doivent aussi enregistrer. La pause, l’arrêt ou la fermeture de Ski Map y met fin.",
+     "Les iPhone connectés (6 au plus) le restent une fois verrouillés. Après une séparation, ouvrez Ski Map pour vérifier que vous vous retrouvez.",
+     "Avec des coéquipiers sur Android, cela ne marche que si Ski Map est ouvert sur l’iPhone.",
+     "Le Bluetooth porte peu et les corps et le relief l’arrêtent. Il ne remplace ni un DVA ni un appel aux secours.",
+     "Votre position passe par Bluetooth : quelqu’un de proche avec des outils spéciaux pourrait la lire."
+    ]
+   },
    "art": "rope"
   },
   "rope-android": {
@@ -549,6 +704,23 @@
      "Your position is sent over Bluetooth, so someone nearby with special tools could read it."
     ]
    },
+   "fr": {
+    "title": "Coéquipiers sans réseau",
+    "what": "Sans réseau, le Bluetooth trouve les coéquipiers proches et indique leur distance.",
+    "how": [
+     "Rejoignez la même équipe et lancez l’enregistrement. La recherche de vos coéquipiers se fait toute seule, sans code.",
+     "Avant de partir, chacun ouvre Ski Map et vérifie que tout le monde se voit.",
+     "Si vous restez ensemble, activez l’alerte de perte d’un coéquipier. Elle prévient après environ 45 secondes sans signal.",
+     "Touchez le bouton d’attente quand les autres doivent s’arrêter."
+    ],
+    "know": [
+     "Cette fonction n’a pas encore été essayée en conditions réelles. Testez-la ensemble avant, et ne comptez pas que sur elle.",
+     "Vos coéquipiers doivent aussi enregistrer. La pause, l’arrêt ou la fermeture de Ski Map y met fin.",
+     "Les coéquipiers sur iPhone ne sont trouvés que si Ski Map est ouvert à leur écran.",
+     "Le Bluetooth porte peu et les corps et le relief l’arrêtent. Il ne remplace ni un DVA ni un appel aux secours.",
+     "Votre position passe par Bluetooth : quelqu’un de proche avec des outils spéciaux pourrait la lire."
+    ]
+   },
    "art": "rope"
   },
   "ski-plan": {
@@ -591,6 +763,19 @@
      "The time is an estimate without queues or breaks."
     ]
    },
+   "fr": {
+    "title": "Plan de ski",
+    "what": "Dessinez votre tracé sur la carte 3D et voyez sa longueur, son dénivelé et sa durée approximative.",
+    "how": [
+     "Touchez pour ajouter un point à la fois, ou dessinez au doigt.",
+     "Annuler retire la dernière étape.",
+     "Les tracés enregistrés se suivent depuis Activités."
+    ],
+    "know": [
+     "Vous dessinez la ligne vous-même. L’app ne vérifie ni qu’elle est skiable, ni qu’elle est ouverte.",
+     "La durée est une estimation, sans files d’attente ni pauses."
+    ]
+   },
    "art": "ski-plan"
   },
   "gps": {
@@ -628,6 +813,18 @@
     "know": [
      "Battery saver does not record left and right turns.",
      "Cold drains batteries faster. Keep the phone in a pocket close to your body and bring a power bank."
+    ]
+   },
+   "fr": {
+    "title": "Enregistrement GPS",
+    "what": "La fréquence à laquelle votre position est notée. Plus souvent, c’est plus précis mais la batterie baisse plus vite.",
+    "how": [
+     "Standard : pour la plupart des journées. Meilleurs tracé et vitesse, avec les virages.",
+     "Économie : quand la batterie ne tiendra pas la journée."
+    ],
+    "know": [
+     "Le mode économie n’enregistre pas les virages à gauche et à droite.",
+     "Le froid vide la batterie. Gardez le téléphone dans une poche près du corps et prenez une batterie externe."
     ]
    },
    "art": "gps"
@@ -678,6 +875,21 @@
      "Colours show difficulty: green is easiest, then blue, red, and black is hardest."
     ]
    },
+   "fr": {
+    "title": "Carte 3D de la station",
+    "what": "Voyez les pistes, les remontées et votre position sur le vrai relief de la montagne.",
+    "how": [
+     "Un doigt pour déplacer. Deux pour zoomer, tourner ou incliner.",
+     "Touchez une piste ou une remontée pour voir son nom, sa difficulté et si elle est ouverte aujourd’hui.",
+     "Tirez ce panneau vers le haut pour la météo, la dernière remontée, les trajets et les listes.",
+     "Les boutons de droite changent ce qui s’affiche et reviennent à votre position."
+    ],
+    "know": [
+     "La carte marche hors ligne.",
+     "Les ouvertures viennent du site de la station et demandent une connexion. La signalisation sur place passe avant tout. Certaines stations n’ont qu’un lien vers leur site.",
+     "Les couleurs indiquent la difficulté : verte, la plus facile, puis bleue, rouge, et noire, la plus difficile."
+    ]
+   },
    "art": "map"
   },
   "layers": {
@@ -718,6 +930,19 @@
     ],
     "know": [
      "Turning something off only hides it. You can bring it back any time."
+    ]
+   },
+   "fr": {
+    "title": "Calques",
+    "what": "Choisissez ce que la carte affiche, et masquez ce qui l’encombre.",
+    "how": [
+     "Affichez ou masquez pistes, remontées, noms, parkings et plus.",
+     "Les pentes en couleur font ressortir les parties raides.",
+     "Plus les courbes de niveau sont serrées, plus c’est raide.",
+     "Les vues placent la carte sous un angle donné."
+    ],
+    "know": [
+     "Masquer un élément ne le supprime pas. Vous pouvez le réafficher à tout moment."
     ]
    },
    "art": "layers"
@@ -768,6 +993,21 @@
      "Before skiing off piste, read the local avalanche bulletin."
     ]
    },
+   "fr": {
+    "title": "Analyse du relief",
+    "what": "Les couleurs montrent la forme de la montagne : ce qui est raide, ce qui est trop plat et où tombe le soleil.",
+    "how": [
+     "Pente : plus c’est raide, plus la couleur est forte.",
+     "Avalanche : signale les pentes assez raides pour une avalanche.",
+     "Orientation : le côté vers lequel descend la pente. Au sud, la neige ramollit plus tôt.",
+     "Plats : signale les endroits où un snowboard risque de s’arrêter.",
+     "Changez l’heure pour voir où tombe le soleil."
+    ],
+    "know": [
+     "Tout est calculé d’après le relief. Rien n’est su de la neige du jour : ce n’est pas un bulletin d’avalanche.",
+     "Avant le hors-piste, lisez le bulletin d’avalanche local."
+    ]
+   },
    "art": "analysis"
   },
   "heatmap": {
@@ -808,6 +1048,19 @@
     ],
     "know": [
      "Only files you import count. Export recordings made in this app first, then import them here."
+    ]
+   },
+   "fr": {
+    "title": "Fréquentation et bilan de saison",
+    "what": "Superposez vos journées sur la montagne pour voir où vous skiez le plus et quelles pistes il vous reste.",
+    "how": [
+     "Importez vos fichiers (GPX ou TCX), autant de journées que vous voulez.",
+     "Coloriez-les selon la fréquence, la vitesse ou le jour.",
+     "« Pistes skiées » liste ce que vous avez fait et pas encore fait.",
+     "Le bilan de saison s’enregistre en image."
+    ],
+    "know": [
+     "Seuls les fichiers importés comptent. Exportez d’abord les enregistrements de cette app, puis importez-les ici."
     ]
    },
    "art": "heatmap"
@@ -855,6 +1108,20 @@
      "It needs a connection. Everything has a time, and you are told when it is not from today."
     ]
    },
+   "fr": {
+    "title": "Neige du jour",
+    "what": "Hauteur de neige, neige fraîche, risque d’avalanche et webcams, tels que le site de la station les donne aujourd’hui. Pour choisir où skier le matin.",
+    "how": [
+     "Le risque d’avalanche est l’indice officiel de 1 à 5. Plus il est élevé, plus c’est dangereux.",
+     "Touchez une webcam pour l’ouvrir sur le site de la station et voir le temps et la visibilité là-haut.",
+     "Touchez le lien du site pour voir l’information d’origine."
+    ],
+    "know": [
+     "Le risque vaut pour tout le massif et ne remplace pas votre jugement sur place. Avant de quitter les pistes, lisez les panneaux et demandez aux pisteurs.",
+     "Ce que le site ne donne pas est noté « Pas de données ». La plupart des stations japonaises ne donnent pas de risque d’avalanche, par exemple.",
+     "Il faut une connexion. Tout est horodaté, et l’app le dit quand ce n’est pas du jour."
+    ]
+   },
    "art": "snow"
   },
   "forecast": {
@@ -895,6 +1162,19 @@
     "know": [
      "Updating needs a connection. Offline you see the last forecast saved and its time.",
      "The further ahead, the less certain."
+    ]
+   },
+   "fr": {
+    "title": "Météo",
+    "what": "Température, neige et vent des 14 prochains jours, en haut, au milieu et en bas.",
+    "how": [
+     "Choisissez d’abord l’altitude. Le haut et le bas sont souvent très différents.",
+     "Touchez un jour pour le détail par 3 heures.",
+     "Regardez le vent et les rafales. Les remontées d’altitude peuvent s’arrêter quand il est fort."
+    ],
+    "know": [
+     "La mise à jour demande une connexion. Hors ligne, vous voyez les dernières prévisions gardées et leur heure.",
+     "Plus c’est loin, moins c’est sûr."
     ]
    },
    "art": "forecast"
@@ -942,6 +1222,20 @@
      "Getting from La Plagne back to Les Arcs takes the linking cable car, which can stop early in strong wind."
     ]
    },
+   "fr": {
+    "title": "Dernière remontée",
+    "what": "Un compte à rebours jusqu’à l’heure où il faut rentrer, pour ne pas rater la dernière remontée.",
+    "how": [
+     "Indiquez l’heure de fermeture des remontées.",
+     "Choisissez où vous devez revenir, par exemple la remontée près de votre hébergement.",
+     "« Marge » tient déjà compte du trajet du retour."
+    ],
+    "know": [
+     "C’est vous qui indiquez l’heure de fermeture. Elle ne vient pas de la station. Elle est réglée sur 16 h 00 au départ : vérifiez les panneaux.",
+     "Le retour est une estimation, sans files d’attente ni pauses. Partez en avance.",
+     "Pour revenir de La Plagne aux Arcs, il faut le téléphérique de liaison, qui peut fermer tôt par vent fort."
+    ]
+   },
    "art": "last-lift"
   },
   "route": {
@@ -984,6 +1278,19 @@
      "Before you go, check that the runs and lifts on the way are open today."
     ]
    },
+   "fr": {
+    "title": "Trajet",
+    "what": "Indique quelles remontées et quelles pistes prendre pour aller d’un endroit à un autre.",
+    "how": [
+     "Choisissez un départ et une arrivée, par la recherche ou sur la carte.",
+     "Choisissez votre niveau, par exemple sans pistes noires.",
+     "Vous obtenez chaque étape et pouvez survoler le trajet sur la carte."
+    ],
+    "know": [
+     "Les durées sont des estimations, sans files d’attente ni pauses.",
+     "Avant de partir, vérifiez que les pistes et remontées du trajet sont ouvertes aujourd’hui."
+    ]
+   },
    "art": "route"
   },
   "pistes": {
@@ -1023,6 +1330,18 @@
      "What is open comes from the resort's website and needs a connection. Signs on the mountain come first."
     ]
    },
+   "fr": {
+    "title": "Pistes",
+    "what": "Trouvez une piste et voyez sa difficulté, sa longueur et si elle est ouverte aujourd’hui.",
+    "how": [
+     "Cherchez par nom ou filtrez par difficulté.",
+     "Touchez-en une et la carte s’y déplace. Elle peut aussi servir de départ ou d’arrivée à un trajet."
+    ],
+    "know": [
+     "Certaines pistes n’ont pas de nom dans les données de la carte.",
+     "Les ouvertures viennent du site de la station et demandent une connexion. La signalisation sur place passe avant tout."
+    ]
+   },
    "art": "pistes"
   },
   "lifts": {
@@ -1060,6 +1379,18 @@
     "know": [
      "A drag lift pulls you up by a bar while you stand, which is harder on a snowboard. Take a chair or gondola if you are not used to it.",
      "What is open comes from the resort's website and needs a connection. Signs on the mountain come first."
+    ]
+   },
+   "fr": {
+    "title": "Remontées",
+    "what": "Trouvez une remontée et voyez son type, la durée du trajet et si elle est ouverte aujourd’hui.",
+    "how": [
+     "Cherchez par nom ou filtrez par type.",
+     "Touchez-en une et la carte s’y déplace. Elle peut aussi servir de départ ou d’arrivée à un trajet."
+    ],
+    "know": [
+     "Un téléski vous tire debout avec une perche, ce qui est plus difficile en snowboard. Sans habitude, prenez un télésiège ou une télécabine.",
+     "Les ouvertures viennent du site de la station et demandent une connexion. La signalisation sur place passe avant tout."
     ]
    },
    "art": "lifts"
@@ -1107,6 +1438,20 @@
      "It never calls the police or ski patrol for you. If you need rescue, call them yourself."
     ]
    },
+   "fr": {
+    "title": "Retour prévu",
+    "what": "Indiquez quand vous rentrerez et recevez un rappel à l’heure dite. Vos proches peuvent aussi voir votre dernière position.",
+    "how": [
+     "Avant de skier, indiquez l’heure de retour prévue.",
+     "Pour que vos proches la voient, envoyez-leur le lien. La page montre votre dernière position et le retour prévu.",
+     "Une fois de retour, revenez ici pour terminer."
+    ],
+    "know": [
+     "Si vous n’avez pas terminé à l’heure dite, cet iPhone vous le rappelle.",
+     "Après plus de 30 minutes de retard, la page l’indique, mais elle ne prévient pas vos proches. Convenez avant du moment où ils regarderont.",
+     "L’app n’appelle jamais la police ni les pisteurs à votre place. Si vous avez besoin de secours, appelez-les vous-même."
+    ]
+   },
    "art": "safe-return"
   },
   "safe-return-android": {
@@ -1152,6 +1497,20 @@
      "It never calls the police or ski patrol for you. If you need rescue, call them yourself."
     ]
    },
+   "fr": {
+    "title": "Retour prévu",
+    "what": "Indiquez quand vous rentrerez et recevez un rappel à l’heure dite. Vos proches peuvent aussi voir votre dernière position.",
+    "how": [
+     "Avant de skier, indiquez l’heure de retour prévue.",
+     "Pour que vos proches la voient, envoyez-leur le lien. La page montre votre dernière position et le retour prévu.",
+     "Une fois de retour, revenez ici pour le signaler."
+    ],
+    "know": [
+     "Ce téléphone vous prévient 15 minutes avant l’heure, puis à l’heure dite.",
+     "Si vous dépassez la marge choisie, la page l’indique, mais elle ne prévient pas vos proches. Convenez avant du moment où ils regarderont.",
+     "L’app n’appelle jamais la police ni les pisteurs à votre place. Si vous avez besoin de secours, appelez-les vous-même."
+    ]
+   },
    "art": "safe-return"
   },
   "stay": {
@@ -1195,6 +1554,20 @@
      "Each resort keeps one stay, saved on this phone.",
      "This only marks the place. You cannot book here.",
      "Places come from public maps, so some are missing or slightly off."
+    ]
+   },
+   "fr": {
+    "title": "Mon hébergement",
+    "what": "Indiquez où vous logez. La carte l’affiche toujours et s’en sert pour calculer le retour.",
+    "how": [
+     "Cherchez par nom ou choisissez dans la liste. Les lieux proches d’une remontée viennent d’abord.",
+     "S’il manque, touchez l’endroit sur la carte et donnez-lui un nom.",
+     "Vous pouvez le retirer ou le changer à tout moment."
+    ],
+    "know": [
+     "Chaque station garde un seul hébergement, sur ce téléphone.",
+     "Cela ne fait que marquer le lieu. On ne peut pas réserver ici.",
+     "Les lieux viennent de cartes publiques : certains manquent ou sont un peu décalés."
     ]
    },
    "art": "lodging"
@@ -1248,10 +1621,25 @@
      "If the organizer deletes the trip, everyone's plans and lodging are deleted."
     ]
    },
+   "fr": {
+    "title": "Séjours au ski",
+    "what": "Préparez un séjour entre amis : les dates, le logement de chacun et le programme de chaque jour.",
+    "how": [
+     "Choisissez une station et des dates, puis créez le séjour.",
+     "Invitez vos amis par QR code ou par lien. Un séjour compte 20 personnes au plus.",
+     "Chacun indique où il loge, et peut loger ailleurs certains jours.",
+     "Ajoutez une note à chaque jour et choisissez un de vos itinéraires.",
+     "Ensuite, voyez où vous avez skié sur la carte et ajoutez les pistes non enregistrées."
+    ],
+    "know": [
+     "Rejoindre un séjour ne partage pas votre position.",
+     "Créer, rejoindre et mettre à jour demandent une connexion. Sans réseau, vous voyez le dernier programme reçu.",
+     "Si la personne qui organise supprime le séjour, les programmes et hébergements de tous sont supprimés."
+    ]
+   },
    "art": "ski-holiday"
   },
   "leaderboard": {
-   "art": "leaderboard",
    "zh-TW": {
     "title": "朋友排行榜",
     "what": "和同團的朋友比單日、整趟假期和整季的成績。",
@@ -1293,7 +1681,22 @@
      "Ski time is only the time spent skiing down, without lifts and breaks. GPS jumps are left out of the top speed. Ski at a safe speed, not for a place on the list.",
      "Only what the phone recorded counts for the ranking; runs you added yourself are listed separately. It updates after you end a recording. Without a connection, it is sent when you open the app online."
     ]
-   }
+   },
+   "fr": {
+    "title": "Classement entre amis",
+    "what": "Comparez votre journée, le séjour et la saison avec les autres participants.",
+    "how": [
+     "Choisissez jour, séjour ou saison, puis ce que vous comparez.",
+     "Touchez un ami pour vous voir côte à côte.",
+     "Pour ne plus partager, désactivez « Montrer mes résultats aux participants de mes séjours » dans les réglages. Ce que vous avez partagé est supprimé."
+    ],
+    "know": [
+     "Rejoindre un séjour partage : jours, dénivelé, descentes, temps de ski, distance et vitesse max. La saison compte aussi les jours hors de ce séjour. Personne ne voit votre parcours ni vos horaires.",
+     "Le temps de ski ne compte que la descente, sans remontées ni pauses. Les sauts du GPS sont écartés de la vitesse max. Skiez à une vitesse sûre, pas pour le classement.",
+     "Seul ce que le téléphone a enregistré compte ; les pistes ajoutées à la main sont listées à part. La mise à jour se fait à la fin d’un enregistrement. Sans connexion, elle part quand vous ouvrez l’app en ligne."
+    ]
+   },
+   "art": "leaderboard"
   },
   "meetup": {
    "zh-TW": {
@@ -1341,6 +1744,21 @@
      "Reminders need permission for notifications."
     ]
    },
+   "fr": {
+    "title": "Rendez-vous",
+    "what": "Proposez à vos coéquipiers un lieu et une heure, sans enchaîner les messages.",
+    "how": [
+     "Créez un rendez-vous et choisissez le lieu sur la carte, par exemple une gare ou un restaurant.",
+     "Choisissez l’heure et les personnes, puis envoyez.",
+     "Les personnes invitées répondent si elles viennent.",
+     "Celles qui acceptent voient un drapeau sur la carte et reçoivent un rappel 15 minutes avant et à l’heure dite."
+    ],
+    "know": [
+     "Il faut d’abord être dans une équipe avec d’autres personnes.",
+     "Les invitations demandent une connexion. Sans réseau, elles attendent et partent dès que la connexion revient.",
+     "Les rappels demandent l’autorisation des notifications."
+    ]
+   },
    "art": "meetup"
   },
   "dining": {
@@ -1384,6 +1802,20 @@
     "know": [
      "Details come from public maps and can be missing or out of date. If no hours are listed, call first.",
      "You cannot book a table here."
+    ]
+   },
+   "fr": {
+    "title": "Où manger",
+    "what": "Trouvez où déjeuner à skis, ce qu’on y sert et les heures d’ouverture.",
+    "how": [
+     "La liste commence par les lieux au bord d’une piste ou d’une remontée. Vous pouvez aussi tous les afficher.",
+     "Filtrez par type de cuisine ou cherchez par nom.",
+     "Touchez un lieu pour voir sa position, son téléphone et ses horaires.",
+     "Ajoutez un lieu à un de vos itinéraires pour en faire une étape."
+    ],
+    "know": [
+     "Les informations viennent de cartes publiques et peuvent manquer ou dater. Sans horaires affichés, appelez d’abord.",
+     "On ne peut pas réserver de table ici."
     ]
    },
    "art": "restaurants"
@@ -1434,6 +1866,21 @@
      "It may not know about sudden closures, so follow the signs. Do not look at your phone while skiing."
     ]
    },
+   "fr": {
+    "title": "Mes itinéraires",
+    "what": "Enchaînez les remontées et pistes de votre choix, enregistrez l’itinéraire et suivez-le le jour venu.",
+    "how": [
+     "Commencez un itinéraire et touchez remontées et pistes dans l’ordre. L’app complète les liaisons.",
+     "Vérifiez la distance, le dénivelé et la durée, puis enregistrez.",
+     "Le jour venu, lancez l’itinéraire pour voir la prochaine étape et sa distance.",
+     "Modifiez-le en route : passez une étape, changez l’ordre ou rejoignez-le d’où vous êtes."
+    ],
+    "know": [
+     "Les niveaux masqués dans la légende sont évités si possible.",
+     "Les durées sont des estimations, sans files d’attente ni pauses.",
+     "Une fermeture soudaine peut lui échapper : suivez la signalisation. Ne regardez pas le téléphone en skiant."
+    ]
+   },
    "art": "ski-plan"
   },
   "garmin": {
@@ -1477,6 +1924,20 @@
      "Keys run out. When yours does, it says so here. Create a new one and paste it.",
      "You can record with both. The same run counts once, and the watch fills in what the phone missed.",
      "Teammates see the position of your phone. Recording only on the watch does not share where you are."
+    ]
+   },
+   "fr": {
+    "title": "Montre Garmin",
+    "what": "Les journées enregistrées sur votre montre Garmin arrivent toutes seules dans vos activités. Le téléphone peut rester en poche.",
+    "how": [
+     "Dans les réglages, sous Montre Garmin, suivez les étapes : créez une clé sur la page de Garmin et collez-la ici. Elle dure jusqu’à un an.",
+     "Lancez une activité ski ou snowboard sur la montre. Enregistrez-la à la fin et synchronisez avec Garmin Connect.",
+     "Ouvrez Ski Map pour voir les descentes, le dénivelé, la vitesse et le replay de la journée."
+    ],
+    "know": [
+     "Les clés expirent. Quand c’est le cas, c’est indiqué ici. Créez-en une nouvelle et collez-la.",
+     "Vous pouvez enregistrer avec les deux. Une même descente compte une fois, et la montre complète ce que le téléphone a manqué.",
+     "Vos coéquipiers voient la position du téléphone. Enregistrer seulement sur la montre ne partage pas votre position."
     ]
    },
    "art": "garmin"

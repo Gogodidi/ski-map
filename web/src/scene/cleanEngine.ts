@@ -944,7 +944,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
         el.innerHTML = poi.kind === 'dining' ? MEAL_SVG : BED_SVG;
       }
       const { ja, en, zh } = poi.name ?? { ja: null, en: null, zh: null };
-      const label = (nameLocale.startsWith('en') ? en : nameLocale.startsWith('ja') ? ja : zh) || ja || en || zh;
+      const label = (/^(en|fr)/.test(nameLocale) ? en : nameLocale.startsWith('ja') ? ja : zh) || ja || en || zh;
       el.setAttribute('aria-label', label || poi.kind);
       let nameWidth = 0;
       if (!isParking && label) {
@@ -1026,7 +1026,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
     peakPins = [];
     if (!structuresRig || !sampler) return;
     for (const lm of structuresRig.landmarks) {
-      const localized = nameLocale.startsWith('ja') ? lm.ja : nameLocale.startsWith('en') ? lm.en : lm.zh;
+      const localized = nameLocale.startsWith('ja') ? lm.ja : /^(en|fr)/.test(nameLocale) ? lm.en : lm.zh;
       const name = localized || lm.ja || lm.en || lm.zh;
       if (!name) continue;
       const rank = lm.tier === 1 ? 1 : 2;

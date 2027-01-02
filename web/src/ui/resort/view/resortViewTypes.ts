@@ -367,6 +367,7 @@ export const SKI3D_LOCALE_MAP: Record<string, string> = {
   'zh-TW': 'zh-Hant',
   'zh-CN': 'zh-Hans',
   en: 'en',
+  fr: 'fr',
   ja: 'ja',
   ko: 'ko',
 };

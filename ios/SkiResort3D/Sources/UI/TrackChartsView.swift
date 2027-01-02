@@ -106,7 +106,7 @@ struct TrackChartsView: View {
         let hi = speeds.max() ?? 0
         let avgText = avgSpeedKmh.map { s.detailAvgValue(UnitFormatter.formatSpeed($0, units: units)) }
         var value = s.a11yChartRange(String(format: "%.1f %@", lo, speedUnit), String(format: "%.1f %@", hi, speedUnit))
-        if let avgText { value += s.t("，", "、", ", ") + avgText }
+        if let avgText { value += s.t("，", "、", ", ", ", ") + avgText }
         return TrackChartPanel(
             title: s.detailSpeedChart,
             note: avgText,

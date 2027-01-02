@@ -33,7 +33,7 @@ struct ArPeak: Identifiable, Equatable {
     func localizedName(localeCode: String) -> String {
         if localeCode.hasPrefix("ja") {
             return !nameJa.isEmpty ? nameJa : (!nameZh.isEmpty ? nameZh : nameEn)
-        } else if localeCode.hasPrefix("en") {
+        } else if localeCode.hasPrefix("en") || localeCode.hasPrefix("fr") {
             return !nameEn.isEmpty ? nameEn : (!nameJa.isEmpty ? nameJa : nameZh)
         } else {
             return !nameZh.isEmpty ? nameZh : (!nameJa.isEmpty ? nameJa : nameEn)

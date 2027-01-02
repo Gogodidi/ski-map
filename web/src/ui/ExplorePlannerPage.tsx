@@ -2321,7 +2321,7 @@ export function ExplorePlannerPage({
         properties: {
           id: p.id,
           kind: p.kind,
-          name: p.name[locale],
+          name: p.name[locale === 'fr' ? 'en' : locale],
           ele: p.elevation ?? '',
         },
       });
@@ -4686,7 +4686,7 @@ export function ExplorePlannerPage({
             <div className="planner-popup-card">
               <div className="planner-popup-head">
                 <div>
-                  <h3 className="planner-popup-title">{selectedPoi.name[locale]}</h3>
+                  <h3 className="planner-popup-title">{selectedPoi.name[locale === 'fr' ? 'en' : locale]}</h3>
                   <div className="planner-popup-sub">
                     {msg.poiPopup[selectedPoi.kind]}
                     {selectedPoi.elevation ? ` · ${selectedPoi.elevation} m` : ''}
@@ -4708,7 +4708,7 @@ export function ExplorePlannerPage({
                   style={{ flex: 1 }}
                   onClick={() => {
                     void appendWaypoint(selectedPoi.lat, selectedPoi.lon, {
-                      name: selectedPoi.name[locale],
+                      name: selectedPoi.name[locale === 'fr' ? 'en' : locale],
                       elevation: selectedPoi.elevation,
                     });
                     setSelectedPoi(null);

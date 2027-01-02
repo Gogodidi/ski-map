@@ -14,6 +14,7 @@ const LOCALE_FALLBACKS: Record<string, string[]> = {
   'zh-TW': ['zh-Hant', 'zh'],
   'zh-CN': ['zh-Hans', 'zh'],
   en: ['en'],
+  fr: ['fr'],
   ja: ['ja'],
   ko: ['ko'],
 };

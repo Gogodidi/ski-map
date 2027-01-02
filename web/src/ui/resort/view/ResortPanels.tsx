@@ -1000,7 +1000,7 @@ export function poiNames(poi: ResortPoi, locale: string) {
   let primary: string | undefined;
   if (locale === 'ja') {
     primary = names.ja || names.en || names.zh;
-  } else if (locale === 'en') {
+  } else if (locale === 'en' || locale === 'fr' || locale === 'fr') {
     primary = names.en || names.ja;
   } else if (locale === 'ko') {
     primary = names.ko || names.en || names.ja;
@@ -1019,7 +1019,7 @@ export function poiNames(poi: ResortPoi, locale: string) {
 
 /** A Latin lift name inside a Chinese or Japanese sentence gets a space on both sides. */
 export function spacedLiftName(name: string, locale: SupportedLocale): string {
-  if (locale === 'en' || (locale as string) === 'ko') return name;
+  if (locale === 'en' || locale === 'fr' || (locale as string) === 'ko') return name;
   return name.replace(/^(?=[A-Za-z0-9])/, ' ').replace(/(?<=[A-Za-z0-9#.])$/, ' ');
 }
 

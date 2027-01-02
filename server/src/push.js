@@ -44,6 +44,16 @@ const TEXT = {
     yes: (who, when) => [`${who} is coming`, when],
     no: (who, when) => [`${who} can't come`, when],
   },
+  fr: {
+    locale: 'fr-FR',
+    invite: (who, when) => [`${who} propose un rendez-vous`, `${when}. Ouvrez l’app pour voir le lieu et dire si vous venez.`],
+    change: (who, when) => [`${who} a modifié un rendez-vous`, `${when}. Ouvrez l’app pour voir la nouvelle heure et le nouveau lieu.`],
+    cancel: (who, when) => [`${who} a annulé un rendez-vous`, `Il était prévu le ${when}.`],
+    sos: (who, when) => [`SOS de ${who}`, `${when}. Ouvrez Ski Map pour voir le lieu. Appelez ou allez sur place, et prévenez les secours si besoin.`],
+    sosEnd: (who, when) => [`${who} a mis fin au SOS`, `${when}. En cas de doute, contactez cette personne.`],
+    yes: (who, when) => [`${who} vient au rendez-vous`, when],
+    no: (who, when) => [`${who} ne vient pas au rendez-vous`, when],
+  },
 };
 
 export const isPush = (row) => row.rowKey.startsWith(ROW);

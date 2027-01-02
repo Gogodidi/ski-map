@@ -63,9 +63,9 @@ private struct TodayRouteBar: View {
 }
 
 extension AppStrings {
-    var todayRoute: String { t("今日路線", "今日のルート", "Today's route") }
+    var todayRoute: String { t("今日路線", "今日のルート", "Today's route", "Itinéraire du jour") }
     var todayRouteHint: String {
-        t("在地圖上看現在位置和路線", "地図で現在地とルートを見る", "Shows your position and route on the map")
+        t("在地圖上看現在位置和路線", "地図で現在地とルートを見る", "Shows your position and route on the map", "Affiche votre position et l’itinéraire sur la carte")
     }
 
     /// "Transarc → Arpette"; the route's own name when the map has not said where you are yet.

@@ -222,18 +222,21 @@ export function formatMinutesAgo(msAgo: number, locale: string): string {
   if (secs < 60) {
     if (locale === 'ja') return `${secs}秒前`;
     if (locale === 'en') return `${secs}s ago`;
+    if (locale === 'fr') return `il y a ${secs} s`;
     return `${secs} 秒前`;
   }
   const mins = Math.round(secs / 60);
   if (mins < 60) {
     if (locale === 'ja') return `${mins}分前`;
     if (locale === 'en') return `${mins}m ago`;
+    if (locale === 'fr') return `il y a ${mins} min`;
     return `${mins} 分鐘前`;
   }
   const hrs = Math.floor(mins / 60);
   const rem = mins % 60;
   if (locale === 'ja') return `${hrs}時間${rem}分前`;
   if (locale === 'en') return `${hrs}h ${rem}m ago`;
+  if (locale === 'fr') return `il y a ${hrs} h ${rem} min`;
   return `${hrs} 小時 ${rem} 分前`;
 }
 

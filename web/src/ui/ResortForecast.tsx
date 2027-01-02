@@ -37,7 +37,7 @@ export function formatSnow(val: number): string {
 function formatDayLabel(dateStr: string, locale: SupportedLocale): { md: string; wk: string } {
   const [y, m, d] = dateStr.split('-').map(Number);
   const dt = new Date(Date.UTC(y, (m || 1) - 1, d || 1, 12, 0, 0));
-  const intlLocale = locale === 'ja' ? 'ja-JP' : locale === 'en' ? 'en-US' : 'zh-TW';
+  const intlLocale = locale === 'ja' ? 'ja-JP' : locale === 'en' ? 'en-US' : locale === 'fr' ? 'fr-FR' : 'zh-TW';
   const wk = new Intl.DateTimeFormat(intlLocale, {
     weekday: 'short',
     timeZone: 'UTC',
@@ -310,7 +310,7 @@ export function ResortForecastPanel({
                 </a>
               )}
               {targets.map((target) => {
-                const localizedLabel = target.labels?.[locale] ?? target.label;
+                const localizedLabel = target.labels?.[locale === 'fr' ? 'en' : locale] ?? target.label;
                 return (
                   <a
                     key={target.slug}

@@ -109,6 +109,8 @@ final class ActivityFormatTests: XCTestCase {
         XCTAssertEqual(AppStrings(code: "en").recordsRunsCount(1), "1 run")
         XCTAssertEqual(AppStrings(code: "en").recordsRunsCount(18), "18 runs")
         XCTAssertEqual(AppStrings(code: "ja").recordsRunsCount(18), "18本")
+        XCTAssertEqual(AppStrings(code: "fr").recordsRunsCount(1), "1 descente")
+        XCTAssertEqual(AppStrings(code: "fr").recordsRunsCount(18), "18 descentes")
     }
 
     private static func track(id: String, start: Int64) -> TrackRecord {

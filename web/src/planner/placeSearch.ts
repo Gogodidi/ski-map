@@ -90,7 +90,7 @@ export function searchLocalPlaces(
         id: p.id,
         source: 'peak',
         kind: p.kind,
-        name: p.name[locale],
+        name: p.name[locale === 'fr' ? 'en' : locale],
         subtitle: [p.prefecture, p.elevation ? `${p.elevation} m` : null]
           .filter(Boolean)
           .join(' · '),
@@ -114,7 +114,7 @@ export async function searchPlacesWithNominatim(
   const trimmed = query.trim();
   if (trimmed.length < 2) return local;
 
-  const acceptLang = locale === 'ja' ? 'ja' : locale === 'en' ? 'en' : 'zh-TW,ja,en';
+  const acceptLang = locale === 'ja' ? 'ja' : locale === 'en' ? 'en' : locale === 'fr' ? 'fr,en' : 'zh-TW,ja,en';
   const url =
     `https://nominatim.openstreetmap.org/search?` +
     new URLSearchParams({

@@ -56,7 +56,7 @@ final class LiveRecordingTests: XCTestCase {
 
     /// The system cuts the card off at 160 points.
     func testTheCardFitsOnTheLockScreen() {
-        for code in ["zh-TW", "ja", "en"] {
+        for code in ["zh-TW", "ja", "en", "fr"] {
             let attributes = LiveRecordingAttributes(trackId: "t", isSki: true, labels: AppStrings(code: code).liveRecordingLabels)
             for (running, stale) in [(true, false), (false, false), (true, true)] {
                 let card = LiveRecordingView(attributes: attributes, state: state(running: running), isStale: stale)

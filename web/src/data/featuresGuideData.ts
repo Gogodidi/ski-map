@@ -2540,7 +2540,9 @@ const EN_CONTENT: FeaturesGuideContent = {
   ],
 };
 
+/** The guide is only on the website and has no French yet, so French gets English. */
 const CONTENT_BY_LOCALE: Record<SupportedLocale, FeaturesGuideContent> = {
+  fr: EN_CONTENT,
   'zh-TW': ZH_TW_CONTENT,
   ja: JA_CONTENT,
   en: EN_CONTENT,

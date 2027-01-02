@@ -398,7 +398,7 @@ private struct TeamSharingCard: View {
         let isMe = member.id == backend.myId
         let name = isMe ? s.teamYou(member.name) : member.name
         let detail = memberDetail(member, isMe: isMe, now: now, strings: s)
-        let spokenName = member.isLeader ? name + s.t("，", "、", ", ") + s.teamLeaderTag : name
+        let spokenName = member.isLeader ? name + s.t("，", "、", ", ", ", ") + s.teamLeaderTag : name
 
         return HStack(spacing: GS.Space.s12) {
             HStack(spacing: GS.Space.s12) {
@@ -424,7 +424,7 @@ private struct TeamSharingCard: View {
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(spokenName + s.t("，", "、", ", ") + detail))
+            .accessibilityLabel(Text(spokenName + s.t("，", "、", ", ", ", ") + detail))
 
             if isMe {
                 Button(action: onEditProfile) { rowIcon("pencil") }

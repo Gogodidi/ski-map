@@ -10,6 +10,7 @@ enum GSActivityFormat {
         switch languageCode {
         case "zh-TW": return Locale(identifier: "zh_Hant_TW")
         case "ja": return Locale(identifier: "ja_JP")
+        case "fr": return Locale(identifier: "fr_FR")
         default: return Locale(identifier: "en_US")
         }
     }
