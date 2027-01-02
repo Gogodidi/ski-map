@@ -53,19 +53,27 @@
 }
 
 .mc-back {
-  top: calc(var(--gs-safe-top) + 4px);
-  left: calc(var(--map-edge) + var(--gs-safe-left));
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 48px;
-  padding: 0 18px 0 13px;
-  border-radius: 24px;
-  background: var(--gs-color-overlay);
-  box-shadow: var(--gs-shadow-overlay), 0 0 0 1px var(--gs-color-overlay-border);
-  color: var(--gs-color-text);
-  font-size: 17px;
-  font-weight: 600;
+  /* 44px to touch around a 34px disc whose edge lines up with the rest of the map */
+  top: calc(var(--gs-safe-top) + 6px);
+  left: calc(var(--map-edge) + var(--gs-safe-left) - 5px);
+  display: grid;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--gs-color-text2);
+  place-items: center;
+}
+
+.mc-back span {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--gs-color-overlay) 72%, transparent);
+  box-shadow: 0 0 0 1px var(--gs-color-overlay-border);
+  place-items: center;
 }
 
 .mc-sos {
@@ -191,7 +199,7 @@
 }
 
 .mc-column button:active,
-.mc-back:active,
+.mc-back:active span,
 .mc-legend-pill:active {
   background: var(--gs-color-surface2);
   color: var(--gs-color-text);
@@ -353,33 +361,16 @@
   height: 14px;
 }
 
-.r3d-root .ski3d-attr-wrap {
+/* Above the legend key, which is 48px high */
+.r3d-root .ski3d-credits {
   right: calc(var(--map-edge) + var(--gs-safe-right));
-  bottom: calc(var(--map-bottom) + 10px);
+  bottom: calc(var(--map-bottom) + 66px);
   z-index: 19;
   transition: bottom var(--gs-sheet-ms) var(--gs-ease);
 }
 
-.r3d-root.hides-info .ski3d-attr-wrap {
+.r3d-root.hides-info .ski3d-credits {
   display: none;
-}
-
-.r3d-root .ski3d-attr-btn {
-  width: 48px;
-  height: 48px;
-  border: 0;
-  background: var(--gs-color-overlay);
-  box-shadow: var(--gs-shadow-overlay), 0 0 0 1px var(--gs-color-overlay-border);
-  color: var(--gs-color-text);
-  font-size: 18px;
-}
-
-.r3d-root .ski3d-attr-pop {
-  bottom: 56px;
-  width: max-content;
-  min-width: 240px;
-  max-width: min(310px, calc(100vw - 32px));
-  font-size: 13px;
 }
 
 /* ---------- Drawer ---------- */
@@ -1165,7 +1156,7 @@
 }
 
 .is-short .mc-back {
-  top: 12px;
+  top: 14px;
 }
 
 .is-short .mc-sos {
@@ -1214,11 +1205,6 @@
 
 .is-short .mc-legend {
   max-width: none;
-}
-
-/* The zoom keys take the corner, so the data sources button moves left of them */
-.is-short .ski3d-attr-wrap {
-  right: calc(var(--map-edge) + 96px + 8px + var(--gs-safe-right));
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -279,7 +279,7 @@ class WatchSessionRepository(
                         name = session.skierName,
                         note = session.note,
                         timeZone = timeZone(),
-                        dueInMs = session.expectedReturnAtMs - now(),
+                        dueInMs = midMinute(session.expectedReturnAtMs) - now(),
                         graceMinutes = session.bufferMinutes,
                         sos = session.isSos,
                         batteryPct = batteryPct(),
@@ -303,6 +303,12 @@ class WatchSessionRepository(
             }
         }
     }
+
+    /**
+     * Family must read the same minute as the person skiing. The time a call takes and a slightly wrong phone
+     * clock move the return by some seconds, which the middle of the minute has room for.
+     */
+    private fun midMinute(atMs: Long) = atMs - atMs % 60_000 + 30_000
 
     companion object {
         const val SEND_EVERY_MS = 60_000L

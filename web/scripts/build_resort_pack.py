@@ -1752,7 +1752,7 @@ def build_resort(
         "grid": "grove.bin",
         "atlas": "birch.webp",
         "size": 1024,
-        "spacing": round((2.0 * near_radius) / 1024.0),
+        "spacing": round((2.0 * near_radius) / (gsize - 1), 4),
         "treelineMetres": treeline_m,
         "patches": "winter-patches.bin",
     }
