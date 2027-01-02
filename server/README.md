@@ -27,7 +27,7 @@ A position can carry `sos: true`: its owner calls the team for help.
 
 ## Ski trips
 
-A trip is a team with a resort and dates, so joining, leaving, removing and the invite code work the same. Being in a trip or a team never shares a position by itself: from 1.5 the apps send it only while a day is recorded, or while someone calls the team for help.
+A trip is a team with a resort and dates, so joining, leaving, removing and the invite code work the same. Being in a trip or a team never shares a position by itself: apps newer than 1.4 send it only while a day is recorded, or while someone calls the team for help.
 
 - **Lodging** belongs to each member (one place, and other places for single days). Only people in the trip see it.
 - **Days** hold one note and one planned route for the whole group. A route never carries its author's start and end, which are usually their lodging. `rev` guards against overwriting a plan that someone else just changed.

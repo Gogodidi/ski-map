@@ -22,7 +22,7 @@ struct SafetyRopePacket: Equatable {
     static let manufacturerId: UInt16 = 0x5352
     static let packetSize = 24
     static let maxTtl = 3
-    /// Versions before 1.5 only know 0 to 15, but they never use the key of a team.
+    /// Versions up to 1.4 only know 0 to 15, but they never use the key of a team.
     static let maxSlot = 31
     static let magic0: UInt8 = 0x53 // 'S'
     static let magic1: UInt8 = 0x52 // 'R'
