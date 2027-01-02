@@ -10,6 +10,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.work.BackoffPolicy
@@ -62,6 +64,7 @@ object MeetupAlarms {
         }
         for (alarm in wanted) ring(manager, alarm.ringAt, intent(context, alarm.id, alarm.atTime))
         prefs.edit().putStringSet("set", keys).apply()
+        MeetupNotifier.clearOldReminders(context, state)
     }
 
     private fun ring(manager: AlarmManager, at: Long, what: PendingIntent) {
@@ -130,6 +133,7 @@ object MeetupNotifier {
     private const val REMINDER = "meetup_reminder"
     private const val NEWS_ID = 5201
     private const val REMINDER_ID = 5202
+    private const val AT = "meetup_at"
 
     fun enabled(context: Context) = NotificationManagerCompat.from(context).areNotificationsEnabled()
 
@@ -160,7 +164,22 @@ object MeetupNotifier {
         val note = note(context, REMINDER, t.channelReminder, t, meetup, title)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setOnlyAlertOnce(false)
+            .addExtras(Bundle().apply { putLong(AT, meetup.at) })
         show(context, meetup.id, REMINDER_ID, note)
+    }
+
+    /** A reminder that already rang must not stay when its meeting point is cancelled or moved. */
+    fun clearOldReminders(context: Context, state: MeetupState) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val times = state.shown.filter { it.concerns(state.me) }.associate { it.id to it.at }
+        for (note in manager.activeNotifications.filter { it.id == REMINDER_ID }) {
+            if (times[note.tag] != note.notification.extras.getLong(AT)) manager.cancel(note.tag, REMINDER_ID)
+        }
+    }
+
+    fun openSettings(context: Context) {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 
     fun dismiss(context: Context, id: String) = NotificationManagerCompat.from(context).cancel(id, NEWS_ID)
@@ -221,6 +240,13 @@ object TeamPush {
     fun language(context: Context): String = prefs(context).getString("lang", null) ?: Locale.getDefault().toLanguageTag()
 
     fun setLanguage(context: Context, localeCode: String) = prefs(context).edit().putString("lang", localeCode).apply()
+
+    /** Once for each team: true the first time, so the question about notifications does not come back at every start. */
+    fun isFirstAsk(context: Context, teamId: String): Boolean {
+        if (prefs(context).getString("asked", null) == teamId) return false
+        prefs(context).edit().putString("asked", teamId).apply()
+        return true
+    }
 
     fun setToken(context: Context, token: String) = prefs(context).edit().putString("token", token).apply()
 
