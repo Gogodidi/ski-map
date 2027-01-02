@@ -64,6 +64,21 @@ describe('resort conditions', () => {
     expect(found['Late-1.5'].over).toBeUndefined();
   });
 
+  it('keeps the first closing time for the day, also when the status is too old', () => {
+    const lift = (name: string, to?: string): ConditionItem => ({ kind: 'lift', name, status: 'open', ...(to ? { from: '09:00', to } : {}) });
+    const labels = [label('Glaciers 1', 0, PLAGNE, 'lift'), label('Golf', 0, PLAGNE, 'lift'), label('Metro', 0, PLAGNE, 'lift')];
+    const items = [
+      lift('Glaciers 1 - Retour Roche de Mio', '15:30'),
+      lift('Glaciers 1 - Vers Live3000', '15:15'),
+      lift('Golf'),
+      lift('Metro', '01:00'),
+    ];
+    const at = (readAt: number) => matchConditions(labels, [source('la-plagne', items, readAt)], NOW);
+    expect(Object.values(at(NOW)).map((c) => c.closesAt)).toEqual([915, undefined, 1500]);
+    expect(Object.values(at(NOW - 2 * 3_600_000))[0]).toMatchObject({ status: 'unknown', closesAt: 915 });
+    expect(Object.values(at(NOW - 24 * 3_600_000))[0].closesAt).toBeUndefined();
+  });
+
   it('does not give a run the status of its neighbour in another colour', () => {
     const sources = [source('les-arcs', [run('Aigle', 'red', 'open')])];
     expect(statusOf([label('Aigle', 2), label('Aigle', 3)], sources)).toEqual({
