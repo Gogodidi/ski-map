@@ -13,6 +13,8 @@ data class ComputedTrackStats(
     val updatedTrack: TrackEntity,
     val filteredElevations: List<Double?>,
     val segments: List<TrackSegmentEntity>,
+    /** Whole runs and lift rides; null for hikes. */
+    val analysis: RideAnalysis? = null,
 )
 
 /**
@@ -22,17 +24,18 @@ data class ComputedTrackStats(
 object TrackStatsCalculator {
     private const val HIKE_HYSTERESIS_M = 3.0
     private const val GAP_RESET_MS = 30_000L
+    private const val DERIVED_SPEED_MS = 4_000L
     private const val GPS_LPF_ALPHA = 0.25
     private const val BARO_COMPLEMENTARY_WEIGHT = 0.85
     private const val MIN_SKI_SEG_SEC = 12.0
     private const val MIN_HIKE_SEG_SEC = 15.0
-    private const val MIN_VALID_RUN_DROP_M = 15.0
-    private const val MIN_VALID_RUN_DIST_M = 80.0
+    private const val MAX_LIFT_MPS = 14.0
 
     fun compute(
         track: TrackEntity,
         points: List<TrackPointEntity>,
         demGrid: ResortDemGrid? = null,
+        trails: ResortTrailIndex? = null,
     ): ComputedTrackStats {
         if (points.isEmpty()) {
             return ComputedTrackStats(
@@ -67,7 +70,7 @@ object TrackStatsCalculator {
         val stepHDist = DoubleArray(n)
         val step3dDist = DoubleArray(n)
         val stepDtSec = DoubleArray(n)
-        val instantSpeedMps = DoubleArray(n)
+        val instantSpeedMps = speedsMps(points)
         val windowHSpeed = DoubleArray(n)
         val windowVSpeed = DoubleArray(n)
 
@@ -87,14 +90,6 @@ object TrackStatsCalculator {
             stepHDist[i] = hDist
             step3dDist[i] = hypot(hDist, dEle)
             stepDtSec[i] = dt
-
-            val rawSpd = if (curr.speedMps != null && curr.speedMps.isFinite() && curr.speedMps >= 0.0) {
-                curr.speedMps
-            } else {
-                hDist / dt
-            }
-            // Clamp implausible GPS spike (> 180 km/h = 50 m/s)
-            instantSpeedMps[i] = rawSpd.coerceIn(0.0, 50.0)
         }
 
         // Smooth windowed horizontal & vertical speed over ~5s window
@@ -152,6 +147,8 @@ object TrackStatsCalculator {
                 points = points,
                 filteredEles = filteredEles,
                 demUsed = demUsed,
+                trails = trails,
+                stepHDist = stepHDist,
                 step3dDist = step3dDist,
                 stepDtSec = stepDtSec,
                 instantSpeedMps = instantSpeedMps,
@@ -163,6 +160,43 @@ object TrackStatsCalculator {
                 maxEle = maxEle,
                 maxSpeedKmh = maxSpeedKmh,
             )
+        }
+    }
+
+    /**
+     * Speed at every point: what the phone reported, or distance over the last seconds where a file has none
+     * (one second alone is mostly GPS noise). 0 right after a break.
+     */
+    fun speedsMps(points: List<TrackPointEntity>): DoubleArray {
+        val out = DoubleArray(points.size)
+        fun isBreak(i: Int) = points[i].isPauseResumeBreak || points[i].timestampMs - points[i - 1].timestampMs > GAP_RESET_MS
+        for (i in 1 until points.size) {
+            if (isBreak(i) || points[i].timestampMs <= points[i - 1].timestampMs) continue
+            val reported = points[i].speedMps?.takeIf { it.isFinite() && it >= 0.0 }
+            val speed = reported ?: run {
+                var j = i
+                var meters = 0.0
+                while (j > 0 && !isBreak(j) && points[i].timestampMs - points[j].timestampMs < DERIVED_SPEED_MS) {
+                    meters += GeoUtils.haversineDistanceKm(points[j - 1].lat, points[j - 1].lon, points[j].lat, points[j].lon) * 1000.0
+                    j--
+                }
+                meters / ((points[i].timestampMs - points[j].timestampMs) / 1000.0)
+            }
+            // Clamp implausible GPS spike (> 180 km/h = 50 m/s)
+            out[i] = speed.coerceIn(0.0, 50.0)
+        }
+        dropSpeedSpikes(out)
+        return out
+    }
+
+    /** One GPS glitch must not become the top speed of the day: each value is the median of three. */
+    private fun dropSpeedSpikes(speeds: DoubleArray) {
+        val raw = speeds.copyOf()
+        for (i in 1 until raw.size - 1) {
+            val a = raw[i - 1]
+            val b = raw[i]
+            val c = raw[i + 1]
+            speeds[i] = maxOf(minOf(a, b), minOf(maxOf(a, b), c))
         }
     }
 
@@ -187,15 +221,18 @@ object TrackStatsCalculator {
         if (anyDemUsed) {
             // Apply light 3-point moving average over DEM/fallback elevations.
             val combined = points.indices.map { i -> rawDem[i] ?: points[i].rawEleM?.takeIf { it.isFinite() } }
+            // Never mix in a point from the other side of a break: it can be a kilometre away.
+            fun joined(i: Int) = !points[i].isPauseResumeBreak &&
+                points[i].timestampMs - points[i - 1].timestampMs <= GAP_RESET_MS
             val smoothed = combined.indices.map { i ->
                 val center = combined[i] ?: return@map null
                 var sum = center
                 var count = 1
-                if (i > 0 && combined[i - 1] != null) {
+                if (i > 0 && combined[i - 1] != null && joined(i)) {
                     sum += combined[i - 1]!!
                     count++
                 }
-                if (i < combined.lastIndex && combined[i + 1] != null) {
+                if (i < combined.lastIndex && combined[i + 1] != null && joined(i + 1)) {
                     sum += combined[i + 1]!!
                     count++
                 }
@@ -248,6 +285,8 @@ object TrackStatsCalculator {
         points: List<TrackPointEntity>,
         filteredEles: List<Double?>,
         demUsed: Boolean,
+        trails: ResortTrailIndex?,
+        stepHDist: DoubleArray,
         step3dDist: DoubleArray,
         stepDtSec: DoubleArray,
         instantSpeedMps: DoubleArray,
@@ -264,22 +303,34 @@ object TrackStatsCalculator {
             val v = windowVSpeed[i]
             when {
                 v <= -0.35 && h >= 2.2 -> "run"
-                v >= 0.45 && h in 1.0..8.5 -> "lift"
+                v >= 0.45 && h in 1.0..MAX_LIFT_MPS -> "lift"
                 h < 0.45 && abs(v) < 0.25 -> "idle"
                 else -> "walk"
             }
         }
+        val liftMatches = trails?.matchLifts(
+            lats = DoubleArray(points.size) { points[it].lat },
+            lons = DoubleArray(points.size) { points[it].lon },
+            timesMs = LongArray(points.size) { points[it].timestampMs },
+            eles = filteredEles,
+        ).orEmpty()
+        for (m in liftMatches) for (i in m.startIndex..m.endIndex) rawLabels[i] = "lift"
         val mergedRanges = buildAndMergeRanges(points, rawLabels, MIN_SKI_SEG_SEC)
+        val analysis = RideAnalyzer.analyze(
+            points = points,
+            eles = filteredEles,
+            segments = mergedRanges.map { RideAnalyzer.Segment(it.kind, it.start, it.end) },
+            stepM = step3dDist,
+            stepHorizontalM = stepHDist,
+            stepSec = stepDtSec,
+            speedMps = instantSpeedMps,
+            trails = trails,
+            liftMatches = liftMatches,
+        )
         val segments = mutableListOf<TrackSegmentEntity>()
 
-        var runCount = 0
-        var skiDescentDistM = 0.0
-        var skiVerticalDropM = 0.0
-        var liftAscentM = 0.0
         var walkAscentM = 0.0
         var movingSec = 0L
-        var runDistSum = 0.0
-        var runTimeSum = 0.0
 
         mergedRanges.forEachIndexed { idx, range ->
             val (kind, start, end) = range
@@ -305,23 +356,7 @@ object TrackStatsCalculator {
             val segAvgSpd = if (dtSum > 0.0) (dist / dtSum) * 3.6 else 0.0
             if (kind != "idle") movingSec += dtSum.toLong()
 
-            when (kind) {
-                "run" -> {
-                    val startEle = filteredEles[start]
-                    val endEle = filteredEles[end]
-                    val endpointDrop = if (startEle != null && endEle != null) startEle - endEle else 0.0
-                    val netDrop = endpointDrop.coerceAtLeast(segLoss)
-                    if (netDrop >= MIN_VALID_RUN_DROP_M || dist >= MIN_VALID_RUN_DIST_M) {
-                        runCount++
-                        skiDescentDistM += dist
-                        skiVerticalDropM += netDrop
-                        runDistSum += dist
-                        runTimeSum += dtSum
-                    }
-                }
-                "lift" -> liftAscentM += segGain
-                "walk" -> walkAscentM += segGain
-            }
+            if (kind == "walk") walkAscentM += segGain
 
             segments += TrackSegmentEntity(
                 trackId = track.id,
@@ -339,8 +374,10 @@ object TrackStatsCalculator {
             )
         }
 
+        val runs = analysis.runs
+        val skiDescentDistM = runs.sumOf { it.distanceM }
         val avgSpeedKmh = when {
-            runTimeSum > 0.0 -> (runDistSum / runTimeSum) * 3.6
+            analysis.skiingSec > 0L -> (skiDescentDistM / analysis.skiingSec) * 3.6
             movingSec > 0L -> (totalDistM / movingSec.toDouble()) * 3.6
             else -> 0.0
         }
@@ -348,15 +385,16 @@ object TrackStatsCalculator {
         val updated = track.copy(
             totalDistanceM = totalDistM,
             skiDescentDistanceM = skiDescentDistM,
-            skiVerticalDropM = skiVerticalDropM,
-            skiRunCount = runCount,
-            liftAscentM = liftAscentM,
+            skiVerticalDropM = runs.sumOf { it.dropM },
+            skiRunCount = runs.size,
+            liftAscentM = analysis.lifts.sumOf { it.climbM },
             walkAscentM = walkAscentM,
             hikeAscentM = 0.0,
             hikeDescentM = 0.0,
             durationSec = totalDurationSec,
             movingSec = movingSec,
-            maxSpeedKmh = maxSpeedKmh,
+            // The bus to the resort does not count once there are runs.
+            maxSpeedKmh = analysis.fastest?.maxSpeedKmh ?: maxSpeedKmh,
             avgSpeedKmh = avgSpeedKmh,
             minEleM = minEle,
             maxEleM = maxEle,
@@ -364,7 +402,7 @@ object TrackStatsCalculator {
             pointCount = points.size,
             endedAtMs = points.last().timestampMs,
         )
-        return ComputedTrackStats(updated, filteredEles, segments)
+        return ComputedTrackStats(updated, filteredEles, segments, analysis)
     }
 
     private fun computeHikeMode(
@@ -505,7 +543,9 @@ object TrackStatsCalculator {
             if (dur < minDurationSec) {
                 val canMergePrev = idx > 0 && !points[r.start].isPauseResumeBreak
                 val canMergeNext = idx < ranges.lastIndex && !points[ranges[idx + 1].start].isPauseResumeBreak
-                if (canMergePrev) {
+                // What happens right after a lift belongs to the way down, not to the ride up.
+                val afterLift = canMergePrev && canMergeNext && ranges[idx - 1].kind == "lift"
+                if (canMergePrev && !afterLift) {
                     val prev = ranges[idx - 1]
                     ranges[idx - 1] = SegRange(prev.kind, prev.start, r.end)
                     ranges.removeAt(idx)

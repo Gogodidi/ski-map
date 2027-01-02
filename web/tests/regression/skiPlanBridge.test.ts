@@ -23,7 +23,7 @@ function setup() {
     snap: () => {},
     onWaypointsChange,
   });
-  return { overlay, names: () => onWaypointsChange.mock.lastCall?.[0].map((w: { name: string }) => w.name) };
+  return { overlay, container, canvas, names: () => onWaypointsChange.mock.lastCall?.[0].map((w: { name: string }) => w.name) };
 }
 
 afterEach(() => document.body.replaceChildren());
@@ -37,6 +37,21 @@ describe('ski plan shared with the app', () => {
     overlay.setPlanWaypoints([...plan].reverse());
     overlay.undo();
     expect(names()).toEqual(['A', 'B', 'C']);
+  });
+
+  it('tapping points does not select runs or zoom the map', () => {
+    const { overlay, canvas } = setup();
+    const zoom = vi.fn();
+    canvas.addEventListener('dblclick', zoom);
+    expect(overlay.isPlacingPoints()).toBe(false);
+    overlay.setInteractionMode('tap');
+    expect(overlay.isPlacingPoints()).toBe(true);
+    canvas.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    expect(zoom).not.toHaveBeenCalled();
+    overlay.setInteractionMode('browse');
+    canvas.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    expect(zoom).toHaveBeenCalledOnce();
+    expect(readFileSync('src/scene/cleanEngine.ts', 'utf8')).toContain('skiPlanOverlay?.isPlacingPoints()) return;');
   });
 
   it('the map page passes edits on to the app', () => {

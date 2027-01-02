@@ -15,6 +15,7 @@ import {
   pisteMapSchema,
 } from '../../pisteHelpers.ts';
 import { ensureSkiResortBridge, registerBridgeHandlers } from '../../../core/androidBridge.ts';
+import { buildMapNames, loadMapPlaces } from '../../../data/mapPlaces.ts';
 import { isBackcountryResort } from '../../../data/resortMetadata.ts';
 import { getResortShortName } from '../../../data/resortMetadata.ts';
 import type { Resort3dMessages, SupportedLocale } from '../../locales.ts';
@@ -149,6 +150,29 @@ function readSafeArea(probe: HTMLElement | null) {
   if (!probe) return { top: 0, bottom: 0 };
   const style = getComputedStyle(probe);
   return { top: parseFloat(style.paddingTop) || 0, bottom: parseFloat(style.paddingBottom) || 0 };
+}
+
+/** Buttons that float over the map. */
+const MAP_BUTTONS = '.mc-back, .mc-sos, .mc-btn, .mc-zoom, .mc-legend-pill, .mc-legend-card, .ski3d-attr-btn';
+
+const NAMES_OFF_KEY = 'skiresort:names-off';
+
+/** Names show unless this person turned them off in the layers page. */
+function namesWanted(): boolean {
+  try {
+    return window.localStorage.getItem(NAMES_OFF_KEY) !== '1';
+  } catch {
+    return true;
+  }
+}
+
+function rememberNamesWanted(on: boolean): void {
+  try {
+    if (on) window.localStorage.removeItem(NAMES_OFF_KEY);
+    else window.localStorage.setItem(NAMES_OFF_KEY, '1');
+  } catch {
+    // Without storage the choice lasts until the map closes
+  }
 }
 
 function supportsWebGL2(): boolean {
@@ -396,14 +420,14 @@ export function Resort3dViewClean({
       lifts: true,
       trails: isBc,
       roads: isBc,
-      labels: false,
+      labels: !thumbCapture && namesWanted(),
       parking: false,
       lodging: false,
       spots: false,
       contours: false,
       slope: false,
     }),
-    [isBc],
+    [isBc, thumbCapture],
   );
   const [layers, setLayers] = useState<LayerState>(defaultLayers);
 
@@ -610,13 +634,11 @@ export function Resort3dViewClean({
       const distFromCenter = (pt: { lat: number; lon: number }) =>
         Math.hypot(pt.lat - avgLat, (pt.lon - avgLon) * Math.cos((avgLat * Math.PI) / 180));
 
+      const mapPlaces = await loadMapPlaces(resortId ?? '');
+      if (cancelled) return;
       instance.setPlaces({
         places: [
-          ...(regions.length > 1 ? regions : []).map((region) => ({
-            label: region.name,
-            lat: region.label[0],
-            lon: region.label[1],
-          })),
+          ...buildMapNames(mapPlaces, regions, locale).map((name) => ({ ...name })),
           ...exits.flatMap((exit) => {
             const lift = catalogEntries.find((entry) => entry.id === exit.lift);
             if (!lift) return [];
@@ -817,6 +839,28 @@ export function Resort3dViewClean({
     embedded,
     safeArea.top,
   ]);
+
+  const statusBarBottom = Math.max(hostChrome.top, safeArea.top);
+  useEffect(() => {
+    viewer?.setNameCovers?.(() => {
+      const root = rootRef.current;
+      const map = root?.querySelector('.ski3d-labels')?.getBoundingClientRect();
+      if (!root || !map) return [];
+      const covers = [...root.querySelectorAll(MAP_BUTTONS)]
+        .map((el) => el.getBoundingClientRect())
+        .filter((box) => box.width > 0 && box.height > 0)
+        .map((box) => ({
+          left: box.left - map.left - 4,
+          top: box.top - map.top,
+          right: box.right - map.left + 4,
+          bottom: box.bottom - map.top,
+        }));
+      if (statusBarBottom > 0) {
+        covers.push({ left: 0, top: 0, right: map.width, bottom: statusBarBottom });
+      }
+      return covers;
+    });
+  }, [viewer, statusBarBottom]);
 
   const computeRoute = useCallback(
     (
@@ -1557,6 +1601,7 @@ export function Resort3dViewClean({
     );
 
   const applyLayers = (next: LayerState) => {
+    if (next.labels !== layers.labels) rememberNamesWanted(next.labels);
     setLayers(next);
     if (!next.spots) setSelectedSpot(null);
     if (selectedPoi && !next[selectedPoi.kind]) setSelectedPoi(null);

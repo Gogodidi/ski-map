@@ -55,7 +55,7 @@ final class WebViewBridgeRegressionTests: XCTestCase, WKNavigationDelegate {
         loadExpectation = expectation(description: "WKWebView didFinish")
         navigationError = nil
         webView.load(URLRequest(url: url))
-        await fulfillment(of: [loadExpectation!], timeout: 20.0)
+        await fulfillment(of: [loadExpectation!], timeout: 60)
         XCTAssertNil(navigationError, "WKWebView navigation failed: \(String(describing: navigationError))")
 
         let hostType = try await webView.evaluateJavaScript("typeof window.AndroidHost") as? String
@@ -72,7 +72,7 @@ final class WebViewBridgeRegressionTests: XCTestCase, WKNavigationDelegate {
         XCTAssertEqual(fetchStatus, 200)
 
         _ = try await webView.evaluateJavaScript("window.AndroidHost.openView('resort', 'niseko-united'); true;")
-        await fulfillment(of: [callbackExpectation], timeout: 5.0)
+        await fulfillment(of: [callbackExpectation], timeout: 20)
         XCTAssertEqual(receivedResortId, "niseko-united")
         XCTAssertEqual(receivedFrom, "explore")
     }

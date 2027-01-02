@@ -109,10 +109,10 @@ enum GSActivityFormat {
 
     // MARK: Chart axis
 
-    /// Up to 5 x-axis ticks for elapsed minutes, on a "nice" step (5, 10, 15, 30 min, 1, 2, 3, 4, 6 h…).
+    /// Up to 5 x-axis ticks for elapsed minutes, on a "nice" step (0.5, 1, 2, 5, 10, 15, 30 min, 1, 2, 3, 4, 6 h…).
     static func elapsedTicks(totalMinutes: Double, maxTicks: Int = 5) -> [Double] {
         guard totalMinutes > 0, maxTicks >= 2 else { return [0] }
-        let steps: [Double] = [5, 10, 15, 20, 30, 60, 120, 180, 240, 360, 480, 720, 1440]
+        let steps: [Double] = [0.5, 1, 2, 5, 10, 15, 20, 30, 60, 120, 180, 240, 360, 480, 720, 1440]
         let rawStep = totalMinutes / Double(maxTicks - 1)
         let step = steps.first { $0 >= rawStep } ?? (ceil(rawStep / 1440) * 1440)
         var ticks: [Double] = []
@@ -124,9 +124,9 @@ enum GSActivityFormat {
         return ticks
     }
 
-    /// "0:00", "1:30" for elapsed minutes.
-    static func elapsedLabel(minutes: Double) -> String {
-        let total = max(0, Int(minutes.rounded()))
+    /// "0:00", "1:30" for elapsed minutes: hours and minutes, or minutes and seconds for a single run.
+    static func elapsedLabel(minutes: Double, showsSeconds: Bool = false) -> String {
+        let total = max(0, Int((showsSeconds ? minutes * 60 : minutes).rounded()))
         return String(format: "%d:%02d", total / 60, total % 60)
     }
 

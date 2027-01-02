@@ -35,6 +35,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.foundation.layout.heightIn
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -63,12 +66,22 @@ fun readDeviceBatteryPct(context: Context): Int? {
     return if (level in 0..100) level else null
 }
 
+private class SosLocationText(val locating: String, val allowFirst: String, val allow: String, val age: (Long) -> String)
+
+private fun sosLocationTextFor(localeCode: String): SosLocationText = when (localeCode) {
+    "ja" -> SosLocationText("現在地を取得しています…", "位置情報が許可されていません。", "位置情報を許可") { "$it 分前の位置です" }
+    "en" -> SosLocationText("Getting your position…", "Location is not allowed yet.", "Allow location") { "This position is $it min old" }
+    else -> SosLocationText("正在取得你的位置…", "還沒有允許使用位置。", "允許使用位置") { "這是 $it 分鐘前的位置" }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SosSheet(
     resortId: String?,
     resortName: String?,
     location: UserLocation?,
+    locating: Boolean = false,
+    onAllowLocation: (() -> Unit)? = null,
     localeCode: String,
     strings: AppStrings,
     activeWatchShareUrl: String? = null,
@@ -79,6 +92,13 @@ fun SosSheet(
     val emergencyInfo = remember(resortId) { ResortEmergencyDirectory.lookup(resortId) }
     val batteryPct = remember { readDeviceBatteryPct(context) }
     val nowMs = remember { System.currentTimeMillis() }
+    val clockMs by produceState(nowMs) {
+        while (true) {
+            delay(15_000L)
+            value = System.currentTimeMillis()
+        }
+    }
+    val sosText = sosLocationTextFor(localeCode)
     var copiedNotice by remember { mutableStateOf(false) }
     var watchSosMarked by remember { mutableStateOf(false) }
 
@@ -90,7 +110,8 @@ fun SosSheet(
             elevationM = location?.ele,
             accuracyM = location?.accuracy,
             batteryPct = batteryPct,
-            timestampMs = nowMs,
+            // When the position was taken, which rescuers need if it is not fresh
+            timestampMs = location?.timestampMs ?: nowMs,
             localeCode = localeCode,
             watchShareUrl = activeWatchShareUrl,
         )
@@ -170,6 +191,15 @@ fun SosSheet(
                             fontFamily = FontFamily.Monospace,
                             color = Color(0xFF991B1B),
                         )
+                        val ageMin = (clockMs - location.timestampMs) / 60_000L
+                        if (ageMin >= 2) {
+                            Text(
+                                text = sosText.age(ageMin),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF991B1B),
+                            )
+                        }
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             modifier = Modifier.padding(top = 2.dp),
@@ -199,11 +229,23 @@ fun SosSheet(
                         }
                     } else {
                         Text(
-                            text = strings.sosNoGpsFix,
+                            text = when {
+                                onAllowLocation != null -> sosText.allowFirst
+                                locating -> sosText.locating
+                                else -> strings.sosNoGpsFix
+                            },
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF991B1B),
                         )
+                        onAllowLocation?.let { allow ->
+                            OutlinedButton(
+                                onClick = allow,
+                                border = BorderStroke(1.dp, SosRedBorder),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text(sosText.allow, color = SosRed, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+                        }
                     }
                     Spacer(Modifier.height(2.dp))
                     OutlinedButton(
@@ -245,7 +287,7 @@ fun SosSheet(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = SosRed),
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
                 ) {
                     Icon(Icons.Rounded.Call, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.size(8.dp))

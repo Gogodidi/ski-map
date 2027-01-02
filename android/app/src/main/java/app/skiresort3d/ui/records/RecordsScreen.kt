@@ -1,5 +1,6 @@
 package app.skiresort3d.ui.records
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -70,6 +71,8 @@ import app.skiresort3d.service.ActiveRecordingState
 import app.skiresort3d.service.BatteryOptimizationHelper
 import app.skiresort3d.service.RecordingStatus
 import app.skiresort3d.ui.i18n.AppStrings
+import app.skiresort3d.ui.i18n.RideStrings
+import app.skiresort3d.ui.i18n.rideStringsFor
 import app.skiresort3d.ui.theme.AlpineBlue
 import app.skiresort3d.ui.theme.AlpineBorder
 import app.skiresort3d.ui.theme.AlpineIce
@@ -81,6 +84,7 @@ import app.skiresort3d.ui.theme.OfflineGreen
 import app.skiresort3d.ui.theme.OfflineGreenBg
 import app.skiresort3d.ui.theme.OnlineBlueBg
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -96,6 +100,7 @@ fun RecordsScreen(
     recordingIntervalSec: Int,
     unitSystem: UnitSystem,
     strings: AppStrings,
+    localeCode: String,
     onStartRecording: (String) -> Unit,
     onPauseRecording: () -> Unit,
     onResumeRecording: () -> Unit,
@@ -112,6 +117,7 @@ fun RecordsScreen(
 ) {
     var selectedMode by remember(defaultActivityType) { mutableStateOf(defaultActivityType) }
     var subTab by remember { mutableIntStateOf(0) } // 0 = Tracks, 1 = Routes
+    val days = remember(tracks) { groupByDay(tracks) }
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var isIgnoringBatteryOpt by remember {
@@ -307,13 +313,17 @@ fun RecordsScreen(
                         }
                     }
                 } else {
-                    items(tracks, key = { it.id }) { track ->
-                        TrackHistoryCard(
-                            track = track,
-                            unitSystem = unitSystem,
-                            strings = strings,
-                            onClick = { onOpenTrack(track) },
-                        )
+                    for ((day, dayTracks) in days) {
+                        item(key = "day_$day") { DayHeader(day, dayTracks, unitSystem, localeCode) }
+                        items(dayTracks, key = { it.id }) { track ->
+                            TrackHistoryCard(
+                                track = track,
+                                unitSystem = unitSystem,
+                                strings = strings,
+                                rides = rideStringsFor(localeCode),
+                                onClick = { onOpenTrack(track) },
+                            )
+                        }
                     }
                 }
             }
@@ -589,15 +599,55 @@ private fun LiveMetricBox(label: String, value: String, modifier: Modifier = Mod
     }
 }
 
+/** Local start day (midnight, ms) to its tracks, newest first. */
+internal fun groupByDay(tracks: List<TrackEntity>): List<Pair<Long, List<TrackEntity>>> =
+    tracks.sortedByDescending { it.startedAtMs }
+        .groupBy { t ->
+            Calendar.getInstance().apply {
+                timeInMillis = t.startedAtMs
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }.timeInMillis
+        }
+        .toList()
+
+/** "1月2日 週六" with the day's runs, drop and top speed across its ski recordings. */
+@Composable
+private fun DayHeader(day: Long, tracks: List<TrackEntity>, unitSystem: UnitSystem, localeCode: String) {
+    val rides = rideStringsFor(localeCode)
+    val label = remember(day, localeCode) {
+        val locale = Locale.forLanguageTag(localeCode)
+        SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "MMMdEEE"), locale).format(Date(day))
+    }
+    val ski = tracks.filter { it.activityType == "ski" && it.skiRunCount > 0 }
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Text(label, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = AlpineInk)
+        if (ski.isNotEmpty()) {
+            Text(
+                listOf(
+                    rides.runsCount(ski.sumOf { it.skiRunCount }),
+                    rides.dayDrop(formatEle(ski.sumOf { it.skiVerticalDropM }, unitSystem)),
+                    rides.dayTopSpeed(formatSpeed(ski.maxOf { it.maxSpeedKmh }, unitSystem)),
+                ).joinToString(" · "),
+                fontSize = 13.sp,
+                color = AlpineMuted,
+            )
+        }
+    }
+}
+
 @Composable
 private fun TrackHistoryCard(
     track: TrackEntity,
     unitSystem: UnitSystem,
     strings: AppStrings,
+    rides: RideStrings,
     onClick: () -> Unit,
 ) {
     val dateStr = remember(track.startedAtMs) {
-        SimpleDateFormat("yyyy/MM/dd HH:mm", Locale.getDefault()).format(Date(track.startedAtMs))
+        track.endedAtMs?.let { "${clockTime(track.startedAtMs)}–${clockTime(it)}" } ?: clockTime(track.startedAtMs)
     }
     val isSki = track.activityType == "ski"
 
@@ -667,7 +717,7 @@ private fun TrackHistoryCard(
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(formatDist(track.totalDistanceM, unitSystem), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = AlpineInk)
                 if (isSki) {
-                    Text("${track.skiRunCount} runs · -${formatEle(track.skiVerticalDropM, unitSystem)}", fontSize = 12.sp, color = AlpineMuted)
+                    Text("${rides.runsCount(track.skiRunCount)} · −${formatEle(track.skiVerticalDropM, unitSystem)}", fontSize = 12.sp, color = AlpineMuted)
                 } else {
                     Text("+${formatEle(track.hikeAscentM, unitSystem)} / -${formatEle(track.hikeDescentM, unitSystem)}", fontSize = 12.sp, color = AlpineMuted)
                 }

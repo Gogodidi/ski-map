@@ -21,6 +21,10 @@ val packBundle: String = (project.findProperty("packBundle") as? String)?.trim()
 val updateBaseUrl: String = (project.findProperty("updateBaseUrl") as? String)?.trim()?.trimEnd('/').orEmpty()
 require(updateBaseUrl.isEmpty() || updateBaseUrl.startsWith("https://")) { "updateBaseUrl must be https" }
 
+// Team location service (see /server). Blank falls back to Firebase or the offline demo.
+val teamApiUrl: String = (project.findProperty("teamApiUrl") as? String)?.trim()?.trimEnd('/').orEmpty()
+require(teamApiUrl.isEmpty() || teamApiUrl.startsWith("https://")) { "teamApiUrl must be https" }
+
 val keystorePropertiesFile = rootProject.file("keystore.properties")
 val keystoreProperties = Properties().apply {
     if (keystorePropertiesFile.isFile) {
@@ -47,12 +51,13 @@ android {
         applicationId = "com.ericlin.skimap"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.1.2"
+        versionCode = 5
+        versionName = "1.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "PACK_BUNDLE_MODE", "\"$packBundle\"")
         buildConfigField("String", "UPDATE_BASE_URL", "\"$updateBaseUrl\"")
+        buildConfigField("String", "TEAM_API_URL", "\"$teamApiUrl\"")
     }
 
     buildTypes {
@@ -94,6 +99,21 @@ android {
         }
     }
 }
+
+// The "What's new" screen shows this version's notes and pictures
+val whatsNewAssets by tasks.registering(Sync::class) {
+    val version = android.defaultConfig.versionName
+    into(layout.buildDirectory.dir("generated/whatsNew"))
+    into("whats_new") {
+        from("../release-notes") { include("$version.json"); rename { "notes.json" } }
+        from("../release-cards") {
+            include("$version-art.png")
+            rename { "art.png" }
+        }
+    }
+}
+android.sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/whatsNew"))
+tasks.named("preBuild") { dependsOn(whatsNewAssets) }
 
 val syncWebAssets by tasks.registering(Exec::class) {
     group = "build setup"

@@ -51,12 +51,14 @@ final class ActivityFormatTests: XCTestCase {
         XCTAssertEqual(ticks, [0, 120, 240, 360])
         XCTAssertEqual(GSActivityFormat.elapsedTicks(totalMinutes: 40), [0, 10, 20, 30, 40])
         XCTAssertEqual(GSActivityFormat.elapsedTicks(totalMinutes: 0), [0])
+        XCTAssertEqual(GSActivityFormat.elapsedTicks(totalMinutes: 3), [0, 1, 2, 3])
     }
 
     func testElapsedLabel() {
         XCTAssertEqual(GSActivityFormat.elapsedLabel(minutes: 0), "0:00")
         XCTAssertEqual(GSActivityFormat.elapsedLabel(minutes: 90), "1:30")
         XCTAssertEqual(GSActivityFormat.elapsedLabel(minutes: 605), "10:05")
+        XCTAssertEqual(GSActivityFormat.elapsedLabel(minutes: 1.5, showsSeconds: true), "1:30")
     }
 
     func testRelativeDirection() {
@@ -100,6 +102,8 @@ final class ActivityFormatTests: XCTestCase {
 
     func testBleStateLabelIsLocalized() {
         let zh = AppStrings(code: "zh-TW")
+        XCTAssertEqual(zh.watchReminderBody("野雪"), "「野雪」的時間到了。請確認你平安，或延長時間。")
+        XCTAssertTrue(zh.watchPrivacyNote.contains("不會把位置傳給家人"))
         XCTAssertEqual(zh.bleStateLabel("poweredOn"), "藍牙已開啟")
         XCTAssertEqual(zh.bleStateLabel("something-new"), "無法使用藍牙")
         XCTAssertEqual(AppStrings(code: "en").recordsRunsCount(1), "1 run")

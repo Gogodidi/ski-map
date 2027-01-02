@@ -26,6 +26,20 @@ private struct WatchSessionContent: View {
 
         NavigationStack {
             Form {
+                if watch.remindersOff {
+                    Section {
+                        Label(s.watchRemindersOff, systemImage: "bell.slash.fill")
+                            .font(GS.Font.subhead)
+                            .foregroundColor(GS.Color.warning)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button(s.teamOpenSettings) {
+                            if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                        }
+                        .frame(minHeight: GS.Size.tapMin)
+                    }
+                    .listRowBackground(GS.Color.surface)
+                }
+
                 if let session = watch.activeSession {
                     Section {
                         VStack(alignment: .leading, spacing: GS.Space.s12) {
@@ -40,7 +54,7 @@ private struct WatchSessionContent: View {
 
                         VStack(spacing: GS.Space.s8) {
                             Button {
-                                watch.extendSession(minutes: 30)
+                                watch.extendSession(minutes: 30, strings: s)
                             } label: {
                                 Label(s.watchExtend, systemImage: "plus.circle")
                             }
@@ -58,6 +72,8 @@ private struct WatchSessionContent: View {
                         .listRowBackground(GS.Color.surface)
                     } header: {
                         Text(s.watchActive)
+                    } footer: {
+                        Text(s.watchPrivacyNote)
                     }
                 } else {
                     Section {
@@ -76,7 +92,7 @@ private struct WatchSessionContent: View {
                         .listRowBackground(GS.Color.surface)
 
                         Button {
-                            watch.startSession(label: labelText, durationMinutes: durationMinutes)
+                            watch.startSession(label: labelText, durationMinutes: durationMinutes, strings: s)
                         } label: {
                             Label(s.watchStart, systemImage: "timer")
                         }
@@ -85,6 +101,8 @@ private struct WatchSessionContent: View {
                         .listRowBackground(GS.Color.surface)
                     } header: {
                         Text(s.watchStartTitle)
+                    } footer: {
+                        Text(s.watchPrivacyNote)
                     }
                 }
             }
@@ -107,6 +125,7 @@ private struct WatchSessionContent: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .task { await watch.checkReminder(strings: s) }
         .onAppear {
             // Localized default name; only once, so a name the user cleared stays cleared.
             if !didSeedLabel {

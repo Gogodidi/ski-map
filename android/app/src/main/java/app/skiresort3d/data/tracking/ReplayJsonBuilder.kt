@@ -3,7 +3,32 @@ package app.skiresort3d.data.tracking
 import app.skiresort3d.data.db.TrackEntity
 import app.skiresort3d.data.db.TrackPointEntity
 import app.skiresort3d.data.db.TrackSegmentEntity
+import org.json.JSONArray
 import org.json.JSONObject
+
+/** The numbers on the record page, so that the replay shows the same ones. */
+data class ReplaySummary(
+    val distanceM: Double,
+    val dropM: Double,
+    val maxSpeedKmh: Double,
+    val runs: List<RideLeg>,
+) {
+    fun toJson(): JSONObject = JSONObject()
+        .put("distanceM", distanceM)
+        .put("dropM", dropM)
+        .put("maxSpeedKmh", maxSpeedKmh)
+        .put("runs", JSONArray(runs.map { JSONObject().put("startMs", it.startTimeMs).put("endMs", it.endTimeMs).put("dropM", it.dropM) }))
+
+    companion object {
+        /** The whole day, or only [run]. */
+        fun of(track: TrackEntity, analysis: RideAnalysis?, run: RideLeg?): ReplaySummary? = when {
+            run != null -> ReplaySummary(run.distanceM, run.dropM, run.maxSpeedKmh, listOf(run))
+            track.activityType == "hike" -> ReplaySummary(track.totalDistanceM, track.hikeDescentM, track.maxSpeedKmh, emptyList())
+            analysis != null -> ReplaySummary(track.totalDistanceM, track.skiVerticalDropM, track.maxSpeedKmh, analysis.runs)
+            else -> null
+        }
+    }
+}
 
 /**
  * Builds strict `ride-replay-v1` JSON payload accepted by both Three.js `resort3dEngine.ts`
@@ -15,6 +40,7 @@ object ReplayJsonBuilder {
         points: List<TrackPointEntity>,
         segments: List<TrackSegmentEntity>,
         timezone: String = java.util.TimeZone.getDefault().id,
+        summary: ReplaySummary? = null,
     ): String? {
         if (points.isEmpty()) return null
 
@@ -75,7 +101,9 @@ object ReplayJsonBuilder {
             sb.append("""{"n":0,"kind":"run","start":0,"end":""").append(maxIdx)
             sb.append(""","difficulty":"intermediate"}""")
         }
-        sb.append("""],"media":[]}""")
+        sb.append("""],"media":[]""")
+        if (summary != null) sb.append(",\"summary\":").append(summary.toJson())
+        sb.append('}')
         return sb.toString()
     }
 }

@@ -6,6 +6,7 @@ import app.skiresort3d.data.db.TrackPointEntity
 import app.skiresort3d.data.db.TrackSegmentEntity
 import app.skiresort3d.data.geo.DemElevationSampler
 import app.skiresort3d.data.model.ResortItem
+import app.skiresort3d.data.tracking.ComputedTrackStats
 import app.skiresort3d.data.tracking.TrackStatsCalculator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -79,15 +80,27 @@ class TrackRepository(
         trackId: String,
         activityTypeOverride: String? = null,
         markFinished: Boolean = true,
-    ): TrackEntity? = withContext(Dispatchers.IO) {
+    ): TrackEntity? = recompute(trackId, activityTypeOverride, markFinished)?.updatedTrack
+
+    /** Recomputes, saves and returns everything the detail screen shows, including the separate runs. */
+    suspend fun recompute(
+        trackId: String,
+        activityTypeOverride: String? = null,
+        markFinished: Boolean = true,
+    ): ComputedTrackStats? = withContext(Dispatchers.IO) {
         val track = trackDao.getTrack(trackId) ?: return@withContext null
         val points = trackDao.getPoints(trackId)
+        val middle = points.getOrNull(points.size / 2)
         val effectiveTrack = track.copy(
             activityType = activityTypeOverride ?: track.activityType,
+            resortId = track.resortId ?: middle?.let { demSampler.findResortId(it.lat, it.lon) },
             isFinished = if (markFinished) true else track.isFinished,
         )
         val demGrid = effectiveTrack.resortId?.let { demSampler.loadGrid(it) }
-        val computed = TrackStatsCalculator.compute(effectiveTrack, points, demGrid)
+        val trails = effectiveTrack.resortId
+            ?.takeIf { effectiveTrack.activityType == "ski" }
+            ?.let { demSampler.loadTrails(it) }
+        val computed = TrackStatsCalculator.compute(effectiveTrack, points, demGrid, trails)
 
         // Persist filtered elevations back to points for fast charting & GPX export
         val updatedPoints = points.mapIndexedNotNull { idx, pt ->
@@ -100,7 +113,7 @@ class TrackRepository(
             updatedPoints = updatedPoints,
             segments = computed.segments,
         )
-        if (saved) computed.updatedTrack else null
+        if (saved) computed else null
     }
 
     suspend fun renameTrack(trackId: String, title: String) = withContext(Dispatchers.IO) {

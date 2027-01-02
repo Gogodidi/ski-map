@@ -48,7 +48,6 @@ extension AppStrings {
         String(format: t("留守中・剩 %@", "見守り中・残り%@", "Active · %@ left"), time)
     }
     var teamSharingTitle: String { t("隊伍位置共享", "チーム位置共有", "Team Location Sharing") }
-    var teamDemoTag: String { t("示範版", "デモ", "Demo") }
     var teamInviteCode: String { t("邀請碼", "招待コード", "Invite Code") }
     var teamJoinDivider: String { t("或用邀請碼加入", "または招待コードで参加", "Or join with an invite code") }
     var teamLeaderTag: String { t("隊長", "リーダー", "Leader") }
@@ -105,6 +104,22 @@ extension AppStrings {
 
     func watchOverdue(_ time: String) -> String { String(format: t("已逾時 %@", "%@ 超過", "Overdue by %@"), time) }
     var watchDefaultLabel: String { t("滑雪／野雪行程", "スキー・BC", "Ski / BC trip") }
+    var watchPrivacyNote: String {
+        t("時間到時，這支手機會提醒你。不會把位置傳給家人。",
+          "時間になると、このiPhoneでお知らせします。家族に位置は送られません。",
+          "This phone reminds you when time is up. Your family is not sent your location.")
+    }
+    var watchReminderTitle: String { t("留守時間到了", "見守りの時間になりました", "Safety watch: time is up") }
+    func watchReminderBody(_ label: String) -> String {
+        String(format: t("「%@」的時間到了。請確認你平安，或延長時間。",
+                         "「%@」の時間になりました。無事を確認するか、時間を延長してください。",
+                         "Time is up for %@. Confirm you are safe, or add more time."), label)
+    }
+    var watchRemindersOff: String {
+        t("提醒沒有設定成功，時間到時這支手機不會通知你。請到「設定」確認已允許通知。",
+          "リマインダーを設定できませんでした。時間になっても通知されません。「設定」で通知が許可されているか確認してください。",
+          "The reminder could not be set, so this phone will not notify you when time is up. Check in Settings that notifications are allowed.")
+    }
     var watchStopConfirm: String { t("結束留守計時？", "見守りを終了しますか？", "End the safety watch?") }
 
     // MARK: sos.*
@@ -112,6 +127,10 @@ extension AppStrings {
     var sosMessage: String { t("求助訊息", "SOSメッセージ", "SOS Message") }
     var sosNoLocation: String {
         t("尚未取得定位，訊息不含座標", "位置情報が未取得のため、座標は含まれません", "No location yet, so the message has no coordinates")
+    }
+
+    func sosLocationAge(_ minutes: Int) -> String {
+        String(format: t("這是 %d 分鐘前的位置", "%d 分前の位置です", "This position is %d min old"), minutes)
     }
 
     // MARK: plan.* and nav.*

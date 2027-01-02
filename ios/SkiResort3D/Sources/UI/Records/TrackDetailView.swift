@@ -6,10 +6,11 @@ struct TrackDetailView: View {
     @EnvironmentObject private var viewModel: MainViewModel
     @Environment(\.dismiss) private var dismiss
     let trackId: String
+    let onOpenRun: (Int) -> Void
 
     var body: some View {
         if let track = viewModel.savedTracks.first(where: { $0.id == trackId }) {
-            TrackDetailContent(track: track)
+            TrackDetailContent(track: track, onOpenRun: onOpenRun)
         } else {
             Color.clear
                 .background(GS.Color.bg.ignoresSafeArea())
@@ -25,6 +26,7 @@ private struct TrackDetailContent: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let track: TrackRecord
+    let onOpenRun: (Int) -> Void
 
     private enum ExportState {
         case preparing
@@ -46,6 +48,7 @@ private struct TrackDetailContent: View {
         let lang = viewModel.settingsStore.settings.language.resolvedCode
         let landscape = verticalSizeClass == .compact
         let isPad = horizontalSizeClass == .regular
+        let isSki = track.activityType == "ski"
 
         ScrollView {
             VStack(alignment: .leading, spacing: GS.Space.s16) {
@@ -54,9 +57,9 @@ private struct TrackDetailContent: View {
 
                 Button {
                     // Decision 5.6-2: open the map directly; back from the map lands here again.
-                    Task { await viewModel.launchReplay(track: track) }
+                    Task { await viewModel.launchReplay(trackId: track.id) }
                 } label: {
-                    Label(s.play3DReplay, systemImage: "cube.fill")
+                    Label(isSki ? s.rideReplayDay : s.play3DReplay, systemImage: "cube.fill")
                 }
                 .buttonStyle(.gsPrimary)
                 .disabled(hasNoPoints)
@@ -69,7 +72,11 @@ private struct TrackDetailContent: View {
                         .foregroundColor(GS.Color.text2)
                 }
 
-                if points.count >= 2 {
+                if isSki, !hasNoPoints {
+                    rides(strings: s, units: units)
+                }
+
+                if !isSki, points.count >= 2 {
                     VStack(alignment: .leading, spacing: GS.Space.s12) {
                         TrackChartsView(
                             points: points,
@@ -85,7 +92,7 @@ private struct TrackDetailContent: View {
                     .gsCard(cornerRadius: GS.Radius.lg)
                 }
 
-                if !segments.isEmpty {
+                if !isSki, !segments.isEmpty {
                     segmentsCard(strings: s, units: units)
                 }
             }
@@ -125,6 +132,8 @@ private struct TrackDetailContent: View {
             segments = await viewModel.fetchTrackSegments(trackId: track.id)
             points = await viewModel.fetchTrackPoints(trackId: track.id)
             hasNoPoints = points.count < 2
+            // Recordings from older versions get their runs, names and corrected totals here too.
+            if track.activityType == "ski", !hasNoPoints { await viewModel.analyzeDay(track: track, points: points) }
             if !hasNoPoints, let url = try? GpxSerializer.writeTemporaryFile(track: track, points: points) {
                 exportState = .ready(url)
             } else {
@@ -155,6 +164,13 @@ private struct TrackDetailContent: View {
                 .font(GS.Font.subhead)
                 .foregroundColor(GS.Color.text2)
                 .fixedSize(horizontal: false, vertical: true)
+            if let resort = viewModel.catalog.resorts.first(where: { $0.id == track.resortId })?.localizedName(for: lang),
+               !track.title.contains(resort) {
+                Label(resort, systemImage: "mountain.2")
+                    .font(GS.Font.subhead)
+                    .foregroundColor(GS.Color.text2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             GSChip(
                 text: isHike ? s.hikeMode : s.skiMode,
                 systemImage: isHike ? "figure.hiking" : "figure.skiing.downhill",
@@ -222,6 +238,31 @@ private struct TrackDetailContent: View {
             .accessibilityValue(Text(s.detailExportPreparing))
         case .unavailable:
             EmptyView()
+        }
+    }
+
+    // MARK: Runs
+
+    @ViewBuilder
+    private func rides(strings s: AppStrings, units: UnitSystem) -> some View {
+        if let day = viewModel.dayAnalysis, day.trackId == track.id {
+            if day.analysis.runs.isEmpty {
+                Text(s.rideNoRuns)
+                    .font(GS.Font.subhead)
+                    .foregroundColor(GS.Color.text2)
+            }
+            if !day.analysis.legs.isEmpty {
+                DayTimelineView(day: day, units: units, strings: s, onOpenRun: onOpenRun)
+                    .gsCard(cornerRadius: GS.Radius.lg)
+                RideListView(analysis: day.analysis, units: units, strings: s, onOpenRun: onOpenRun)
+            }
+        } else {
+            HStack(spacing: GS.Space.s8) {
+                ProgressView()
+                Text(s.rideAnalyzing)
+                    .font(GS.Font.subhead)
+                    .foregroundColor(GS.Color.text2)
+            }
         }
     }
 

@@ -1,9 +1,12 @@
 package app.skiresort3d.data.team
 
 import android.content.Context
+import app.skiresort3d.BuildConfig
 import app.skiresort3d.data.db.RouteEntity
+import app.skiresort3d.service.TeamLocationService
 import app.skiresort3d.data.model.RouteWaypoint
 import com.google.firebase.FirebaseApp
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 sealed interface TeamOpResult<out T> {
@@ -55,11 +58,49 @@ interface TeamBackend {
     suspend fun deleteCompletedSession(sessionId: String): TeamOpResult<Unit>
 
     fun destroy()
+
+    // Used by the Azure backend; the others keep these defaults.
+    val profile: StateFlow<TeamProfile> get() = NO_PROFILE
+    val avatars: StateFlow<Map<String, TeamAvatar>> get() = NO_AVATARS
+    val connection: StateFlow<TeamConnection> get() = ONLINE
+    /** Sharing is off, but the service has not confirmed yet that my last position is gone. */
+    val removingPosition: StateFlow<Boolean> get() = NOT_REMOVING
+    val problem: StateFlow<TeamProblem?> get() = NO_PROBLEM
+
+    /** null when sharing is simply whether the location service runs. */
+    val sharingWithTeam: StateFlow<Boolean?> get() = SAME_AS_SERVICE
+    fun setSharingWithTeam(on: Boolean) = Unit
+    fun clearProblem() = Unit
+    suspend fun saveProfile(profile: TeamProfile) = Unit
 }
 
+enum class TeamConnection { CONNECTING, ONLINE, OFFLINE }
+
+private val NO_PROFILE = MutableStateFlow(TeamProfile())
+private val NO_AVATARS = MutableStateFlow(emptyMap<String, TeamAvatar>())
+private val ONLINE = MutableStateFlow(TeamConnection.ONLINE)
+private val NOT_REMOVING = MutableStateFlow(false)
+private val NO_PROBLEM = MutableStateFlow<TeamProblem?>(null)
+private val SAME_AS_SERVICE = MutableStateFlow<Boolean?>(null)
+
 object TeamBackendFactory {
+    private var azure: AzureTeamBackend? = null
+
     fun create(context: Context): TeamBackend {
         val appContext = context.applicationContext
+        if (BuildConfig.TEAM_API_URL.isNotEmpty()) {
+            return synchronized(this) {
+                azure ?: AzureTeamBackend(
+                    api = TeamApiClient(BuildConfig.TEAM_API_URL),
+                    storage = DeviceTeamStorage(appContext),
+                    // Also when this phone was removed from the team while the app was in the background.
+                    onSharingStopped = { deleted ->
+                        TeamLocationService.teamSharingStopped(appContext)
+                        if (!deleted) TeamPositionRemovalWorker.schedule(appContext)
+                    },
+                ).also { azure = it }
+            }
+        }
         val firebaseReady = runCatching {
             FirebaseApp.getApps(appContext).isNotEmpty() || FirebaseApp.initializeApp(appContext) != null
         }.getOrDefault(false)

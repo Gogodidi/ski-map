@@ -12,6 +12,8 @@ export interface BridgeTeammate extends BridgeLocation {
   id: string;
   name: string;
   color?: string;
+  /** A `data:image/jpeg;base64,…` photo or one emoji. Without it the pin shows a dot in `color`. */
+  avatar?: string;
   updatedAt?: number;
 }
 
@@ -23,6 +25,14 @@ export interface BridgeReplaySegment {
   difficulty?: string;
 }
 
+/** The numbers on the app's record page; runs are the stretches that count as skiing. */
+export interface BridgeReplaySummary {
+  distanceM: number;
+  dropM: number;
+  maxSpeedKmh: number;
+  runs: Array<{ startMs: number; endMs: number; dropM: number }>;
+}
+
 export interface BridgeReplayTrack {
   contract: 'ride-replay-v1';
   timezone: string;
@@ -30,6 +40,7 @@ export interface BridgeReplayTrack {
   points: Array<[number, number, number]>; // [epochMs, lat, lon] strictly increasing timestamps
   segments: BridgeReplaySegment[];
   media: Array<{ id: string; t: number; kind: 'photo' | 'video' }>;
+  summary?: BridgeReplaySummary;
 }
 
 export interface BridgeReplayCommand {
