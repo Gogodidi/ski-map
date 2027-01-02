@@ -197,10 +197,10 @@ const ZH_TW_CONTENT: FeaturesGuideContent = {
     {
       featureId: 'team-ble',
       icon: '📡',
-      title: '小隊即時定位與 BLE 藍牙安全繩',
+      title: '團隊即時定位與 BLE 藍牙安全繩',
       requires: 'Firebase Auth (Google 登入)、Cloud Firestore、Realtime Database、Cloud Storage 與 FCM 推播。',
       withoutFirebase:
-        '降級為「離線展示模式（Offline Demo）」— 無法與真實雪友透過邀請碼／QR Code 跨手機即時共享位置、無法即時發布隊長路線、無法雲端合併多人軌跡與接收小隊推播（僅顯示內建模擬隊友）。',
+        '降級為「離線展示模式（Offline Demo）」— 無法與真實雪友透過邀請碼／QR Code 跨手機即時共享位置、無法即時發布隊長路線、無法雲端合併多人軌跡與接收團隊推播（僅顯示內建模擬隊友）。',
       stillWorks: 'BLE 藍牙安全繩（近距離防走散警報）完全不需 Firebase 與網路，仍可正常使用。',
     },
     {
@@ -236,7 +236,7 @@ const ZH_TW_CONTENT: FeaturesGuideContent = {
     { featureId: 'weather-forecast', label: '14 天雪況與氣象預報', web: '✓ 完整支援（含 2h 快取）', app: '✓ 完整支援（聯網更新）', firebase: '不需要' },
     { featureId: 'relive-season', label: '3D 軌跡回放與雪季熱力圖', web: '✓ 匯入 GPX / MP4 匯出', app: '✓ 直接回放本機滑行紀錄', firebase: '不需要' },
     { featureId: 'offline-recording', label: '離線圖資管理與 GPS 滑行紀錄', web: '— 僅支援即時定位檢視', app: '✓ App 專屬完整功能', firebase: '不需要' },
-    { featureId: 'team-ble', label: '小隊即時定位與 BLE 安全繩', web: '— 不支援藍牙硬體連線', app: '✓ App 專屬完整功能', firebase: '部分需要（無則降級為展示模式；BLE 不需）' },
+    { featureId: 'team-ble', label: '團隊即時定位與 BLE 安全繩', web: '— 不支援藍牙硬體連線', app: '✓ App 專屬完整功能', firebase: '部分需要（無則降級為展示模式；BLE 不需）' },
     { featureId: 'safety-ar', label: '平安回報、SOS 與 AR 找山頭', web: '◐ 親友可開 Web 追蹤頁', app: '✓ 平安回報發送・SOS・AR 全支援', firebase: '部分需要（無則 Web 追蹤無法使用；SOS/AR 不需）' },
     { featureId: 'firebase-setup', label: '進階設定 - Firebase 連線', web: '✓ Vercel 自建教學', app: '✓ APK / IPA 自建教學', firebase: '設定教學（免費 Spark 方案）' },
   ],
@@ -257,7 +257,7 @@ const ZH_TW_CONTENT: FeaturesGuideContent = {
       category: 'legal',
       question: '這網頁和 APP 參考多項不同產品的功能設計，是否有侵權或抄襲問題？',
       answer: [
-        '著作權保護的是「具體的表達形式」（例如原始碼、美術素材、UI 圖示、專有圖資與文案），並不保護「抽象的功能概念」（例如 3D 地形檢視、雪道導航、軌跡錄製、3D 回放或小隊定位等業界常見功能）。',
+        '著作權保護的是「具體的表達形式」（例如原始碼、美術素材、UI 圖示、專有圖資與文案），並不保護「抽象的功能概念」（例如 3D 地形檢視、雪道導航、軌跡錄製、3D 回放或團隊定位等業界常見功能）。',
         '本專案的網頁端（Three.js + MapLibre GL JS）、Android（Kotlin）與 iOS（Swift）核心功能皆為獨立原創開發（clean-room 實作），並未使用其他商業產品的專有程式碼、素材或私密 API。',
       ],
       bullets: [
@@ -354,7 +354,7 @@ const ZH_TW_CONTENT: FeaturesGuideContent = {
       question: '不同人各自連線自己的 Firebase 專案並打包成不同的 APP，可以看到對方位置嗎？',
       answer: [
         '不行。每一個 Firebase 專案都是彼此完全隔離的雲端資料庫，擁有獨立的 Firestore、Realtime Database（RTDB）網址、登入驗證（Auth）使用者池與安全規則。',
-        '因此，如果 A 用自己的 Firebase 專案打包、B 用另一個 Firebase 專案打包，雙方就算輸入一樣的小隊代碼，實際上是在兩個不同的雲端房間裡，無法看到彼此的即時位置。',
+        '因此，如果 A 用自己的 Firebase 專案打包、B 用另一個 Firebase 專案打包，雙方就算輸入一樣的團隊代碼，實際上是在兩個不同的雲端房間裡，無法看到彼此的即時位置。',
       ],
       bullets: [
         '想看到彼此位置，所有人必須連線到「同一個」Firebase 專案。',
@@ -380,7 +380,7 @@ const ZH_TW_CONTENT: FeaturesGuideContent = {
         '補充（BLE 安全繩）：近距離離線 BLE 藍牙安全繩不依賴 Firebase，但跨改版互通同樣需要保留相同的 BLE Service UUID 與廣播封包格式。',
       ],
       relatedFeatureId: 'team-ble',
-      relatedFeatureLabel: '查看「小隊即時定位與 BLE 安全繩」說明 →',
+      relatedFeatureLabel: '查看「團隊即時定位與 BLE 安全繩」說明 →',
     },
     {
       id: 'firebase-key-security',
@@ -390,7 +390,7 @@ const ZH_TW_CONTENT: FeaturesGuideContent = {
         '這是工程師最常擔心的問題，但對 Firebase 來說「不會」。Firebase 的 API Key、Project ID 與 RTDB 網址本質上是公開的「專案識別碼」，本來就會出現在前端程式碼或 APK 中，並不是後端最高權限密鑰。',
       ],
       bullets: [
-        '真正的資安防線是 Security Rules：只要依照教學正確發布 firebase/firestore.rules、database.rules.json 與 storage.rules，未經授權的人就無法隨意讀寫或清空別人的小隊資料。',
+        '真正的資安防線是 Security Rules：只要依照教學正確發布 firebase/firestore.rules、database.rules.json 與 storage.rules，未經授權的人就無法隨意讀寫或清空別人的團隊資料。',
         '零帳單保證：只要維持在免費的 Spark 方案且「不綁定信用卡」，即使真的遭到惡意請求打爆每日免費額度，Firebase 也只會暫停當日服務，絕對不會產生天價帳單。',
         '進階防護：你也可以在 Google Cloud Console 設定 HTTP Referrer 網域限制（限自己的 Vercel 網址）與 App 套件名稱＋SHA-1 限制。',
       ],
@@ -433,7 +433,7 @@ const ZH_TW_CONTENT: FeaturesGuideContent = {
       ],
       bullets: [
         '✅ 完全離線可用：已下載的 81 座 3D 雪場地圖、手機 GPS 定位、背景軌跡錄製、坡度／坡向／雪崩地形分析、離線 3D 路徑規劃與導航、末班纜車倒數、AR 找山頭、3D Replay 軌跡回放、BLE 近距離安全繩。',
-        '⚠️ 需網路連線：尚未快取的 MapLibre 全日本線上底圖、超過 2 小時快取的天氣預報更新、Firebase 雲端小隊即時定位，以及透過網頁分享的平安回報即時追蹤連結。',
+        '⚠️ 需網路連線：尚未快取的 MapLibre 全日本線上底圖、超過 2 小時快取的天氣預報更新、Firebase 雲端團隊即時定位，以及透過網頁分享的平安回報即時追蹤連結。',
       ],
     },
     {
@@ -446,7 +446,7 @@ const ZH_TW_CONTENT: FeaturesGuideContent = {
       bullets: [
         '把手機放在貼身內袋保暖，避免直接暴露在寒風或外層口袋。',
         '滑行時使用「背景 GPS 錄製」，需要看路線或查雪道時再打開螢幕。',
-        '若不需要雲端小隊即時同步，可開啟飛航模式（現代手機仍可保留 GPS 衛星接收），大幅降低搜尋弱訊號的耗電。',
+        '若不需要雲端團隊即時同步，可開啟飛航模式（現代手機仍可保留 GPS 衛星接收），大幅降低搜尋弱訊號的耗電。',
         '全日滑行或野雪行程建議隨身攜帶行動電源，並將線材保持在保暖口袋內。',
       ],
     },
@@ -476,7 +476,7 @@ const ZH_TW_CONTENT: FeaturesGuideContent = {
         '系統背景限制：iOS 與部分 Android 廠牌（如省電模式）在鎖屏久置時會降低 BLE 掃描頻率甚至暫停背景行程，建議搭配將 App 設為「不受電池最佳化限制」並保持與隊友的目視／無線電聯繫。',
       ],
       relatedFeatureId: 'team-ble',
-      relatedFeatureLabel: '查看「小隊即時定位與 BLE 安全繩」說明 →',
+      relatedFeatureLabel: '查看「團隊即時定位與 BLE 安全繩」說明 →',
     },
     {
       id: 'pack-size-quality',
@@ -528,7 +528,7 @@ const ZH_TW_CONTENT: FeaturesGuideContent = {
       bullets: [
         '網頁版：你規劃的路線、匯入的 GPX 與設定僅保存在你的瀏覽器 localStorage / 本機記憶體。',
         '手機 App 版：滑行紀錄、離線圖資與軌跡檔案預設完全保存在手機本機。',
-        '只有當你主動啟用並連線「自己建立的 Firebase 專案」使用小隊定位或平安回報時，相關位置資料才會寫入你自己的 Firebase 資料庫，開發者完全無法存取。',
+        '只有當你主動啟用並連線「自己建立的 Firebase 專案」使用團隊定位或平安回報時，相關位置資料才會寫入你自己的 Firebase 資料庫，開發者完全無法存取。',
       ],
     },
     {
@@ -764,17 +764,17 @@ const ZH_TW_CONTENT: FeaturesGuideContent = {
       platform: 'app',
       firebaseDependency: 'partial',
       firebaseNote:
-        '「小隊即時定位／路線發布／多人軌跡合併／推播」需要 Firebase 連線（Auth、Firestore、Realtime Database、Storage 與 FCM）。若未設定 Firebase，小隊頁會降級為「離線展示模式（Offline Demo）」，僅顯示模擬隊友；而「BLE 藍牙安全繩」不需網路與 Firebase，仍可正常使用。',
-      title: '小隊即時定位與 BLE 藍牙安全繩',
-      shortTitle: '小隊與安全繩',
+        '「團隊即時定位／路線發布／多人軌跡合併／推播」需要 Firebase 連線（Auth、Firestore、Realtime Database、Storage 與 FCM）。若未設定 Firebase，團隊頁會降級為「離線展示模式（Offline Demo）」，僅顯示模擬隊友；而「BLE 藍牙安全繩」不需網路與 Firebase，仍可正常使用。',
+      title: '團隊即時定位與 BLE 藍牙安全繩',
+      shortTitle: '團隊與安全繩',
       tagline: '掃碼組隊在 3D 地圖共享隊友位置，無網路環境透過 BLE 低功耗藍牙防走散。',
       summary:
-        '專為多人同行與樹林／野雪環境設計：聯網時可透過 QR Code 快速建立小隊，在 3D 地形上即時顯示所有隊友座標與方向並整合軌跡；當進入無訊號山區時，可開啟「BLE 藍牙安全繩」即時偵測 RSSI 距離，超距自動發出斷線警報。',
+        '專為多人同行與樹林／野雪環境設計：聯網時可透過 QR Code 快速建立團隊，在 3D 地形上即時顯示所有隊友座標與方向並整合軌跡；當進入無訊號山區時，可開啟「BLE 藍牙安全繩」即時偵測 RSSI 距離，超距自動發出斷線警報。',
       platformNote:
-        '此為 Android / iOS App 專屬功能，需使用手機原生藍牙低功耗（BLE）廣播與掃描 API 及背景小隊定位服務，網頁瀏覽器無法提供。',
+        '此為 Android / iOS App 專屬功能，需使用手機原生藍牙低功耗（BLE）廣播與掃描 API 及背景團隊定位服務，網頁瀏覽器無法提供。',
       highlights: ['QR Code 快速組隊', '3D 地圖即時隊友標記', 'BLE 無網路距離偵測', '超距斷線警報'],
       steps: [
-        { title: '建立或加入雪友小隊', detail: '在 App 的「小隊」分頁建立房間產生 QR Code，隊友掃描即可加入並在 3D 地圖與探索地圖同步看到彼此位置。' },
+        { title: '建立或加入雪友團隊', detail: '在 App 的「團隊」分頁建立房間產生 QR Code，隊友掃描即可加入並在 3D 地圖與探索地圖同步看到彼此位置。' },
         { title: '無訊號時啟用 BLE 安全繩', detail: '在樹林滑行或能見度差的區域開啟 BLE 安全繩配對卡片，系統會持續量測隊友手機的藍牙訊號強度。' },
         { title: '設定距離警戒閾值', detail: '當訊號減弱或超過設定距離時，狀態機會由「安全連線」切換為「警告」與「超距斷線」，即時震動與提示音提醒。' },
         { title: '集合後合併團隊軌跡', detail: '滑行結束後可將多位隊友的當日軌跡合併比較，一起回顧整隊的滑行路線。' },
@@ -783,7 +783,7 @@ const ZH_TW_CONTENT: FeaturesGuideContent = {
         'BLE 安全繩不需行動網路即可在近距離運作，特別適合能見度極低的粉雪林道與親子同行。',
         '若裝置系統顯示省電模式限制，請將本 App 設為不受電池最佳化限制以確保背景穩定連線。',
       ],
-      cta: { label: '下載 App 體驗小隊與安全繩', action: 'download' },
+      cta: { label: '下載 App 體驗團隊與安全繩', action: 'download' },
     },
     {
       id: 'safety-ar',
@@ -818,12 +818,12 @@ const ZH_TW_CONTENT: FeaturesGuideContent = {
       platform: 'both',
       firebaseDependency: 'required',
       firebaseNote:
-        '本頁為「小隊即時定位」與「平安回報即時 Web 追蹤」的免費自建設定教學。依照步驟使用自己的免費 GitHub、Vercel 與 Firebase（Spark 方案）帳號後，即可開啟完整連線功能，免付月費也不用綁定信用卡。',
+        '本頁為「團隊即時定位」與「平安回報即時 Web 追蹤」的免費自建設定教學。依照步驟使用自己的免費 GitHub、Vercel 與 Firebase（Spark 方案）帳號後，即可開啟完整連線功能，免付月費也不用綁定信用卡。',
       title: '進階設定 - Firebase 連線',
       shortTitle: '進階：Firebase 連線',
       tagline: '零程式基礎也能自建 Vercel 網頁 + Firebase 雲端 + Android / iOS App，免費享近乎無限的 Premium Plan。',
       summary:
-        '一般商業滑雪 App 之所以需要收取月費或年費，是因為 Vercel 與 Firebase 的免費額度在「上萬人共用同一個帳號」時很快就會用完，開發者必須付費升級雲端主機。現在只要花 20～30 分鐘建立自己的免費帳號，個人或幾位雪友小隊自用只會用掉不到 1% 的免費額度——等於 $0／月永久享有近乎無限的 Premium Plan！',
+        '一般商業滑雪 App 之所以需要收取月費或年費，是因為 Vercel 與 Firebase 的免費額度在「上萬人共用同一個帳號」時很快就會用完，開發者必須付費升級雲端主機。現在只要花 20～30 分鐘建立自己的免費帳號，個人或幾位雪友團隊自用只會用掉不到 1% 的免費額度——等於 $0／月永久享有近乎無限的 Premium Plan！',
       platformNote:
         'Web 版透過 Vercel 環境變數（VITE_FIREBASE_RTDB_URL）連線；Android App 透過放入 app/google-services.json 並重新打包 APK 自動啟用「Firebase Live」；iOS App 可直接在「設定」貼上 RTDB 網址即時啟用，或用 GitHub Actions 免費雲端打包自己的 IPA。',
       highlights: ['Vercel + Firebase $0 免費自用', '免寫程式新手步驟', 'GitHub → Vercel → Firebase', 'APK / IPA 打包安裝'],
@@ -846,7 +846,7 @@ const ZH_TW_CONTENT: FeaturesGuideContent = {
             '自己設定自用（一人／一隊一個帳號）：你和 3～10 位雪友共用「你自己申請的免費帳號」，滑一整個月雪可能只會用掉不到 1% 的免費額度，而且完全不需要綁定信用卡，不用擔心被扣款。',
             '小提醒：免費額度雖然對個人自用近乎無限，但若把自己的 Vercel 網址或 APK 公開散播給上千位陌生人一起連線，一樣會耗盡你的個人免費額度，請僅分享給同行的親友。',
           ],
-          callout: '結論：公開版只能提供離線展示模式；自己照本教學花 20 分鐘複製一份，就能 0 元永久享受原本要付費訂閱的即時小隊定位與平安回報功能。',
+          callout: '結論：公開版只能提供離線展示模式；自己照本教學花 20 分鐘複製一份，就能 0 元永久享受原本要付費訂閱的即時團隊定位與平安回報功能。',
         },
         {
           id: 'step-github',
@@ -882,10 +882,10 @@ const ZH_TW_CONTENT: FeaturesGuideContent = {
             },
             {
               title: '開啟 Authentication（登入驗證）',
-              detail: '左側選單「Build → Authentication → 開始使用」→ 在「Sign-in method」分頁同時啟用「Google（小隊登入用）」與「Anonymous 匿名（平安回報網頁追蹤用）」，按儲存。',
+              detail: '左側選單「Build → Authentication → 開始使用」→ 在「Sign-in method」分頁同時啟用「Google（團隊登入用）」與「Anonymous 匿名（平安回報網頁追蹤用）」，按儲存。',
             },
             {
-              title: '開啟 Cloud Firestore（小隊資料與路線）',
+              title: '開啟 Cloud Firestore（團隊資料與路線）',
               detail: '左側「Build → Firestore Database → 建立資料庫」→ 選「正式版模式（Production mode）」、區域選離日本/台灣最近的 asia-northeast1（東京）。建立後切到「Rules（規則）」分頁，把 Android 專案內 firebase/firestore.rules 的內容整段複製貼上，按「Publish（發布）」。',
             },
             {
@@ -942,12 +942,12 @@ const ZH_TW_CONTENT: FeaturesGuideContent = {
             },
             {
               title: 'Android（3/3）：同步網頁資源並打包 APK',
-              detail: '先確認 Python 可執行後，在 Android 專案資料夾執行資源同步，再於 Android Studio 選單點「Build → Build Bundle(s) / APK(s) → Build APK(s)」，完成後就能拿到連上自己 Firebase 的 app-debug.apk 或 app-release.apk（小隊頁會自動顯示 Firebase Live）。',
+              detail: '先確認 Python 可執行後，在 Android 專案資料夾執行資源同步，再於 Android Studio 選單點「Build → Build Bundle(s) / APK(s) → Build APK(s)」，完成後就能拿到連上自己 Firebase 的 app-debug.apk 或 app-release.apk（團隊頁會自動顯示 Firebase Live）。',
               code: 'python scripts/sync_web_assets.py --mode thin\n.\\gradlew.bat assembleRelease -PpackBundle=thin',
             },
             {
               title: 'iOS 懶人法（免打包！直接設定網址）',
-              detail: 'iOS App 已內建跨平台 RTDB 網址設定欄位：你可以直接安裝下載頁的標準 IPA，打開 App 後進入「設定 → Firebase RTDB (Cross-Platform Team)」，把步驟 2 的資料庫網址貼進去即可同步小隊位置！',
+              detail: 'iOS App 已內建跨平台 RTDB 網址設定欄位：你可以直接安裝下載頁的標準 IPA，打開 App 後進入「設定 → Firebase RTDB (Cross-Platform Team)」，把步驟 2 的資料庫網址貼進去即可同步團隊位置！',
             },
             {
               title: 'iOS 進階法（免買 Mac！用 GitHub Actions 免費雲端打包）',
@@ -983,7 +983,7 @@ const ZH_TW_CONTENT: FeaturesGuideContent = {
       ],
       tips: [
         '只要 Firebase 維持在 Spark 免費方案且未綁定信用卡，絕對不會產生任何意外帳單。',
-        '務必確認小隊每一位成員安裝的都是連向「同一個 Firebase 專案」的版本，彼此才看得到即時位置。',
+        '務必確認團隊每一位成員安裝的都是連向「同一個 Firebase 專案」的版本，彼此才看得到即時位置。',
         '如果遇到步驟卡關，可先用右側「互動工具」檢查 RTDB 網址格式與設定清單進度。',
       ],
       cta: { label: '前往下載 App 頁面（參考側載步驟）', action: 'download' },

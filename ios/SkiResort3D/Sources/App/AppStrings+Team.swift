@@ -11,7 +11,7 @@ extension AppStrings {
     var teamProfilePhotoFailed: String { t("這張照片打不開，請換一張。", "この写真は開けません。別の写真を選んでください。", "That photo couldn't be opened. Try another one.") }
     var teamProfileFooter: String {
         t(
-            "只有同隊的人看得到。離開隊伍後，伺服器上的名字、頭像和位置會刪除。",
+            "只有同隊的人看得到。離開團隊後，伺服器上的名字、頭像和位置會刪除。",
             "同じチームの人だけに表示されます。退出すると、サーバー上の名前・アイコン・位置は削除されます。",
             "Only people in your team can see this. When you leave, your name, avatar and position are deleted from the server."
         )
@@ -144,20 +144,20 @@ extension AppStrings {
     var teamLocating: String { t("正在定位…", "現在地を取得しています…", "Finding your location…") }
     var teamNotSharing: String { t("沒有分享位置", "位置を共有していません", "Not sharing location") }
     func teamYou(_ name: String) -> String { t("\(name)（你）", "\(name)（あなた）", "\(name) (you)") }
-    func teamDefaultName(_ owner: String) -> String { t("\(owner) 的隊伍", "\(owner)のチーム", "\(owner)'s team") }
+    func teamDefaultName(_ owner: String) -> String { t("\(owner) 的團隊", "\(owner)のチーム", "\(owner)'s team") }
 
     // MARK: Joining and managing
 
-    var teamInviteMessage: String { t("加入我的滑雪隊伍", "スキーチームに参加しませんか？", "Join my ski team") }
-    func teamInviteTitle(_ code: String) -> String { t("加入隊伍 \(code)？", "チーム \(code) に参加しますか？", "Join team \(code)?") }
+    var teamInviteMessage: String { t("加入我的滑雪團隊", "スキーチームに参加しませんか？", "Join my ski team") }
+    func teamInviteTitle(_ code: String) -> String { t("加入團隊 \(code)？", "チーム \(code) に参加しますか？", "Join team \(code)?") }
     var teamInviteBody: String {
         t("加入後，隊友會看到你的名字和頭像。只有在你按「開始紀錄」之後，他們才看得到你的位置；暫停或結束就停止。沒有訊號時，會用藍牙告訴附近的隊友。",
           "参加すると、名前とアイコンがメンバーに表示されます。位置が表示されるのは「記録開始」を押してからで、一時停止や終了で止まります。電波がないときは Bluetooth で近くのメンバーに伝えます。",
           "Your teammates will see your name and avatar. They see your location only after you start recording, until you pause or stop. Without a signal, Bluetooth tells teammates nearby.")
     }
     var teamMakeLeader: String { t("設為隊長", "リーダーにする", "Make Leader") }
-    var teamRemoveMember: String { t("移出隊伍", "チームから外す", "Remove from Team") }
-    func teamRemoveConfirm(_ name: String) -> String { t("把「\(name)」移出隊伍？", "「\(name)」をチームから外しますか？", "Remove \(name) from the team?") }
+    var teamRemoveMember: String { t("移出團隊", "チームから外す", "Remove from Team") }
+    func teamRemoveConfirm(_ name: String) -> String { t("把「\(name)」移出團隊？", "「\(name)」をチームから外しますか？", "Remove \(name) from the team?") }
     var teamRemoveNewCode: String {
         t("邀請碼會換新，舊的不能再用。", "招待コードが新しくなり、古いコードは使えなくなります。", "The invite code changes, and the old one stops working.")
     }
@@ -167,17 +167,17 @@ extension AppStrings {
     func teamNotice(_ notice: LiveTeamBackend.Notice) -> String {
         switch notice {
         case .offline:
-            return t("連不上隊伍服務。請在有訊號時再試一次。", "チームサービスに接続できません。電波のある場所でもう一度お試しください。", "Can't reach the team service. Try again when you have signal.")
+            return t("連不上團隊服務。請在有訊號時再試一次。", "チームサービスに接続できません。電波のある場所でもう一度お試しください。", "Can't reach the team service. Try again when you have signal.")
         case .teamNotFound:
-            return t("找不到這個隊伍。請確認 6 碼邀請碼。", "チームが見つかりません。6桁の招待コードを確認してください。", "No team with that code. Check the 6-character invite code.")
+            return t("找不到這個團隊。請確認 6 碼邀請碼。", "チームが見つかりません。6桁の招待コードを確認してください。", "No team with that code. Check the 6-character invite code.")
         case .teamFull:
-            return t("這個隊伍已滿 20 人。", "このチームは満員（20人）です。", "This team already has 20 people.")
+            return t("這個團隊已滿 20 人。", "このチームは満員（20人）です。", "This team already has 20 people.")
         case .slowDown:
             return t("試太多次了，請過 10 分鐘再試。", "試行回数が多すぎます。10分後にお試しください。", "Too many tries. Wait 10 minutes.")
         case .removed:
-            return t("你已經不在這個隊伍裡了。", "このチームのメンバーではなくなりました。", "You're no longer in this team.")
+            return t("你已經不在這個團隊裡了。", "このチームのメンバーではなくなりました。", "You're no longer in this team.")
         case .alreadyInTeam:
-            return t("請先離開目前的隊伍，再加入或建立另一個。", "先に今のチームから退出してください。", "Leave your current team before joining or creating another.")
+            return t("請先離開目前的團隊，再加入或建立另一個。", "先に今のチームから退出してください。", "Leave your current team before joining or creating another.")
         case .failed:
             return t("沒有成功，請再試一次。", "うまくいきませんでした。もう一度お試しください。", "That didn't work. Try again.")
         }

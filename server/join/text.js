@@ -6,13 +6,13 @@ export const APPS = {
 
 export const TEXT = {
   zh: {
-    invited: '邀請你加入滑雪假期', team: '邀請你加入滑雪隊伍', people: (n) => `已有 ${n} 人加入`, days: (n) => `${n} 天`,
+    invited: '邀請你加入滑雪假期', team: '邀請你加入滑雪團隊', people: (n) => `已有 ${n} 人加入`, days: (n) => `${n} 天`,
     open: '用 App 打開並加入', get: '還沒有 App？',
     android: '下載 Android 版', iphone: '用 TestFlight 安裝 iPhone 版',
     copy: '複製', copied: '已複製',
     privacy: '加入後，同團的人會看到你的名字、頭像和你設定的住宿點。不會自動分享你的位置。',
     teamPrivacy: '加入後，隊友會看到你的名字、頭像，以及你分享的位置。',
-    gone: '這個邀請已經失效', goneBody: '假期或隊伍可能已刪除，或邀請碼已更換。請對方重新傳一次連結。',
+    gone: '這個邀請已經失效', goneBody: '假期或團隊可能已刪除，或邀請碼已更換。請對方重新傳一次連結。',
     broken: '連結不完整', brokenBody: '請回到訊息重新點開，或請對方再傳一次。',
     offline: '讀不到邀請內容', offlineBody: '請確認網路連線，再重新整理。有 App 的話仍可以直接打開。', slow: '試太多次了', slowBody: '請過 10 分鐘再試。',
     getBody: '先安裝 App，再回到這一頁加入。',
@@ -28,7 +28,7 @@ export const TEXT = {
     computer: '請用手機打開這個連結，或在手機的 App 輸入下面的邀請碼。',
     code: '也可以在 App 的「行程」按「用邀請碼加入」，輸入這組邀請碼：',
     teamCode: (tab) => `也可以在 App 的「${tab}」輸入這組邀請碼：`,
-    teamTab: { iphone: '團隊', android: '小隊', computer: '團隊' },
+    teamTab: { iphone: '團隊', android: '團隊', computer: '團隊' },
   },
   ja: {
     invited: 'スキー旅行への招待', team: 'スキーチームへの招待', people: (n) => `${n}人が参加中`, days: (n) => `${n}日間`,
