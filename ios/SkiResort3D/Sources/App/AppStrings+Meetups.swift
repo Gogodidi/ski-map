@@ -93,6 +93,12 @@ extension AppStrings {
         return formatter.string(from: date)
     }
 
+    var meetNotDeliveredWhy: String {
+        t("還沒收到的人，可能是手機沒有網路。假期成員要先在假期頁按「\(tripLocationUse)」，才會收到邀請。",
+          "届いていない人は、電波がないのかもしれません。旅行のメンバーは、旅行の画面で「\(tripLocationUse)」を押すまで届きません。",
+          "Anyone it has not reached may be offline. Trip members only get invitations after they tap \"\(tripLocationUse)\" on the trip page.")
+    }
+
     func meetStatus(_ person: Meetup.Person, of meetup: Meetup) -> String {
         let answer: String
         switch person.said {

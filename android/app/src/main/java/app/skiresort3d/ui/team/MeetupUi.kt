@@ -280,6 +280,9 @@ internal fun MeetupBody(
             }
         }
     }
+    if (mine && !state.isWaiting(m.id) && m.people.any { it.id != state.me && it.seen == 0 && it.answer.isEmpty() }) {
+        Text(t.notDeliveredWhy, fontSize = 14.sp, color = AlpineMuted)
+    }
     if (!mine) AnswerButtons(m.person(state.me)?.answer.orEmpty(), t) { yes -> actions.answer(m.id, yes) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         TextButton(onClick = { onLeave(); actions.show(m) }) { Text(t.showOnMap, fontWeight = FontWeight.Bold) }
