@@ -10,6 +10,7 @@ private final class FakeTeamApi: TeamApi {
     var mySos = false
     var friendSos = false
     var friendSaidAt: Int64?
+    var friendSosAt: Int64?
     var error: TeamApiError?
     var profileError: TeamApiError?
     var friendLocation: TeamSnapshot.Member.Location? = .init(lat: 45.57, lon: 6.83, ele: 2100, heading: nil, at: 1_000_000)
@@ -23,7 +24,7 @@ private final class FakeTeamApi: TeamApi {
             team: .init(id: "TEAM22", code: "ABC234", name: "Les Arcs", captainId: "me", rope: "key1"),
             members: [
                 .init(id: "me", name: "Eric", color: "#0284c7", emoji: "", photo: "", location: myLocation, slot: 4, sos: mySos),
-                .init(id: "f", name: "Mei", color: "#7c3aed", emoji: "🦊", photo: "v1", location: friendLocation, slot: 5, sos: friendSos, saidAt: friendSaidAt),
+                .init(id: "f", name: "Mei", color: "#7c3aed", emoji: "🦊", photo: "v1", location: friendLocation, slot: 5, sos: friendSos, sosAt: friendSosAt, saidAt: friendSaidAt),
             ]
         )
     }
@@ -64,6 +65,7 @@ private final class MemoryTeamStorage: TeamStorage {
     var mustDeletePosition = false
     var sharesWhileRecording = true
     var sosUntil: Date?
+    var toldCalls: [String: Int64] = [:]
     var rope: TeamRope?
 }
 
@@ -239,6 +241,51 @@ final class LiveTeamTests: XCTestCase {
         await team.syncOnce()
         XCTAssertEqual(calls, ["Mei"])
         XCTAssertTrue(team.buildBridgePayloads()[0].sos)
+    }
+
+    func testEachCallForHelpIsToldOnceAlsoWhenTheAppWasClosedInBetween() async {
+        var said: [String] = []
+        func start() -> LiveTeamBackend {
+            let team = makeBackend()
+            team.onTeammateSos = { said.append(SosNotices.call(of: $0, ended: false) ?? "?") }
+            team.onTeammateSosEnded = { said.append(SosNotices.call(of: $0, ended: true) ?? "?") }
+            return team
+        }
+        await start().createRoom(name: "")
+        api.friendSos = true
+        api.friendSosAt = 5
+        await start().syncOnce()
+        await start().syncOnce()
+        XCTAssertEqual(said, ["5"])
+        // It ended and began again while this phone was away.
+        api.friendSosAt = 9
+        await start().syncOnce()
+        XCTAssertEqual(said, ["5", "9"])
+        // Bluetooth alone never says that it is over, and before the service has answered nothing is known.
+        api.friendSos = false
+        api.friendSosAt = 0
+        let team = start()
+        team.setNearby([:])
+        api.error = .offline
+        await team.syncOnce()
+        XCTAssertEqual(said.count, 2)
+        api.error = nil
+        await team.syncOnce()
+        await team.syncOnce()
+        await start().syncOnce()
+        XCTAssertEqual(said, ["5", "9", "9-end"])
+    }
+
+    func testTheNotificationOfACallForHelpMatchesThePushMessage() {
+        var mei = TeamMember(id: "f", name: "Mei", color: "", emoji: "", photoVersion: "", isLeader: false)
+        mei.isSos = true
+        mei.sosAt = 5
+        let call = SosNotices.content(mei, ended: false, strings: AppStrings(language: .en))
+        XCTAssertEqual(call.title, "SOS from Mei")
+        XCTAssertEqual(call.userInfo as? [String: String], ["sos": "f", "call": "5"])
+        let end = SosNotices.content(mei, ended: true, strings: AppStrings(language: .en))
+        XCTAssertEqual(end.title, "Mei ended the SOS")
+        XCTAssertEqual(end.userInfo["call"] as? String, "5-end")
     }
 
     func testACallForHelpGetsThroughWithoutAPositionAndAfterBeingTurnedAway() async {

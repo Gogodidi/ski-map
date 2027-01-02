@@ -43,6 +43,8 @@ struct TeamMember: Identifiable, Equatable {
     var slot: Int?
     /// The member calls the team for help.
     var isSos = false
+    /// When that call began, as the service numbers it. nil when only Bluetooth has said so.
+    var sosAt: Int64?
 }
 
 struct TeamRoom: Equatable {

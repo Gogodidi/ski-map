@@ -55,7 +55,13 @@ object TeamLink {
         backend.onTeammateSos = { member ->
             scope.launch {
                 val s = strings
-                notify(context, "sos-${member.uid}", s.sosTitle(member.displayName), s.sosBody)
+                notify(context, "sos-${member.uid}", s.sosTitle(member.displayName.ifBlank { s.teammate }), s.sosBody, opensTeam = true)
+            }
+        }
+        backend.onTeammateSosEnded = { member ->
+            scope.launch {
+                val s = strings
+                notify(context, "sos-${member.uid}", s.sosEndedTitle(member.displayName.ifBlank { s.teammate }), s.sosEndedBody, opensTeam = true)
             }
         }
 
@@ -143,7 +149,7 @@ object TeamLink {
     fun sosStalled(context: Context) = strings.let { notify(context, "sos-mine", it.sosOn, it.sosStalled) }
 
     /** @param tag one notification each, so that a later one replaces only its own. */
-    fun notify(context: Context, tag: String, title: String, body: String) {
+    fun notify(context: Context, tag: String, title: String, body: String, opensTeam: Boolean = false) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.createNotificationChannel(
             NotificationChannel(ALERT_CHANNEL_ID, strings.channelAlerts, NotificationManager.IMPORTANCE_HIGH),
@@ -151,7 +157,7 @@ object TeamLink {
         val open = PendingIntent.getActivity(
             context,
             0,
-            Intent(context, MainActivity::class.java),
+            Intent(context, MainActivity::class.java).apply { if (opensTeam) action = OPEN_TEAM },
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val notification = NotificationCompat.Builder(context, ALERT_CHANNEL_ID)
@@ -175,6 +181,9 @@ object TeamLink {
     // Twice per sync, so what is sent is never much older than the sync itself.
     const val SOS_INTERVAL_SEC = (AzureTeamBackend.SYNC_INTERVAL_MS / 2000).toInt()
     const val SOS_MINUTES = AzureTeamBackend.SHARING_HOURS * 60
+
+    /** Opens the app at the team. */
+    const val OPEN_TEAM = "app.skiresort3d.TEAM_OPEN"
 
     private const val KEY_ALERTS = "alertsWhenLost"
 

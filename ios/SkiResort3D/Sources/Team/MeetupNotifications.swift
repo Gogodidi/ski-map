@@ -148,7 +148,10 @@ extension LiveTeamBackend {
         meetups.pushAddress = { TeamPush.address(language: strings().languageCode) }
         reminders.set(meetups.state, strings: strings(), again: true)
         MeetupNotices.registerButtons(strings())
-        return LiveTeamBackend(meetups: meetups)
+        let backend = LiveTeamBackend(meetups: meetups)
+        backend.onTeammateSos = { SosNotices.tell($0, ended: false, strings: strings()) }
+        backend.onTeammateSosEnded = { SosNotices.tell($0, ended: true, strings: strings()) }
+        return backend
     }()
 }
 

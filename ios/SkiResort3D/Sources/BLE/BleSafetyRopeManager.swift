@@ -372,18 +372,13 @@ final class BleSafetyRopeManager: NSObject, ObservableObject {
 
         let waits = packet.waitForMe && !packet.sosAlert
         if waits, waiting.insert(packet.memberSlot).inserted {
-            alerts.teammateAsks(slot: packet.memberSlot, who: who(packet.memberSlot), sos: false)
+            alerts.teammateAsks(slot: packet.memberSlot, who: who(packet.memberSlot))
         } else if !waits {
             waiting.remove(packet.memberSlot)
         }
     }
 
     private func who(_ slot: Int) -> String { nameOf?(slot) ?? "#\(slot)" }
-
-    func teammateCallsForHelp(slot: Int, strings: AppStrings?) {
-        alerts.strings = strings ?? alerts.strings
-        alerts.teammateAsks(slot: slot, who: who(slot), sos: true)
-    }
 
     private func teammateLeft(_ packet: SafetyRopePacket) {
         if stateMachine?.left(packet, nowMs: nowMs) == true { forget(slot: packet.memberSlot) }

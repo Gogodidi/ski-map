@@ -30,10 +30,10 @@ final class RopeAlerts {
         remove([id])
     }
 
-    func teammateAsks(slot: Int, who: String, sos: Bool) {
+    func teammateAsks(slot: Int, who: String) {
         guard let s = strings else { return }
-        add("skiresort3d.rope.call.\(slot)", title: sos ? s.bleSosReceivedTitle(who) : s.bleWaitReceivedTitle(who),
-            body: sos ? s.bleSosReceivedBody : s.bleCallReceivedBody, afterSec: nil)
+        add("skiresort3d.rope.call.\(slot)", title: s.bleWaitReceivedTitle(who),
+            body: s.bleCallReceivedBody, afterSec: nil)
     }
 
     func cancelAllLost() {
