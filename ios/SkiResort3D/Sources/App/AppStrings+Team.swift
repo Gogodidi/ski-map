@@ -90,6 +90,12 @@ extension AppStrings {
         t("如果不放心，請聯絡對方確認。", "心配なときは本人に連絡してください。", "If you are not sure, get in touch with them.")
     }
     var teamSosEnd: String { t("我沒事了，取消 SOS", "無事です。SOS を取り消す", "I'm OK, End SOS") }
+    var teamSosEndedByMe: String { t("已取消 SOS", "SOS を取り消しました", "You Ended the SOS") }
+    var teamSosEndedByMeBody: String {
+        t("沒有網路時，要等手機連上網路後，隊友才會知道。",
+          "通信できない間は、つながってからメンバーに伝わります。",
+          "Without a connection, your teammates only find out once your phone is back online.")
+    }
     var teamPositionNearby: String { t("藍牙", "Bluetooth", "Bluetooth") }
     func teamRecordingShares(_ team: String) -> String {
         t("「\(team)」的隊友看得到你的位置", "「\(team)」のメンバーに位置を共有中", "Your location is shared with \(team)")

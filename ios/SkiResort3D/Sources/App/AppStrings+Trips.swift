@@ -77,6 +77,7 @@ extension AppStrings {
     var tripLeave: String { t("退出假期", "旅行から抜ける", "Leave trip") }
     var tripLeaveConfirm: String { t("退出這個假期？你的名字、住宿點和成績會刪除，滑行紀錄會保留。", "この旅行から抜けますか？あなたの名前・宿泊先・成績が削除されます。滑走記録は残ります。", "Leave this trip? Your name, lodging and results are removed. Your recordings stay.") }
     var tripMore: String { t("更多", "その他", "More") }
+    var tripJoinTrip: String { t("加入假期", "旅行に参加", "Join a trip") }
     var tripJoinBody: String { t("加入後，同團的人會看到你的名字、頭像和你設定的住宿點。不會分享你的位置。", "参加すると、名前・アイコン・設定した宿泊先がメンバーに表示されます。位置は共有されません。", "The others will see your name, avatar and the lodging you set. Your location is not shared.") }
     var tripJoinBtn: String { t("加入", "参加", "Join") }
     var tripChanged: String { t("有人先改了這一天。請看過新的內容，再編輯一次。", "ほかの人が先に変更しました。新しい内容を確認して、もう一度編集してください。", "Someone else changed this day first. Check the new plan, then edit it again.") }
