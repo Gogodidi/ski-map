@@ -87,6 +87,7 @@ import app.skiresort3d.ui.common.DoneKeyboardOptions
 import app.skiresort3d.ui.common.dismissKeyboardOnTouch
 import app.skiresort3d.ui.common.doneKeyboardActions
 import app.skiresort3d.ui.common.keyboardField
+import app.skiresort3d.ui.help.HelpButton
 import app.skiresort3d.ui.i18n.AppStrings
 import app.skiresort3d.ui.theme.AlpineBlue
 import app.skiresort3d.ui.theme.AlpineBorder
@@ -149,13 +150,17 @@ fun ResortsListScreen(
                 titleContentColor = AlpineInk,
             ),
             title = {
-                Text(
-                    text = strings.tabResorts,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = strings.tabResorts,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 24.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    HelpButton("resorts", strings.localeCode)
+                }
             },
             actions = {
                 IconButton(

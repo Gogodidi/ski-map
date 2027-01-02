@@ -156,6 +156,7 @@ struct ArPeakFinderView: View {
                         Text(s.arCalibrate)
                             .font(GS.Font.subhead)
                             .foregroundColor(GS.Color.text)
+                        HelpButton(topic: "ar", strings: s)
                         Spacer(minLength: GS.Space.s8)
                         Text(String(format: "%+.0f\u{00B0}", manualAzimuthOffset))
                             .font(GS.Font.headline.monospacedDigit())

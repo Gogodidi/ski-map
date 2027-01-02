@@ -271,6 +271,7 @@ private struct TeamSharingCard: View {
             .foregroundColor(GS.Color.text)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
+        HelpButton(topic: "team", strings: s)
         if backend.activeRoom != nil {
             switch backend.connection {
             case .online: GSChip(text: s.teamOnline, systemImage: "checkmark.circle.fill", tone: .success)

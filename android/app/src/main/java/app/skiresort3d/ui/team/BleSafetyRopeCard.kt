@@ -51,6 +51,7 @@ import app.skiresort3d.data.team.TeamQrHelper
 import app.skiresort3d.data.team.TeamRules
 import app.skiresort3d.service.BleSafetyRopeBridge
 import app.skiresort3d.service.BleSafetyRopeService
+import app.skiresort3d.ui.help.HelpButton
 import app.skiresort3d.ui.i18n.AppStrings
 import app.skiresort3d.ui.safety.SosRed
 import app.skiresort3d.ui.theme.AlpineBlue
@@ -128,6 +129,7 @@ fun BleSafetyRopeCard(
                         color = AlpineMuted,
                     )
                 }
+                HelpButton("rope-android", strings.localeCode)
             }
 
             if (!ropeState.statusError.isNullOrBlank()) {

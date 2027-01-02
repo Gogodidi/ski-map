@@ -103,6 +103,7 @@ struct BleSafetyRopeCard: View {
             .foregroundColor(GS.Color.text)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
+        HelpButton(topic: "rope-ios", strings: s)
         GSChip(text: s.bleOfflineTag, systemImage: "wifi.slash")
     }
 

@@ -172,6 +172,9 @@ private struct SosSheetContent: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isHeader)
                 }
+                ToolbarItem(placement: .navigationBarLeading) {
+                    HelpButton(topic: "sos", strings: s, compact: false)
+                }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button(s.close) { dismiss() }
                         .frame(minWidth: GS.Size.tapMin, minHeight: GS.Size.tapMin)

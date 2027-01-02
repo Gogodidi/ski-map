@@ -50,7 +50,10 @@ struct SettingsView: View {
                         note: s.settingsPowerSaverNote
                     )
                 } header: {
-                    SettingsSectionHeader(title: s.powerMode)
+                    HStack(spacing: 0) {
+                        SettingsSectionHeader(title: s.powerMode)
+                        HelpButton(topic: "gps", strings: s, compact: false)
+                    }
                 }
                 .listRowBackground(GS.Color.surface)
 

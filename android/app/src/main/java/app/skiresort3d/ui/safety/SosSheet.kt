@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import app.skiresort3d.data.geo.UserLocation
 import app.skiresort3d.data.safety.ResortEmergencyDirectory
 import app.skiresort3d.data.safety.SosMessageBuilder
+import app.skiresort3d.ui.help.HelpButton
 import app.skiresort3d.ui.i18n.AppStrings
 import app.skiresort3d.ui.theme.AlpineBlue
 import app.skiresort3d.ui.theme.AlpineInk
@@ -156,6 +157,7 @@ fun SosSheet(
                         color = AlpineMuted,
                     )
                 }
+                HelpButton("sos", strings.localeCode)
             }
 
             // High-contrast coordinate card (works 100% offline)
