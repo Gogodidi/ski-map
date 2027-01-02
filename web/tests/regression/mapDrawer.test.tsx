@@ -87,6 +87,25 @@ describe('map drawer', () => {
     vi.useRealTimers();
   });
 
+  it('leaves the field when the keyboard closes without taking the focus', () => {
+    const view = Object.assign(new EventTarget(), { width: 800, height: 380, scale: 1 });
+    vi.stubGlobal('visualViewport', view);
+    const resize = (to: Partial<typeof view>) => act(() => void Object.assign(view, to).dispatchEvent(new Event('resize')));
+    const page = { id: 'stay', title: 'My stay', content: <input type="search" aria-label="Search" /> };
+    wrap(drawer('expand', { page: page as never }));
+    const field = screen.getByLabelText('Search');
+    act(() => field.focus());
+    resize({ height: 130 });
+    resize({ height: 170 });
+    expect(field).toHaveFocus();
+    // Turning the phone gives more height too, with the keyboard still open
+    resize({ width: 380, height: 460 });
+    expect(field).toHaveFocus();
+    resize({ height: 800 });
+    expect(field).not.toHaveFocus();
+    vi.stubGlobal('visualViewport', undefined);
+  });
+
   it('keeps the field above the keyboard on a phone on its side', () => {
     const page = { id: 'stay', title: 'My stay', content: <input type="search" aria-label="Search" /> };
     const side = { layout: 'side', sideTop: 68, safeTop: 0, safeBottom: 21, page: page as never } as const;

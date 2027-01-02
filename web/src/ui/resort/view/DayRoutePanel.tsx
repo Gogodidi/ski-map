@@ -628,7 +628,7 @@ export function LiveNow({ d, day }: PanelProps) {
       </div>
       {!progress.finished && (
         <p className="dr-next">
-          {next ? fill(d.next, { name: day.stopName(next) }) : d.last}
+          {next ? fill(d.next, { name: day.stopName(next) }) : route.end ? d.lastThenStay : d.last}
           {next && nextProblem && <em>{problemText(d, nextProblem)}</em>}
         </p>
       )}
