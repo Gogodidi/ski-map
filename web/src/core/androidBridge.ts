@@ -12,6 +12,8 @@ export interface BridgeTeammate extends BridgeLocation {
   id: string;
   name: string;
   color?: string;
+  /** A `data:image/jpeg;base64,…` photo or one emoji. Without it the pin shows a dot in `color`. */
+  avatar?: string;
   updatedAt?: number;
 }
 

@@ -1,0 +1,100 @@
+import Foundation
+import Security
+import UIKit
+
+protocol TeamStorage: AnyObject {
+    var membership: TeamMembership? { get set }
+    var profile: TeamProfile { get set }
+    /// When sharing switches itself off; nil while it is off.
+    var sharingUntil: Date? { get set }
+    /// The last position may still be on the service and must be deleted once there is a connection.
+    var mustDeletePosition: Bool { get set }
+}
+
+/// Membership in the Keychain (this device only, so a restored backup never acts as this phone), the rest in UserDefaults.
+final class DeviceTeamStorage: TeamStorage {
+    private let defaults: UserDefaults
+    private static let service = "com.ericlin.skimap.team"
+    private static let account = "membership"
+    private static let installedKey = "team.v1.installed"
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        // The Keychain survives deleting the app; a fresh install must not rejoin an old team.
+        if !defaults.bool(forKey: Self.installedKey) {
+            defaults.set(true, forKey: Self.installedKey)
+            membership = nil
+        }
+    }
+
+    private static var query: [String: Any] {
+        [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+        ]
+    }
+
+    var membership: TeamMembership? {
+        get {
+            var query = Self.query
+            query[kSecReturnData as String] = true
+            var out: CFTypeRef?
+            guard SecItemCopyMatching(query as CFDictionary, &out) == errSecSuccess, let data = out as? Data else {
+                return nil
+            }
+            return try? JSONDecoder().decode(TeamMembership.self, from: data)
+        }
+        set {
+            SecItemDelete(Self.query as CFDictionary)
+            guard let newValue, let data = try? JSONEncoder().encode(newValue) else { return }
+            var item = Self.query
+            item[kSecValueData as String] = data
+            // Readable while the phone is locked in a pocket, once it has been unlocked after a restart.
+            item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            SecItemAdd(item as CFDictionary, nil)
+        }
+    }
+
+    var profile: TeamProfile {
+        get {
+            defaults.data(forKey: "team.v1.profile")
+                .flatMap { try? JSONDecoder().decode(TeamProfile.self, from: $0) } ?? TeamProfile()
+        }
+        set { defaults.set(try? JSONEncoder().encode(newValue), forKey: "team.v1.profile") }
+    }
+
+    var sharingUntil: Date? {
+        get { defaults.object(forKey: "team.v1.sharingUntil") as? Date }
+        set { defaults.set(newValue, forKey: "team.v1.sharingUntil") }
+    }
+
+    var mustDeletePosition: Bool {
+        get { defaults.bool(forKey: "team.v1.mustDeletePosition") }
+        set { defaults.set(newValue, forKey: "team.v1.mustDeletePosition") }
+    }
+}
+
+enum TeamPhoto {
+    static let side: CGFloat = 192
+    static let maxBytes = 48 * 1024
+
+    /// Square, small, and redrawn: the original's metadata, such as where it was taken, is not kept.
+    static func prepare(_ data: Data) -> Data? {
+        guard let image = UIImage(data: data), image.size.width > 0, image.size.height > 0 else { return nil }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let scale = side / min(image.size.width, image.size.height)
+        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+        let square = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { context in
+            UIColor.white.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: side, height: side))
+            image.draw(in: CGRect(x: (side - size.width) / 2, y: (side - size.height) / 2, width: size.width, height: size.height))
+        }
+        for quality in [0.8, 0.6, 0.4, 0.2] {
+            if let jpeg = square.jpegData(compressionQuality: quality), jpeg.count <= maxBytes { return jpeg }
+        }
+        return nil
+    }
+}

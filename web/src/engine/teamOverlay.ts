@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createTeammateAvatar } from '../core/teammateAvatar.ts';
 import type {
   BridgeMultiReplay,
   BridgeMultiReplayParticipant,
@@ -321,7 +322,7 @@ export function createTeamOverlay(ctx: TeamOverlayContext): TeamOverlayControlle
     return mesh;
   }
 
-  function makePillEl(name: string, color: string, ageText?: string, stale = false): HTMLDivElement {
+  function makePillEl(name: string, color: string, ageText?: string, stale = false, avatar?: string): HTMLDivElement {
     const el = document.createElement('div');
     el.style.cssText =
       'position:absolute;left:0;top:0;display:none;align-items:center;gap:5px;' +
@@ -331,9 +332,7 @@ export function createTeamOverlay(ctx: TeamOverlayContext): TeamOverlayControlle
       'box-shadow:0 2px 8px rgba(15,23,42,0.38);white-space:nowrap;' +
       `opacity:${stale ? '0.68' : '0.96'};will-change:transform;pointer-events:none;`;
 
-    const dot = document.createElement('span');
-    dot.style.cssText = 'width:8px;height:8px;border-radius:9999px;flex-shrink:0;';
-    dot.style.backgroundColor = color;
+    const dot = createTeammateAvatar(color, avatar);
     const label = document.createElement('span');
     label.textContent = name;
     el.append(dot, label);
@@ -463,7 +462,7 @@ export function createTeamOverlay(ctx: TeamOverlayContext): TeamOverlayControlle
         core.position.set(wx, wy, wz);
         teammateGroup.add(halo, border, core);
 
-        const pill = makePillEl(tm.name, color, age.text, age.stale);
+        const pill = makePillEl(tm.name, color, age.text, age.stale, tm.avatar);
         teammatesEl.appendChild(pill);
         teammatePins.push({ el: pill, worldPos: new THREE.Vector3(wx, wy, wz), shown: false, lastTx: '' });
       }

@@ -1,3 +1,4 @@
+import { createTeammateAvatar } from '../core/teammateAvatar.ts';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { MountainSnow } from 'lucide-react';
 import * as maplibregl from 'maplibre-gl';
@@ -3221,9 +3222,7 @@ export function ExplorePlannerPage({
           'background:rgba(15,23,42,0.88);color:#fff;border:1.5px solid #fff;' +
           'font:700 11px/1.1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;' +
           `box-shadow:0 2px 8px rgba(15,23,42,0.35);white-space:nowrap;opacity:${stale ? '0.68' : '0.96'};`;
-        const dot = document.createElement('span');
-        dot.style.cssText = 'width:8px;height:8px;border-radius:9999px;';
-        dot.style.backgroundColor = tm.color || '#7c3aed';
+        const dot = createTeammateAvatar(tm.color || '#7c3aed', tm.avatar);
         const nameEl = document.createElement('span');
         nameEl.textContent = tm.name;
         const badge = document.createElement('span');

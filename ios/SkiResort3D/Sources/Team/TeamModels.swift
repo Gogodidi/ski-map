@@ -1,28 +1,51 @@
 import Foundation
 
-struct TeamMember: Identifiable, Codable, Equatable {
+/// What the user shows to teammates. Stays on this phone until they create or join a team.
+struct TeamProfile: Codable, Equatable {
+    var name: String = ""
+    /// One emoji, used when there is no photo.
+    var emoji: String = ""
+    /// Square JPEG made by `TeamPhoto.prepare`.
+    var photo: Data?
+
+    static let maxNameLength = 24
+
+    var trimmedName: String {
+        String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.maxNameLength))
+    }
+}
+
+struct TeamMember: Identifiable, Equatable {
+    struct Position: Equatable {
+        var lat: Double
+        var lon: Double
+        var ele: Double?
+        var heading: Double?
+        /// When the phone measured it, on this phone's clock.
+        var updatedAtMs: Int64
+    }
+
     let id: String
     var name: String
     var color: String
-    var lat: Double
-    var lon: Double
-    var ele: Double?
-    var heading: Double?
-    var updatedAtMs: Int64
+    var emoji: String
+    /// Changes whenever the photo does; empty without one.
+    var photoVersion: String
     var isLeader: Bool
+    /// nil while the member is not sharing.
+    var position: Position?
 }
 
-struct TeamRoom: Codable, Equatable {
+struct TeamRoom: Equatable {
     let inviteCode: String
     var name: String
-    var leaderId: String
-    var publishedRoute: RouteRecord?
 }
 
 struct BridgeTeammatePayload: Codable, Equatable {
     let id: String
     let name: String
     let color: String
+    let avatar: String?
     let lat: Double
     let lon: Double
     let ele: Double?

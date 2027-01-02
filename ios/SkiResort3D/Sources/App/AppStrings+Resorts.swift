@@ -56,17 +56,6 @@ extension AppStrings {
     var settingsPowerSaver: String { t("省電", "省電力", "Battery Saver") }
     var settingsPowerSaverNote: String { t("延長續航，軌跡較粗略", "電池が長持ち、軌跡は粗め", "Longer battery life, less detailed track") }
     var settingsPacksCount: String { t("已下載雪場", "ダウンロード済み", "Downloaded Resorts") }
-    var settingsAdvanced: String { t("進階", "詳細設定", "Advanced") }
-    var settingsTeamServer: String { t("團隊伺服器", "チームサーバー", "Team Server") }
-    var settingsServerURL: String { t("資料庫網址", "データベースURL", "Database URL") }
-    var settingsServerToken: String { t("驗證權杖（選填）", "認証トークン（任意）", "Auth Token (optional)") }
-    var settingsServerFooter: String {
-        t(
-            "跨平台隊伍共享用的 Firebase Realtime Database。不清楚請保持空白。",
-            "チーム共有用の Firebase Realtime Database です。不明な場合は空欄のままにしてください。",
-            "Firebase Realtime Database for cross-platform team sharing. Leave blank if unsure."
-        )
-    }
     /// %@ version, %@ build.
     var updateBuild: String { t("版本 %@（組建 %@）", "バージョン %@（ビルド %@）", "Version %@ (build %@)") }
 

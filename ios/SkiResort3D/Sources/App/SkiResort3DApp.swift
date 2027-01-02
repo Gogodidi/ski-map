@@ -3,6 +3,7 @@ import SwiftUI
 @main
 struct SkiResort3DApp: App {
     @StateObject private var viewModel = MainViewModel()
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
@@ -11,6 +12,10 @@ struct SkiResort3DApp: App {
                 .background(KeyboardDismissOnTap())
                 .onOpenURL { url in
                     viewModel.handleIncomingURL(url)
+                }
+                .onAppear { viewModel.teamBackend.setForeground(true) }
+                .onChange(of: scenePhase) { phase in
+                    if phase != .inactive { viewModel.teamBackend.setForeground(phase == .active) }
                 }
         }
     }

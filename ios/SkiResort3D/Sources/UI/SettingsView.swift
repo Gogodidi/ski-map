@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Settings sheet (NATIVE-SCREENS section 7). Sections: General → GPS Power Mode → Offline Storage →
-/// Advanced → About → Version.
+/// Settings sheet (NATIVE-SCREENS section 7). Sections: Name and avatar → General → GPS Power Mode → Offline Storage →
+/// About → Version.
 struct SettingsView: View {
     @EnvironmentObject private var viewModel: MainViewModel
     @Environment(\.dismiss) private var dismiss
@@ -19,6 +19,17 @@ struct SettingsView: View {
 
         NavigationStack {
             Form {
+                Section {
+                    NavigationLink {
+                        TeamProfileForm(backend: viewModel.teamBackend, strings: s)
+                    } label: {
+                        TeamProfileRow(backend: viewModel.teamBackend, strings: s)
+                    }
+                } header: {
+                    SettingsSectionHeader(title: s.teamProfileTitle)
+                }
+                .listRowBackground(GS.Color.surface)
+
                 Section {
                     languageRow(strings: s)
                     unitsRow(strings: s)
@@ -51,25 +62,6 @@ struct SettingsView: View {
                     )
                 } header: {
                     SettingsSectionHeader(title: s.offlineStorage)
-                }
-                .listRowBackground(GS.Color.surface)
-
-                Section {
-                    NavigationLink {
-                        TeamServerSettingsView()
-                    } label: {
-                        Label {
-                            Text(s.settingsTeamServer)
-                                .font(GS.Font.body)
-                                .foregroundColor(GS.Color.text)
-                        } icon: {
-                            Image(systemName: "server.rack")
-                                .foregroundColor(GS.Color.accent)
-                        }
-                        .frame(minHeight: GS.Size.tapMin)
-                    }
-                } header: {
-                    SettingsSectionHeader(title: s.settingsAdvanced)
                 }
                 .listRowBackground(GS.Color.surface)
 
@@ -249,73 +241,6 @@ struct SettingsView: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-    }
-}
-
-// MARK: - Team server sub-page
-
-/// Advanced > Team Server: Firebase Realtime Database URL and optional auth token.
-private struct TeamServerSettingsView: View {
-    @EnvironmentObject private var viewModel: MainViewModel
-
-    var body: some View {
-        let s = viewModel.strings
-
-        Form {
-            Section {
-                VStack(alignment: .leading, spacing: GS.Space.s4) {
-                    Text(s.settingsServerURL)
-                        .font(GS.Font.subhead)
-                        .foregroundColor(GS.Color.text2)
-                        .accessibilityHidden(true)
-                    TextField(
-                        s.settingsServerURL,
-                        text: Binding(
-                            get: { viewModel.settingsStore.settings.firebaseDatabaseURL },
-                            set: { viewModel.settingsStore.settings.firebaseDatabaseURL = $0 }
-                        ),
-                        prompt: Text(verbatim: "https://<project>.firebaseio.com")
-                    )
-                    .font(GS.Font.body)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .keyboardType(.URL)
-                    .submitLabel(.done)
-                    .frame(minHeight: GS.Size.tapMin)
-                }
-                .padding(.vertical, GS.Space.s4)
-
-                VStack(alignment: .leading, spacing: GS.Space.s4) {
-                    Text(s.settingsServerToken)
-                        .font(GS.Font.subhead)
-                        .foregroundColor(GS.Color.text2)
-                        .accessibilityHidden(true)
-                    SecureField(
-                        s.settingsServerToken,
-                        text: Binding(
-                            get: { viewModel.settingsStore.settings.firebaseAuthToken },
-                            set: { viewModel.settingsStore.settings.firebaseAuthToken = $0 }
-                        )
-                    )
-                    .font(GS.Font.body)
-                    .submitLabel(.done)
-                    .frame(minHeight: GS.Size.tapMin)
-                }
-                .padding(.vertical, GS.Space.s4)
-            } footer: {
-                Text(s.settingsServerFooter)
-                    .font(GS.Font.footnote)
-                    .foregroundColor(GS.Color.text2)
-            }
-            .listRowBackground(GS.Color.surface)
-        }
-        .scrollContentBackground(.hidden)
-        .frame(maxWidth: GS.Size.contentMaxWidth)
-        .frame(maxWidth: .infinity)
-        .scrollDismissesKeyboard(.interactively)
-        .background(GS.Color.bg.ignoresSafeArea())
-        .navigationTitle(s.settingsTeamServer)
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

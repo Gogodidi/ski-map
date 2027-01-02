@@ -22,8 +22,6 @@ struct AppSettings: Codable, Equatable {
     var powerMode: RecordingPowerMode = .standard
     var lastUpdateCheckAtMs: Int64 = 0
     var skippedUpdateBuildNumber: Int = 0
-    var firebaseDatabaseURL: String = ""
-    var firebaseAuthToken: String = ""
 }
 
 @MainActor

@@ -48,7 +48,6 @@ extension AppStrings {
         String(format: t("留守中・剩 %@", "見守り中・残り%@", "Active · %@ left"), time)
     }
     var teamSharingTitle: String { t("隊伍位置共享", "チーム位置共有", "Team Location Sharing") }
-    var teamDemoTag: String { t("示範版", "デモ", "Demo") }
     var teamInviteCode: String { t("邀請碼", "招待コード", "Invite Code") }
     var teamJoinDivider: String { t("或用邀請碼加入", "または招待コードで参加", "Or join with an invite code") }
     var teamLeaderTag: String { t("隊長", "リーダー", "Leader") }

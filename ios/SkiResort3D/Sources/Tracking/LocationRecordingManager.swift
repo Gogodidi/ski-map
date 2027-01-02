@@ -33,6 +33,7 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
     private var pendingBreakFlag = false
     private var recordingTimer: Timer?
     private var seqCounter = 0
+    private var isTeamSharing = false
 
     init(database: SkiResortDatabase = .shared, packRepository: PackRepository = .shared) {
         self.database = database
@@ -71,6 +72,19 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
         }
     }
 
+    /// Keeps location running with the screen off while the user shares it with their team.
+    func setTeamSharing(_ on: Bool) {
+        isTeamSharing = on
+        if on { requestLocationPermission() }
+        updateBackgroundUse(recording: recordingState != .idle)
+    }
+
+    private func updateBackgroundUse(recording: Bool) {
+        let needed = recording || isTeamSharing
+        locationManager.allowsBackgroundLocationUpdates = needed
+        locationManager.showsBackgroundLocationIndicator = needed
+    }
+
     func startLocationUpdates() {
         if authorizationStatus == .authorizedWhenInUse || authorizationStatus == .authorizedAlways {
             locationManager.startUpdatingLocation()
@@ -90,8 +104,7 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
             locationManager.requestAlwaysAuthorization()
         }
         applyPowerMode(powerMode)
-        locationManager.allowsBackgroundLocationUpdates = true
-        locationManager.showsBackgroundLocationIndicator = true
+        updateBackgroundUse(recording: true)
         locationManager.startUpdatingLocation()
 
         if CMAltimeter.isRelativeAltitudeAvailable() {
@@ -176,8 +189,7 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
         recordingTimer?.invalidate()
         recordingTimer = nil
         altimeter.stopRelativeAltitudeUpdates()
-        locationManager.allowsBackgroundLocationUpdates = false
-        locationManager.showsBackgroundLocationIndicator = false
+        updateBackgroundUse(recording: false)
 
         track.endTimeMs = Int64(Date().timeIntervalSince1970 * 1000)
         track.isRecording = false

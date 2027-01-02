@@ -1,0 +1,211 @@
+import Foundation
+
+enum TeamConfig {
+    /// The team location service (see /server).
+    static let apiBaseURL = URL(string: "https://func-skimap-team.azurewebsites.net/api")!
+}
+
+enum TeamApiError: Error, Equatable {
+    /// No connection, or the service did not answer.
+    case offline
+    /// The team is gone or this phone was removed from it.
+    case notMember
+    case teamNotFound
+    case teamFull
+    case slowDown
+    case other(String)
+}
+
+/// This phone's place in a team. The token is the only proof of membership, so it lives in the Keychain.
+struct TeamMembership: Codable, Equatable {
+    let code: String
+    let memberId: String
+    let token: String
+}
+
+struct TeamPositionUpload: Encodable, Equatable {
+    let lat: Double
+    let lon: Double
+    let ele: Double?
+    let heading: Double?
+    let accuracy: Double?
+    /// Age of the fix instead of a clock time, so a wrong phone clock does no harm.
+    let ageMs: Int64
+}
+
+struct TeamSnapshot: Decodable, Equatable {
+    struct Team: Decodable, Equatable {
+        let code: String
+        let name: String
+        let captainId: String
+    }
+
+    struct Member: Decodable, Equatable {
+        struct Location: Decodable, Equatable {
+            let lat: Double
+            let lon: Double
+            let ele: Double?
+            let heading: Double?
+            let at: Int64
+        }
+
+        let id: String
+        let name: String
+        let color: String
+        let emoji: String
+        let photo: String
+        let location: Location?
+    }
+
+    let now: Int64
+    let me: String
+    let token: String?
+    let team: Team
+    let members: [Member]
+}
+
+protocol TeamApi: AnyObject {
+    func create(teamName: String, profile: TeamProfile) async throws -> TeamSnapshot
+    func join(code: String, profile: TeamProfile) async throws -> TeamSnapshot
+    func sync(_ membership: TeamMembership, position: TeamPositionUpload?) async throws -> TeamSnapshot
+    func updateProfile(_ membership: TeamMembership, profile: TeamProfile) async throws -> TeamSnapshot
+    func photo(_ membership: TeamMembership, memberId: String) async throws -> Data
+    func deleteMyPosition(_ membership: TeamMembership) async throws
+    func leave(_ membership: TeamMembership) async throws
+    func makeLeader(_ membership: TeamMembership, memberId: String) async throws -> TeamSnapshot
+    func remove(_ membership: TeamMembership, memberId: String) async throws -> TeamSnapshot
+}
+
+final class TeamApiClient: TeamApi {
+    private let baseURL: URL
+    private let session: URLSession
+
+    init(baseURL: URL = TeamConfig.apiBaseURL, session: URLSession? = nil) {
+        self.baseURL = baseURL
+        if let session {
+            self.session = session
+        } else {
+            // Nothing about teammates is written to the disk cache.
+            let config = URLSessionConfiguration.ephemeral
+            config.timeoutIntervalForRequest = 15
+            config.timeoutIntervalForResource = 30
+            config.waitsForConnectivity = false
+            self.session = URLSession(configuration: config)
+        }
+    }
+
+    private struct ProfileBody: Encodable {
+        let name: String
+        let emoji: String
+        let photo: String?
+
+        init(_ profile: TeamProfile) {
+            name = profile.trimmedName
+            emoji = profile.emoji
+            photo = profile.photo?.base64EncodedString()
+        }
+
+        enum CodingKeys: String, CodingKey { case name, emoji, photo }
+
+        /// Sends `"photo": null` when there is none: the service then removes an earlier photo.
+        func encode(to encoder: Encoder) throws {
+            var c = encoder.container(keyedBy: CodingKeys.self)
+            try c.encode(name, forKey: .name)
+            try c.encode(emoji, forKey: .emoji)
+            try c.encode(photo, forKey: .photo)
+        }
+    }
+
+    private struct CreateBody: Encodable { let name: String; let profile: ProfileBody }
+    private struct JoinBody: Encodable { let profile: ProfileBody }
+    private struct SyncBody: Encodable { let location: TeamPositionUpload? }
+    private struct MemberBody: Encodable { let memberId: String }
+    private struct ErrorBody: Decodable { let error: String }
+
+    func create(teamName: String, profile: TeamProfile) async throws -> TeamSnapshot {
+        try await snapshot("POST", "teams", body: CreateBody(name: teamName, profile: ProfileBody(profile)))
+    }
+
+    func join(code: String, profile: TeamProfile) async throws -> TeamSnapshot {
+        try await snapshot("POST", "teams/\(code)/members", body: JoinBody(profile: ProfileBody(profile)))
+    }
+
+    func sync(_ m: TeamMembership, position: TeamPositionUpload?) async throws -> TeamSnapshot {
+        try await snapshot("POST", "teams/\(m.code)/sync", token: m.token, body: SyncBody(location: position))
+    }
+
+    func updateProfile(_ m: TeamMembership, profile: TeamProfile) async throws -> TeamSnapshot {
+        try await snapshot("PUT", "teams/\(m.code)/me", token: m.token, body: JoinBody(profile: ProfileBody(profile)))
+    }
+
+    func photo(_ m: TeamMembership, memberId: String) async throws -> Data {
+        try await send("GET", "teams/\(m.code)/members/\(memberId)/photo", token: m.token, body: nil)
+    }
+
+    func deleteMyPosition(_ m: TeamMembership) async throws {
+        _ = try await send("DELETE", "teams/\(m.code)/me/location", token: m.token, body: nil)
+    }
+
+    func leave(_ m: TeamMembership) async throws {
+        _ = try await send("DELETE", "teams/\(m.code)/me", token: m.token, body: nil)
+    }
+
+    func makeLeader(_ m: TeamMembership, memberId: String) async throws -> TeamSnapshot {
+        try await snapshot("POST", "teams/\(m.code)/captain", token: m.token, body: MemberBody(memberId: memberId))
+    }
+
+    func remove(_ m: TeamMembership, memberId: String) async throws -> TeamSnapshot {
+        let data = try await send("DELETE", "teams/\(m.code)/members/\(memberId)", token: m.token, body: nil)
+        return try Self.decode(data)
+    }
+
+    private func snapshot<Body: Encodable>(
+        _ method: String,
+        _ path: String,
+        token: String? = nil,
+        body: Body
+    ) async throws -> TeamSnapshot {
+        let data = try await send(method, path, token: token, body: try JSONEncoder().encode(body))
+        return try Self.decode(data)
+    }
+
+    private static func decode(_ data: Data) throws -> TeamSnapshot {
+        do {
+            return try JSONDecoder().decode(TeamSnapshot.self, from: data)
+        } catch {
+            // For example a hotel or lift Wi-Fi sign-in page answering instead of the service.
+            throw TeamApiError.offline
+        }
+    }
+
+    private func send(_ method: String, _ path: String, token: String?, body: Data?) async throws -> Data {
+        var request = URLRequest(url: baseURL.appendingPathComponent(path))
+        request.httpMethod = method
+        request.httpBody = body
+        if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
+        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch {
+            throw TeamApiError.offline
+        }
+        guard let http = response as? HTTPURLResponse else { throw TeamApiError.offline }
+        if (200...299).contains(http.statusCode) { return data }
+
+        // Only trust refusals that come from the service itself, never from a captive portal.
+        guard let code = (try? JSONDecoder().decode(ErrorBody.self, from: data))?.error else {
+            throw TeamApiError.offline
+        }
+        switch code {
+        case "not_member": throw TeamApiError.notMember
+        case "team_not_found": throw TeamApiError.teamNotFound
+        case "team_full": throw TeamApiError.teamFull
+        case "slow_down": throw TeamApiError.slowDown
+        case "server_error", "try_again": throw TeamApiError.offline
+        default: throw TeamApiError.other(code)
+        }
+    }
+}
