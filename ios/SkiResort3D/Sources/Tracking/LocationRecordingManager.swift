@@ -23,6 +23,8 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
     @Published private(set) var liveSpeedKmh: Double = 0
     @Published private(set) var liveElevationM: Double?
     @Published private(set) var liveElapsedSec: Int64 = 0
+    /// Counted again every `LiveDayCounter.intervalMs`; stays empty for a hike.
+    @Published private(set) var liveTotals = LiveDayTotals()
 
     private let locationManager = CLLocationManager()
     private let altimeter = CMAltimeter()
@@ -39,6 +41,14 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
     private var recordingTimer: Timer?
     private var seqCounter = 0
     private var isTeamSharing = false
+    private var powerMode = RecordingPowerMode.standard
+    private var forgotten: ForgottenRecording?
+    private var counter: LiveDayCounter?
+    /// The recording should be ended, because the person seems to have forgotten it.
+    var onForgotten: (() -> Void)?
+    /// With battery saver iOS says nothing while the phone stays in place. After this long it is asked
+    /// again, so that teammates do not take someone who stands still for someone without a connection.
+    private static let quietTooLong: TimeInterval = 45
     private var isFamilySharing = false
 
     init(database: SkiResortDatabase = .shared, packRepository: PackRepository = .shared) {
@@ -68,6 +78,7 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
     }
 
     func applyPowerMode(_ mode: RecordingPowerMode) {
+        powerMode = mode
         switch mode {
         case .standard:
             locationManager.desiredAccuracy = kCLLocationAccuracyBest
@@ -97,7 +108,7 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
         locationManager.allowsBackgroundLocationUpdates = needed
         locationManager.showsBackgroundLocationIndicator = needed
         // Also someone who lies still must keep getting new positions, whatever a recording has set.
-        if isFamilySharing { locationManager.distanceFilter = kCLDistanceFilterNone }
+        if isFamilySharing || (isTeamSharing && !recording) { locationManager.distanceFilter = kCLDistanceFilterNone }
     }
 
     /// Whether a recording would get usable positions. Nil while the user has not been asked.
@@ -186,8 +197,11 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
         liveDistanceM = 0
         liveSpeedKmh = 0
         liveElapsedSec = 0
+        liveTotals = LiveDayTotals()
+        counter = activityType == .ski ? LiveDayCounter(track: track, repository: packRepository) : nil
         lastRecordedLocation = nil
         pendingBreakFlag = false
+        forgotten = ForgottenRecording(startedAt: Date())
 
         Task {
             await database.upsertTrack(track)
@@ -196,22 +210,44 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
         recordingTimer?.invalidate()
         recordingTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
             Task { @MainActor in
-                guard let self, self.recordingState == .recording, let start = self.activeTrack?.startTimeMs else { return }
+                guard let self else { return }
+                self.checkEverySecond()
+                guard self.recordingState == .recording, let start = self.activeTrack?.startTimeMs else { return }
                 self.liveElapsedSec = max(0, (Int64(Date().timeIntervalSince1970 * 1000) - start) / 1000)
             }
+        }
+    }
+
+    private func checkEverySecond() {
+        guard recordingState != .idle else { return }
+        let now = Date()
+        if forgotten?.isOver(at: now) == true {
+            forgotten = nil
+            onForgotten?()
+        } else if isTeamSharing, powerMode == .batterySaver, now.timeIntervalSince(userLocationAt) > Self.quietTooLong {
+            locationManager.distanceFilter = kCLDistanceFilterNone
         }
     }
 
     func pauseRecording() {
         guard recordingState == .recording else { return }
         recordingState = .paused
+        forgotten?.paused(true, at: Date())
         pendingBreakFlag = true
         motion.pause()
+        // Everything skied up to the pause, not only up to the last count.
+        if let counter { Task { show(await counter.count(), from: counter) } }
+    }
+
+    /// The counting takes a moment, and the recording may have ended meanwhile.
+    private func show(_ totals: LiveDayTotals, from source: LiveDayCounter) {
+        if counter === source { liveTotals = totals }
     }
 
     func resumeRecording() {
         guard recordingState == .paused else { return }
         recordingState = .recording
+        forgotten?.paused(false, at: Date())
         pendingBreakFlag = true
         if recordsMotion, let track = activeTrack { motion.start(trackId: track.id) }
     }
@@ -219,6 +255,8 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
     func stopRecording() async -> TrackRecord? {
         guard var track = activeTrack else { return nil }
         recordingState = .idle
+        forgotten = nil
+        counter = nil
         recordingTimer?.invalidate()
         recordingTimer = nil
         altimeter.stopRelativeAltitudeUpdates()
@@ -243,6 +281,7 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
         liveDistanceM = 0
         liveSpeedKmh = 0
         liveElapsedSec = 0
+        liveTotals = LiveDayTotals()
         lastRecordedLocation = nil
         return computed.updatedTrack
     }
@@ -281,6 +320,11 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
                 heading: self.lastHeadingDeg,
                 accuracy: acc
             )
+            if self.recordingState == .recording {
+                self.forgotten?.moved(toLat: latest.coordinate.latitude, lon: latest.coordinate.longitude, at: latest.timestamp)
+                // The question of `checkEverySecond` is answered.
+                if self.powerMode == .batterySaver && !self.isFamilySharing { self.locationManager.distanceFilter = 5 }
+            }
             self.liveElevationM = ele
             if latest.speed >= 0 {
                 self.liveSpeedKmh = latest.speed * 3.6
@@ -311,6 +355,9 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
                     }
                     self.lastRecordedLocation = loc
                     await self.database.insertPoint(pt)
+                    if let counter = self.counter, let totals = await counter.add(pt) {
+                        self.show(totals, from: counter)
+                    }
                 }
             }
         }

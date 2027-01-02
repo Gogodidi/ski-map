@@ -1,0 +1,430 @@
+/* My routes: choosing stops, saved routes and the route being skied */
+
+.dr-peek,
+.dr-tab {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dr-peek {
+  padding: 2px 16px 14px;
+}
+
+.dr-head {
+  display: flex;
+  min-height: 32px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dr-head b,
+.dr-head h3 {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dr-head .md-text-btn {
+  height: 44px;
+  margin: -6px -12px -6px auto;
+}
+
+.dr-close,
+.dr-remove {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  margin: -6px -10px -6px 0;
+  border: 0;
+  background: none;
+  color: var(--gs-color-text2);
+  cursor: pointer;
+}
+
+.dr-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 -16px;
+  padding: 2px 16px;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.dr-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.dr-chip {
+  display: inline-flex;
+  height: 44px;
+  max-width: 220px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 14px 0 10px;
+  border: 1.5px solid transparent;
+  border-radius: var(--gs-radius-pill);
+  background: var(--gs-color-surface2);
+  color: var(--gs-color-text);
+  font-size: 15px;
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.dr-chip span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dr-chip b {
+  color: var(--gs-color-text2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dr-chip.is-cursor {
+  border-color: var(--gs-color-accent);
+  background: var(--gs-color-accent-soft);
+}
+
+.dr-chip.has-problem {
+  border-color: var(--gs-color-warning);
+}
+
+.dr-chip.is-add {
+  border: 1px solid var(--gs-color-border);
+  background: var(--gs-color-surface);
+}
+
+.dr-suggest {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--gs-color-text2);
+  font-size: 13px;
+}
+
+.dr-stats,
+.dr-hint,
+.dr-next,
+.dr-notice {
+  margin: 0;
+  color: var(--gs-color-text2);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.dr-stats {
+  font-variant-numeric: tabular-nums;
+}
+
+.dr-notice {
+  padding: 8px 12px;
+  border-radius: var(--gs-radius-sm);
+  background: var(--gs-color-warning-soft);
+  color: var(--gs-color-warning);
+}
+
+.dr-peek button:disabled,
+.dr-row-tools button:disabled,
+.r3d-panel-footer button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.r3d-btn-secondary.dr-icon-btn {
+  width: 52px;
+  min-width: 52px;
+  padding: 0;
+}
+
+.dr-peek .r3d-btn-secondary:not(.dr-icon-btn),
+.r3d-panel-footer .r3d-btn-secondary:not(.dr-icon-btn) {
+  min-width: 76px;
+}
+
+.dr-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dr-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  border-bottom: 1px solid var(--gs-color-border);
+}
+
+.dr-row-main {
+  display: flex;
+  min-width: 0;
+  min-height: 56px;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--gs-color-text);
+  text-align: left;
+}
+
+button.dr-row-main {
+  cursor: pointer;
+}
+
+.dr-row .dr-remove {
+  margin: 0 -10px 0 0;
+}
+
+.dr-row .r3d-entry-detail.is-problem {
+  color: var(--gs-color-warning);
+  font-weight: 600;
+}
+
+.dr-row.is-done {
+  opacity: 0.55;
+}
+
+.dr-number {
+  display: inline-flex;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--gs-radius-pill);
+  background: var(--gs-color-surface2);
+  color: var(--gs-color-text2);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.dr-row.is-now .dr-number,
+.dr-number.is-now {
+  background: var(--gs-color-accent);
+  color: var(--gs-color-on-accent);
+}
+
+.dr-row-tools {
+  display: flex;
+  width: 100%;
+  gap: 8px;
+  padding: 0 0 10px 36px;
+}
+
+.dr-row-tools button,
+.dr-from-here {
+  display: inline-flex;
+  min-width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--gs-radius-pill);
+  background: var(--gs-color-surface2);
+  color: var(--gs-color-text);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.dr-from-here {
+  background: none;
+  color: var(--gs-color-accent);
+}
+
+/* Read at arm's length with goggles on */
+.dr-now {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dr-now .dr-number {
+  width: 30px;
+  height: 30px;
+  font-size: 15px;
+}
+
+.dr-now-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.dr-now-text strong {
+  overflow: hidden;
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dr-now-text span {
+  color: var(--gs-color-text2);
+  font-size: 16px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+
+.dr-next {
+  color: var(--gs-color-text);
+  font-size: 16px;
+  font-weight: 550;
+}
+
+.dr-next em {
+  margin-left: 8px;
+  color: var(--gs-color-warning);
+  font-size: 14px;
+  font-style: normal;
+}
+
+.dr-off {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 4px 4px 14px;
+  border-radius: var(--gs-radius-md);
+  background: var(--gs-color-warning-soft);
+  color: var(--gs-color-warning);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.dr-off button {
+  height: 44px;
+  flex-shrink: 0;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--gs-radius-sm);
+  background: var(--gs-color-surface);
+  color: var(--gs-color-text);
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.dr-ask p {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.dr-live-row,
+.dr-draft {
+  display: flex;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: var(--gs-radius-md);
+  background: var(--gs-color-surface2);
+  color: var(--gs-color-text2);
+  font-size: 14px;
+  text-align: left;
+}
+
+.dr-live-row {
+  align-items: center;
+  justify-content: space-between;
+  background: var(--gs-color-accent-soft);
+  cursor: pointer;
+}
+
+.dr-draft {
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dr-live-row b,
+.dr-draft b {
+  display: block;
+  color: var(--gs-color-text);
+  font-size: 16px;
+}
+
+.dr-danger {
+  height: 48px;
+  align-self: flex-start;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--gs-color-danger);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dr-new {
+  flex: none;
+}
+
+/* Legend rows can be switched off */
+.mc-legend-item {
+  display: flex;
+  width: calc(100% + 16px);
+  min-height: 44px;
+  align-items: center;
+  gap: 12px;
+  margin: 0 -8px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--gs-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mc-legend-item > svg {
+  margin-left: auto;
+  flex-shrink: 0;
+  color: var(--gs-color-text2);
+}
+
+.mc-legend-item.is-off {
+  color: var(--gs-color-text3);
+}
+
+.mc-legend-item.is-off .mc-legend-mark,
+.mc-legend-pill .is-off {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+
+.mc-legend-off-note {
+  margin: 4px 0 0;
+  max-width: 210px;
+  color: var(--gs-color-text2);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.ski3d-run.is-off {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+
+.mc-legend-sign {
+  display: inline-flex;
+  align-items: center;
+}

@@ -23,6 +23,7 @@ struct RecordsView: View {
                 Section {
                     RecordingSectionCard(
                         locationManager: viewModel.locationManager,
+                        team: viewModel.teamBackend,
                         selectedActivity: $selectedActivity,
                         strings: s,
                         units: units,
@@ -303,6 +304,7 @@ struct RecordsView: View {
 /// so the elapsed time and live numbers would otherwise not tick.
 private struct RecordingSectionCard: View {
     @ObservedObject var locationManager: LocationRecordingManager
+    @ObservedObject var team: LiveTeamBackend
     @Binding var selectedActivity: RecordingActivityType
     let strings: AppStrings
     let units: UnitSystem
@@ -385,6 +387,13 @@ private struct RecordingSectionCard: View {
                     .foregroundColor(GS.Color.text2)
             }
 
+            if let room = team.activeRoom, team.isSharing {
+                Label(strings.teamRecordingShares(room.name.isEmpty ? room.inviteCode : room.name), systemImage: "person.2.fill")
+                    .font(GS.Font.footnote)
+                    .foregroundColor(GS.Color.text2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             if landscape {
                 HStack(alignment: .center, spacing: GS.Space.s16) {
                     elapsed
@@ -445,7 +454,19 @@ private struct RecordingSectionCard: View {
             (s.recordsSpeedNow, UnitFormatter.formatSpeed(locationManager.liveSpeedKmh, units: units)),
             (s.recordsElevationNow, locationManager.liveElevationM.map { UnitFormatter.formatElevation($0, units: units) }),
         ]
-        return ViewThatFits(in: .horizontal) {
+        // The same two numbers as on the lock screen.
+        let skied: [(String, String?)] = [
+            (s.liveRuns, String(locationManager.liveTotals.runs)),
+            (s.rideDrop, UnitFormatter.formatElevation(locationManager.liveTotals.dropM, units: units)),
+        ]
+        return VStack(spacing: GS.Space.s8) {
+            if locationManager.activeTrack?.activityType != "hike" { tileRow(skied) }
+            tileRow(tiles)
+        }
+    }
+
+    private func tileRow(_ tiles: [(String, String?)]) -> some View {
+        ViewThatFits(in: .horizontal) {
             HStack(spacing: GS.Space.s8) { LiveTiles(tiles: tiles) }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: GS.Space.s8), GridItem(.flexible())], spacing: GS.Space.s8) {
                 LiveTiles(tiles: tiles)

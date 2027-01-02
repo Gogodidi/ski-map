@@ -9,8 +9,8 @@ import { SnowPanel, SnowRow } from '../../src/ui/resort/view/SnowPanel.tsx';
 const NOW = Date.parse('2027-01-02T10:00:00+01:00');
 const raw = {
   url: 'https://arcs.example/live',
-  at: Date.parse('2027-01-02T03:05:00+01:00'),
-  dated: true,
+  at: NOW,
+  statedAt: Date.parse('2027-01-02T03:05:00+01:00'),
   avalanche: 4,
   places: [{ name: 'Arc 2000', totalCm: 168, freshCm: 55, lastSnow: '2027-01-02' }],
   webcams: [{ name: 'Varet', url: 'https://arcs.example/varet' }, { name: 'bad', url: 'javascript:alert(1)' }],
@@ -36,8 +36,7 @@ describe('snow today', () => {
   it('shows what each website says, with its time, and says so when it gives nothing', () => {
     const plagne = {
       ...raw,
-      at: NOW,
-      dated: false,
+      statedAt: null,
       avalanche: null,
       places: [{ name: 'LIVE 3000', altitude: 3000, totalCm: 194, freshCm: null }],
       webcams: [],
@@ -61,7 +60,7 @@ describe('snow today', () => {
     expect(arcs.getByText('4/5 高')).toBeVisible();
     expect(arcs.getByText('168 cm')).toBeVisible();
     expect(arcs.getByText('55 cm')).toBeVisible();
-    expect(arcs.getByText('官網 1/2 03:05 更新（當地時間）')).toBeVisible();
+    expect(arcs.getByText('1/2 10:00 讀取（當地時間），官網標示 1/2 03:05 更新')).toBeVisible();
     expect(arcs.queryByText('不是今天的資料')).toBeNull();
     expect(arcs.getByRole('link', { name: 'Varet' })).toHaveAttribute('href', 'https://arcs.example/varet');
     expect(arcs.queryByText('bad')).toBeNull();
@@ -73,7 +72,7 @@ describe('snow today', () => {
   });
 
   it('warns about yesterday, and keeps it out of the row', () => {
-    const old = [source('Les Arcs', { ...raw, at: NOW - 24 * 3600_000 }), source('La Plagne', null)];
+    const old = [source('Les Arcs', { ...raw, statedAt: raw.statedAt - 24 * 3600_000 }), source('La Plagne', null)];
     const { unmount } = show(<SnowPanel now={NOW} sources={old} />);
     expect(screen.getByText('不是今天的資料')).toBeVisible();
     unmount();

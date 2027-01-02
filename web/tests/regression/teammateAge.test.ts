@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { teammateAge } from '../../src/core/teammateAge.ts';
+import { SOS_COLOR, STALE_COLOR, teammateAge, teammatePinColor } from '../../src/core/teammateAge.ts';
 
 const now = 1_800_000_000_000;
 const text = (ageMs: number, lang: string) => teammateAge(now - ageMs, now, lang).text;
@@ -14,5 +14,11 @@ describe('teammateAge', () => {
   it('marks positions of three minutes and older as stale', () => {
     expect(teammateAge(now - 179_000, now, 'en').stale).toBe(false);
     expect(teammateAge(now - 180_000, now, 'en').stale).toBe(true);
+  });
+
+  it('makes old positions grey and a call for help red, however old', () => {
+    expect(teammatePinColor({ color: '#059669' }, false)).toBe('#059669');
+    expect(teammatePinColor({ color: '#059669' }, true)).toBe(STALE_COLOR);
+    expect(teammatePinColor({ color: '#059669', sos: true }, true)).toBe(SOS_COLOR);
   });
 });

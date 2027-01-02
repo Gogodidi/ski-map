@@ -3,6 +3,8 @@
 :root {
   --r3d-ink: var(--gs-color-text);
   --r3d-link: var(--gs-color-accent);
+  /* Warm brown that reads on white and on the dark drawer */
+  --r3d-dining: #9a3412;
   --r3d-link-hover: var(--gs-color-accent);
   --r3d-snow: var(--gs-color-surface);
   --r3d-ice: var(--gs-color-surface2);
@@ -17,6 +19,12 @@
   --r3d-shadow-md: var(--gs-shadow-overlay);
   --r3d-shadow-card: var(--gs-shadow-overlay);
   --r3d-shadow-lg: var(--gs-shadow-overlay);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --r3d-dining: #fb923c;
+  }
 }
 
 /* Root viewport container */
@@ -394,6 +402,13 @@
   height: 14px;
   flex-shrink: 0;
   border-radius: 9999px;
+}
+
+/* Black runs would vanish on the dark drawer */
+@media (prefers-color-scheme: dark) {
+  .r3d-piste-dot {
+    box-shadow: 0 0 0 1.5px var(--gs-color-text2);
+  }
 }
 
 .r3d-empty-msg {
@@ -995,6 +1010,36 @@
   background: var(--r3d-ink);
 }
 
+.r3d-poi-badge.is-dining {
+  border-radius: 9999px;
+  background: #9a3412;
+  color: #ffffff;
+}
+
+.dn-route {
+  height: 44px;
+  gap: 6px;
+}
+
+.dn-meals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dn-meals li {
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background: var(--gs-color-warning-soft);
+  color: var(--gs-color-warning);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+}
+
 .r3d-card-close {
   display: flex;
   width: 36px;
@@ -1276,6 +1321,28 @@
   border: 1.5px solid #ffffff;
 }
 
+.ski3d-pill.route-mark {
+  min-width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  justify-content: center;
+  padding: 0 6px;
+  border: 2px solid #ffffff;
+  background: #18334b;
+  color: #ffffff;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ski3d-pill.route-mark.is-now {
+  background: #1d5c99;
+  box-shadow: 0 0 0 3px rgba(29, 92, 153, 0.35), 0 1px 6px rgba(12, 36, 59, 0.3);
+}
+
+.ski3d-pill.route-mark.is-done {
+  background: #8796a5;
+}
+
 .ski3d-pin-parking,
 .ski3d-pin-lodging {
   position: absolute;
@@ -1308,6 +1375,10 @@
   background: #18334b;
 }
 
+.ski3d-pin-lodging.is-dining {
+  background: #9a3412;
+}
+
 .ski3d-pin-lodging span {
   display: none;
 }
@@ -1327,7 +1398,9 @@
 
 /* While someone taps the ground to mark their stay, only places to stay answer besides the map */
 .ski3d-labels.is-picking .ski3d-pin-parking,
-.ski3d-labels.is-picking .ski3d-pill.spot {
+.ski3d-labels.is-picking .ski3d-pin-lodging.is-dining,
+.ski3d-labels.is-picking .ski3d-pill.spot,
+.ski3d-labels.is-picking .ski3d-pin-stay.is-meetup {
   pointer-events: none;
 }
 
@@ -1355,6 +1428,20 @@
 
 .ski3d-pin-stay.is-mine {
   background: #c2410c;
+}
+
+.ski3d-pin-stay.is-meetup {
+  background: #6d28d9;
+  font-family: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* The flag is small, a gloved finger is not */
+.ski3d-pin-stay.is-meetup::before {
+  content: '';
+  position: absolute;
+  inset: -10px -4px;
 }
 
 .ski3d-pin-stay::after {

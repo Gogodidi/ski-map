@@ -6,7 +6,19 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { BedDouble, Binoculars, CalendarDays, ChevronDown, ChevronUp, Flame, Mountain, Route } from 'lucide-react';
+import {
+  BedDouble,
+  Binoculars,
+  CalendarDays,
+  ChevronDown,
+  ChevronUp,
+  Flag,
+  Flame,
+  ListOrdered,
+  Mountain,
+  Route,
+  Utensils,
+} from 'lucide-react';
 import { cx } from '../../cx.ts';
 import { useFormat } from '../../i18n.tsx';
 import type { Resort3dMessages } from '../../locales.ts';
@@ -24,8 +36,11 @@ const TAB_HELP: Partial<Record<PanelTab, string>> = {
   route: 'route',
   pistes: 'pistes',
   lifts: 'lifts',
+  day: 'my-route',
 };
-const MAP_HELP = [...Object.values(TAB_HELP), 'stay', 'layers', 'analysis', 'heatmap'];
+/** Help card of a page that has another name than its card. */
+const PAGE_HELP: Partial<Record<DrawerPage, string>> = { meet: 'meetup' };
+const MAP_HELP = [...Object.values(TAB_HELP), 'stay', 'dining', 'layers', 'analysis', 'heatmap'];
 
 /** Height of the title row: what stays visible when the drawer is folded. */
 export const DRAWER_HEAD_PX = 50;
@@ -183,7 +198,7 @@ export function MapDrawer({
 
   const canDrag = !isSide && !page;
   const expanded = Boolean(page) || sheet !== 'fold';
-  const helpTopic = page?.id ?? (sheet === 'expand' ? TAB_HELP[tab] : undefined) ?? 'map';
+  const helpTopic = (page && (PAGE_HELP[page.id] ?? page.id)) ?? (sheet === 'expand' ? TAB_HELP[tab] : undefined) ?? 'map';
 
   // Not every resort publishes its snow
   const mapHelp = MAP_HELP.filter((id) => id !== 'snow' || tabs.some((item) => item.id === 'snow'));
@@ -332,9 +347,13 @@ export interface DrawerHomeProps {
   onForecast: () => void;
   onLastLift: () => void;
   onRoute: () => void;
+  /** The rider's own routes. */
+  ownRoutes?: { label: string; onClick: () => void };
   onSkiPlan?: () => void;
   onAnalysis: () => void;
   onStay?: () => void;
+  onMeet?: () => void;
+  onDining?: () => void;
   onAr?: () => void;
 }
 
@@ -358,9 +377,12 @@ export function DrawerHome({
   onForecast,
   onLastLift,
   onRoute,
+  ownRoutes,
   onSkiPlan,
   onAnalysis,
   onStay,
+  onMeet,
+  onDining,
   onAr,
 }: DrawerHomeProps) {
   const format = useFormat();
@@ -380,6 +402,14 @@ export function DrawerHome({
 
   const tools = [
     { id: 'route', label: m.dock.route, Icon: Route, onClick: onRoute, needsMap: true },
+    ownRoutes && {
+      id: 'day',
+      label: ownRoutes.label,
+      Icon: ListOrdered,
+      onClick: ownRoutes.onClick,
+      needsMap: true,
+    },
+    onMeet && { id: 'meet', label: m.meet.tool, Icon: Flag, onClick: onMeet, needsMap: true },
     onSkiPlan && { id: 'plan', label: m.dock.skiPlan, Icon: CalendarDays, onClick: onSkiPlan },
     {
       id: 'analysis',
@@ -390,6 +420,7 @@ export function DrawerHome({
       needsMap: true,
     },
     onStay && { id: 'stay', label: m.stay.tool, Icon: BedDouble, onClick: onStay, needsMap: true },
+    onDining && { id: 'dining', label: m.dining.title, Icon: Utensils, onClick: onDining, needsMap: true },
     onAr && { id: 'ar', label: m.dock.ar, Icon: Binoculars, onClick: onAr },
   ].filter(Boolean) as Array<{
     id: string;
@@ -430,7 +461,7 @@ export function DrawerHome({
         </button>
       </div>
       {snow}
-      <div className="md-tools" role="group" aria-label={m.dock.tools}>
+      <div className={cx('md-tools', tools.length > 5 && 'is-many')} role="group" aria-label={m.dock.tools}>
         {tools.map((tool) => (
           <button
             key={tool.id}

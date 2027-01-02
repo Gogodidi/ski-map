@@ -14,5 +14,15 @@ export function teammateAge(
   return { text, stale: ageMs >= 180_000 };
 }
 
+export const SOS_COLOR = '#dc2626';
+/** An old position is grey, so that nobody takes it for where the teammate is now. */
+export const STALE_COLOR = '#94a3b8';
+
+/** The color of a teammate's pin on the map. */
+export function teammatePinColor(teammate: { color?: string; sos?: boolean }, stale: boolean): string {
+  if (teammate.sos) return SOS_COLOR;
+  return stale ? STALE_COLOR : teammate.color || '#7c3aed';
+}
+
 /** Without a connection no new positions arrive, so maps redraw the labels this often themselves. */
 export const TEAMMATE_AGE_REFRESH_MS = 30_000;

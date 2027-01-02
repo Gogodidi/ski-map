@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { TEAMMATE_AGE_REFRESH_MS, teammateAge } from '../core/teammateAge.ts';
+import { SOS_COLOR, TEAMMATE_AGE_REFRESH_MS, teammateAge, teammatePinColor } from '../core/teammateAge.ts';
 import { createTeammateAvatar } from '../core/teammateAvatar.ts';
 import type {
   BridgeMultiReplay,
@@ -316,19 +316,20 @@ export function createTeamOverlay(ctx: TeamOverlayContext): TeamOverlayControlle
     return mesh;
   }
 
-  function makePillEl(name: string, color: string, ageText?: string, stale = false, avatar?: string): HTMLDivElement {
+  function makePillEl(name: string, color: string, ageText?: string, stale = false, avatar?: string, sos = false): HTMLDivElement {
     const el = document.createElement('div');
     el.style.cssText =
       'position:absolute;left:0;top:0;display:none;align-items:center;gap:5px;' +
-      'padding:3px 8px;border-radius:9999px;background:rgba(15,23,42,0.88);' +
+      'padding:3px 8px;border-radius:9999px;' +
+      `background:${sos ? SOS_COLOR : 'rgba(15,23,42,0.88)'};` +
       'color:#ffffff;border:1.5px solid #ffffff;' +
       'font:700 11px/1.1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;' +
       'box-shadow:0 2px 8px rgba(15,23,42,0.38);white-space:nowrap;' +
-      `opacity:${stale ? '0.68' : '0.96'};will-change:transform;pointer-events:none;`;
+      `opacity:${stale && !sos ? '0.68' : '0.96'};will-change:transform;pointer-events:none;`;
 
     const dot = createTeammateAvatar(color, avatar);
     const label = document.createElement('span');
-    label.textContent = name;
+    label.textContent = sos ? `SOS ${name}` : name;
     el.append(dot, label);
     if (ageText) {
       const age = document.createElement('span');
@@ -451,8 +452,8 @@ export function createTeamOverlay(ctx: TeamOverlayContext): TeamOverlayControlle
         const [wx, wz] = toWorld(tm.lat, tm.lon);
         if (Math.abs(wx) > maxDist || Math.abs(wz) > maxDist) continue;
         const wy = surface(wx, wz) + 4.8;
-        const color = tm.color || '#7c3aed';
         const age = teammateAge(tm.updatedAt);
+        const color = teammatePinColor(tm, age.stale);
         const halo = makeScaledSphere(color, 13, 24, age.stale ? 0.16 : 0.3);
         halo.position.set(wx, wy, wz);
         const border = makeScaledSphere(0xffffff, 7.2, 25, 1);
@@ -461,7 +462,7 @@ export function createTeamOverlay(ctx: TeamOverlayContext): TeamOverlayControlle
         core.position.set(wx, wy, wz);
         teammateGroup.add(halo, border, core);
 
-        const pill = makePillEl(tm.name, color, age.text, age.stale, tm.avatar);
+        const pill = makePillEl(tm.name, color, age.text, age.stale, tm.avatar, tm.sos);
         teammatesEl.appendChild(pill);
         teammatePins.push({ el: pill, worldPos: new THREE.Vector3(wx, wy, wz), shown: false, lastTx: '' });
       }

@@ -49,6 +49,8 @@
 	<string>Ski Map uses your location to show your position on 3D ski resort maps, find the nearest resort, sort resorts by distance, record tracks, and share your position with your team or family when you turn that on.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>Ski Map uses the barometer to improve elevation and vertical drop, and the movement of your phone to count your turns, while you record.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -57,6 +59,7 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>
+		<string>remote-notification</string>
 		<string>bluetooth-central</string>
 		<string>bluetooth-peripheral</string>
 	</array>

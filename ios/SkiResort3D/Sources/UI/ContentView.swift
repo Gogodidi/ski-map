@@ -15,21 +15,24 @@ struct ContentView: View {
         TabView(selection: $viewModel.selectedTab) {
             ResortsListView()
                 .modifier(recordingBanner)
+                .modifier(todayRoute)
                 .modifier(OpaqueTabBar())
                 .tabItem {
                     Label(s.tabResortsTitle, systemImage: "mountain.2.fill")
                 }
                 .tag(MainTab.resorts)
 
-            ExploreView()
+            TripsView(model: viewModel.trips)
                 .modifier(recordingBanner)
+                .modifier(todayRoute)
                 .modifier(OpaqueTabBar())
                 .tabItem {
-                    Label(s.tabExplore, systemImage: "map.fill")
+                    Label(s.tripTab, systemImage: "calendar")
                 }
-                .tag(MainTab.explore)
+                .tag(MainTab.trips)
 
             RecordsView()
+                .modifier(todayRoute)
                 .modifier(OpaqueTabBar())
                 .tabItem {
                     Label(s.tabRecords, systemImage: "waveform.path.ecg")
@@ -38,6 +41,7 @@ struct ContentView: View {
 
             TeamView()
                 .modifier(recordingBanner)
+                .modifier(todayRoute)
                 .modifier(OpaqueTabBar())
                 .tabItem {
                     Label(s.tabTeam, systemImage: "person.3.fill")
@@ -58,6 +62,7 @@ struct ContentView: View {
                 .environmentObject(viewModel)
         }
         .modifier(ActionPresentations(isFront: viewModel.activeResortSession == nil))
+        .modifier(AskToNotifyInTeam(viewModel: viewModel, backend: viewModel.teamBackend))
         .alert(s.updateFoundTitle, isPresented: $viewModel.showUpdateAlert, presenting: viewModel.availableUpdate) { _ in
             Button(s.openReleasePage) {
                 viewModel.openUpdateReleasePage()
@@ -76,6 +81,12 @@ struct ContentView: View {
         .onAppear {
             lastDownloadStatuses = viewModel.downloadStatuses
             viewModel.onAppear()
+        }
+    }
+
+    private var todayRoute: TodayRouteInset {
+        TodayRouteInset(store: viewModel.dayRouteStore, strings: viewModel.strings) { live in
+            viewModel.openDayRoute(live)
         }
     }
 
@@ -135,6 +146,18 @@ struct ContentView: View {
         UITabBar.appearance().standardAppearance = appearance
         UITabBar.appearance().scrollEdgeAppearance = appearance
     }()
+}
+
+/// Invitations to meet come as notifications, so being in a team is the moment to ask. iOS asks only once.
+private struct AskToNotifyInTeam: ViewModifier {
+    let viewModel: MainViewModel
+    @ObservedObject var backend: LiveTeamBackend
+
+    func body(content: Content) -> some View {
+        content.task(id: backend.activeRoom != nil) {
+            if backend.activeRoom != nil { viewModel.askToRemind() }
+        }
+    }
 }
 
 /// Does nothing on iOS 26 and later, where the tab bar is glass.

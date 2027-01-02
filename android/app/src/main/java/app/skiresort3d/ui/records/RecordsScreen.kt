@@ -102,6 +102,8 @@ fun RecordsScreen(
     unitSystem: UnitSystem,
     strings: AppStrings,
     localeCode: String,
+    /** Says that the team sees this recording's position. null while it does not. */
+    sharingNote: String? = null,
     onStartRecording: (String) -> Unit,
     onPauseRecording: () -> Unit,
     onResumeRecording: () -> Unit,
@@ -290,7 +292,9 @@ fun RecordsScreen(
                         recordingIntervalSec = recordingIntervalSec,
                         unitSystem = unitSystem,
                         strings = strings,
+                        rides = rideStringsFor(localeCode),
                         onModeSelected = { selectedMode = it },
+                        sharingNote = sharingNote,
                         onStart = { onStartRecording(selectedMode) },
                         onPause = onPauseRecording,
                         onResume = onResumeRecording,
@@ -458,7 +462,9 @@ private fun RecordingControlCard(
     recordingIntervalSec: Int,
     unitSystem: UnitSystem,
     strings: AppStrings,
+    rides: RideStrings,
     onModeSelected: (String) -> Unit,
+    sharingNote: String?,
     onStart: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
@@ -537,6 +543,7 @@ private fun RecordingControlCard(
                         color = AlpineInk,
                     )
                 }
+                sharingNote?.let { Text(it, fontSize = 13.sp, color = AlpineMuted) }
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     LiveMetricBox(
@@ -565,6 +572,20 @@ private fun RecordingControlCard(
                         value = formatDuration(activeRecording.elapsedSec),
                         modifier = Modifier.weight(1f),
                     )
+                }
+                if (activeRecording.activityType == "ski") {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        LiveMetricBox(
+                            label = rides.runs,
+                            value = activeRecording.runCount.toString(),
+                            modifier = Modifier.weight(1f),
+                        )
+                        LiveMetricBox(
+                            label = rides.drop,
+                            value = formatEle(activeRecording.dropM, unitSystem),
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

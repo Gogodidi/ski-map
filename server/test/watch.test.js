@@ -206,5 +206,5 @@ test('it picks the right map and names what is close', () => {
 });
 
 test('deploying makes the maps first', () => {
-  assert.match(readFileSync(new URL('../deploy.sh', import.meta.url), 'utf8'), /node build-maps\.mjs\ncp -R src family/);
+  assert.match(readFileSync(new URL('../deploy.sh', import.meta.url), 'utf8'), /node build-maps\.mjs\ncp -R src family join /);
 });

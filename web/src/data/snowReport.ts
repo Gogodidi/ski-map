@@ -1,9 +1,10 @@
 /** Snow as the resort's own website gives it. Null means that the website does not say. */
 export interface SnowReport {
   url: string;
+  /** When the website was read. */
   at: number | null;
-  /** True when `at` is the website's own update time; false when it is only when the website was read. */
-  dated: boolean;
+  /** The update time that the website shows. The snow can have changed after it. */
+  statedAt: number | null;
   /** European danger scale, 1 to 5. */
   avalanche: number | null;
   places: SnowPlace[];
@@ -26,7 +27,7 @@ const isUrl = (value: unknown): value is string => typeof value === 'string' && 
 const numberOrNull = (value: unknown): number | null =>
   typeof value === 'number' && Number.isFinite(value) ? value : null;
 
-/** `at` stays as sent: it is shown as a clock time, and a wrong clock on the phone must not move it. */
+/** The times stay as sent: they are shown as clock times, and a wrong clock on the phone must not move them. */
 export function readSnow(raw: unknown): SnowReport | null {
   const s = raw as Partial<SnowReport> | null | undefined;
   if (!s || !isUrl(s.url) || !isUrl(s.webcamsUrl) || !Array.isArray(s.places) || !Array.isArray(s.webcams)) return null;
@@ -34,7 +35,7 @@ export function readSnow(raw: unknown): SnowReport | null {
   return {
     url: s.url,
     at: numberOrNull(s.at),
-    dated: s.dated === true,
+    statedAt: numberOrNull(s.statedAt),
     avalanche: avalanche !== null && [1, 2, 3, 4, 5].includes(avalanche) ? avalanche : null,
     places: s.places
       .filter((p) => p && typeof p.name === 'string')
@@ -55,8 +56,11 @@ export const resortDay = (ms: number): string =>
   new Intl.DateTimeFormat('sv-SE', { timeZone: TIME_ZONE }).format(ms);
 
 /** Snow and avalanche risk change every day: yesterday's must not pass for today's. */
-export const isFromToday = (report: SnowReport, now: number): boolean =>
-  report.at !== null && resortDay(report.at) === resortDay(now);
+export const isFromToday = (report: SnowReport, now: number): boolean => {
+  // A copy read long ago is old, and so is a page that nobody has updated today
+  const times = [report.at, report.statedAt ?? report.at];
+  return times.every((time) => time !== null && resortDay(time) === resortDay(now));
+};
 
 /** Grooming lasts a night, so only today's and yesterday's count. */
 export const isFreshlyGroomed = (day: string | undefined, now: number): boolean =>

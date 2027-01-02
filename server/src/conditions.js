@@ -125,10 +125,11 @@ function franceTime(year, month, day, hour, minute) {
 }
 
 /**
- * The snow tile of the live page, with the time that the page gives for its own last update.
+ * The snow tile of the live page. The page shows when it was updated, but the snow can change after that
+ * (on 2 January 2027 fresh snow went from 55 to 35 cm under the same 3h05), so that time only tells the day.
  * What the page leaves out or words in a new way is null, never a guess.
  */
-export function parseLesArcsSnow(html) {
+export function parseLesArcsSnow(html, at) {
   const tile = /live_tile--snow"(.*?)<\/ul>/s.exec(html)?.[1];
   if (!tile) throw new Error('no snow tile');
   const values = new Map(
@@ -148,8 +149,8 @@ export function parseLesArcsSnow(html) {
   }
   return {
     url: LES_ARCS_LIVE,
-    at: updated ? franceTime(2000 + updated[2], updated[1], updated[0], updated[3], updated[4]) : null,
-    dated: Boolean(updated),
+    at,
+    statedAt: updated ? franceTime(2000 + updated[2], updated[1], updated[0], updated[3], updated[4]) : null,
     avalanche,
     places: [
       {
@@ -184,7 +185,7 @@ export function parseLaPlagneSnow(dynamics, at) {
   return {
     url: 'https://en.la-plagne.com/weather',
     at,
-    dated: false,
+    statedAt: null,
     avalanche,
     places: places.sort((a, b) => (b.altitude ?? 0) - (a.altitude ?? 0)),
     webcams: [],
@@ -212,7 +213,7 @@ const SOURCES = [
     url: LES_ARCS,
     read: (fetcher, now) => ({
       lifts: download(fetcher, LES_ARCS).then(({ text }) => ({ items: parseLesArcs(text, now), at: now })),
-      snow: download(fetcher, LES_ARCS_LIVE).then(({ text }) => parseLesArcsSnow(text)),
+      snow: download(fetcher, LES_ARCS_LIVE).then(({ text }) => parseLesArcsSnow(text, now)),
     }),
   },
   {
@@ -247,7 +248,7 @@ export function createConditions({ clock = Date.now, fetcher = fetch, log = () =
     state.nextTry = now + CACHE_MS;
     const failed = (part) => (e) => {
       state.nextTry = now + RETRY_MS;
-      log(`${source.id} ${part}: ${e?.name} ${e?.message}`);
+      log(`conditions: ${source.id} ${part}: ${e?.name} ${e?.message}`);
     };
     const { lifts, snow } = source.read(fetcher, now);
     state.job = Promise.all([

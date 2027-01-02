@@ -15,12 +15,13 @@ final class RopeAlerts {
 
     func askToNotify() async -> Bool { await center.askToNotify() }
 
-    static func lostId(_ slot: Int) -> String { "skiresort3d.rope.lost.\(slot)" }
+    private static let lostPrefix = "skiresort3d.rope.lost."
+    static func lostId(_ slot: Int) -> String { lostPrefix + "\(slot)" }
 
     /// Planned ahead, because iOS may put the app back to sleep before the time is up.
-    func planLost(slot: Int, afterSec: TimeInterval) {
+    func planLost(slot: Int, who: String, afterSec: TimeInterval) {
         guard let s = strings else { return }
-        add(Self.lostId(slot), title: s.bleLostAlertTitle(slot), body: s.bleLostAlertBody, afterSec: afterSec)
+        add(Self.lostId(slot), title: s.bleLostAlertTitle(who), body: s.bleLostAlertBody, afterSec: afterSec)
     }
 
     func cancelLost(slot: Int) {
@@ -29,10 +30,16 @@ final class RopeAlerts {
         remove([id])
     }
 
-    func teammateAsks(slot: Int, sos: Bool) {
+    func teammateAsks(slot: Int, who: String, sos: Bool) {
         guard let s = strings else { return }
-        add("skiresort3d.rope.call.\(slot)", title: sos ? s.bleSosReceivedTitle(slot) : s.bleWaitReceivedTitle(slot),
-            body: s.bleCallReceivedBody, afterSec: nil)
+        add("skiresort3d.rope.call.\(slot)", title: sos ? s.bleSosReceivedTitle(who) : s.bleWaitReceivedTitle(who),
+            body: sos ? s.bleSosReceivedBody : s.bleCallReceivedBody, afterSec: nil)
+    }
+
+    func cancelAllLost() {
+        let ids = asked.filter { $0.hasPrefix(Self.lostPrefix) }
+        asked.subtract(ids)
+        if !ids.isEmpty { remove(Array(ids)) }
     }
 
     func cancelAll() {

@@ -16,11 +16,10 @@ export interface SnowMessages {
   website: string;
   noData: string;
   loading: string;
-  /** The website's own time. */
+  /** Both times: when we read it, and what the website shows. */
   updated: string;
-  /** Only when we read it: the website gives no time. */
+  /** The website shows no time. */
   read: string;
-  noTime: string;
   old: string;
 }
 
@@ -40,9 +39,8 @@ export const SNOW_MESSAGES: Record<SupportedLocale, SnowMessages> = {
     website: '{{resort}} 官網',
     noData: '沒有資料',
     loading: '正在讀取官網資料…',
-    updated: '官網 {{time}} 更新（當地時間）',
+    updated: '{{time}} 讀取（當地時間），官網標示 {{stated}} 更新',
     read: '{{time}} 讀取（當地時間），官網沒有寫測量時間',
-    noTime: '官網沒有寫更新時間',
     old: '不是今天的資料',
   },
   ja: {
@@ -60,9 +58,8 @@ export const SNOW_MESSAGES: Record<SupportedLocale, SnowMessages> = {
     website: '{{resort}} 公式サイト',
     noData: '情報なし',
     loading: '公式サイトの情報を読み込み中…',
-    updated: '公式サイト {{time}} 更新（現地時間）',
+    updated: '{{time}} 取得（現地時間）。公式サイトの表示は {{stated}} 更新',
     read: '{{time}} 取得（現地時間）。測定時刻は公式サイトに記載なし',
-    noTime: '公式サイトに更新時刻の記載なし',
     old: '今日の情報ではありません',
   },
   en: {
@@ -81,9 +78,8 @@ export const SNOW_MESSAGES: Record<SupportedLocale, SnowMessages> = {
     website: '{{resort}} website',
     noData: 'No data',
     loading: 'Reading the resort websites…',
-    updated: 'Website updated {{time}} (local time)',
+    updated: 'Read {{time}} (local time); the website shows {{stated}} as its update',
     read: 'Read {{time}} (local time); the website does not say when it was measured',
-    noTime: 'The website gives no update time',
     old: 'Not from today',
   },
 };

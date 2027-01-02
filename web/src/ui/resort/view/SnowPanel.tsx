@@ -106,12 +106,16 @@ function ResortSnow({ m, source, now }: { m: SnowMessages; source: ConditionSour
 function SnowFacts({ m, snow, now }: { m: SnowMessages; snow: SnowReport; now: number }) {
   const format = useFormat();
   const time =
-    snow.at === null ? m.noTime : format(snow.dated ? m.updated : m.read, { time: resortTime(snow.at) });
+    snow.at === null
+      ? null
+      : snow.statedAt === null
+        ? format(m.read, { time: resortTime(snow.at) })
+        : format(m.updated, { time: resortTime(snow.at), stated: resortTime(snow.statedAt) });
   const anyFresh = snow.places.some((p) => p.freshCm !== null);
   return (
     <>
       <p className="snow-note">
-        {snow.at !== null && !isFromToday(snow, now) && <b className="snow-old">{m.old}</b>}
+        {!isFromToday(snow, now) && <b className="snow-old">{m.old}</b>}
         {time}
       </p>
       <dl className="snow-facts">

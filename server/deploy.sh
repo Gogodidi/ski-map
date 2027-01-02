@@ -35,7 +35,7 @@ fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 node build-maps.mjs
-cp -R src family host.json package.json package-lock.json "$work"/
+cp -R src family join host.json package.json package-lock.json "$work"/
 (cd "$work" && npm ci --omit=dev --no-audit --no-fund --silent && zip -qr app.zip .)
 az functionapp deployment source config-zip -g "$GROUP" -n "$APP" --src "$work/app.zip" -o none
 echo "https://$(az functionapp show -g "$GROUP" -n "$APP" --query 'properties.defaultHostName || defaultHostName' -o tsv)/api"

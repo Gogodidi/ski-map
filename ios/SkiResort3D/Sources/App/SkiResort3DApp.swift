@@ -2,7 +2,8 @@ import SwiftUI
 
 @main
 struct SkiResort3DApp: App {
-    @StateObject private var viewModel = MainViewModel()
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @StateObject private var viewModel = MainViewModel(teamBackend: .shared)
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
@@ -25,6 +26,7 @@ struct SkiResort3DApp: App {
                 .task { await viewModel.watchSessionManager.checkReminder(strings: viewModel.strings) }
                 .onChange(of: scenePhase) { phase in
                     if phase != .inactive { viewModel.teamBackend.setForeground(phase == .active) }
+                    if phase == .active { viewModel.liveActivity.appBecameActive() }
                     if phase == .active { Task { await viewModel.watchSessionManager.checkReminder(strings: viewModel.strings) } }
                 }
         }

@@ -102,8 +102,8 @@ import coil.compose.AsyncImage
 import java.util.Locale
 import kotlin.math.roundToInt
 
-/** The resort this build was made for: shown first, as a large card. */
-private const val TRIP_RESORT_ID = "paradiski"
+/** The resort this build was made for: shown first, as a large card, until there is a trip. */
+private const val DEFAULT_TRIP_RESORT_ID = "paradiski"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -122,6 +122,8 @@ fun ResortsListScreen(
     onRequestSortLocation: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The resort of the next trip. */
+    tripResortId: String? = null,
 ) {
     val isSearching = state.searchQuery.trim().isNotEmpty()
     val sortMode = state.settings.resortSort
@@ -298,7 +300,7 @@ fun ResortsListScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 val trip = if (isSearching) null else state.filteredGroups.firstNotNullOfOrNull { group ->
-                    group.resorts.firstOrNull { it.id == TRIP_RESORT_ID }
+                    group.resorts.firstOrNull { it.id == (tripResortId ?: DEFAULT_TRIP_RESORT_ID) }
                 }
                 if (trip != null) {
                     item(key = "trip") {

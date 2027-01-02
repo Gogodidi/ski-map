@@ -27,7 +27,7 @@ import type {
   PisteMapResponse,
   Poi,
 } from '../types/pack.ts';
-import { getLevelKey } from '../ui/resort/view/resortViewTypes.ts';
+import { getLevelKey, legendKeyOf } from '../ui/resort/view/resortViewTypes.ts';
 import type {
   CatalogEntry,
   EndpointAt,
@@ -47,6 +47,7 @@ import {
 } from './structuresAndForest.ts';
 import { CREDITS_MS, mapCreditsLine } from './mapCredits.ts';
 import { createTerrainRig, type TerrainRig } from './terrain.ts';
+import { inScope, servesMeal, type DiningScope, type MealType } from '../data/dining.ts';
 import type { MapPlaceKind } from '../data/mapPlaces.ts';
 import {
   estimateLabelWidth,
@@ -122,7 +123,7 @@ interface PoiPinItem {
 interface StayPinItem {
   id: string;
   mine: boolean;
-  el: HTMLDivElement;
+  el: HTMLElement;
   worldPos: THREE.Vector3;
   width: number;
 }
@@ -130,14 +131,23 @@ interface StayPinItem {
 /** How far from the camera places to stay show, and how near they also show their name. */
 const LODGING_MAX_DEPTH_M = 4200;
 const LODGING_NAME_DEPTH_M = 1300;
+/** There are many more places to eat than to stay, so they show from nearer by. */
+const DINING_MAX_DEPTH_M = 3000;
+const DINING_NAME_DEPTH_M = 1000;
 
 const PIN_SVG =
   '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
 const BED_SVG =
   '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4v16M2 8h18a2 2 0 0 1 2 2v10M2 17h20M6 8v9"/></svg>';
 
+const MEAL_SVG =
+  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v6a3.5 3.5 0 0 0 7 0V2M7.5 2v20M19 15V2c-3 1-4.5 4-4.5 8v5zm0 0v7"/></svg>';
+
 const HOUSE_SVG =
   '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 2.5 11h2.7v9.5h5.3v-6h3v6h5.3V11h2.7z"/></svg>';
+
+const FLAG_SVG =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 2.5h2V4h12l-3 4.5 3 4.5H7v8.5H5z"/></svg>';
 
 const nameIcon = (body: string) =>
   `<svg class="ski3d-name-icon" width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">${body}</svg>`;
@@ -341,12 +351,14 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
   let pois: Poi[] = [];
   let peakPins: PeakPinItem[] = [];
   let spotPins: SpotPinItem[] = [];
+  let routeMarks: Array<{ el: HTMLElement; worldPos: THREE.Vector3; now: boolean }> = [];
   let placePins: PlacePinItem[] = [];
   let runPins: RunPinItem[] = [];
   let namedLifts = new Set<string>();
   let runStatuses: Readonly<Record<string, RunStatus>> | null = null;
   let poiPins: PoiPinItem[] = [];
   let stayPins: StayPinItem[] = [];
+  let meetPins: StayPinItem[] = [];
   let groundPick = false;
   let nearRadiusM = 4096;
   let nameLocale = 'zh-TW';
@@ -356,6 +368,8 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
   let coversReadAt = -Infinity;
   let selectedSpotId: string | null = null;
   let selectedPoiId: string | null = null;
+  let mealFilter: MealType | null = null;
+  let diningScope: DiningScope = 'ski';
   let lastHeadingDeg = NaN;
   let active = true;
   let disposed = false;
@@ -374,6 +388,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
     runNames: false,
     parking: false,
     lodging: false,
+    dining: false,
     spots: false,
   };
 
@@ -485,6 +500,13 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
       flight.lastEmitPlaying = flight.playing;
       emit('flight', { t: clamped, index: stepIndex, playing: flight.playing });
     }
+  };
+
+  /** A tall, narrow view needs more distance before all of a box fits across it. */
+  const backToFitAll = (): number => {
+    const wide = renderer.domElement.clientWidth || 1;
+    const high = (renderer.domElement.clientHeight || 1) - currentInsets.top - currentInsets.bottom;
+    return Math.max(1, Math.min(1.6, (0.95 * high) / (wide - currentInsets.left)));
   };
 
   const endFlight = () => {
@@ -660,6 +682,25 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
       addName(item, i, false, true);
     });
 
+    // Numbers along the rider's own route
+    for (const [i, item] of routeMarks.entries()) {
+      const screen = flight ? null : projectToScreen(item.worldPos, w, h);
+      if (!screen) {
+        hidden.push(item.el);
+      } else {
+        candidates.push({
+          el: item.el,
+          sx: screen.sx,
+          sy: screen.sy,
+          width: 26,
+          height: 26,
+          isName: false,
+          priority: item.now ? 195 : 190 - i * 0.01,
+          transform: `translate(${screen.sx.toFixed(1)}px, ${screen.sy.toFixed(1)}px) translate(-50%, -50%)`,
+        });
+      }
+    }
+
     // Spot pins (selected = 200, normal = 60)
     for (const item of spotPins) {
       const selected = item.id === selectedSpotId;
@@ -681,18 +722,23 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
       }
     }
 
-    // POI pins (parking = 40, lodging = 20, selected = 200)
+    // POI pins (parking = 40, lodging = 20, dining = 16, selected = 200)
     camera.getWorldDirection(camForwardVec);
     for (const item of poiPins) {
       const isParking = item.poi.kind === 'parking';
-      const layerOn = isParking ? currentLayers.parking : currentLayers.lodging;
+      const isDining = item.poi.kind === 'dining';
+      const layerOn = isParking
+        ? currentLayers.parking
+        : isDining
+          ? currentLayers.dining && inScope(item.poi.dining, diningScope) && servesMeal(item.poi.dining, mealFilter)
+          : currentLayers.lodging;
       const selected = item.poi.id === selectedPoiId;
       let inRange = isParking || selected;
       let named = false;
       if (!isParking && (layerOn || selected)) {
         const depth = toPoiVec.subVectors(item.worldPos, camera.position).dot(camForwardVec);
-        inRange ||= depth > 0 && depth <= LODGING_MAX_DEPTH_M;
-        named = item.nameWidth > 0 && (selected || (depth > 0 && depth <= LODGING_NAME_DEPTH_M));
+        inRange ||= depth > 0 && depth <= (isDining ? DINING_MAX_DEPTH_M : LODGING_MAX_DEPTH_M);
+        named = item.nameWidth > 0 && (selected || (depth > 0 && depth <= (isDining ? DINING_NAME_DEPTH_M : LODGING_NAME_DEPTH_M)));
       }
       // The stay has a pin of its own on the same spot
       const isStay = stayPins.some((stay) => stay.id === item.poi.id);
@@ -713,13 +759,13 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
           width: named ? item.nameWidth : 28,
           height: 28,
           isName: false,
-          priority: selected ? 200 : isParking ? 40 : 20,
+          priority: selected ? 200 : isParking ? 40 : isDining ? 16 : 20,
           transform: `translate(${screen.sx.toFixed(1)}px, ${screen.sy.toFixed(1)}px) translate(-50%, -50%)`,
         });
       }
     }
 
-    for (const item of stayPins) {
+    for (const item of [...stayPins, ...meetPins]) {
       const screen = projectToScreen(item.worldPos, w, h);
       if (!screen) {
         hidden.push(item.el);
@@ -891,11 +937,11 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
       const el = document.createElement('button');
       el.type = 'button';
       const isParking = poi.kind === 'parking';
-      el.className = isParking ? 'ski3d-pin-parking' : 'ski3d-pin-lodging';
+      el.className = isParking ? 'ski3d-pin-parking' : `ski3d-pin-lodging${poi.kind === 'dining' ? ' is-dining' : ''}`;
       if (isParking) {
         el.textContent = 'P';
       } else {
-        el.innerHTML = BED_SVG;
+        el.innerHTML = poi.kind === 'dining' ? MEAL_SVG : BED_SVG;
       }
       const { ja, en, zh } = poi.name ?? { ja: null, en: null, zh: null };
       const label = (nameLocale.startsWith('en') ? en : nameLocale.startsWith('ja') ? ja : zh) || ja || en || zh;
@@ -927,6 +973,10 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
     el.appendChild(text);
     return { el, width: estimateLabelWidth(label, rank === 1 ? 13 : 11.5, kind === 'resort' ? 36 : 24) };
   };
+
+  let legendOff: ReadonlySet<string> = new Set();
+  const showLegendOff = (item: RunPinItem) =>
+    item.el.classList.toggle('is-off', legendOff.has(legendKeyOf(item.run)));
 
   const showRunStatus = (item: RunPinItem) => {
     const states = runStatuses ? item.run.ids.map((id) => runStatuses![id] ?? 'unknown') : [];
@@ -966,6 +1016,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
         hiddenByTerrain: null,
       };
       showRunStatus(item);
+      showLegendOff(item);
       return item;
     });
   };
@@ -1361,6 +1412,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
           stars: null,
           rooms: null,
           website: p.website ?? null,
+          ...(p.dining ? { dining: p.dining, ele: Math.round(sampler.sampleHeight(x, z)) } : {}),
         });
       }
       pois = pois.concat(added);
@@ -1370,6 +1422,15 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
 
     lodging() {
       return pois.filter((p) => p.kind === 'lodging') as unknown as ResortPoi[];
+    },
+
+    dining() {
+      return pois.filter((p) => p.kind === 'dining') as unknown as ResortPoi[];
+    },
+
+    setMealFilter(type, scope) {
+      mealFilter = type;
+      diningScope = scope;
     },
 
     setStays(stays) {
@@ -1388,6 +1449,35 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
         stayPins.push({
           id: s.id,
           mine: s.mine,
+          el,
+          worldPos: new THREE.Vector3(x, sampler.sampleHeight(x, z) + 8, z),
+          width: estimateLabelWidth(label, 13, 40),
+        });
+      }
+    },
+
+    setMeetups(flags) {
+      for (const item of meetPins) item.el.remove();
+      meetPins = [];
+      if (!projection || !sampler) return;
+      for (const { id, lat, lon, label: full } of flags) {
+        const [x, z] = projection.latLonToWorld(lat, lon);
+        const label = full.length > 24 ? `${full.slice(0, 23)}…` : full;
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'ski3d-pin-stay is-meetup';
+        el.innerHTML = `${FLAG_SVG}<span></span>`;
+        const text = el.querySelector('span');
+        if (text) text.textContent = label;
+        el.setAttribute('aria-label', full);
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          emit('meetupSelected', { id });
+        });
+        labelLayer.appendChild(el);
+        meetPins.push({
+          id,
+          mine: true,
           el,
           worldPos: new THREE.Vector3(x, sampler.sampleHeight(x, z) + 8, z),
           width: estimateLabelWidth(label, 13, 40),
@@ -1463,14 +1553,76 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
       active = nextActive;
     },
 
-    setPlan(plan) {
+    setPlan(plan, opts) {
       cleanupFlight(false);
       followVehicleLiftId = null;
       if (!pisteGraph) return;
       const box = pisteGraph.showPlan(
         (plan?.steps as Array<{ kind: string; id?: string; range?: unknown }>) ?? null,
+        opts?.picking ? { dimFactor: 0.62 } : undefined,
       );
-      if (box) mapCamera.frameBox(box);
+      if (box && !opts?.still) {
+        mapCamera.frameBox(box, undefined, opts?.whole ? backToFitAll() : 1);
+      }
+    },
+
+    setRouteMarks(marks) {
+      for (const item of routeMarks) item.el.remove();
+      routeMarks = [];
+      if (!projection || !sampler) return;
+      for (const mark of marks) {
+        const [x, z] = projection.latLonToWorld(mark.lat, mark.lon);
+        const el = document.createElement('div');
+        el.className = `ski3d-pill route-mark is-${mark.state}`;
+        el.textContent = mark.label;
+        labelLayer.appendChild(el);
+        routeMarks.push({
+          el,
+          worldPos: new THREE.Vector3(x, sampler.sampleHeight(x, z) + 14, z),
+          now: mark.state === 'now',
+        });
+      }
+    },
+
+    setLegendOff(keys) {
+      legendOff = new Set(keys);
+      pisteGraph?.setOff(keys);
+      for (const item of runPins) showLegendOff(item);
+    },
+
+    runGroups() {
+      return pisteGraph?.runGroups() ?? [];
+    },
+
+    planChain(stops, opts) {
+      return pisteGraph
+        ? pisteGraph.planChain(stops, opts)
+        : { legs: [], distanceM: 0, dropM: 0, liftCount: 0, durationS: 0, tail: null, next: [] };
+    },
+
+    setSkied(lines, opts) {
+      const place = projection;
+      const ground = sampler;
+      if (!pisteGraph || !place || !ground) return;
+      const box = new THREE.Box3();
+      pisteGraph.showSkied(
+        lines.map(({ path, filled }) => ({
+          filled,
+          pts: path.flatMap(([lat, lon]): Array<[number, number, number]> => {
+            const [x, z] = place.latLonToWorld(lat, lon);
+            // Skied somewhere else
+            if (!ground.isInsideNear(x, z)) return [];
+            const y = ground.sampleHeight(x, z);
+            box.expandByPoint(new THREE.Vector3(x, y, z));
+            return [[x, y, z]];
+          }),
+        })),
+      );
+      if (opts?.frame && !box.isEmpty()) mapCamera.frameBox(box, undefined, backToFitAll());
+    },
+
+    stepPaths(steps) {
+      return pisteGraph?.stepPaths(steps) ?? [];
     },
 
     flyPlan({ speed }) {
@@ -1752,9 +1904,9 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
 
   // Remember latest plan steps so flyPlan() can animate them cleanly
   const origSetPlan = handle.setPlan;
-  handle.setPlan = (plan) => {
+  handle.setPlan = (plan, opts) => {
     activeFlightSteps = (plan?.steps as Array<{ kind?: string; id?: string; range?: unknown }>) ?? null;
-    origSetPlan(plan);
+    origSetPlan(plan, opts);
   };
 
   return handle;

@@ -62,8 +62,8 @@ const live = ({ depth = '168 cm', risk = '4/5', fresh = '55 cm', updated = 'Upda
     .join('')}</ul></div>`;
 
 test('Les Arcs: snow with the time the page gives, and nothing for what it leaves out', () => {
-  const snow = parseLesArcsSnow(live());
-  assert.equal(snow.at, paris('03:05'));
+  const snow = parseLesArcsSnow(live(), 7);
+  assert.deepEqual([snow.at, snow.statedAt], [7, paris('03:05')]);
   assert.equal(snow.avalanche, 4);
   assert.deepEqual(snow.places, [{ name: 'Arc 2000', totalCm: 168, freshCm: 55, lastSnow: '2027-01-02' }]);
   assert.deepEqual(snow.webcams, [
@@ -72,8 +72,8 @@ test('Les Arcs: snow with the time the page gives, and nothing for what it leave
   ]);
 
   const gaps = parseLesArcsSnow(live({ risk: '-', fresh: '-', updated: '' }));
-  assert.deepEqual([gaps.avalanche, gaps.places[0].freshCm, gaps.at, gaps.dated], [null, null, null, false]);
-  assert.equal(parseLesArcsSnow(live({ updated: 'Updated on 02/04/27 à 9h00' })).at, Date.parse('2027-04-02T09:00:00+02:00'));
+  assert.deepEqual([gaps.avalanche, gaps.places[0].freshCm, gaps.statedAt], [null, null, null]);
+  assert.equal(parseLesArcsSnow(live({ updated: 'Updated on 02/04/27 à 9h00' })).statedAt, Date.parse('2027-04-02T09:00:00+02:00'));
   assert.throws(() => parseLesArcsSnow(live({ depth: '-', risk: '-' })));
   assert.throws(() => parseLesArcsSnow('<html>new design</html>'));
 });
@@ -86,7 +86,7 @@ test('La Plagne: snow by height, the highest avalanche level, and the day a run 
     },
     5,
   );
-  assert.deepEqual([snow.at, snow.dated, snow.avalanche], [5, false, 4]);
+  assert.deepEqual([snow.at, snow.statedAt, snow.avalanche], [5, null, 4]);
   assert.deepEqual(snow.places.map((p) => [p.name, p.altitude, p.totalCm, p.freshCm]), [['LIVE 3000', 3000, 194, null], ['Village', 1250, 50, null]]);
   assert.equal(parseLaPlagneSnow({ snow: [{ id: '1', avalanche: 'NEW_WORD', snowTotal: 50 }], weather: [{ id: '1', name: 'Village' }] }, 5).avalanche, null);
 
