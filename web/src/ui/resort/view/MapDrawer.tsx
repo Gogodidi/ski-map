@@ -429,7 +429,7 @@ export function DrawerHome({
           <span className="sr-only">{m.dock.lastLift}</span>
         </button>
       </div>
-      <div className="md-tools" role="group" aria-label={m.dock.tools}>
+      <div className={cx('md-tools', tools.length > 5 && 'is-many')} role="group" aria-label={m.dock.tools}>
         {tools.map((tool) => (
           <button
             key={tool.id}

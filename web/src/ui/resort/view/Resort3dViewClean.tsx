@@ -1418,6 +1418,7 @@ export function Resort3dViewClean({
   const ready = status === 'ready' && Boolean(viewer);
 
   const openStay = (flow: 'own' | 'app' | 'appAndOwn') => {
+    if (day.view === 'edit') day.actions.cancelEdit();
     setSelectedEntry(null);
     setSelectedSpot(null);
     setSelectedPoi(null);
@@ -1756,6 +1757,7 @@ export function Resort3dViewClean({
           m={m}
           d={dayMessages}
           day={day}
+          stay={myStay.stay}
           entries={entries}
           regions={regionNames}
           legendOff={legendOff}
