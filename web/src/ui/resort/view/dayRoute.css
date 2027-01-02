@@ -195,6 +195,9 @@ button.dr-row-main {
 }
 
 .dr-row .r3d-entry-detail.is-problem {
+  /* A warning cut short would lose the words that matter */
+  overflow: visible;
+  white-space: normal;
   color: var(--gs-color-warning);
   font-weight: 600;
 }
