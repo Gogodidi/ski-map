@@ -13,11 +13,13 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.skiresort3d.data.db.takePersistableReadPermission
 import app.skiresort3d.ui.MainViewModel
 import app.skiresort3d.ui.SkiResortApp
 import app.skiresort3d.ui.navigation.NavigationViewModel
 import app.skiresort3d.ui.records.RecordsViewModel
+import app.skiresort3d.ui.team.ProfileSetupScreen
 import app.skiresort3d.ui.team.TeamViewModel
 import app.skiresort3d.ui.theme.SkiResortTheme
 import app.skiresort3d.ui.webview.WebViewPool
@@ -64,7 +66,15 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         setContent {
             SkiResortTheme {
-                SkiResortApp(
+                // Links and files that opened the app wait here until it is done
+                if (teamViewModel.profileSetupOpen) {
+                    val state by viewModel.uiState.collectAsStateWithLifecycle()
+                    ProfileSetupScreen(
+                        profile = teamViewModel.currentProfile,
+                        localeCode = state.settings.resolvedLocaleCode(),
+                        onDone = teamViewModel::finishProfileSetup,
+                    )
+                } else SkiResortApp(
                     viewModel = viewModel,
                     recordsViewModel = recordsViewModel,
                     navigationViewModel = navigationViewModel,
