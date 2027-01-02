@@ -980,6 +980,23 @@ interface GraphArc {
   penaltyS?: number;
 }
 
+/** What each run or lift takes up in a geometry they share, in order. */
+interface LineParts {
+  geo: THREE.BufferGeometry;
+  parts: Array<{ id: string; count: number }>;
+}
+
+/** As buildSdfSegmentGeometry lays them out: two triangles for each stretch. */
+const segmentParts = (lines: ReadonlyArray<{ id: string; pts: readonly unknown[] }>): LineParts['parts'] =>
+  lines.map(({ id, pts }) => ({ id, count: Math.max(0, pts.length - 1) * 6 }));
+
+function placeLiftParts(mesh: THREE.InstancedMesh, matrices: readonly THREE.Matrix4[]): void {
+  matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
+  mesh.count = matrices.length;
+  mesh.visible = matrices.length > 0;
+  mesh.instanceMatrix.needsUpdate = true;
+}
+
 /** Kinds switched off in the legend stay on the map as faint grey lines. */
 const OFF_OPACITY = 0.4;
 const OFF_GREY = 0.85;
@@ -1094,6 +1111,10 @@ export class CleanPisteGraph {
   private readonly yAxis = new THREE.Vector3(0, 1, 0);
 
   private catalogEntries: CatalogEntry[] = [];
+  /** Runs and lifts taken off the map, and where each one sits in the shared geometry. */
+  private hidden: ReadonlySet<string> = new Set();
+  private readonly lineParts: LineParts[] = [];
+  private readonly liftParts: Array<{ mesh: THREE.InstancedMesh; matrices: THREE.Matrix4[]; lifts: string[] }> = [];
   private dimmed = false;
   private dimFactor = 0.28;
   private readonly projection: LocalProjection;
@@ -1145,7 +1166,7 @@ export class CleanPisteGraph {
     // Group pistes by difficulty level for ultra-low draw calls
     const levelPolys = new Map<
       number,
-      Array<{ pts: Array<[number, number, number]>; yOffset: number }>
+      Array<{ id: string; pts: Array<[number, number, number]>; yOffset: number }>
     >();
     for (let lv = 0; lv <= 5; lv += 1) levelPolys.set(lv, []);
     levelPolys.set(BLUE_LEVEL, []);
@@ -1176,7 +1197,7 @@ export class CleanPisteGraph {
       }
 
       const yOffset = level === 5 ? 2.5 : level === 4 ? 3.2 : 4.2;
-      levelPolys.get(level)?.push({ pts: points3D, yOffset });
+      levelPolys.get(level)?.push({ id: feature.id, pts: points3D, yOffset });
 
       const length = polylineLength2D(points3D.map(([x, , z]) => [x, z]));
       const h0 = points3D[0][1];
@@ -1220,6 +1241,7 @@ export class CleanPisteGraph {
       const isTrail = level === 4;
       const isRoad = level === 5;
       const geo = buildSdfSegmentGeometry(polys, isTrail);
+      this.lineParts.push({ geo, parts: segmentParts(polys) });
       const baseOpacity = isRoad ? 0.78 : 0.83;
       const targetGroup = isRoad ? this.roadsGroup : isTrail ? this.trailsGroup : this.pistesGroup;
       const renderBase = isRoad ? 4 : isTrail ? 5 : 6;
@@ -1248,7 +1270,7 @@ export class CleanPisteGraph {
     }
 
     // Lifts: black and white overview lines + catenary haul cables + high-detail towers/heads/stations/carriers
-    const liftPolys: Array<{ pts: Array<[number, number, number]>; yOffset: number }> = [];
+    const liftPolys: Array<{ id: string; pts: Array<[number, number, number]>; yOffset: number }> = [];
     const towerMatrices: THREE.Matrix4[] = [];
     const towerHeadBuckets = new Map<
       string,
@@ -1257,6 +1279,8 @@ export class CleanPisteGraph {
     const enclosedStationMatrices: THREE.Matrix4[] = [];
     const openStationMatrices: THREE.Matrix4[] = [];
     const haulCablePositions: number[] = [];
+    const haulCableParts: LineParts['parts'] = [];
+    const liftOf = new Map<THREE.Matrix4, string>();
     const carrierBuckets = new Map<
       string,
       { archetype: CarrierArchetype; list: AnimatedCarrier[] }
@@ -1391,6 +1415,7 @@ export class CleanPisteGraph {
           new THREE.Quaternion().setFromAxisAngle(this.yAxis, yaw),
           new THREE.Vector3(scaleX, scaleY, scaleZ),
         );
+        liftOf.set(stMat4, feature.id);
         if (isEnclosed) enclosedStationMatrices.push(stMat4);
         else openStationMatrices.push(stMat4);
 
@@ -1515,16 +1540,15 @@ export class CleanPisteGraph {
           if (anchor.isStation) continue;
           const h = Math.max(5.5, anchor.pos.y - anchor.groundY);
           const quat = new THREE.Quaternion().setFromAxisAngle(this.yAxis, anchor.yaw);
-          towerMatrices.push(
-            new THREE.Matrix4().compose(
-              new THREE.Vector3(anchor.pos.x, anchor.groundY, anchor.pos.z),
-              quat,
-              new THREE.Vector3(thick, h, thick),
-            ),
+          const mast = new THREE.Matrix4().compose(
+            new THREE.Vector3(anchor.pos.x, anchor.groundY, anchor.pos.z),
+            quat,
+            new THREE.Vector3(thick, h, thick),
           );
-          headBucket.matrices.push(
-            new THREE.Matrix4().compose(anchor.pos.clone(), quat, new THREE.Vector3(1, 1, 1)),
-          );
+          const head = new THREE.Matrix4().compose(anchor.pos.clone(), quat, new THREE.Vector3(1, 1, 1));
+          liftOf.set(mast, feature.id).set(head, feature.id);
+          towerMatrices.push(mast);
+          headBucket.matrices.push(head);
         }
       }
 
@@ -1534,6 +1558,7 @@ export class CleanPisteGraph {
       const spans: LiftSpan[] = [];
       let totalSpanLen = 0;
       const cableCenterPoints: Array<[number, number, number]> = [];
+      const cableStart = haulCablePositions.length / 3;
       if (!isMagicCarpet) {
         const segs = 8;
         for (let si = 0; si < towerPoints.length - 1; si += 1) {
@@ -1580,9 +1605,11 @@ export class CleanPisteGraph {
         }
       }
 
+      haulCableParts.push({ id: feature.id, count: haulCablePositions.length / 3 - cableStart });
+
       const finalLiftPoints =
         !isMagicCarpet && cableCenterPoints.length >= 2 ? cableCenterPoints : points3D;
-      liftPolys.push({ pts: finalLiftPoints, yOffset: 0 });
+      liftPolys.push({ id: feature.id, pts: finalLiftPoints, yOffset: 0 });
 
       const pickGeo = buildFlatPickGeometry(finalLiftPoints, 18, 0);
       const pickMesh = new THREE.Mesh(pickGeo, pickMat);
@@ -1720,6 +1747,7 @@ export class CleanPisteGraph {
     // Batched lift SDF cables in black and white railway style (2-pass stencil borderless)
     if (liftPolys.length > 0) {
       const geo = buildSdfSegmentGeometry(liftPolys, true);
+      this.lineParts.push({ geo, parts: segmentParts(liftPolys) });
       for (const pass of [0, 1] as const) {
         const mat = createSdfMaterial({
           color: LIFT_HEX,
@@ -1749,6 +1777,7 @@ export class CleanPisteGraph {
         'position',
         new THREE.Float32BufferAttribute(haulCablePositions, 3),
       );
+      this.lineParts.push({ geo: cableGeo, parts: haulCableParts });
       const cableMat = new THREE.LineBasicMaterial({
         color: 0x263240,
         transparent: true,
@@ -1761,6 +1790,13 @@ export class CleanPisteGraph {
       this.disposables.push(cableGeo, cableMat);
     }
 
+    const addLiftParts = (mesh: THREE.InstancedMesh, matrices: THREE.Matrix4[]) => {
+      // Parts can be hidden and come back: the sphere of the first draw must not decide what is on screen
+      mesh.frustumCulled = false;
+      this.liftParts.push({ mesh, matrices, lifts: matrices.map((m) => liftOf.get(m) ?? '') });
+      placeLiftParts(mesh, matrices);
+    };
+
     // Shared custom metallic + reflective panoramic glass material
     this.liftSurfaceMat = createLiftSurfaceMaterial();
     this.disposables.push(this.liftSurfaceMat);
@@ -1769,8 +1805,7 @@ export class CleanPisteGraph {
     if (towerMatrices.length > 0) {
       const mastGeo = buildTowerMastGeometry();
       const masts = new THREE.InstancedMesh(mastGeo, this.liftSurfaceMat, towerMatrices.length);
-      towerMatrices.forEach((m, i) => masts.setMatrixAt(i, m));
-      masts.instanceMatrix.needsUpdate = true;
+      addLiftParts(masts, towerMatrices);
       this.liftDetailGroup.add(masts);
       this.disposables.push(mastGeo);
     }
@@ -1780,8 +1815,7 @@ export class CleanPisteGraph {
       const headGeo = buildTowerHeadGeometry(bucket.gauge, bucket.isHeavy);
       const heads = new THREE.InstancedMesh(headGeo, this.liftSurfaceMat, bucket.matrices.length);
       heads.name = `lift_tower_heads_${key}`;
-      bucket.matrices.forEach((m, i) => heads.setMatrixAt(i, m));
-      heads.instanceMatrix.needsUpdate = true;
+      addLiftParts(heads, bucket.matrices);
       this.liftDetailGroup.add(heads);
       this.disposables.push(headGeo);
     }
@@ -1795,8 +1829,7 @@ export class CleanPisteGraph {
         enclosedStationMatrices.length,
       );
       stations.name = 'lift_stations_enclosed';
-      enclosedStationMatrices.forEach((m, i) => stations.setMatrixAt(i, m));
-      stations.instanceMatrix.needsUpdate = true;
+      addLiftParts(stations, enclosedStationMatrices);
       this.liftDetailGroup.add(stations);
       this.disposables.push(stGeo);
     }
@@ -1808,8 +1841,7 @@ export class CleanPisteGraph {
         openStationMatrices.length,
       );
       stations.name = 'lift_stations_open';
-      openStationMatrices.forEach((m, i) => stations.setMatrixAt(i, m));
-      stations.instanceMatrix.needsUpdate = true;
+      addLiftParts(stations, openStationMatrices);
       this.liftDetailGroup.add(stations);
       this.disposables.push(stGeo);
     }
@@ -1894,6 +1926,29 @@ export class CleanPisteGraph {
     this.syncDimmed();
   }
 
+  /** Takes single runs and lifts off the map. They can't be tapped; planning still knows them. */
+  setHidden(ids: Iterable<string>): void {
+    const next = new Set(ids);
+    if (next.size === this.hidden.size && [...next].every((id) => this.hidden.has(id))) return;
+    this.hidden = next;
+    for (const { geo, parts } of this.lineParts) {
+      if (!parts.some((part) => next.has(part.id))) {
+        geo.setIndex(null);
+        continue;
+      }
+      const index: number[] = [];
+      let at = 0;
+      for (const { id, count } of parts) {
+        if (!next.has(id)) for (let i = at; i < at + count; i += 1) index.push(i);
+        at += count;
+      }
+      geo.setIndex(index);
+    }
+    for (const { mesh, matrices, lifts } of this.liftParts) {
+      placeLiftParts(mesh, matrices.filter((_, i) => !next.has(lifts[i])));
+    }
+  }
+
   tick(
     dt: number,
     width: number,
@@ -1976,7 +2031,7 @@ export class CleanPisteGraph {
         invZoom = 1 / Math.max(0.01, camera.zoom);
       }
       for (const c of this.carriers) {
-        if (this.activeFlightLiftIds.has(c.edge.id)) continue;
+        if (this.activeFlightLiftIds.has(c.edge.id) || this.hidden.has(c.edge.id)) continue;
         if (!this.computeCarrierPose(c)) continue;
         if (camera) {
           const effDist = c.pos.distanceTo(camera.position) * invZoom;
@@ -2100,7 +2155,7 @@ export class CleanPisteGraph {
       const data = hit.object.userData as { kind?: 'piste' | 'lift'; id?: string };
       if (data?.kind && data?.id) {
         const edge = this.edges.get(data.id);
-        if (edge && this.isOff(edge)) continue;
+        if (this.hidden.has(data.id) || (edge && this.isOff(edge))) continue;
         return { kind: data.kind, id: data.id };
       }
     }

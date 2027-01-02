@@ -244,6 +244,8 @@ export interface Ski3dViewerHandle {
   setPlan: (plan: { steps: unknown[] } | null, opts?: { still?: boolean; picking?: boolean; whole?: boolean }) => void;
   setRouteMarks?: (marks: RouteMark[]) => void;
   setLegendOff?: (keys: string[]) => void;
+  /** Takes these runs and lifts off the map, names and all. */
+  setHiddenLines?: (ids: string[]) => void;
   runGroups?: () => string[][];
   planChain?: (
     stops: readonly ChainStop[],

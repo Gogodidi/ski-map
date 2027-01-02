@@ -33,6 +33,9 @@ const item = (kind, name, color, status, from, to) => ({
   ...(from === null || to === null ? {} : { from: clockText(from), to: clockText(to) }),
 });
 
+/** Past the last ride of the day. Hours that run past midnight say nothing here. */
+const isOver = (from, to, time) => from !== null && to !== null && from < to && time >= to;
+
 /** The page marks each line with its state now, and with whether it is planned to open today. */
 export function parseLesArcs(html, now) {
   const time = minutesInFrance(now);
@@ -51,6 +54,8 @@ export function parseLesArcs(html, now) {
     if (state === 'open') status = /partially/i.test(message) ? 'part' : 'open';
     else if (state === 'forecast' || state === 'delayed') status = 'soon';
     else if (state === 'closed') status = planned && from !== null && time < from ? 'soon' : 'closed';
+    // "Forecast" can stay on the page after the day has ended
+    if (status === 'soon' && isOver(from, to, time)) status = 'closed';
     items.push(item(type === 'lift' ? 'lift' : 'run', name, attr('trail-color'), status, from, to));
   }
   return items;
@@ -83,6 +88,7 @@ export function parseLaPlagne(statics, dynamics, now) {
       const [from = null, to = null] = (live_?.openings?.[0] ?? '').split(' - ').map(minutes);
       let status = PLAGNE_STATES[live_?.openingStatus] ?? 'unknown';
       if (live_?.openingStatus === 'CLOSED' && from !== null && time < from) status = 'unknown';
+      if (status === 'soon' && isOver(from, to, time)) status = 'closed';
       // Their GROOMED flag stays on for weeks; only the message says on which day. Few runs have one.
       const groomed = /^GROOMED\b.*\b(\d{2})\/(\d{2})\/(?:20)?(\d{2})$/.exec((live_?.message?.en_US ?? '').trim());
       items.push({

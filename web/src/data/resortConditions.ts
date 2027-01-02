@@ -158,10 +158,10 @@ function aliases(rows: string[][]): Record<string, string[]> {
 const LEVEL_COLOR: Record<string, string> = { 1: 'green', [BLUE_LEVEL]: 'blue', 2: 'red', 3: 'black' };
 
 /** "16:20" at the resort now. The websites give their hours in local time. */
-const clockAt = (now: number, timeZone: string): string =>
+export const clockAt = (now: number, timeZone: string): string =>
   new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
 
-const minutesOf = (clock: string): number => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3, 5));
+export const minutesOf = (clock: string): number => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3, 5));
 
 /** Nothing when one of the parts has no hours: that part may shut first. */
 function closesAt(items: ConditionItem[]): number | undefined {
@@ -176,9 +176,21 @@ function closesAt(items: ConditionItem[]): number | undefined {
 
 const dayAt = (at: number, timeZone: string): string => new Intl.DateTimeFormat('sv-SE', { timeZone }).format(at);
 
+/** Past its last ride today. */
+const isOver = ({ from, to }: ConditionItem, clock: string): boolean => Boolean(from && to && from < to && to <= clock);
+
+/** The websites can leave "opens later" standing after the day has ended (Cachette at Les Arcs did, past 16:30). */
+export const statusAt = (item: ConditionItem, clock: string): RunStatus =>
+  item.status === 'soon' && isOver(item, clock) ? 'closed' : item.status;
+
+/** The clock that this map's websites go by. */
+export const conditionsTimeZone = (resortId: string): string =>
+  resortId === 'paradiski' ? 'Europe/Paris' : DEFAULT_TIME_ZONE;
+
 function combine(items: ConditionItem[], clock: string): Pick<RunCondition, 'status' | 'from' | 'to' | 'over'> {
-  const has = (s: RunStatus) => items.some((i) => i.status === s);
-  const every = (s: RunStatus) => items.every((i) => i.status === s);
+  const states = items.map((i) => statusAt(i, clock));
+  const has = (s: RunStatus) => states.includes(s);
+  const every = (s: RunStatus) => states.every((state) => state === s);
   const status: RunStatus = every('open')
     ? 'open'
     : has('open') || has('part')
@@ -190,7 +202,7 @@ function combine(items: ConditionItem[], clock: string): Pick<RunCondition, 'sta
           : 'closed';
   const [{ from, to }] = items;
   const sameHours = Boolean(from && to) && items.every((i) => i.from === from && i.to === to);
-  const over = status === 'closed' && items.every((i) => i.from && i.to && i.from < i.to && i.to <= clock);
+  const over = status === 'closed' && items.every((i) => isOver(i, clock));
   return { status, ...(sameHours ? { from, to } : {}), ...(over ? { over } : {}) };
 }
 
@@ -212,7 +224,7 @@ export function matchConditions(
   }));
   const items = sources.flatMap((source) => source.items.map((item) => ({ item, source, key: nameKey(item.name) })));
 
-  const timeZone = french ? 'Europe/Paris' : DEFAULT_TIME_ZONE;
+  const timeZone = conditionsTimeZone(resortId);
   const clock = clockAt(now, timeZone);
   const result: Record<string, RunCondition> = {};
   for (const { label, kind, key, side, color } of keyed) {

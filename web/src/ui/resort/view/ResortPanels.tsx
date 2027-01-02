@@ -203,8 +203,9 @@ const clockAt = (ms: number) =>
     minute: '2-digit',
   }).format(ms);
 
-function StatusBadge({ m, status }: { m: Resort3dMessages; status: RunStatus }) {
-  return <span className={cx('r3d-status', `is-${status}`)}>{m.conditions[status]}</span>;
+function StatusBadge({ m, condition }: { m: Resort3dMessages; condition: RunCondition | undefined }) {
+  const status: RunStatus = condition?.status ?? 'unknown';
+  return <span className={cx('r3d-status', `is-${status}`)}>{condition?.over ? m.conditions.over : m.conditions[status]}</span>;
 }
 
 /** How many are open, and when each resort's website said so. */
@@ -268,7 +269,7 @@ function ConditionLine({
   const { name, url } = condition?.source ?? page;
   return (
     <div className="r3d-status-line">
-      <StatusBadge m={m} status={condition?.status ?? 'unknown'} />
+      <StatusBadge m={m} condition={condition} />
       {condition?.from && condition.to && (
         <span>{format(m.conditions.hours, { from: condition.from, to: condition.to })}</span>
       )}
@@ -377,7 +378,7 @@ export function PisteLiftListTab({
                 selected={selected?.id === entry.id}
                 trailing={
                   conditions.available ? (
-                    <StatusBadge m={m} status={conditions.byId[entry.id]?.status ?? 'unknown'} />
+                    <StatusBadge m={m} condition={conditions.byId[entry.id]} />
                   ) : undefined
                 }
                 onClick={() => onSelect(entry)}

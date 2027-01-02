@@ -34,6 +34,8 @@ test('Les Arcs: tells open, later today and closed apart', () => {
     ],
   );
   assert.equal(parseLesArcs(html, paris('10:00'))[2].status, 'closed');
+  // The page still said "forecast" after the last ride
+  assert.deepEqual(['16:29', '16:41'].map((time) => parseLesArcs(html, paris(time))[1].status), ['soon', 'closed']);
 });
 
 const plagne = (states, count = states.length) => {
@@ -49,6 +51,7 @@ test('La Plagne: closed before the first hour is not known yet', () => {
   const at = (time) => parseLaPlagne(statics, dynamics, paris(time)).map((x) => x.status);
   assert.deepEqual(at('08:50'), ['open', 'open', 'unknown', 'soon', 'closed', 'unknown']);
   assert.deepEqual(at('11:00'), ['open', 'open', 'closed', 'soon', 'closed', 'unknown']);
+  assert.deepEqual(at('16:40'), ['open', 'open', 'closed', 'closed', 'closed', 'unknown']);
   assert.deepEqual(parseLaPlagne(statics, dynamics, paris('11:00'))[0], { kind: 'lift', name: 'COCHES', status: 'open' });
 });
 

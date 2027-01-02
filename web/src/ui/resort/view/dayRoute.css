@@ -441,3 +441,49 @@ button.dr-row-main {
   display: inline-flex;
   align-items: center;
 }
+
+.mc-legend-closed {
+  margin-top: 8px;
+  padding-top: 4px;
+  border-top: 1px solid var(--gs-color-border);
+}
+
+/* Room for the longest note, so that the switch stays under the finger */
+.mc-legend-closed .mc-legend-off-note {
+  min-height: 54px;
+}
+
+.mc-legend-closed .mc-legend-off-note > span {
+  display: block;
+}
+
+.mc-switch {
+  position: relative;
+  width: 44px;
+  height: 26px;
+  flex-shrink: 0;
+  margin-left: auto;
+  border-radius: 13px;
+  background: var(--gs-color-border-strong);
+  transition: background 0.15s;
+}
+
+.mc-switch::after {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  content: '';
+  transition: transform 0.15s;
+}
+
+.mc-switch.is-on {
+  background: var(--gs-color-accent);
+}
+
+.mc-switch.is-on::after {
+  transform: translateX(18px);
+}

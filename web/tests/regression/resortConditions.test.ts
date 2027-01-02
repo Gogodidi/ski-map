@@ -64,6 +64,16 @@ describe('resort conditions', () => {
     expect(found['Late-1.5'].over).toBeUndefined();
   });
 
+  it('does not promise a later opening once the hours are over', () => {
+    const soon: ConditionItem = { kind: 'lift', name: 'Cachette', status: 'soon', from: '09:00', to: '16:30' };
+    const at = (hour: number, minute: number) => {
+      const now = Date.UTC(2027, 0, 2, hour - 1, minute);
+      return matchConditions([label('Cachette', 0, ARCS, 'lift')], [source('les-arcs', [soon], now)], now)['Cachette-0'];
+    };
+    expect(at(16, 29)).toMatchObject({ status: 'soon' });
+    expect(at(16, 41)).toMatchObject({ status: 'closed', over: true });
+  });
+
   it('keeps the first closing time for the day, also when the status is too old', () => {
     const lift = (name: string, to?: string): ConditionItem => ({ kind: 'lift', name, status: 'open', ...(to ? { from: '09:00', to } : {}) });
     const labels = [label('Glaciers 1', 0, PLAGNE, 'lift'), label('Golf', 0, PLAGNE, 'lift'), label('Metro', 0, PLAGNE, 'lift')];

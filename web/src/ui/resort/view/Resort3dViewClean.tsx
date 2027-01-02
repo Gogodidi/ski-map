@@ -49,7 +49,7 @@ import { SNOW_MESSAGES } from './snowMessages.ts';
 import { useResortConditions } from './useResortConditions.ts';
 import { DayRouteTab, dayRoutePeek } from './DayRoutePanel.tsx';
 import { dayRouteMessages } from './dayRouteMessages.ts';
-import { readLegendOff, rememberLegendOff } from './legendPrefs.ts';
+import { readHideClosed, readLegendOff, rememberHideClosed, rememberLegendOff } from './legendPrefs.ts';
 import { useDayRoute } from './useDayRoute.ts';
 import { SkiedPeek } from './SkiedPeek.tsx';
 import { skiedMessages } from './skiedMessages.ts';
@@ -472,6 +472,7 @@ export function Resort3dViewClean({
     rememberLegendOff(next);
     setLegendOff(next);
   };
+  const [hideClosed, setHideClosed] = useState(() => readHideClosed());
 
   const [selectedSpot, setSelectedSpot] = useState<ResortSpot | null>(null);
   const [selectedPoi, setSelectedPoi] = useState<ResortPoi | null>(null);
@@ -1125,6 +1126,18 @@ export function Resort3dViewClean({
     },
     onShow: showDay,
   });
+  // What someone picked or planned stays on the map, open or not
+  const wanted = new Set([
+    ...(selectedEntry?.ids ?? []),
+    ...[day.live?.route, day.editing, day.draft].flatMap((route) => route?.stops.flatMap((stop) => stop.ids) ?? []),
+    ...(day.planned?.stops.flatMap((stop) => stop.ids) ?? []),
+    ...[activeRoute?.steps, day.mapPlan?.steps, day.live?.plan?.steps].flatMap((steps) => steps?.map((step) => step.id) ?? []),
+  ]);
+  const closedNow = conditions.closed?.ids ?? [];
+  const hiddenKey = hideClosed ? closedNow.filter((id) => !wanted.has(id)).join('|') : '';
+  useEffect(() => {
+    viewer?.setHiddenLines?.(hiddenKey ? hiddenKey.split('|') : []);
+  }, [viewer, hiddenKey]);
   const dayRef = useRef(day);
   dayRef.current = day;
   useEffect(() => {
@@ -2341,6 +2354,18 @@ export function Resort3dViewClean({
               off={legendOff}
               onToggle={toggleLegend}
               offNote={dayMessages.legendNote}
+              hideClosed={
+                conditions.available
+                  ? {
+                      on: hideClosed,
+                      kept: conditions.closed?.kept ?? [],
+                      onToggle: () => {
+                        rememberHideClosed(!hideClosed);
+                        setHideClosed(!hideClosed);
+                      },
+                    }
+                  : undefined
+              }
             />
           )}
         </>
