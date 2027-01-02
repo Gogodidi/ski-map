@@ -100,6 +100,8 @@ fun WatchSessionSheet(
     isBusy: Boolean,
     errorText: String?,
     strings: AppStrings,
+    /** Set when there is no live page for family: the sheet is then a timer, and says so. */
+    timerStrings: WatchTimerStrings? = null,
     onStartSession: (skierName: String, expectedReturnAtMs: Long, bufferMinutes: Int, note: String) -> Unit,
     onExtendReturn: (addMinutes: Int) -> Unit = {},
     onMarkSafeReturned: () -> Unit,
@@ -147,13 +149,13 @@ fun WatchSessionSheet(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = strings.watchSheetTitle,
+                        text = timerStrings?.title ?: strings.watchSheetTitle,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = AlpineInk,
                     )
                     Text(
-                        text = strings.watchSheetSubtitle,
+                        text = timerStrings?.subtitle ?: strings.watchSheetSubtitle,
                         fontSize = 12.sp,
                         lineHeight = 16.sp,
                         color = AlpineMuted,
@@ -161,7 +163,7 @@ fun WatchSessionSheet(
                 }
             }
 
-            if (activeSession == null || shareUrl == null) {
+            if (activeSession == null || (shareUrl == null && timerStrings == null)) {
                 // Setup form (30-second flow)
                 if (!resortName.isNullOrBlank()) {
                     Surface(
@@ -244,7 +246,7 @@ fun WatchSessionSheet(
                     )
                 }
 
-                Text(
+                if (timerStrings == null) Text(
                     text = strings.watchOfflineHint,
                     fontSize = 13.sp,
                     lineHeight = 15.sp,
@@ -272,7 +274,7 @@ fun WatchSessionSheet(
                             modifier = Modifier.size(18.dp),
                         )
                     } else {
-                        Text(strings.watchStartBtn, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                        Text(timerStrings?.start ?: strings.watchStartBtn, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
                     }
                 }
             } else {
@@ -289,13 +291,13 @@ fun WatchSessionSheet(
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(
-                            text = if (isSos) strings.watchStatusSos else strings.watchStatusActive,
+                            text = if (isSos) strings.watchStatusSos else timerStrings?.active ?: strings.watchStatusActive,
                             color = if (isSos) SosRed else OfflineGreen,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.ExtraBold,
                         )
                         Text(
-                            text = "${activeSession.skierName} · ${activeSession.resortName}",
+                            text = listOf(activeSession.skierName, activeSession.resortName).filter { it.isNotBlank() }.joinToString(" · "),
                             color = AlpineInk,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
@@ -347,81 +349,83 @@ fun WatchSessionSheet(
                 }
 
                 // Share link + QR
-                val qrBitmap = remember(shareUrl) {
-                    runCatching { TeamQrHelper.generateQrBitmap(shareUrl, 360) }.getOrNull()
-                }
-                if (qrBitmap != null) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
+                if (shareUrl != null) {
+                    val qrBitmap = remember(shareUrl) {
+                        runCatching { TeamQrHelper.generateQrBitmap(shareUrl, 360) }.getOrNull()
+                    }
+                    if (qrBitmap != null) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Image(
+                                bitmap = qrBitmap.asImageBitmap(),
+                                contentDescription = "Watch QR Code",
+                                modifier = Modifier.size(168.dp),
+                            )
+                            Text(
+                                text = strings.watchQrHint,
+                                fontSize = 13.sp,
+                                color = AlpineMuted,
+                            )
+                        }
+                    }
+
+                    Surface(
+                        color = Color(0xFFF8FAFC),
+                        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                        shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Image(
-                            bitmap = qrBitmap.asImageBitmap(),
-                            contentDescription = "Watch QR Code",
-                            modifier = Modifier.size(168.dp),
-                        )
                         Text(
-                            text = strings.watchQrHint,
+                            text = shareUrl,
                             fontSize = 13.sp,
-                            color = AlpineMuted,
+                            fontFamily = FontFamily.Monospace,
+                            color = AlpineInk,
+                            modifier = Modifier.padding(10.dp),
                         )
                     }
-                }
 
-                Surface(
-                    color = Color(0xFFF8FAFC),
-                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        text = shareUrl,
-                        fontSize = 13.sp,
-                        fontFamily = FontFamily.Monospace,
-                        color = AlpineInk,
-                        modifier = Modifier.padding(10.dp),
-                    )
-                }
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Button(
-                        onClick = {
-                            runCatching {
-                                val send = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(Intent.EXTRA_TEXT, shareUrl)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Button(
+                            onClick = {
+                                runCatching {
+                                    val send = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(Intent.EXTRA_TEXT, shareUrl)
+                                    }
+                                    context.startActivity(Intent.createChooser(send, strings.watchShareLinkBtn))
                                 }
-                                context.startActivity(Intent.createChooser(send, strings.watchShareLinkBtn))
-                            }
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = AlpineBlue),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f).height(46.dp),
-                    ) {
-                        Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.size(6.dp))
-                        Text(strings.watchShareLinkBtn, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                            cb?.setPrimaryClip(ClipData.newPlainText("3D Ski Watch Link", shareUrl))
-                            copied = true
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.height(46.dp),
-                    ) {
-                        Icon(Icons.Rounded.ContentCopy, contentDescription = null, tint = AlpineBlue, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.size(4.dp))
-                        Text(
-                            text = if (copied) strings.watchCopiedToast else strings.watchCopyLinkBtn,
-                            color = AlpineBlue,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
-                        )
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = AlpineBlue),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f).height(46.dp),
+                        ) {
+                            Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.size(6.dp))
+                            Text(strings.watchShareLinkBtn, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                cb?.setPrimaryClip(ClipData.newPlainText("3D Ski Watch Link", shareUrl))
+                                copied = true
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.height(46.dp),
+                        ) {
+                            Icon(Icons.Rounded.ContentCopy, contentDescription = null, tint = AlpineBlue, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.size(4.dp))
+                            Text(
+                                text = if (copied) strings.watchCopiedToast else strings.watchCopyLinkBtn,
+                                color = AlpineBlue,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                            )
+                        }
                     }
                 }
 
@@ -442,7 +446,7 @@ fun WatchSessionSheet(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     TextButton(onClick = onDeleteSession, enabled = !isBusy) {
-                        Text(strings.watchDeleteBtn, color = SosRed, fontSize = 12.sp)
+                        Text(timerStrings?.delete ?: strings.watchDeleteBtn, color = SosRed, fontSize = 12.sp)
                     }
                     TextButton(onClick = onDismiss) {
                         Text(strings.settingsClose, color = AlpineMuted)

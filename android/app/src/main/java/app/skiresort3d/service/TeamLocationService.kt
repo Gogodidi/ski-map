@@ -169,7 +169,7 @@ class TeamLocationService : Service() {
         System.currentTimeMillis() - (SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos) / 1_000_000L
 
     private fun watchActive() =
-        WatchSessionRepository.getInstance(applicationContext).activeSession.value?.isActive == true
+        WatchSessionRepository.getInstance(applicationContext).run { isFirebaseAvailable && activeSession.value?.isActive == true }
 
     /** The team no longer gets positions, but a safety watch still needs them. */
     private fun continueForWatch() {
