@@ -21,6 +21,10 @@ struct WebHostCallbacks {
     var onBack: () -> Void = {}
     /// Bridge v2: the web page's "AR 找山" button.
     var onOpenAr: () -> Void = {}
+    /// The place to stay chosen after `WebViewBridgeHandler.pickStay`, as JSON; empty when nothing was chosen.
+    var onStayPicked: (String) -> Void = { _ in }
+    /// Resort id and the stay saved on this phone as JSON, empty without one. Sent when the map opens and after each change.
+    var onStayChanged: (String, String) -> Void = { _, _ in }
     /// Bridge v2: true once the web page has drawn its own back and SOS buttons.
     var onChromeReady: (Bool) -> Void = { _ in }
 }
@@ -76,6 +80,8 @@ final class WebViewBridgeHandler: NSObject, WKScriptMessageHandler {
             onOpenSos: function() { post('onOpenSos'); },
             onBack: function() { post('onBack'); },
             onOpenAr: function() { post('onOpenAr'); },
+            onStayPicked: function(json) { post('onStayPicked', { json: String(json || '') }); },
+            onStayChanged: function(resortId, json) { post('onStayChanged', { resortId: String(resortId || ''), json: String(json || '') }); },
             onChromeReady: function(ready) { post('onChromeReady', { ready: ready === true }); }
           };
         })();
@@ -133,6 +139,10 @@ final class WebViewBridgeHandler: NSObject, WKScriptMessageHandler {
             self.callbacks.onBack()
         case "onOpenAr":
             self.callbacks.onOpenAr()
+        case "onStayPicked":
+            self.callbacks.onStayPicked(body["json"] as? String ?? "")
+        case "onStayChanged":
+            self.callbacks.onStayChanged(body["resortId"] as? String ?? "", body["json"] as? String ?? "")
         case "onChromeReady":
             self.callbacks.onChromeReady((body["ready"] as? Bool) ?? false)
         default:
@@ -150,6 +160,19 @@ final class WebViewBridgeHandler: NSObject, WKScriptMessageHandler {
             return
         }
         webView.evaluateJavaScript("window.SkiResortBridge && window.SkiResortBridge.setUserLocation(\(json));", completionHandler: nil)
+    }
+
+    /// Opens the page to choose a place to stay. The answer comes through `onStayPicked`.
+    /// With `save` the place also becomes the stay saved on this phone.
+    static func pickStay(save: Bool = false, in webView: WKWebView) {
+        webView.evaluateJavaScript("window.SkiResortBridge && window.SkiResortBridge.pickStay && window.SkiResortBridge.pickStay(\(save));", completionHandler: nil)
+    }
+
+    /// Marks where the members of a ski trip stay. An empty list brings back the stay saved on this phone.
+    static func pushStays(_ stays: [BridgeStayPayload], to webView: WKWebView) {
+        guard let data = try? JSONEncoder().encode(stays),
+              let json = String(data: data, encoding: .utf8) else { return }
+        webView.evaluateJavaScript("window.SkiResortBridge && window.SkiResortBridge.setStays && window.SkiResortBridge.setStays(\(json));", completionHandler: nil)
     }
 
     static func pushReplayTrack(_ track: ReplayTrackPayload?, to webView: WKWebView) {

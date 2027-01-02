@@ -30,6 +30,8 @@ export interface ReturnBaseCandidate {
 export interface LastLiftConfig {
   enabled: boolean;
   baseId: string | null;
+  /** The stay at the time `baseId` was chosen: a new stay brings its own lift. */
+  baseForStay?: string | null;
   closingMinutes: number; // JST minutes since midnight, e.g. 960 = 16:00
   filter: LastLiftDifficultyFilter;
   fromId: string | null; // optional manual override; null = auto GPS or summit
@@ -181,6 +183,11 @@ export function findNearestStartCandidate(
   return best;
 }
 
+/** The chosen base counts until the stay changes. */
+export function chosenBaseId(cfg: LastLiftConfig, stayId: string | null): string | null {
+  return (cfg.baseForStay ?? null) === stayId ? cfg.baseId : null;
+}
+
 /**
  * Computes Last Lift countdown status, buffer minutes, and urgency tier.
  */
@@ -249,6 +256,7 @@ export function saveLastLiftConfig(resortId: string, cfg: LastLiftConfig): void 
       JSON.stringify({
         enabled: cfg.enabled,
         baseId: cfg.baseId,
+        baseForStay: cfg.baseForStay ?? null,
         closingMinutes: cfg.closingMinutes,
         filter: cfg.filter,
         fromId: cfg.fromId,

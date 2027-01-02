@@ -1031,6 +1031,124 @@
   left: calc(min(380px, 46%) + 24px + var(--gs-safe-left));
 }
 
+/* ---------- Where I stay ---------- */
+.st-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.st-intro,
+.st-pick-hint,
+.st-chosen {
+  margin: 0;
+  color: var(--gs-color-text2);
+  font-size: 15px;
+  line-height: 21px;
+}
+
+.st-current {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 8px 8px 8px 14px;
+  border-radius: var(--gs-radius-md);
+  background: var(--gs-color-surface2);
+  color: var(--gs-color-text);
+}
+
+.st-current svg {
+  flex-shrink: 0;
+}
+
+.st-current-text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.st-current-text b {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 17px;
+  line-height: 22px;
+}
+
+.st-name {
+  overflow: hidden;
+  font-size: 17px;
+  line-height: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.st-current-text span,
+.st-lift {
+  overflow: hidden;
+  color: var(--gs-color-text2);
+  font-size: 13px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.st-map-btn,
+.st-choose {
+  display: inline-flex;
+  flex: none;
+  height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 16px;
+}
+
+.st-count {
+  margin-bottom: -6px;
+}
+
+.st-row {
+  height: 60px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+}
+
+.st-row > span {
+  max-width: 100%;
+}
+
+.st-pick-anchor {
+  position: absolute;
+  top: calc(var(--gs-safe-top) + 68px);
+  left: calc(var(--map-edge) + var(--gs-safe-left));
+  right: calc(var(--map-edge) + var(--gs-safe-right));
+  z-index: 30;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.st-pick {
+  width: 420px;
+  padding-top: 16px;
+}
+
+.st-pick-hint {
+  color: var(--gs-color-text);
+  font-weight: 600;
+}
+
+.st-actions {
+  display: flex;
+  gap: 8px;
+}
+
 /* ---------- Phone on its side ---------- */
 
 .r3d-root.is-short {
