@@ -7,7 +7,7 @@ import XCTest
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let defaults = try XCTUnwrap(UserDefaults(suiteName: "shots"))
         let s = MainViewModel(settingsStore: SettingsStore(defaults: defaults)).strings
-        let zh = AppStrings(languageCode: "zh-TW")
+        let zh = AppStrings(code: "zh-TW")
         _ = s
         var chosen = TeamProfile(name: "Gogo"); chosen.use(picture: "peep-03", background: "#FFC8DD")
         for (name, profile, style) in [("start", TeamProfile(), UIUserInterfaceStyle.light), ("chosen", chosen, .light), ("dark", chosen, .dark)] {
