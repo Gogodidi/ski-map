@@ -206,6 +206,12 @@ final class WebViewPool: NSObject, ObservableObject, WKNavigationDelegate {
         }
     }
 
+    func updateLocationDenied(_ denied: Bool) {
+        for webView in [exploreWebView, resortWebView].compactMap({ $0 }) {
+            WebViewBridgeHandler.pushLocationDenied(denied, to: webView)
+        }
+    }
+
     func pushReplay(_ payload: ReplayTrackPayload?) {
         pendingReplayTrack = payload
         if let wv = resortWebView {

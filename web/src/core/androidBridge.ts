@@ -89,6 +89,8 @@ export interface BridgeMultiReplay {
 
 export interface BridgeState {
   userLocation: BridgeLocation | null;
+  /** The phone's owner does not let the app know where they are. Only the iPhone app says so. */
+  locationDenied: boolean;
   teammates: BridgeTeammate[];
   replayTrack: BridgeReplayTrack | null;
   multiReplay: BridgeMultiReplay | null;
@@ -106,6 +108,7 @@ export type BridgePlanInteractionMode = 'browse' | 'tap' | 'draw';
 export interface SkiResortBridgeApi {
   openView: (view: 'portal' | 'explore' | 'resort', resortId?: string) => void;
   setUserLocation: (loc: BridgeLocation | null) => void;
+  setLocationDenied: (denied: boolean) => void;
   setTeammates: (list: BridgeTeammate[]) => void;
   setReplayTrack: (track: BridgeReplayTrack | null) => void;
   setMultiReplay: (data: BridgeMultiReplay | null) => void;
@@ -211,6 +214,7 @@ declare global {
 
 const state: BridgeState = {
   userLocation: null,
+  locationDenied: false,
   teammates: [],
   replayTrack: null,
   multiReplay: null,
@@ -239,6 +243,7 @@ function whenMapReady(
 function cloneState(): BridgeState {
   return {
     userLocation: state.userLocation ? { ...state.userLocation } : null,
+    locationDenied: state.locationDenied,
     teammates: state.teammates.map((t) => ({ ...t })),
     replayTrack: state.replayTrack,
     multiReplay: state.multiReplay,
@@ -330,6 +335,10 @@ export function ensureSkiResortBridge(): SkiResortBridgeApi {
     },
     setUserLocation(loc) {
       state.userLocation = loc;
+      emit();
+    },
+    setLocationDenied(denied) {
+      state.locationDenied = denied === true;
       emit();
     },
     setTeammates(list) {

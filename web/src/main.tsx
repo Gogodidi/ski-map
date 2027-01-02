@@ -8,6 +8,7 @@ import {
   isAndroidEmbedMode,
   registerBridgeHandlers,
 } from './core/androidBridge.ts';
+import { answerWithAppPositions } from './core/appPosition.ts';
 import catalogData from './data/resortsCatalog.json';
 import {
   comparePrefectures,
@@ -797,4 +798,5 @@ function App() {
 
 void registerOfflineWorker().catch((err) => console.error('Offline worker failed', err));
 
+answerWithAppPositions();
 ReactDOM.createRoot(document.getElementById('root')!).render(<App />);

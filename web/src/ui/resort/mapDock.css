@@ -535,8 +535,10 @@
   position: sticky;
   z-index: 1;
   bottom: 0;
-  margin-bottom: -14px;
-  padding: 6px 0 12px;
+  /* From edge to edge, so the steps that scroll under it do not show beside the buttons */
+  margin: 0 -16px -14px;
+  padding: 8px 16px 12px;
+  border-top: 1px solid var(--gs-color-border);
   background: var(--gs-color-surface);
 }
 
