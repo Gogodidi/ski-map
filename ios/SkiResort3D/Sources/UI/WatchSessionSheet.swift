@@ -63,6 +63,7 @@ private struct WatchSessionContent: View {
                     Section {
                         TextField(s.watchLabel, text: $labelText)
                             .font(GS.Font.body)
+                            .submitLabel(.done)
                             .frame(minHeight: GS.Size.tapMin)
                             .listRowBackground(GS.Color.surface)
 
@@ -88,6 +89,7 @@ private struct WatchSessionContent: View {
                 }
             }
             .scrollContentBackground(.hidden)
+            .scrollDismissesKeyboard(.interactively)
             .background(GS.Color.bg.ignoresSafeArea())
             .navigationTitle(s.watchTitle)
             .navigationBarTitleDisplayMode(.inline)

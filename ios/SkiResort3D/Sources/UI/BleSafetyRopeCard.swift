@@ -116,6 +116,7 @@ struct BleSafetyRopeCard: View {
             .font(GS.Font.body.monospaced())
             .textInputAutocapitalization(.characters)
             .autocorrectionDisabled()
+            .submitLabel(.done)
             .foregroundColor(GS.Color.text)
             .padding(.horizontal, GS.Space.s12)
             .frame(minWidth: 140, minHeight: GS.Size.tapMin)

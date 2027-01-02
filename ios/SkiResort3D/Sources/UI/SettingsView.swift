@@ -280,6 +280,7 @@ private struct TeamServerSettingsView: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .keyboardType(.URL)
+                    .submitLabel(.done)
                     .frame(minHeight: GS.Size.tapMin)
                 }
                 .padding(.vertical, GS.Space.s4)
@@ -297,6 +298,7 @@ private struct TeamServerSettingsView: View {
                         )
                     )
                     .font(GS.Font.body)
+                    .submitLabel(.done)
                     .frame(minHeight: GS.Size.tapMin)
                 }
                 .padding(.vertical, GS.Space.s4)
@@ -310,6 +312,7 @@ private struct TeamServerSettingsView: View {
         .scrollContentBackground(.hidden)
         .frame(maxWidth: GS.Size.contentMaxWidth)
         .frame(maxWidth: .infinity)
+        .scrollDismissesKeyboard(.interactively)
         .background(GS.Color.bg.ignoresSafeArea())
         .navigationTitle(s.settingsTeamServer)
         .navigationBarTitleDisplayMode(.inline)

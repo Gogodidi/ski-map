@@ -42,6 +42,7 @@ struct TeamView: View {
                 .frame(maxWidth: GS.Size.contentMaxWidth)
                 .frame(maxWidth: .infinity)
             }
+            .scrollDismissesKeyboard(.interactively)
             .background(GS.Color.bg.ignoresSafeArea())
             .navigationTitle(s.tabTeam)
             .toolbar {
@@ -398,6 +399,7 @@ private struct TeamTextField: View {
             .font(monospaced ? GS.Font.body.monospaced() : GS.Font.body)
             .textInputAutocapitalization(monospaced ? .characters : .sentences)
             .autocorrectionDisabled(monospaced)
+            .submitLabel(.done)
             .foregroundColor(GS.Color.text)
             .padding(.horizontal, GS.Space.s12)
             .frame(minHeight: GS.Size.tapMin)
