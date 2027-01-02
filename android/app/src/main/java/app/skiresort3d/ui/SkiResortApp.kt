@@ -83,13 +83,12 @@ import app.skiresort3d.ui.records.TrackDetailScreen
 import app.skiresort3d.ui.records.runPlace
 import app.skiresort3d.ui.resorts.ResortsListScreen
 import app.skiresort3d.data.safety.ResortEmergencyDirectory
-import app.skiresort3d.data.safety.WatchLastLocation
 import app.skiresort3d.data.safety.WatchSessionRepository
 import app.skiresort3d.service.TeamLocationBridge
 import app.skiresort3d.service.TeamLocationService
 import app.skiresort3d.ui.safety.SosSheet
 import app.skiresort3d.ui.safety.WatchSessionSheet
-import app.skiresort3d.ui.safety.watchTimerStringsFor
+import app.skiresort3d.ui.safety.familyStringsFor
 import app.skiresort3d.ui.safety.readDeviceBatteryPct
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -179,14 +178,30 @@ fun SkiResortApp(
 
     val localeCode = state.settings.resolvedLocaleCode()
     val strings = remember(localeCode) { appStringsFor(localeCode) }
-    // Without Firebase nobody can follow along, so no link is offered, also not in the SOS message.
-    val watchTimerStrings = if (watchRepo.isFirebaseAvailable) null else remember(localeCode) { watchTimerStringsFor(localeCode) }
+    val familyState by watchRepo.family.collectAsStateWithLifecycle()
+    val familyStrings = remember(localeCode) { familyStringsFor(localeCode) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    var watchError by remember { mutableStateOf<String?>(null) }
+    // After a restart: family must not keep looking at an old position because the service is gone.
+    LaunchedEffect(Unit) {
+        if (watchRepo.isSharing && !TeamLocationService.watchChanged(context)) {
+            if (TeamLocationService.hasPermission(context)) {
+                TeamLocationService.familyStalled(context)
+            } else {
+                // Location was switched off for the app: family must not wait for positions that never come.
+                watchRepo.dropLink()
+                TeamLocationService.watchChanged(context)
+                watchError = familyStrings.cannotStart
+                appScope.launch { snackbarHostState.showSnackbar(familyStrings.cannotStart) }
+            }
+        }
+        watchRepo.finishEndings()
+    }
     val teamStrings = remember(localeCode) { teamStringsFor(localeCode) }
     val isLiveTeam = teamUiState.backendMode == TeamBackendMode.AZURE
     val teamProblem by teamViewModel.problem.collectAsStateWithLifecycle()
     val startTeamSharing by teamViewModel.startSharing.collectAsStateWithLifecycle()
     var invitedTeamCode by rememberSaveable { mutableStateOf<String?>(null) }
-    val snackbarHostState = remember { SnackbarHostState() }
 
     var activeTab by remember { mutableStateOf(AppTab.RESORTS) }
     var activeResort by remember { mutableStateOf<ActiveResortOverlay?>(null) }
@@ -201,8 +216,6 @@ fun SkiResortApp(
     var showArPeakFinder by remember { mutableStateOf(false) }
     val arDemSampler = remember(viewModel.packRepository) { DemElevationSampler(viewModel.packRepository) }
     var showWatchSheet by remember { mutableStateOf(false) }
-    var watchBusy by remember { mutableStateOf(false) }
-    var watchError by remember { mutableStateOf<String?>(null) }
     var missingPackOpen by remember { mutableStateOf<PendingResortOpen?>(null) }
     var showLocationDisclosure by remember { mutableStateOf(false) }
     var askNotificationsToo by remember { mutableStateOf(false) }
@@ -226,18 +239,6 @@ fun SkiResortApp(
         webViewPool.setUserLocation(liveLoc)
         if (liveLoc != null) {
             navigationViewModel.onLocationUpdate(liveLoc)
-            if (activeWatchSession?.isActive == true) {
-                watchRepo.updateLocation(
-                    WatchLastLocation(
-                        lat = liveLoc.lat,
-                        lon = liveLoc.lon,
-                        ele = liveLoc.ele,
-                        headingDeg = liveLoc.heading,
-                        batteryPct = readDeviceBatteryPct(context),
-                        updatedAtMs = System.currentTimeMillis(),
-                    ),
-                )
-            }
         }
     }
 
@@ -1290,12 +1291,11 @@ fun SkiResortApp(
             onAllowLocation = if (locationAllowed) null else ({ runWithLocationPermission { locationAllowed = true } }),
             localeCode = localeCode,
             strings = strings,
-            activeWatchShareUrl = activeWatchSession?.takeIf { it.isActive && watchTimerStrings == null }?.let { watchRepo.buildShareUrl(it) },
-            onMarkWatchSos = activeWatchSession?.takeIf { it.isActive && watchTimerStrings == null }?.let {
+            activeWatchShareUrl = activeWatchSession?.family?.let { watchRepo.shareUrl() },
+            onMarkWatchSos = activeWatchSession?.family?.let {
                 {
-                    appScope.launch {
-                        watchRepo.markSos()
-                    }
+                    watchRepo.setSos(true)
+                    appScope.launch { watchRepo.sync() }
                 }
             },
             onDismiss = { showSosSheet = false },
@@ -1303,97 +1303,69 @@ fun SkiResortApp(
     }
 
     if (showWatchSheet) {
-        val targetResortId = activeResort?.resortId
         val targetResortName = activeResort?.resortName ?: ""
+        val startWatch = { skierName: String, expectedReturnAtMs: Long, bufferMinutes: Int, note: String, share: Boolean ->
+            watchRepo.startSession(skierName, targetResortName, expectedReturnAtMs, bufferMinutes, note, share, localeCode)
+            watchError = null
+            if (!TeamLocationService.watchChanged(context)) {
+                watchRepo.dropLink()
+                watchError = familyStrings.cannotStart
+            }
+            appScope.launch { snackbarHostState.showSnackbar(familyStrings.started) }
+            Unit
+        }
+        val endWatch = { safe: Boolean ->
+            watchRepo.end(safe)
+            TeamLocationService.watchChanged(context)
+            showWatchSheet = false
+            appScope.launch {
+                watchRepo.finishEndings()
+                if (safe) snackbarHostState.showSnackbar(if (watchRepo.family.value.safeUntold) familyStrings.safeUntold else familyStrings.finished)
+            }
+        }
         WatchSessionSheet(
             activeSession = activeWatchSession,
-            shareUrl = activeWatchSession?.takeIf { watchTimerStrings == null }?.let { watchRepo.buildShareUrl(it) },
-            timerStrings = watchTimerStrings,
+            canShare = watchRepo.canShare,
+            shareUrl = activeWatchSession?.family?.let { watchRepo.shareUrl() },
+            family = familyState,
+            familyStrings = familyStrings,
             defaultSkierName = teamUiState.user?.displayName ?: "Skier",
             resortName = targetResortName.ifBlank { null },
-            isBusy = watchBusy,
             errorText = watchError,
             strings = strings,
-            onStartSession = { skierName, expectedReturnAtMs, bufferMinutes, note ->
-                val whenAllowed = if (watchTimerStrings == null) runWithLocationAndNotifications else runWithNotifications
-                whenAllowed {
-                    watchBusy = true
+            onStartSession = { skierName, expectedReturnAtMs, bufferMinutes, note, share ->
+                val start = { startWatch(skierName, expectedReturnAtMs, bufferMinutes, note, share) }
+                if (share) runWithLocationAndNotifications(start) else runWithNotifications(start)
+            },
+            onStartSharing = {
+                runWithLocationAndNotifications {
+                    watchRepo.startSharing()
                     watchError = null
-                    appScope.launch {
-                        val initLoc = liveLoc?.let {
-                            WatchLastLocation(
-                                lat = it.lat,
-                                lon = it.lon,
-                                ele = it.ele,
-                                headingDeg = it.heading,
-                                batteryPct = readDeviceBatteryPct(context),
-                                updatedAtMs = System.currentTimeMillis(),
-                            )
-                        }
-                        val res = watchRepo.startSession(
-                            skierName = skierName,
-                            resortId = targetResortId,
-                            resortName = targetResortName,
-                            expectedReturnAtMs = expectedReturnAtMs,
-                            bufferMinutes = bufferMinutes,
-                            note = note,
-                            initialLocation = initLoc,
-                        )
-                        watchBusy = false
-                        res.onSuccess {
-                            if (watchTimerStrings == null && !TeamLocationBridge.state.value.isSharing) {
-                                TeamLocationService.start(
-                                    context = context,
-                                    teamName = strings.watchActivePill,
-                                    intervalSec = 15,
-                                    autoStopMinutes = 0,
-                                )
-                            }
-                            snackbarHostState.showSnackbar(watchTimerStrings?.started ?: strings.watchStartedToast)
-                        }.onFailure { err ->
-                            watchError = err.message ?: "Failed to create watch session"
-                        }
+                    if (!TeamLocationService.watchChanged(context)) {
+                        watchRepo.dropLink()
+                        watchError = familyStrings.cannotStart
                     }
                 }
+            },
+            onStopSharing = {
+                watchRepo.dropLink()
+                TeamLocationService.watchChanged(context)
+                appScope.launch { watchRepo.finishEndings() }
+            },
+            onClearSos = {
+                watchRepo.setSos(false)
+                appScope.launch { watchRepo.sync() }
             },
             onExtendReturn = { addMinutes ->
-                watchBusy = true
-                watchError = null
-                appScope.launch {
-                    val res = watchRepo.extendExpectedReturn(addMinutes)
-                    watchBusy = false
-                    res.onSuccess { updated ->
-                        val t = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
-                            .format(java.util.Date(updated.expectedReturnAtMs))
-                        snackbarHostState.showSnackbar(strings.watchExtendedToast(t))
-                    }.onFailure { err ->
-                        watchError = err.message ?: "Failed to extend watch return time"
-                    }
+                watchRepo.extendExpectedReturn(addMinutes)?.let { updated ->
+                    val t = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+                        .format(java.util.Date(updated.expectedReturnAtMs))
+                    appScope.launch { watchRepo.sync() }
+                    appScope.launch { snackbarHostState.showSnackbar(strings.watchExtendedToast(t)) }
                 }
             },
-            onMarkSafeReturned = {
-                watchBusy = true
-                appScope.launch {
-                    watchRepo.markSafeReturned()
-                    watchBusy = false
-                    if ((teamUiState.team == null || isLiveTeam && !teamUiState.isSharingWithTeam) && TeamLocationBridge.state.value.isSharing) {
-                        TeamLocationService.stop(context)
-                    }
-                    showWatchSheet = false
-                    snackbarHostState.showSnackbar(watchTimerStrings?.finished ?: strings.watchSafeReturnedToast)
-                }
-            },
-            onDeleteSession = {
-                watchBusy = true
-                appScope.launch {
-                    watchRepo.stopAndDeleteSession()
-                    watchBusy = false
-                    if ((teamUiState.team == null || isLiveTeam && !teamUiState.isSharingWithTeam) && TeamLocationBridge.state.value.isSharing) {
-                        TeamLocationService.stop(context)
-                    }
-                    showWatchSheet = false
-                }
-            },
+            onMarkSafeReturned = { endWatch(true) },
+            onDeleteSession = { endWatch(false) },
             onDismiss = { showWatchSheet = false },
         )
     }

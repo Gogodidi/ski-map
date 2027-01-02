@@ -1,75 +1,78 @@
 package app.skiresort3d.data.safety
 
 import kotlinx.serialization.Serializable
-import java.net.URLEncoder
+import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
-
-const val DEFAULT_WATCH_WEB_BASE_URL = "https://3dskiresortmapweb.vercel.app"
 
 @Serializable
 data class WatchLastLocation(
     val lat: Double,
     val lon: Double,
     val ele: Double? = null,
-    val speedMps: Float? = null,
-    val headingDeg: Float? = null,
-    val batteryPct: Int? = null,
+    val accuracyM: Float? = null,
+    /** When the phone was there, not when it was sent. */
     val updatedAtMs: Long,
 )
 
+/**
+ * What makes the link for family work. The phone makes both secrets itself, so the link exists at once,
+ * also without a connection.
+ */
+@Serializable
+data class FamilyLink(
+    /** In the link. Whoever has it can look, nothing more. */
+    val viewKey: String,
+    /** Stays on this phone: the only thing that can send positions or turn the link off. */
+    val ownerToken: String,
+) {
+    /** The watch's address on the service. It says nothing about either secret. */
+    val id: String get() = MessageDigest.getInstance("SHA-256").digest(viewKey.encodeToByteArray())
+        .joinToString("") { "%02x".format(it) }
+
+    /** The key comes after #, which browsers never send to any server. */
+    fun url(apiUrl: String) = "${apiUrl.trimEnd('/')}/family#$viewKey"
+
+    companion object {
+        private val random = SecureRandom()
+
+        private fun secret(bytes: Int) =
+            Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(bytes).also(random::nextBytes))
+
+        fun create() = FamilyLink(viewKey = secret(16), ownerToken = secret(32))
+    }
+}
+
 @Serializable
 data class WatchSession(
+    /** Ties a reminder to this watch. */
     val token: String,
-    val ownerUid: String,
     val skierName: String,
-    val resortId: String? = null,
     val resortName: String = "",
     val status: String = STATUS_ACTIVE,
     val startedAtMs: Long,
     val expectedReturnAtMs: Long,
     val bufferMinutes: Int = 30,
     val note: String = "",
-    val patrolPhone: String? = null,
-    val endedAtMs: Long? = null,
-    val lastLocation: WatchLastLocation? = null,
+    /** For the notification that shows while family can follow. */
+    val localeCode: String = "",
+    /** Null: only this phone's own timer, and no position leaves it. */
+    val family: FamilyLink? = null,
 ) {
     val isActive: Boolean get() = status == STATUS_ACTIVE || status == STATUS_SOS
+    val isSos: Boolean get() = status == STATUS_SOS
 
     companion object {
         const val STATUS_ACTIVE = "active"
         const val STATUS_SOS = "sos"
-        const val STATUS_SAFE_RETURNED = "safe_returned"
     }
 }
 
+/** A link that must be turned off on the service. Kept until the service has confirmed it. */
+@Serializable
+data class WatchEnding(val family: FamilyLink, val safe: Boolean, val sinceMs: Long, val name: String = "")
+
 object WatchSessionUtils {
-    private val secureRandom = SecureRandom()
-
-    /**
-     * Generates a 128-bit URL-safe capability token (22 base64url chars, no padding).
-     */
-    fun generateToken(bytesLen: Int = 16): String {
-        val bytes = ByteArray(bytesLen)
-        secureRandom.nextBytes(bytes)
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
-    }
-
-    fun buildWatchShareUrl(
-        baseUrl: String = DEFAULT_WATCH_WEB_BASE_URL,
-        resortId: String?,
-        token: String,
-    ): String {
-        val cleanBase = baseUrl.trimEnd('/')
-        val encodedToken = URLEncoder.encode(token, "UTF-8")
-        return if (!resortId.isNullOrBlank()) {
-            val encodedResort = URLEncoder.encode(resortId, "UTF-8")
-            "$cleanBase/?resort=$encodedResort&watch=$encodedToken"
-        } else {
-            "$cleanBase/?view=explore&watch=$encodedToken"
-        }
-    }
-
     const val DEFAULT_REMINDER_LEAD_MINUTES = 15
 
     /**

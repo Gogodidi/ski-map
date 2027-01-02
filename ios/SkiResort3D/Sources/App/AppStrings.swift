@@ -209,7 +209,6 @@ struct AppStrings {
     var watchExtend: String { t("延長 30 分鐘", "30分延長", "Extend +30m") }
     var watchStop: String { t("結束留守", "終了", "End Watch") }
     var watchStartTitle: String { t("啟動安全留守", "見守り開始", "Start Watch Session") }
-    var watchStart: String { t("開始計時", "開始", "Start") }
 
     // Phase 2: AR Peak Finder
     var arTitle: String { t("AR 山峰識別", "AR 山座同定", "AR Peak Finder") }

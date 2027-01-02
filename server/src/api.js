@@ -1,4 +1,7 @@
-import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { ApiError, RateLimiter, cleanText, fail, inRange, sha256 } from './common.js';
+import { loadPages } from './pages.js';
+import { createWatches, isWatch } from './watch.js';
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/;
@@ -14,34 +17,8 @@ const MAX_PHOTO_BYTES = 48 * 1024;
 const MAX_PHOTO_SIDE = 512;
 const LOCATION_FIELDS = ['lat', 'lon', 'ele', 'heading', 'speed', 'accuracy', 'at'];
 
-class ApiError extends Error {
-  constructor(status, code) {
-    super(code);
-    this.status = status;
-    this.code = code;
-  }
-}
-
-const fail = (status, code) => {
-  throw new ApiError(status, code);
-};
-const sha256 = (text) => createHash('sha256').update(text).digest('hex');
 const newId = () => randomBytes(8).toString('hex');
 const newCode = () => Array.from({ length: 6 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
-
-/** Trims, drops control and bidi-override characters, and cuts on a whole visible character. */
-function cleanText(value, max) {
-  if (typeof value !== 'string') return '';
-  // toWellFormed: half an emoji would make the whole team's reply unreadable on an iPhone.
-  const text = value.toWellFormed().replace(/[\p{Cc}\u202a-\u202e\u2066-\u2069]/gu, ' ').replace(/\s+/g, ' ').trim();
-  const limit = Math.max(32, max * 4);
-  let out = '';
-  for (const { segment } of [...new Intl.Segmenter().segment(text)].slice(0, max)) {
-    if (out.length + segment.length > limit) break;
-    out += segment;
-  }
-  return out;
-}
 
 function parseProfile(body) {
   const name = cleanText(body?.name, 24);
@@ -82,8 +59,6 @@ function parsePhoto(value) {
   return bytes;
 }
 
-const inRange = (v, min, max) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
-
 function parseLocation(value, now) {
   if (!inRange(value?.lat, -90, 90) || !inRange(value?.lon, -180, 180)) fail(400, 'bad_location');
   const row = { lat: value.lat, lon: value.lon };
@@ -95,37 +70,6 @@ function parseLocation(value, now) {
   if (!inRange(value.ageMs, 0, LOCATION_TTL_MS)) fail(400, 'bad_location');
   row.at = now - Math.round(value.ageMs);
   return row;
-}
-
-/** Counts per address in this instance's memory. Keeps guessing invite codes impractical. */
-class RateLimiter {
-  constructor(max, windowMs) {
-    this.max = max;
-    this.windowMs = windowMs;
-    this.hits = new Map();
-  }
-  entry(key, now) {
-    const e = this.hits.get(key);
-    return e && now - e.start < this.windowMs ? e : null;
-  }
-  /** Counts first, so that guesses sent all at once are counted too. Returns false over the limit. */
-  take(key, now) {
-    let e = this.entry(key, now);
-    if (!e) {
-      // Oldest first. Dropping everything would give every guesser a fresh start.
-      if (this.hits.size >= 50_000) this.hits.delete(this.hits.keys().next().value);
-      e = { start: now, count: 0 };
-      this.hits.delete(key);
-      this.hits.set(key, e);
-    }
-    if (e.count >= this.max) return false;
-    e.count += 1;
-    return true;
-  }
-  giveBack(key, now) {
-    const e = this.entry(key, now);
-    if (e) e.count -= 1;
-  }
 }
 
 /** An address's own limit: an IPv6 user can pick any address in their /64, so that counts as one. */
@@ -206,6 +150,8 @@ function view(state, meId, now) {
 export function createApi(store, { clock = Date.now } = {}) {
   const badCodes = new RateLimiter(20, 10 * 60 * 1000);
   const creates = new RateLimiter(20, 60 * 60 * 1000);
+  const watches = createWatches(store);
+  const page = loadPages();
 
   async function load(code) {
     const state = splitRows(await store.readTeam(code));
@@ -432,7 +378,9 @@ export function createApi(store, { clock = Date.now } = {}) {
     const parts = req.path.split('/').filter(Boolean);
     const method = req.method.toUpperCase();
     if (parts[0] === 'health' && method === 'GET') return { status: 200, json: { ok: true } };
-    if (parts[0] !== 'teams') fail(404, 'not_found');
+    if (parts[0] === 'family' && method === 'GET') return page(parts.join('/')) ?? fail(404, 'not_found');
+    if (parts[0] === 'watch' && parts.length === 1 && method === 'GET') return watches.view(req, now);
+    if (parts[0] !== 'teams' && parts[0] !== 'watch') fail(404, 'not_found');
 
     let body = null;
     if (method === 'POST' || method === 'PUT') {
@@ -446,6 +394,7 @@ export function createApi(store, { clock = Date.now } = {}) {
       if (body === null || typeof body !== 'object') fail(400, 'bad_json');
     }
 
+    if (parts[0] === 'watch') return watches.route(req, method, parts.slice(1), body, now);
     if (parts.length === 1 && method === 'POST') return createTeam(req, body, now);
     const code = parts[1];
     if (!CODE_RE.test(code ?? '')) fail(404, 'team_not_found');
@@ -491,7 +440,7 @@ export function createApi(store, { clock = Date.now } = {}) {
     },
 
     /**
-     * Deletes positions after 24 hours, members whose phone has not been in touch for 90 days, teams
+     * Deletes safety watches that have run out, positions after 24 hours, members whose phone has not been in touch for 90 days, teams
      * without members, and anything left behind by a request that was cut off. One failure does not
      * stop the rest: everything is tried, then the run is reported as failed.
      */
@@ -505,7 +454,9 @@ export function createApi(store, { clock = Date.now } = {}) {
       const gone = (row) => (row.seenAt ? now - row.seenAt >= TEAM_TTL_MS : now - row.joinedAt >= 7 * DAY_MS);
       for await (const row of store.all()) {
         const code = row.partitionKey;
-        if (row.rowKey === 'a_team') {
+        if (isWatch(row)) {
+          if (watches.expired(row, now)) jobs.push(() => watches.removeExpired(row, now));
+        } else if (row.rowKey === 'a_team') {
           if (row.alias) aliases.push(row);
           else teams.set(code, row);
         } else if (row.rowKey.startsWith('b_')) {

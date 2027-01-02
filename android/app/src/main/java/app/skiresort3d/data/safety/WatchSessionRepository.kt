@@ -1,354 +1,336 @@
 package app.skiresort3d.data.safety
 
 import android.content.Context
+import android.os.SystemClock
+import app.skiresort3d.BuildConfig
 import app.skiresort3d.service.WatchReminderScheduler
-import com.google.firebase.FirebaseApp
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.database.FirebaseDatabase
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
+import app.skiresort3d.ui.safety.readDeviceBatteryPct
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.tasks.await
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import kotlin.math.abs
+import java.util.TimeZone
 
-/**
- * Persists and publishes live Watch Session state for family/companions to view
- * in the Web 3D Ski Resort Viewer without installing the app.
- *
- * CRITICAL: Intentionally does NOT call `onDisconnect().removeValue()` so that
- * when signal drops in trees / backcountry, `lastLocation` remains visible on the web.
- */
-class WatchSessionRepository(
-    context: Context,
-) {
-    private val appContext = context.applicationContext
-    private val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+interface WatchStorage {
+    var session: WatchSession?
+    var endings: List<WatchEnding>
+
+    /** When the phone was at the position family sees. */
+    var positionAtMs: Long?
+}
+
+/** Left out of backups (see res/xml): a restored phone must not act for this one. */
+class DeviceWatchStorage(context: Context) : WatchStorage {
+    private val prefs = context.applicationContext.getSharedPreferences("ski_resort_watch_session", Context.MODE_PRIVATE)
     private val json = Json { ignoreUnknownKeys = true }
 
-    private val sessionMutex = Mutex()
-    private val _activeSession = MutableStateFlow<WatchSession?>(loadSavedSession())
+    override var session: WatchSession?
+        get() = read<WatchSession>(SESSION)?.takeIf { it.isActive }
+        set(value) = write(SESSION, value?.let { json.encodeToString(it) })
+
+    override var endings: List<WatchEnding>
+        get() = read<List<WatchEnding>>(ENDINGS).orEmpty()
+        set(value) = write(ENDINGS, value.takeIf { it.isNotEmpty() }?.let { json.encodeToString(it) })
+
+    override var positionAtMs: Long?
+        get() = prefs.getLong(POSITION_AT, 0).takeIf { it > 0 }
+        set(value) = prefs.edit().putLong(POSITION_AT, value ?: 0).apply()
+
+    private inline fun <reified T> read(key: String): T? =
+        prefs.getString(key, null)?.let { runCatching { json.decodeFromString<T>(it) }.getOrNull() }
+
+    private fun write(key: String, value: String?) = prefs.edit().putString(key, value).apply()
+
+    private companion object {
+        const val SESSION = "active_watch_session_json"
+        const val POSITION_AT = "watch_position_at_ms"
+        const val ENDINGS = "watch_endings_json"
+    }
+}
+
+/** How sending to family is going, so the person skiing knows what family can see. */
+data class FamilySendState(
+    /** When the service last confirmed anything; null until then. */
+    val sentAtMs: Long? = null,
+    /** When the phone was at the position family sees; null while they see none. */
+    val positionAtMs: Long? = null,
+    val failing: Boolean = false,
+    /** A link was turned off here, but the service has not confirmed it yet. */
+    val removing: Boolean = false,
+    /** One of those links still has to tell family that the skier is back safely. */
+    val safeUntold: Boolean = false,
+    /** The planned return or SOS changed, and family does not see that yet. */
+    val planUnsent: Boolean = false,
+    /** The system stopped the updates. They go on once the app is opened. */
+    val stalled: Boolean = false,
+    /** The service says the link no longer works, though it was not turned off here. */
+    val ended: Boolean = false,
+)
+
+/**
+ * The safety watch: a timer on this phone, and if wanted a link with which family sees the last
+ * position on a web page. Only the last position is sent, never a route.
+ *
+ * @param api null in builds without the service: the watch is then only a timer.
+ */
+class WatchSessionRepository(
+    private val storage: WatchStorage,
+    private val api: FamilyWatchApi?,
+    private val apiUrl: String,
+    private val reminders: Reminders,
+    private val batteryPct: () -> Int? = { null },
+    private val timeZone: () -> String = { TimeZone.getDefault().id },
+    private val now: () -> Long = System::currentTimeMillis,
+    /** Never jumps, unlike [now]: a corrected clock must not make an old position look new. */
+    private val uptime: () -> Long = now,
+) {
+    interface Reminders {
+        fun schedule(session: WatchSession)
+        fun cancel()
+
+        /** Turns links off as soon as there is a connection, also when the app is closed. */
+        fun finishEndingsLater()
+    }
+
+    private val _activeSession = MutableStateFlow(storage.session)
     val activeSession: StateFlow<WatchSession?> = _activeSession.asStateFlow()
 
-    @Volatile private var lastPublishedAtMs: Long = 0L
-    @Volatile private var lastPublishedLat: Double? = null
-    @Volatile private var lastPublishedLon: Double? = null
-    @Volatile private var pendingOfflineLocation: WatchLastLocation? = null
-
-    val isFirebaseAvailable: Boolean
-        get() = runCatching { FirebaseApp.getApps(appContext).isNotEmpty() }.getOrDefault(false)
-
-    private fun loadSavedSession(): WatchSession? {
-        val raw = prefs.getString(KEY_ACTIVE_SESSION, null) ?: return null
-        return runCatching { json.decodeFromString<WatchSession>(raw) }.getOrNull()
-            ?.takeIf { it.isActive }
-    }
-
-    private fun persistSession(session: WatchSession?) {
-        _activeSession.value = session
-        prefs.edit().apply {
-            if (session == null) remove(KEY_ACTIVE_SESSION)
-            else putString(KEY_ACTIVE_SESSION, json.encodeToString(session))
-        }.apply()
-    }
-
-    private suspend fun ensureAuthUid(): String {
-        if (!isFirebaseAvailable) return "demo_local_uid"
-        val auth = FirebaseAuth.getInstance()
-        auth.currentUser?.let { return it.uid }
-        val anon = auth.signInAnonymously().await()
-        return anon.user?.uid ?: error("Anonymous sign-in failed")
-    }
-
-    private fun toRtdbMap(session: WatchSession): Map<String, Any?> {
-        val map = mutableMapOf<String, Any?>(
-            "ownerUid" to session.ownerUid,
-            "skierName" to session.skierName,
-            "resortId" to session.resortId,
-            "resortName" to session.resortName,
-            "status" to session.status,
-            "startedAtMs" to session.startedAtMs,
-            "expectedReturnAtMs" to session.expectedReturnAtMs,
-            "bufferMinutes" to session.bufferMinutes,
-            "note" to session.note,
-            "patrolPhone" to session.patrolPhone,
-            "endedAtMs" to session.endedAtMs,
-        )
-        session.lastLocation?.let { loc ->
-            map["lastLocation"] = toLocationMap(loc)
-        }
-        return map
-    }
-
-    private fun toLocationMap(loc: WatchLastLocation): Map<String, Any?> = mapOf(
-        "lat" to loc.lat,
-        "lon" to loc.lon,
-        "ele" to loc.ele,
-        "speedMps" to loc.speedMps,
-        "headingDeg" to loc.headingDeg,
-        "batteryPct" to loc.batteryPct,
-        "updatedAtMs" to loc.updatedAtMs,
+    private val _family = MutableStateFlow(
+        FamilySendState(
+            positionAtMs = storage.positionAtMs.takeIf { storage.session?.family != null },
+            removing = storage.endings.isNotEmpty(),
+            safeUntold = storage.endings.any { it.safe },
+        ),
     )
+    val family: StateFlow<FamilySendState> = _family.asStateFlow()
 
-    suspend fun startSession(
+    private val sending = Mutex()
+    private val ending = Mutex()
+
+    private class Fix(val location: WatchLastLocation, val atUptime: Long)
+
+    @Volatile private var lastFix: Fix? = null
+    private var sentFix = false
+    private var triedAtMs = 0L
+
+    /** The state at the last answer: anything else is news and goes out at once. */
+    private var sentSession: WatchSession? = null
+
+    val canShare: Boolean get() = api != null
+    val isSharing: Boolean get() = _activeSession.value?.family != null
+
+    fun shareUrl(): String? = _activeSession.value?.family?.url(apiUrl)
+
+    private fun save(session: WatchSession?) {
+        _activeSession.value = session
+        storage.session = session
+    }
+
+    @Synchronized
+    private fun change(edit: (WatchSession) -> WatchSession): WatchSession? {
+        val next = edit(_activeSession.value ?: return null)
+        save(next)
+        return next
+    }
+
+    fun startSession(
         skierName: String,
-        resortId: String?,
         resortName: String,
         expectedReturnAtMs: Long,
         bufferMinutes: Int,
         note: String,
-        initialLocation: WatchLastLocation? = null,
-    ): Result<WatchSession> = withContext(Dispatchers.IO) {
-        try {
-            val uid = ensureAuthUid()
-            val token = WatchSessionUtils.generateToken()
-            val now = System.currentTimeMillis()
-            val emergency = ResortEmergencyDirectory.lookup(resortId)
-            val session = WatchSession(
-                token = token,
-                ownerUid = uid,
-                skierName = skierName.trim().ifBlank { "Skier" },
-                resortId = resortId?.takeIf { it.isNotBlank() },
-                resortName = resortName.trim(),
-                status = WatchSession.STATUS_ACTIVE,
-                startedAtMs = now,
-                expectedReturnAtMs = expectedReturnAtMs,
-                bufferMinutes = bufferMinutes.coerceIn(5, 180),
-                note = note.trim().take(280),
-                patrolPhone = emergency.patrolPhone,
-                lastLocation = initialLocation,
-            )
-            if (isFirebaseAvailable) {
-                // Intentionally NO onDisconnect().removeValue() — lastLocation must survive signal loss.
-                FirebaseDatabase.getInstance()
-                    .getReference(RTDB_ROOT)
-                    .child(token)
-                    .setValue(toRtdbMap(session))
-                    .await()
-            }
-            sessionMutex.withLock {
-                lastPublishedAtMs = if (initialLocation != null) initialLocation.updatedAtMs else 0L
-                lastPublishedLat = initialLocation?.lat
-                lastPublishedLon = initialLocation?.lon
-                pendingOfflineLocation = null
-                persistSession(session)
-            }
-            WatchReminderScheduler.schedule(appContext, session)
-            Result.success(session)
-        } catch (ce: CancellationException) {
-            throw ce
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
-
-    suspend fun updateLocation(
-        location: WatchLastLocation,
-        force: Boolean = false,
-    ): Boolean = withContext(Dispatchers.IO) {
-        val currentToken = sessionMutex.withLock {
-            val current = _activeSession.value ?: return@withContext false
-            if (!current.isActive) return@withContext false
-
-            val elapsedMs = location.updatedAtMs - lastPublishedAtMs
-            val movedEnough = lastPublishedLat == null || lastPublishedLon == null ||
-                abs(location.lat - lastPublishedLat!!) > 0.00012 ||
-                abs(location.lon - lastPublishedLon!!) > 0.00012
-            if (!force && pendingOfflineLocation == null && elapsedMs < MIN_PUBLISH_INTERVAL_MS && !movedEnough) {
-                return@withContext false
-            }
-
-            persistSession(current.copy(lastLocation = location))
-            current.token
-        }
-
-        if (!isFirebaseAvailable) {
-            sessionMutex.withLock {
-                if (_activeSession.value?.token == currentToken && _activeSession.value?.isActive == true) {
-                    lastPublishedAtMs = location.updatedAtMs
-                    lastPublishedLat = location.lat
-                    lastPublishedLon = location.lon
-                    pendingOfflineLocation = null
-                }
-            }
-            return@withContext true
-        }
-
-        return@withContext try {
-            val payload = sessionMutex.withLock {
-                pendingOfflineLocation?.takeIf { it.updatedAtMs > location.updatedAtMs } ?: location
-            }
-            FirebaseDatabase.getInstance()
-                .getReference(RTDB_ROOT)
-                .child(currentToken)
-                .child("lastLocation")
-                .setValue(toLocationMap(payload))
-                .await()
-            sessionMutex.withLock {
-                if (_activeSession.value?.token == currentToken && _activeSession.value?.isActive == true) {
-                    lastPublishedAtMs = payload.updatedAtMs
-                    lastPublishedLat = payload.lat
-                    lastPublishedLon = payload.lon
-                    pendingOfflineLocation = null
-                }
-            }
-            true
-        } catch (ce: CancellationException) {
-            throw ce
-        } catch (_: Exception) {
-            // Cache latest fix while offline so it flushes immediately when connectivity resumes.
-            sessionMutex.withLock {
-                if (_activeSession.value?.token == currentToken && _activeSession.value?.isActive == true) {
-                    pendingOfflineLocation = location
-                }
-            }
-            false
-        }
-    }
-
-    fun getPendingOfflineLocation(): WatchLastLocation? = pendingOfflineLocation
-
-    suspend fun extendExpectedReturn(addMinutes: Int): Result<WatchSession> = withContext(Dispatchers.IO) {
-        val current = _activeSession.value
-            ?: return@withContext Result.failure(IllegalStateException("No active watch session"))
-        if (!current.isActive) {
-            return@withContext Result.failure(IllegalStateException("Watch session is not active"))
-        }
-        val now = System.currentTimeMillis()
-        val nextExpectedMs = WatchSessionUtils.computeExtendedReturnMs(
-            currentExpectedMs = current.expectedReturnAtMs,
-            nowMs = now,
-            addMinutes = addMinutes,
+        shareWithFamily: Boolean,
+        localeCode: String = "",
+    ): WatchSession {
+        end(safe = false)
+        val link = if (shareWithFamily && canShare) newLink() else null
+        val session = WatchSession(
+            token = FamilyLink.create().viewKey,
+            skierName = skierName.trim().ifBlank { "Skier" },
+            resortName = resortName.trim(),
+            startedAtMs = now(),
+            expectedReturnAtMs = expectedReturnAtMs,
+            bufferMinutes = bufferMinutes.coerceIn(5, 180),
+            note = note.trim().take(200),
+            localeCode = localeCode,
+            family = link,
         )
-        val updated = current.copy(expectedReturnAtMs = nextExpectedMs)
-        return@withContext try {
-            if (isFirebaseAvailable) {
-                FirebaseDatabase.getInstance()
-                    .getReference(RTDB_ROOT)
-                    .child(current.token)
-                    .updateChildren(mapOf("expectedReturnAtMs" to nextExpectedMs))
-                    .await()
-            }
-            val persisted = sessionMutex.withLock {
-                val latest = _activeSession.value
-                if (latest != null && latest.token == current.token && latest.isActive) {
-                    val merged = latest.copy(expectedReturnAtMs = nextExpectedMs)
-                    persistSession(merged)
-                    merged
-                } else {
-                    updated
-                }
-            }
-            WatchReminderScheduler.schedule(appContext, persisted, now)
-            Result.success(persisted)
-        } catch (ce: CancellationException) {
-            throw ce
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
+        save(session)
+        reminders.schedule(session)
+        return session
     }
 
-    suspend fun markSos(): Result<WatchSession> = updateStatus(WatchSession.STATUS_SOS, endedAtMs = null)
-
-    suspend fun markSafeReturned(): Result<WatchSession> {
-        val res = updateStatus(WatchSession.STATUS_SAFE_RETURNED, endedAtMs = System.currentTimeMillis())
-        if (res.isSuccess) {
-            sessionMutex.withLock {
-                pendingOfflineLocation = null
-                persistSession(null)
-            }
-            WatchReminderScheduler.cancel(appContext)
-        }
-        return res
+    /** Every link is new: one that was turned off never works again. */
+    private fun newLink(): FamilyLink {
+        sentSession = null
+        triedAtMs = 0
+        lastFix = null
+        sentFix = false
+        storage.positionAtMs = null
+        _family.update { FamilySendState(removing = it.removing, safeUntold = it.safeUntold) }
+        return FamilyLink.create()
     }
 
-    suspend fun stopAndDeleteSession(): Result<Unit> = withContext(Dispatchers.IO) {
-        val current = _activeSession.value ?: return@withContext Result.success(Unit)
-        return@withContext try {
-            if (isFirebaseAvailable) {
-                FirebaseDatabase.getInstance()
-                    .getReference(RTDB_ROOT)
-                    .child(current.token)
-                    .removeValue()
-                    .await()
-            }
-            sessionMutex.withLock {
-                pendingOfflineLocation = null
-                persistSession(null)
-            }
-            WatchReminderScheduler.cancel(appContext)
-            Result.success(Unit)
-        } catch (ce: CancellationException) {
-            throw ce
-        } catch (e: Exception) {
-            sessionMutex.withLock {
-                pendingOfflineLocation = null
-                persistSession(null)
-            }
-            WatchReminderScheduler.cancel(appContext)
-            Result.failure(e)
-        }
+    fun startSharing() {
+        if (!canShare || isSharing) return
+        val link = newLink()
+        change { it.copy(family = link) }
     }
 
-    private suspend fun updateStatus(newStatus: String, endedAtMs: Long?): Result<WatchSession> =
-        withContext(Dispatchers.IO) {
-            val current = _activeSession.value ?: return@withContext Result.failure(IllegalStateException("No active watch session"))
-            val updated = current.copy(status = newStatus, endedAtMs = endedAtMs)
-            return@withContext try {
-                if (isFirebaseAvailable) {
-                    val patch = mutableMapOf<String, Any?>(
-                        "status" to newStatus,
-                    )
-                    if (endedAtMs != null) patch["endedAtMs"] = endedAtMs
-                    FirebaseDatabase.getInstance()
-                        .getReference(RTDB_ROOT)
-                        .child(current.token)
-                        .updateChildren(patch)
-                        .await()
+    /** The timer goes on; the link stops working and the position is deleted. */
+    suspend fun stopSharing() {
+        dropLink()
+        finishEndings()
+    }
+
+    /** The part of [stopSharing] that needs no connection. The rest follows on its own when there is one. */
+    fun dropLink() {
+        queueEnding(safe = false)
+        change { it.copy(family = null, status = WatchSession.STATUS_ACTIVE) }
+    }
+
+    /** Ends the watch on this phone at once; [finishEndings] then tells the service. [safe]: family sees "back safely". */
+    fun end(safe: Boolean) {
+        queueEnding(safe)
+        save(null)
+        reminders.cancel()
+    }
+
+    /** Written down before the session forgets its link, so that the position is deleted whatever happens next. */
+    @Synchronized
+    private fun queueEnding(safe: Boolean) {
+        val session = _activeSession.value ?: return
+        val link = session.family ?: return
+        storage.endings += WatchEnding(link, safe, now(), session.skierName)
+        lastFix = null
+        storage.positionAtMs = null
+        _family.value = FamilySendState(removing = true, safeUntold = storage.endings.any { it.safe })
+        reminders.finishEndingsLater()
+    }
+
+    /** @return false when some links still have to be turned off. */
+    suspend fun finishEndings(): Boolean = ending.withLock {
+        for (item in storage.endings) {
+            // By then the service has deleted it on its own.
+            val done = now() - item.sinceMs > ENDING_TTL_MS || try {
+                api?.end(item.family, item.safe, item.name)
+                true
+            } catch (e: FamilyWatchException) {
+                e.problem == FamilyWatchException.Problem.ENDED
+            }
+            if (done) synchronized(this) { storage.endings = storage.endings.filter { it.family != item.family } }
+        }
+        val left = storage.endings
+        val done = left.isEmpty()
+        _family.update { it.copy(removing = !done, safeUntold = left.any { item -> item.safe }) }
+        done
+    }
+
+    fun extendExpectedReturn(addMinutes: Int): WatchSession? = change {
+        // The service takes at most a day ahead.
+        val next = WatchSessionUtils.computeExtendedReturnMs(it.expectedReturnAtMs, now(), addMinutes)
+        it.copy(expectedReturnAtMs = minOf(next, now() + MAX_AHEAD_MS))
+    }?.also(reminders::schedule)
+
+    fun setSos(on: Boolean): WatchSession? =
+        change { it.copy(status = if (on) WatchSession.STATUS_SOS else WatchSession.STATUS_ACTIVE) }
+
+    /** Keeps the fix for the next upload. Positions from before sharing began, such as at the hotel, are not sent. */
+    fun updateLocation(location: WatchLastLocation) {
+        if (!isSharing || now() - location.updatedAtMs > MAX_FIRST_FIX_AGE_MS) return
+        val last = lastFix
+        if (last?.location?.updatedAtMs == location.updatedAtMs) return
+        val at = uptime() - (now() - location.updatedAtMs).coerceAtLeast(0)
+        if (last == null || last.atUptime < at) lastFix = Fix(location, at)
+    }
+
+    /** The service that sends positions runs, or could not be started. */
+    fun setStalled(stalled: Boolean) = _family.update { it.copy(stalled = stalled && isSharing) }
+
+    /**
+     * Sends what family should see, if it is time: every minute, and at once when the plan changed or the
+     * first position is in. Call it often. Nothing is sent for a watch that is only a timer.
+     */
+    suspend fun sync() {
+        val api = api ?: return
+        if (storage.endings.isNotEmpty() && !ending.isLocked) finishEndings()
+        sending.withLock {
+            val session = _activeSession.value ?: return
+            val link = session.family ?: return
+            // Not while asking for help: the service keeps that visible for as long as this phone gets through.
+            if (!session.isSos && now() - session.expectedReturnAtMs >= KEEP_MS) {
+                stopSharing()
+                return
+            }
+            val fix = lastFix
+            val state = _family.value
+            val news = session != sentSession || (fix != null && !sentFix)
+            val waited = now() - triedAtMs
+            if (waited in 0 until (if (news || state.failing) RETRY_MS else SEND_EVERY_MS) && triedAtMs != 0L) return
+            triedAtMs = now()
+            try {
+                api.send(
+                    link,
+                    FamilyWatchUpdate(
+                        name = session.skierName,
+                        note = session.note,
+                        timeZone = timeZone(),
+                        dueInMs = session.expectedReturnAtMs - now(),
+                        graceMinutes = session.bufferMinutes,
+                        sos = session.isSos,
+                        batteryPct = batteryPct(),
+                        location = fix?.location,
+                        locationAgeMs = fix?.let { (uptime() - it.atUptime).coerceIn(0, KEEP_MS) } ?: 0,
+                    ),
+                )
+                if (_activeSession.value?.family != link) return
+                sentSession = session
+                if (fix != null) {
+                    sentFix = true
+                    storage.positionAtMs = fix.location.updatedAtMs
                 }
-                val result = sessionMutex.withLock {
-                    val latest = _activeSession.value
-                    if (updated.isActive && latest != null && latest.token == current.token && latest.isActive) {
-                        val merged = latest.copy(status = newStatus, endedAtMs = endedAtMs)
-                        persistSession(merged)
-                        merged
-                    } else {
-                        updated
-                    }
-                }
-                Result.success(result)
-            } catch (ce: CancellationException) {
-                throw ce
-            } catch (e: Exception) {
-                Result.failure(e)
+                // Without a new position family still sees the one before.
+                _family.update { it.copy(sentAtMs = now(), positionAtMs = storage.positionAtMs, failing = false, planUnsent = false) }
+            } catch (e: FamilyWatchException) {
+                if (_activeSession.value?.family != link) return
+                val ended = e.problem == FamilyWatchException.Problem.ENDED
+                if (ended) change { it.copy(family = null) }
+                _family.update { it.copy(failing = true, ended = ended, planUnsent = !ended && sentSession != null && session != sentSession) }
             }
         }
-
-    fun buildShareUrl(session: WatchSession = _activeSession.value ?: error("No active session")): String {
-        return WatchSessionUtils.buildWatchShareUrl(
-            baseUrl = DEFAULT_WATCH_WEB_BASE_URL,
-            resortId = session.resortId,
-            token = session.token,
-        )
     }
 
     companion object {
-        const val RTDB_ROOT = "watchSessions"
-        const val MIN_PUBLISH_INTERVAL_MS = 15_000L
-        private const val PREFS_NAME = "ski_resort_watch_session"
-        private const val KEY_ACTIVE_SESSION = "active_watch_session_json"
+        const val SEND_EVERY_MS = 60_000L
+        const val RETRY_MS = 15_000L
+
+        /** As on the service: how long after the planned return the link keeps working. */
+        const val KEEP_MS = 24 * 60 * 60_000L
+        private const val MAX_AHEAD_MS = KEEP_MS - 60_000L
+        private const val MAX_FIRST_FIX_AGE_MS = 2 * 60_000L
+        private const val ENDING_TTL_MS = 2 * KEEP_MS
 
         @Volatile private var instance: WatchSessionRepository? = null
 
         fun getInstance(context: Context): WatchSessionRepository {
+            val appContext = context.applicationContext
             return instance ?: synchronized(this) {
-                instance ?: WatchSessionRepository(context).also { instance = it }
+                instance ?: WatchSessionRepository(
+                    storage = DeviceWatchStorage(appContext),
+                    api = BuildConfig.TEAM_API_URL.takeIf { it.isNotEmpty() }?.let(::FamilyWatchClient),
+                    apiUrl = BuildConfig.TEAM_API_URL,
+                    reminders = object : Reminders {
+                        override fun schedule(session: WatchSession) = WatchReminderScheduler.schedule(appContext, session)
+                        override fun cancel() = WatchReminderScheduler.cancel(appContext)
+                        override fun finishEndingsLater() = WatchEndingWorker.schedule(appContext)
+                    },
+                    batteryPct = { readDeviceBatteryPct(appContext) },
+                    uptime = SystemClock::elapsedRealtime,
+                ).also { instance = it }
             }
         }
     }

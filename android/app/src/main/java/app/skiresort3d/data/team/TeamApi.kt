@@ -154,41 +154,51 @@ class TeamApiClient(private val baseUrl: String) : TeamApi {
     }
 
     private suspend fun send(method: String, path: String, token: String?, body: JsonObject?): ByteArray =
-        runInterruptible(Dispatchers.IO) {
-            val connection = URL("$baseUrl/$path").openConnection() as HttpURLConnection
-            try {
-                connection.requestMethod = method
-                connection.connectTimeout = 10_000
-                connection.readTimeout = 15_000
-                connection.useCaches = false
-                connection.instanceFollowRedirects = false
-                if (token != null) connection.setRequestProperty("Authorization", "Bearer $token")
-                if (body != null) {
-                    connection.doOutput = true
-                    connection.setRequestProperty("Content-Type", "application/json")
-                    connection.outputStream.use { it.write(body.toString().encodeToByteArray()) }
-                }
-                val status = connection.responseCode
-                if (status in 200..299) return@runInterruptible connection.inputStream.use { it.readBytes() }
-                val text = connection.errorStream?.use { it.readBytes().decodeToString() }.orEmpty()
-                throw TeamApiException(problemOf(text))
-            } catch (e: IOException) {
-                throw TeamApiException(TeamProblem.OFFLINE)
-            } finally {
-                connection.disconnect()
-            }
-        }
+        callService("$baseUrl/$path", method, token, body) { TeamApiException(problemOf(it)) }
 
-    /** Only trusts refusals that come from the service itself, never from a Wi-Fi sign-in page. */
-    private fun problemOf(text: String): TeamProblem {
-        val code = runCatching { json.decodeFromString<Map<String, String>>(text)["error"] }.getOrNull()
-        return when (code) {
-            null, "server_error", "try_again" -> TeamProblem.OFFLINE
-            "not_member" -> TeamProblem.NOT_MEMBER
-            "team_not_found" -> TeamProblem.TEAM_NOT_FOUND
-            "team_full" -> TeamProblem.TEAM_FULL
-            "slow_down" -> TeamProblem.SLOW_DOWN
-            else -> TeamProblem.FAILED
+    private fun problemOf(code: String?): TeamProblem = when (code) {
+        null, "server_error", "try_again" -> TeamProblem.OFFLINE
+        "not_member" -> TeamProblem.NOT_MEMBER
+        "team_not_found" -> TeamProblem.TEAM_NOT_FOUND
+        "team_full" -> TeamProblem.TEAM_FULL
+        "slow_down" -> TeamProblem.SLOW_DOWN
+        else -> TeamProblem.FAILED
+    }
+}
+
+/**
+ * One call to the service in `/server`.
+ *
+ * @param failure makes the exception from the service's own error code. The code is null without a
+ * connection, or when something else answered, such as a Wi-Fi sign-in page.
+ */
+internal suspend fun callService(
+    url: String,
+    method: String,
+    token: String?,
+    body: JsonObject?,
+    failure: (code: String?) -> Exception,
+): ByteArray = runInterruptible(Dispatchers.IO) {
+    val connection = URL(url).openConnection() as HttpURLConnection
+    try {
+        connection.requestMethod = method
+        connection.connectTimeout = 10_000
+        connection.readTimeout = 15_000
+        connection.useCaches = false
+        connection.instanceFollowRedirects = false
+        if (token != null) connection.setRequestProperty("Authorization", "Bearer $token")
+        if (body != null) {
+            connection.doOutput = true
+            connection.setRequestProperty("Content-Type", "application/json")
+            connection.outputStream.use { it.write(body.toString().encodeToByteArray()) }
         }
+        val status = connection.responseCode
+        if (status in 200..299) return@runInterruptible connection.inputStream.use { it.readBytes() }
+        val text = connection.errorStream?.use { it.readBytes().decodeToString() }.orEmpty()
+        throw failure(runCatching { Json.decodeFromString<Map<String, String>>(text)["error"] }.getOrNull())
+    } catch (e: IOException) {
+        throw failure(null)
+    } finally {
+        connection.disconnect()
     }
 }

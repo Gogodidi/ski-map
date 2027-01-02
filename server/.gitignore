@@ -2,3 +2,4 @@ node_modules/
 .azurite/
 local.settings.json
 *.zip
+family/maps/

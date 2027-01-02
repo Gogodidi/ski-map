@@ -89,16 +89,7 @@ final class TeamApiClient: TeamApi {
 
     init(baseURL: URL = TeamConfig.apiBaseURL, session: URLSession? = nil) {
         self.baseURL = baseURL
-        if let session {
-            self.session = session
-        } else {
-            // Nothing about teammates is written to the disk cache.
-            let config = URLSessionConfiguration.ephemeral
-            config.timeoutIntervalForRequest = 15
-            config.timeoutIntervalForResource = 30
-            config.waitsForConnectivity = false
-            self.session = URLSession(configuration: config)
-        }
+        self.session = session ?? ServiceCall.privateSession()
     }
 
     private struct ProfileBody: Encodable {
@@ -127,7 +118,6 @@ final class TeamApiClient: TeamApi {
     private struct JoinBody: Encodable { let profile: ProfileBody }
     private struct SyncBody: Encodable { let location: TeamPositionUpload?; let share: Int? }
     private struct MemberBody: Encodable { let memberId: String }
-    private struct ErrorBody: Decodable { let error: String }
 
     func create(teamName: String, profile: TeamProfile) async throws -> TeamSnapshot {
         try await snapshot("POST", "teams", body: CreateBody(name: teamName, profile: ProfileBody(profile)))
@@ -191,33 +181,49 @@ final class TeamApiClient: TeamApi {
     }
 
     private func send(_ method: String, _ path: String, token: String?, body: Data?) async throws -> Data {
-        var request = URLRequest(url: baseURL.appendingPathComponent(path))
+        do {
+            return try await ServiceCall.send(method, baseURL.appendingPathComponent(path), token: token, body: body, session: session)
+        } catch let refusal as ServiceCall.Failure {
+            switch refusal.code {
+            case nil, "server_error", "try_again": throw TeamApiError.offline
+            case "not_member": throw TeamApiError.notMember
+            case "team_not_found": throw TeamApiError.teamNotFound
+            case "team_full": throw TeamApiError.teamFull
+            case "slow_down": throw TeamApiError.slowDown
+            case let code?: throw TeamApiError.other(code)
+            }
+        }
+    }
+}
+
+/// One call to the service in /server.
+enum ServiceCall {
+    /// `code` is the service's own error. It is nil without a connection, or when something else
+    /// answered, such as a captive portal: only refusals from the service itself are trusted.
+    struct Failure: Error, Equatable { let code: String? }
+
+    private struct ErrorBody: Decodable { let error: String }
+
+    /// Nothing about people's positions is written to the disk cache.
+    static func privateSession() -> URLSession {
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = 15
+        config.timeoutIntervalForResource = 30
+        config.waitsForConnectivity = false
+        return URLSession(configuration: config)
+    }
+
+    static func send(_ method: String, _ url: URL, token: String?, body: Data?, session: URLSession) async throws -> Data {
+        var request = URLRequest(url: url)
         request.httpMethod = method
         request.httpBody = body
         if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
 
-        let data: Data
-        let response: URLResponse
-        do {
-            (data, response) = try await session.data(for: request)
-        } catch {
-            throw TeamApiError.offline
+        guard let (data, response) = try? await session.data(for: request), let http = response as? HTTPURLResponse else {
+            throw Failure(code: nil)
         }
-        guard let http = response as? HTTPURLResponse else { throw TeamApiError.offline }
         if (200...299).contains(http.statusCode) { return data }
-
-        // Only trust refusals that come from the service itself, never from a captive portal.
-        guard let code = (try? JSONDecoder().decode(ErrorBody.self, from: data))?.error else {
-            throw TeamApiError.offline
-        }
-        switch code {
-        case "not_member": throw TeamApiError.notMember
-        case "team_not_found": throw TeamApiError.teamNotFound
-        case "team_full": throw TeamApiError.teamFull
-        case "slow_down": throw TeamApiError.slowDown
-        case "server_error", "try_again": throw TeamApiError.offline
-        default: throw TeamApiError.other(code)
-        }
+        throw Failure(code: (try? JSONDecoder().decode(ErrorBody.self, from: data))?.error)
     }
 }

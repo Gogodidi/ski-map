@@ -103,7 +103,7 @@ final class ActivityFormatTests: XCTestCase {
     func testBleStateLabelIsLocalized() {
         let zh = AppStrings(code: "zh-TW")
         XCTAssertEqual(zh.watchReminderBody("野雪"), "「野雪」的時間到了。請確認你平安，或延長時間。")
-        XCTAssertTrue(zh.watchPrivacyNote.contains("不會把位置傳給家人"))
+        XCTAssertTrue(zh.watchPrivacyNote.contains("沒有給家人連結時，不會傳出位置"))
         XCTAssertEqual(zh.bleStateLabel("poweredOn"), "藍牙已開啟")
         XCTAssertEqual(zh.bleStateLabel("something-new"), "無法使用藍牙")
         XCTAssertEqual(AppStrings(code: "en").recordsRunsCount(1), "1 run")

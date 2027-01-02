@@ -1,6 +1,7 @@
 // End-to-end check of a running service: node smoke-test.mjs https://<host>/api
 // Uses made-up people and deletes the team when done.
 import assert from 'node:assert/strict';
+import { createHash, randomBytes } from 'node:crypto';
 
 const base = process.argv[2].replace(/\/$/, '');
 const call = async (method, path, token, body) => {
@@ -12,7 +13,7 @@ const call = async (method, path, token, body) => {
   });
   const buf = Buffer.from(await res.arrayBuffer());
   const json = res.headers.get('content-type')?.includes('json') && buf.length ? JSON.parse(buf) : null;
-  console.log(`${res.status} ${method} ${path.replace(/teams\/\w{6}/, 'teams/······')} ${Date.now() - started} ms`);
+  console.log(`${res.status} ${method} ${path.replace(/teams\/\w{6}/, 'teams/······').replace(/watch\/\w+/, 'watch/…')} ${Date.now() - started} ms`);
   return { status: res.status, json, buf };
 };
 // 192 x 192 according to its header.
@@ -42,4 +43,23 @@ try {
   assert.equal((await call('DELETE', team, a.token)).status, 204);
 }
 assert.equal((await call('POST', `${team}/sync`, a.token, {})).status, 401);
+
+// The page for family.
+const page = await fetch(`${base}/family`);
+assert.equal(page.status, 200);
+assert.match(page.headers.get('content-security-policy'), /default-src 'none'/);
+assert.equal(page.headers.get('referrer-policy'), 'no-referrer');
+const viewKey = randomBytes(16).toString('base64url');
+const owner = randomBytes(32).toString('base64url');
+const watch = `watch/${createHash('sha256').update(viewKey).digest('hex')}`;
+const state = { name: 'Smoke', note: '', tz: 'Europe/Paris', dueInMs: 3_600_000, graceMin: 30, sos: false };
+try {
+  assert.equal((await call('PUT', watch, owner, { ...state, location: { lat: 45.57, lon: 6.83, ageMs: 0 } })).status, 200);
+  assert.equal((await call('GET', 'watch', viewKey)).json.location.lat, 45.57);
+  for (const token of [null, owner, 'x'.repeat(22)]) assert.notEqual((await call('GET', 'watch', token)).status, 200);
+  assert.equal((await call('PUT', watch, viewKey, state)).status, 401);
+} finally {
+  assert.equal((await call('POST', `${watch}/end`, owner, { safe: false })).status, 204);
+}
+assert.ok(!(await call('GET', 'watch', viewKey)).buf.includes('45.57'));
 console.log('OK');
