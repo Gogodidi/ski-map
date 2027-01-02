@@ -29,6 +29,7 @@ struct TripInvitation: Identifiable, Equatable {
 final class TripsModel: ObservableObject {
     @Published var path: [TripPage] = []
     @Published private(set) var trips: [SavedTrip] = []
+    @Published private(set) var sharing = ScoreSharing(isOn: true, isExplained: false)
     @Published private(set) var isBusy = false
     @Published private(set) var isOffline = false
     @Published var problem: TeamApiError?
@@ -60,6 +61,7 @@ final class TripsModel: ObservableObject {
         ownStays = storage.ownStays.flatMap { try? JSONDecoder().decode([String: TripPlace].self, from: $0) } ?? [:]
         added = storage.added.flatMap { try? JSONDecoder().decode([String: AddedDay].self, from: $0) } ?? [:]
         store.$trips.assign(to: &$trips)
+        store.$sharing.assign(to: &$sharing)
     }
 
     func trip(_ id: String?) -> SavedTrip? { trips.first { $0.id == id } }
@@ -99,15 +101,22 @@ final class TripsModel: ObservableObject {
             let id = try await self.store.create(name: name, dates: dates)
             self.path = [.trip(id)]
             onDone(id)
-            await self.loadPhotos()
+            await self.entered()
         }
     }
 
     func join(code: String) {
         run {
             self.path = [.trip(try await self.store.join(code: code))]
-            await self.loadPhotos()
+            await self.entered()
         }
+    }
+
+    private func entered() async {
+        // The page before this one said what the others get to see.
+        store.scoresExplained()
+        await sendScores()
+        await loadPhotos()
     }
 
     func change(_ id: String, name: String, dates: TripDates) {
@@ -125,15 +134,10 @@ final class TripsModel: ObservableObject {
         run { try await self.store.saveLodging(id, place: place, date: date) }
     }
 
-    func joinLeaderboard(_ id: String) {
-        run {
-            guard let trip = self.store.trip(id) else { return }
-            try await self.store.joinLeaderboard(id, days: trip.scores(tracks: self.tracks ?? [], added: self.added))
-        }
-    }
-
-    func leaveLeaderboard(_ id: String) {
-        run { try await self.store.leaveLeaderboard(id) }
+    /// The choice holds for every trip. Without a signal, what was shared is taken down as soon as there is one.
+    func shareScores(_ on: Bool) {
+        store.scoresExplained(on: on)
+        Task { if await !sendScores() { problem = .offline } }
     }
 
     func tracksChanged(_ tracks: [TrackRecord]) {
@@ -142,9 +146,12 @@ final class TripsModel: ObservableObject {
     }
 
     /// Also when the app comes to the front: what was recorded without a signal goes out then.
-    func sendScores() async {
-        guard let tracks, store.trips.contains(where: \.takesPart) else { return }
-        await store.sendScores { $0.scores(tracks: tracks, added: self.added) }
+    @discardableResult
+    func sendScores() async -> Bool {
+        guard !store.trips.isEmpty else { return true }
+        // Turning it off must not wait for the recordings.
+        guard tracks != nil || !store.sharing.isOn else { return true }
+        return await store.syncScores { $0.scores(tracks: self.tracks ?? [], added: self.added, today: .today) }
     }
 
     func removeMember(_ id: String, memberId: String) {

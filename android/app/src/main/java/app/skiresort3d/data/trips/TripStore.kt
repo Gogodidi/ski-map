@@ -14,7 +14,12 @@ import kotlinx.serialization.json.Json
 
 interface TripStorage {
     var trips: String?
+    var shareScores: Boolean
+    var scoresExplained: Boolean
 }
+
+/** Whoever is in a trip shares totals with the others in it, once they have been told, unless they turn it off. */
+data class ScoreSharing(val on: Boolean, val explained: Boolean)
 
 /** App-private and left out of backups, like the team: whoever has the token is that member. */
 class DeviceTripStorage(context: Context) : TripStorage {
@@ -22,6 +27,12 @@ class DeviceTripStorage(context: Context) : TripStorage {
     override var trips: String?
         get() = prefs.getString("trips", null)
         set(value) = prefs.edit().putString("trips", value).apply()
+    override var shareScores: Boolean
+        get() = prefs.getBoolean("share_scores", true)
+        set(value) = prefs.edit().putBoolean("share_scores", value).apply()
+    override var scoresExplained: Boolean
+        get() = prefs.getBoolean("scores_explained", false)
+        set(value) = prefs.edit().putBoolean("scores_explained", value).apply()
 }
 
 /**
@@ -40,6 +51,15 @@ class TripStore(
         storage.trips?.let { runCatching { json.decodeFromString(type, it) }.getOrNull() }.orEmpty().filter { it.snapshot.trip != null },
     )
     val trips: StateFlow<List<SavedTrip>> = _trips.asStateFlow()
+    private val _sharing = MutableStateFlow(ScoreSharing(storage.shareScores, storage.scoresExplained))
+    val sharing: StateFlow<ScoreSharing> = _sharing.asStateFlow()
+
+    /** @param on null leaves it as it is: the person has only read what is shared. */
+    fun scoresExplained(on: Boolean? = null) {
+        on?.let { storage.shareScores = it }
+        storage.scoresExplained = true
+        _sharing.value = ScoreSharing(storage.shareScores, explained = true)
+    }
 
     fun trip(id: String?): SavedTrip? = _trips.value.firstOrNull { it.id == id }
 
@@ -107,22 +127,26 @@ class TripStore(
         else api.saveLodging(it, me.stay, if (place == null) me.stays - date else me.stays + (date to place))
     }
 
-    suspend fun joinLeaderboard(id: String, days: Map<String, DayScore>) = update(id) { api.saveScores(it, days, join = true) }
-
-    suspend fun leaveLeaderboard(id: String) = update(id) { api.deleteScores(it) }
-
-    /** Sends this phone's totals where they changed and the person takes part. What fails is sent the next time. */
-    suspend fun sendScores(daysOf: (SavedTrip) -> Map<String, DayScore>) = calls.withLock {
+    /**
+     * Brings what the service has in line with this phone: the totals where they changed, or nothing when
+     * sharing is off. What fails is done the next time.
+     * @return false when something failed
+     */
+    suspend fun syncScores(scoresOf: (SavedTrip) -> TripScores): Boolean = calls.withLock {
+        var done = true
         for (trip in _trips.value) {
-            val sent = trip.me?.scores ?: continue
-            val days = daysOf(trip)
-            if (days == sent) continue
+            val (on, explained) = _sharing.value
+            val sent = trip.me?.let { me -> me.scores?.let { TripScores(it, me.seasons) } }
+            val scores = if (on && explained) scoresOf(trip) else null
+            if (scores == sent || (scores == null && on)) continue
             try {
-                put(trip, api.saveScores(trip, days, join = false))
+                put(trip, if (scores == null) api.deleteScores(trip) else api.saveScores(trip, scores, join = sent == null))
             } catch (_: TeamApiException) {
                 // A trip that is gone is dropped by the next refresh, which also tells the person.
+                done = false
             }
         }
+        done
     }
 
     suspend fun removeMember(id: String, memberId: String) = update(id) {

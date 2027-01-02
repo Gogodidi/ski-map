@@ -58,18 +58,50 @@ data class TripDay(
     val rev: Int = 0,
 )
 
-/** The totals of one day on the leaderboard, vertical in metres. What was filled in by hand stays apart. */
+/**
+ * Totals for the leaderboard, of one day or added up: metres, seconds and km/h. What was filled in by hand
+ * stays apart. Speed and altitude are the highest, not a sum.
+ */
 @Serializable
-data class DayScore(val runs: Int = 0, val drop: Int = 0, val addedRuns: Int = 0, val addedDrop: Int = 0) {
-    operator fun plus(other: DayScore) =
-        DayScore(runs + other.runs, drop + other.drop, addedRuns + other.addedRuns, addedDrop + other.addedDrop)
+data class DayScore(
+    val runs: Int = 0,
+    val drop: Int = 0,
+    val distance: Int = 0,
+    val time: Int = 0,
+    val speed: Double = 0.0,
+    val altitude: Int = 0,
+    val addedRuns: Int = 0,
+    val addedDrop: Int = 0,
+    /** Days with a recording, where more than one is added up. */
+    val days: Int = 0,
+) {
+    operator fun plus(other: DayScore) = DayScore(
+        runs + other.runs,
+        drop + other.drop,
+        distance + other.distance,
+        time + other.time,
+        maxOf(speed, other.speed),
+        maxOf(altitude, other.altitude),
+        addedRuns + other.addedRuns,
+        addedDrop + other.addedDrop,
+        days + other.days,
+    )
 
+    val isRecorded: Boolean get() = runs > 0 || drop > 0 || distance > 0 || time > 0
+
+    /** The service takes no more than this for a day. */
     companion object {
-        /** The service takes no more than this for a day. */
         const val MAX_RUNS = 500
         const val MAX_DROP_M = 50_000
+        const val MAX_DISTANCE_M = 500_000
+        const val MAX_TIME_SEC = 86_400
+        const val MAX_SPEED_KMH = 250.0
+        const val MAX_ALTITUDE_M = 9_000
     }
 }
+
+/** What one phone shares: by date for the trip, and by the year a season starts in. */
+data class TripScores(val days: Map<String, DayScore> = emptyMap(), val seasons: Map<String, DayScore> = emptyMap())
 
 /** What the service in `/server` knows about a trip. */
 @Serializable
@@ -96,8 +128,10 @@ data class TripSnapshot(
         val photo: String = "",
         val stay: TripPlace? = null,
         val stays: Map<String, TripPlace> = emptyMap(),
-        /** By date. null: does not take part in the leaderboard. */
+        /** By date. null: does not share any. */
         val scores: Map<String, DayScore>? = null,
+        /** By the year the season starts in. */
+        val seasons: Map<String, DayScore> = emptyMap(),
     ) {
         fun stayOn(date: LocalDate): TripPlace? = stays[date.toString()] ?: stay
     }

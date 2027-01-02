@@ -65,6 +65,7 @@ import app.skiresort3d.data.model.UnitSystem
 import app.skiresort3d.data.trips.AddedDay
 import app.skiresort3d.data.trips.AddedDays
 import app.skiresort3d.data.trips.SavedTrip
+import app.skiresort3d.data.trips.ScoreSharing
 import app.skiresort3d.data.trips.TripRoute
 import app.skiresort3d.data.trips.TripSnapshot
 import app.skiresort3d.data.trips.stopNames
@@ -94,8 +95,7 @@ internal interface TripActions {
     fun openTrack(track: TrackEntity)
     fun shareLocation()
     fun removeMember(member: TripSnapshot.Member)
-    fun joinLeaderboard()
-    fun leaveLeaderboard()
+    fun shareScores(on: Boolean)
     fun leave(delete: Boolean)
 }
 
@@ -108,6 +108,7 @@ internal fun TripScreen(
     /** Filled in by hand, by [AddedDays.key]. */
     added: Map<String, AddedDay>,
     photos: Map<String, ByteArray>,
+    sharing: ScoreSharing,
     busy: Boolean,
     offline: Boolean,
     /** Positions are shared with these people now, or can be with the switch in Team. */
@@ -155,7 +156,7 @@ internal fun TripScreen(
                 }
             }
             if (trip.hasLeaderboard) item(key = "leaderboard") {
-                LeaderboardPanel(trip, photos, today, busy, unitSystem, localeCode, t, actions::joinLeaderboard, actions::leaveLeaderboard)
+                LeaderboardPanel(trip, photos, sharing, today, unitSystem, localeCode, t, actions::shareScores)
             }
             item(key = "people") { People(trip, photos, busy, t, actions) }
             items(trip.dates, key = { it.toString() }) { date ->

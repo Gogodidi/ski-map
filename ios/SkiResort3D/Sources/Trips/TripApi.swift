@@ -13,8 +13,8 @@ protocol TripApi: AnyObject {
     func change(_ trip: SavedTrip, name: String, dates: TripDates) async throws -> TripSnapshot
     func saveDay(_ trip: SavedTrip, date: CalendarDay, day: TripDay) async throws -> TripSnapshot
     func saveLodging(_ trip: SavedTrip, stay: TripPlace?, days: [String: TripPlace]) async throws -> TripSnapshot
-    /// - Parameter join: starts taking part in the leaderboard; otherwise only someone who takes part is updated.
-    func saveScores(_ trip: SavedTrip, days: [String: DayScore], join: Bool) async throws -> TripSnapshot
+    /// - Parameter join: starts sharing; otherwise only someone who shares is updated.
+    func saveScores(_ trip: SavedTrip, _ scores: TripScores, join: Bool) async throws -> TripSnapshot
     func deleteScores(_ trip: SavedTrip) async throws -> TripSnapshot
     func updateProfile(_ trip: SavedTrip, profile: TeamProfile) async throws
     func leave(_ trip: SavedTrip) async throws
@@ -34,7 +34,7 @@ final class TripApiClient: TripApi {
     private struct CreateBody: Encodable { let name: String; let profile: TeamApiClient.ProfileBody; let trip: TripDates }
     private struct ProfileOnly: Encodable { let profile: TeamApiClient.ProfileBody }
 
-    private struct ScoresBody: Encodable { let days: [String: DayScore]; let join: Bool }
+    private struct ScoresBody: Encodable { let days: [String: DayScore]; let seasons: [String: DayScore]; let join: Bool }
 
     private struct ChangeBody: Encodable {
         let name: String
@@ -93,8 +93,8 @@ final class TripApiClient: TripApi {
         try await call("PUT", "teams/\(t.id)/me/lodging", token: t.token, body: LodgingBody(stay: stay, days: days))
     }
 
-    func saveScores(_ t: SavedTrip, days: [String: DayScore], join: Bool) async throws -> TripSnapshot {
-        try await call("PUT", "teams/\(t.id)/me/scores", token: t.token, body: ScoresBody(days: days, join: join))
+    func saveScores(_ t: SavedTrip, _ scores: TripScores, join: Bool) async throws -> TripSnapshot {
+        try await call("PUT", "teams/\(t.id)/me/scores", token: t.token, body: ScoresBody(days: scores.days, seasons: scores.seasons, join: join))
     }
 
     func deleteScores(_ t: SavedTrip) async throws -> TripSnapshot {

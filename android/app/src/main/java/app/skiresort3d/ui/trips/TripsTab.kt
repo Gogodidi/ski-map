@@ -120,6 +120,7 @@ fun TripsTab(
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val offline by viewModel.offline.collectAsStateWithLifecycle()
     val photos by viewModel.photos.collectAsStateWithLifecycle()
+    val sharing by viewModel.scoreSharing.collectAsStateWithLifecycle()
     val invitation by viewModel.invitation.collectAsStateWithLifecycle()
     val ownStays by viewModel.ownStays.collectAsStateWithLifecycle()
     val added by viewModel.added.collectAsStateWithLifecycle()
@@ -176,6 +177,7 @@ fun TripsTab(
             tracks = tracks,
             added = added,
             photos = photos,
+            sharing = sharing,
             busy = busy,
             offline = offline,
             isTeam = teamId == trip.id,
@@ -205,15 +207,14 @@ fun TripsTab(
                     if (teamId == trip.id) onOpenTeam() else viewModel.shareLocationWith(trip, onOpenTeam)
                 }
                 override fun removeMember(member: TripSnapshot.Member) { viewModel.removeMember(trip.id, member.id) }
-                override fun joinLeaderboard() = viewModel.joinLeaderboard(trip)
-                override fun leaveLeaderboard() = viewModel.leaveLeaderboard(trip.id)
+                override fun shareScores(on: Boolean) = viewModel.shareScores(on)
                 override fun leave(delete: Boolean) { viewModel.leave(trip.id, delete) }
             },
             modifier = modifier,
         )
         if (inviting) InviteDialog(trip, t, { inviting = false }) { shareTrip(context, trip, localeCode, t) }
         if (editing) {
-            TripForm(trip, resorts, trip.resortId, today, localeCode, t, { editing = false }) { name, dates ->
+            TripForm(trip, resorts, trip.resortId, today, sharing.on, localeCode, t, { editing = false }) { name, dates ->
                 editing = false
                 viewModel.change(trip.id, name, dates)
             }
@@ -238,7 +239,7 @@ fun TripsTab(
     }
 
     if (creating) {
-        TripForm(null, resorts, suggestedResortId, today, localeCode, t, { creating = false }) { name, dates ->
+        TripForm(null, resorts, suggestedResortId, today, sharing.on, localeCode, t, { creating = false }) { name, dates ->
             creating = false
             // The next step is always to get the others in.
             viewModel.create(name, dates) { inviting = true }
@@ -265,7 +266,7 @@ fun TripsTab(
         )
     }
     invitation?.let { invited ->
-        InvitationDialog(invited, resortsById[invited.invite.trip?.resort], localeCode, t, viewModel::dismissInvitation) {
+        InvitationDialog(invited, resortsById[invited.invite.trip?.resort], sharing.on, localeCode, t, viewModel::dismissInvitation) {
             viewModel.dismissInvitation()
             viewModel.join(invited.code)
         }

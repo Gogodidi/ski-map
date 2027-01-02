@@ -27,8 +27,8 @@ interface TripApi {
     suspend fun change(t: SavedTrip, name: String, trip: TripSnapshot.Trip): TripSnapshot
     suspend fun saveDay(t: SavedTrip, date: String, day: TripDay): TripSnapshot
     suspend fun saveLodging(t: SavedTrip, stay: TripPlace?, days: Map<String, TripPlace>): TripSnapshot
-    /** @param join starts taking part in the leaderboard; otherwise only someone who takes part is updated. */
-    suspend fun saveScores(t: SavedTrip, days: Map<String, DayScore>, join: Boolean): TripSnapshot
+    /** @param join starts sharing; otherwise only someone who shares is updated. */
+    suspend fun saveScores(t: SavedTrip, scores: TripScores, join: Boolean): TripSnapshot
     suspend fun deleteScores(t: SavedTrip): TripSnapshot
     suspend fun updateProfile(t: SavedTrip, profile: TeamProfile)
     suspend fun leave(t: SavedTrip)
@@ -69,21 +69,37 @@ class TripApiClient(private val baseUrl: String) : TripApi {
             putJsonObject("days") { days.forEach { (date, place) -> put(date, json.encodeToJsonElement(TripPlace.serializer(), place)) } }
         }
 
-    override suspend fun saveScores(t: SavedTrip, days: Map<String, DayScore>, join: Boolean) =
+    override suspend fun saveScores(t: SavedTrip, scores: TripScores, join: Boolean) =
         snapshot("PUT", "teams/${t.id}/me/scores", t.token) {
             if (join) put("join", true)
             putJsonObject("days") {
-                days.forEach { (date, day) ->
-                    // Written out one by one: the serializer leaves out zeros.
+                scores.days.forEach { (date, day) ->
                     putJsonObject(date) {
-                        put("runs", day.runs)
-                        put("drop", day.drop)
+                        putTotals(day)
                         put("addedRuns", day.addedRuns)
                         put("addedDrop", day.addedDrop)
                     }
                 }
             }
+            putJsonObject("seasons") {
+                scores.seasons.forEach { (year, season) ->
+                    putJsonObject(year) {
+                        put("days", season.days)
+                        putTotals(season)
+                    }
+                }
+            }
         }
+
+    /** Written out one by one: the serializer leaves out zeros. */
+    private fun JsonObjectBuilder.putTotals(score: DayScore) {
+        put("runs", score.runs)
+        put("drop", score.drop)
+        put("distance", score.distance)
+        put("time", score.time)
+        put("speed", score.speed)
+        put("altitude", score.altitude)
+    }
 
     override suspend fun deleteScores(t: SavedTrip) = call("DELETE", "teams/${t.id}/me/scores", t.token, null, TripSnapshot.serializer())
 

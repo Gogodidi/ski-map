@@ -5,7 +5,7 @@ import { cleanText, fail, inRange } from './common.js';
  * any team. Being in a trip never shares a position by itself.
  *   a_team        tripResort, tripStart, tripEnd
  *   b_<memberId>  lodging: where this member stays (JSON)
- *                 scores: runs and vertical of each day (JSON), only while this member takes part in the leaderboard
+ *                 scores: totals of each day and season for the leaderboard (JSON), only while this member shares them
  *   e_<date>      what the group plans for one day
  */
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -14,8 +14,11 @@ const MAX_AHEAD_MS = 3 * 366 * DAY_MS;
 const KEEP_AFTER_MS = 90 * DAY_MS;
 const MAX_ROUTE_BYTES = 8 * 1024;
 const MAX_STOPS = 60;
-const MAX_RUNS = 500;
-const MAX_DROP_M = 50_000;
+const MAX_SEASONS = 20;
+const SEASON_DAYS = 366;
+/** The most that a day can have. Speed is the top speed in km/h, altitude the highest point in metres, time in seconds. */
+const DAY_LIMITS = { runs: 500, drop: 50_000, distance: 500_000, time: 86_400, speed: 250, altitude: 9_000 };
+const ADDED_LIMITS = { addedRuns: 500, addedDrop: 50_000 };
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Midnight UTC of a real calendar date, or NaN. */
@@ -60,22 +63,37 @@ function parseLodging(body) {
   return { stay: parsePlace(body?.stay), days };
 }
 
-/** Totals of each day and nothing else: no times, no places, no speed. What was filled in by hand stays apart. */
+/** One decimal for the speed, whole numbers for the rest. */
+const rounded = (key, value) => (key === 'speed' ? Math.round(value * 10) / 10 : Math.round(value));
+
+function parseTotals(value, limits, days = 1) {
+  return Object.fromEntries(
+    Object.entries(limits).map(([key, max]) => {
+      const most = key === 'speed' || key === 'altitude' ? max : max * days;
+      return [key, inRange(value?.[key], 0, most) ? rounded(key, value[key]) : fail(400, 'bad_scores')];
+    }),
+  );
+}
+
+/**
+ * Totals of each day and each season, and nothing else: no places, no route, no time of day. What was
+ * filled in by hand stays apart. A season goes by the year it starts in, from July to June.
+ */
 function parseScores(body) {
-  const entries = Object.entries(body?.days ?? {});
-  if (entries.length > MAX_DAYS) fail(400, 'bad_scores');
-  const days = {};
-  for (const [date, day] of entries) {
-    if (Number.isNaN(dayTime(date))) fail(400, 'bad_dates');
-    const number = (key, max) => (inRange(day?.[key], 0, max) ? Math.round(day[key]) : fail(400, 'bad_scores'));
-    days[date] = {
-      runs: number('runs', MAX_RUNS),
-      drop: number('drop', MAX_DROP_M),
-      addedRuns: number('addedRuns', MAX_RUNS),
-      addedDrop: number('addedDrop', MAX_DROP_M),
-    };
-  }
-  return days;
+  const days = Object.entries(body?.days ?? {});
+  const seasons = Object.entries(body?.seasons ?? {});
+  if (days.length > MAX_DAYS || seasons.length > MAX_SEASONS) fail(400, 'bad_scores');
+  if (days.some(([date]) => Number.isNaN(dayTime(date)))) fail(400, 'bad_dates');
+  if (seasons.some(([year]) => !/^(?:19|20)\d{2}$/.test(year))) fail(400, 'bad_dates');
+  return {
+    days: Object.fromEntries(days.map(([date, day]) => [date, parseTotals(day, { ...DAY_LIMITS, ...ADDED_LIMITS })])),
+    seasons: Object.fromEntries(
+      seasons.map(([year, season]) => [
+        year,
+        { days: inRange(season?.days, 0, SEASON_DAYS) ? Math.round(season.days) : fail(400, 'bad_scores'), ...parseTotals(season, DAY_LIMITS, SEASON_DAYS) },
+      ]),
+    ),
+  };
 }
 
 /** Only what other phones need to rebuild the route from their own map. Start and end are someone's lodging, so they stay out. */
@@ -127,9 +145,8 @@ export function createTrips(store, team) {
     const out = team.view(ctx.state, ctx.id, now);
     const lodging = new Map(ctx.state.members.map((m) => [m.rowKey.slice(2), parsed(m.lodging)]));
     const inTrip = ([date]) => date >= trip.start && date <= trip.end;
-    const scores = new Map(
-      ctx.state.members.filter((m) => m.scores).map((m) => [m.rowKey.slice(2), Object.fromEntries(Object.entries(parsed(m.scores)).filter(inTrip))]),
-    );
+    const scores = new Map(ctx.state.members.filter((m) => m.scores).map((m) => [m.rowKey.slice(2), parsed(m.scores)]));
+    const daysOf = ({ days }) => Object.fromEntries(Object.entries(days).filter(inTrip));
     return {
       ...out,
       trip: { ...trip, days },
@@ -137,8 +154,9 @@ export function createTrips(store, team) {
         ...member,
         stay: lodging.get(member.id)?.stay ?? null,
         stays: lodging.get(member.id)?.days ?? {},
-        // null: does not take part in the leaderboard
-        scores: scores.get(member.id) ?? null,
+        // null: does not share any
+        scores: scores.has(member.id) ? daysOf(scores.get(member.id)) : null,
+        seasons: scores.get(member.id)?.seasons ?? {},
       })),
     };
   }
@@ -164,7 +182,7 @@ export function createTrips(store, team) {
   }
 
   /**
-   * `join` starts taking part. Without it only someone who takes part is updated, so that an update
+   * `join` starts sharing. Without it only someone who shares is updated, so that an update
    * still on its way in does not bring back what its owner has just taken down.
    */
   async function saveScores(ctx, body, now) {

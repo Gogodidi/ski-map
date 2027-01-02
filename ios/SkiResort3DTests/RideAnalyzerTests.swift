@@ -102,6 +102,23 @@ final class RideAnalyzerTests: XCTestCase {
         XCTAssertEqual(again.maxSpeedKmh, run.maxSpeedKmh, accuracy: 3)
     }
 
+    func testAGpsJumpOfThreeReadingsIsNotTheTopSpeed() throws {
+        let run = try XCTUnwrap(compute().analysis).runs[0]
+        let middle = (run.startIndex + run.endIndex) / 2
+        for speed in [45.0, 90.0] {
+            var jumped = points
+            for i in middle...(middle + 2) {
+                let p = jumped[i]
+                jumped[i] = TrackPoint(
+                    id: p.id, trackId: p.trackId, seq: p.seq, timestampMs: p.timestampMs, lat: p.lat, lon: p.lon,
+                    rawGpsEleM: p.rawGpsEleM, baroRelEleM: nil, speedMps: speed, accuracyM: 5, isPauseResumeBreak: false
+                )
+            }
+            let again = try XCTUnwrap(compute(jumped).analysis).runs[0]
+            XCTAssertEqual(again.maxSpeedKmh, run.maxSpeedKmh, accuracy: 3)
+        }
+    }
+
     func testTrackTotalsMatchTheRuns() throws {
         let result = compute()
         let runs = try XCTUnwrap(result.analysis).runs

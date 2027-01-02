@@ -75,7 +75,7 @@ extension AppStrings {
     var tripDelete: String { t("刪除假期", "旅行を削除", "Delete trip") }
     var tripDeleteConfirm: String { t("刪除這個假期？所有人的行程和住宿點都會刪除。各自手機上的滑行紀錄會保留。", "この旅行を削除しますか？全員の予定と宿泊先が消えます。各自の滑走記録は残ります。", "Delete this trip? Everyone's plans and lodging are removed. Recordings stay on each phone.") }
     var tripLeave: String { t("退出假期", "旅行から抜ける", "Leave trip") }
-    var tripLeaveConfirm: String { t("退出這個假期？你的名字和住宿點會刪除，滑行紀錄會保留。", "この旅行から抜けますか？あなたの名前と宿泊先が削除されます。滑走記録は残ります。", "Leave this trip? Your name and lodging are removed. Your recordings stay.") }
+    var tripLeaveConfirm: String { t("退出這個假期？你的名字、住宿點和成績會刪除，滑行紀錄會保留。", "この旅行から抜けますか？あなたの名前・宿泊先・成績が削除されます。滑走記録は残ります。", "Leave this trip? Your name, lodging and results are removed. Your recordings stay.") }
     var tripMore: String { t("更多", "その他", "More") }
     var tripJoinBody: String { t("加入後，同團的人會看到你的名字、頭像和你設定的住宿點。不會分享你的位置。", "参加すると、名前・アイコン・設定した宿泊先がメンバーに表示されます。位置は共有されません。", "The others will see your name, avatar and the lodging you set. Your location is not shared.") }
     var tripJoinBtn: String { t("加入", "参加", "Join") }
@@ -116,28 +116,72 @@ extension AppStrings {
 
     // The leaderboard
     var rankTitle: String { t("朋友排行榜", "ランキング", "Leaderboard") }
-    var rankTrip: String { t("整趟假期", "旅行全体", "Whole trip") }
-    var rankDay: String { t("單日", "1日", "One day") }
+    var rankTrip: String { t("整趟", "旅行全体", "Trip") }
+    var rankDay: String { t("單日", "1日", "Day") }
+    var rankSeason: String { t("整季", "シーズン", "Season") }
+    var rankSeasonBefore: String { t("前一季", "前のシーズン", "Season before") }
+    var rankSeasonAfter: String { t("後一季", "次のシーズン", "Season after") }
+    var rankDays: String { t("滑雪天數", "滑走日数", "Days") }
     var rankDrop: String { t("落差", "標高差", "Vertical") }
+    var rankDistance: String { t("滑行距離", "滑走距離", "Distance") }
+    var rankTime: String { t("滑雪時間", "滞在時間", "Time") }
+    var rankSpeed: String { t("最高速度", "最高速度", "Top speed") }
+    var rankAltitude: String { t("最高海拔", "最高標高", "Highest point") }
+    var rankUp: String { t("名次上升", "順位アップ", "Moved up") }
+    var rankCompare: String { t("比較成績", "成績を比べる", "Compare") }
     var rankNone: String { t("還沒有紀錄", "記録なし", "Nothing yet") }
-    var rankNobody: String { t("還沒有人參加。", "まだ誰も参加していません。", "Nobody has joined yet.") }
+    var rankNobody: String { t("還沒有人分享成績。", "まだ誰も成績を共有していません。", "Nobody shares results yet.") }
     var rankDayBefore: String { t("前一天", "前の日", "Day before") }
     var rankDayAfter: String { t("後一天", "次の日", "Day after") }
-    var rankIntro: String { t("參加後，同團的人會看到你每天的趟數和落差，看不到路線、時間和速度。隨時可以不參加。", "参加すると、毎日の本数と標高差がメンバーに表示されます。ルート・時刻・スピードは表示されません。いつでもやめられます。", "If you join, the others see your runs and vertical for each day. They don't see your route, times or speed. You can stop at any time.") }
-    var rankJoin: String { t("參加排行榜", "ランキングに参加", "Join the leaderboard") }
-    var rankSharing: String { t("你已參加，同團的人看得到你每天的趟數和落差。名次只算手機記錄的部分，結束紀錄後更新。", "参加中です。毎日の本数と標高差がメンバーに表示されます。順位はスマホで記録した分だけで決まり、記録を終了すると更新されます。", "You take part. The others see your runs and vertical for each day. Only what the phone recorded counts, and it updates after you end a recording.") }
-    var rankLeave: String { t("不參加了", "参加をやめる", "Stop taking part") }
-    var rankLeaveConfirm: String { t("不參加排行榜？你的成績會從排行榜刪除，手機上的滑行紀錄會保留。", "ランキングへの参加をやめますか？あなたの記録がランキングから削除されます。スマホの滑走記録は残ります。", "Stop taking part? Your results are removed from the leaderboard. Your recordings stay on this phone.") }
-    var rankOnlyTotals: String { t("滑行紀錄只存在這支手機。同團的人只看得到排行榜上每天的趟數和落差。", "滑走記録はこのスマホにだけ保存されます。メンバーに見えるのは、ランキングの毎日の本数と標高差だけです。", "Your recordings stay on this phone. The others only see your runs and vertical for each day on the leaderboard.") }
+    var rankWhat: String { t("同團的人會看到你單日、整趟和整季的成績：滑雪天數、落差、趟數、滑行距離、滑雪時間、最高速度和最高海拔。整季成績也包含這趟假期以外的日子。看不到路線和幾點去滑。可以在設定裡關閉。", "旅行のメンバーには、1日・旅行全体・シーズンごとの成績（滑走日数、標高差、本数、滑走距離、滞在時間、最高速度、最高標高）が表示されます。シーズンの成績には、この旅行以外の日も含まれます。ルートや滑った時刻は表示されません。設定でオフにできます。", "The people on your trip see your results for each day, the trip and each season: days, vertical, runs, distance, time, top speed and highest point. Season results include days outside this trip. They don't see your route or when you skied. You can turn this off in Settings.") }
+    var rankUnderstood: String { t("知道了，分享成績", "OK、共有する", "OK, share my results") }
+    var rankDontShare: String { t("不分享", "共有しない", "Don't share") }
+    var rankSharing: String { t("同團的人看得到你的成績，可以在設定裡關閉。名次只算手機記錄的部分，結束紀錄後更新。", "あなたの成績はメンバーに表示されています。設定でオフにできます。順位はスマホで記録した分だけで決まり、記録を終了すると更新されます。", "The others see your results. You can turn this off in Settings. Only what the phone recorded counts, and it updates after you end a recording.") }
+    var rankOff: String { t("你沒有分享成績，同團的人看不到。", "あなたの成績は共有されていません。", "You don't share your results.") }
+    var rankTurnOn: String { t("分享我的成績", "成績を共有する", "Share my results") }
+    var rankSetting: String { t("讓同團的人看到我的成績", "旅行のメンバーに成績を表示", "Show my results to people on my trips") }
+    var rankOnlyTotals: String { t("滑行紀錄只存在這支手機。同團的人只看得到排行榜上的成績。", "滑走記録はこのスマホにだけ保存されます。メンバーに見えるのは、ランキングの成績だけです。", "Your recordings stay on this phone. The others only see your results on the leaderboard.") }
+    func rankSeasonName(_ year: Int) -> String {
+        let next = String(format: "%02d", (year + 1) % 100)
+        return t("\(year)–\(next) 雪季", "\(year)–\(next) シーズン", "Season \(year)/\(next)")
+    }
+    func rankDayCount(_ n: Int) -> String { t("\(n) 天", "\(n)日", n == 1 ? "1 day" : "\(n) days") }
     func rankRuns(_ n: Int) -> String { t("\(n) 趟", "\(n)本", n == 1 ? "1 run" : "\(n) runs") }
+    func rankDuration(minutes: Int) -> String {
+        let (h, m) = (minutes / 60, minutes % 60)
+        return h > 0 ? t("\(h) 小時 \(m) 分", "\(h)時間\(m)分", "\(h) h \(m) min") : t("\(m) 分", "\(m)分", "\(m) min")
+    }
     func rankPlace(_ n: Int) -> String { t("第 \(n) 名", "\(n)位", "Place \(n)") }
     func rankNotIn(_ n: Int) -> String {
-        t("還有 \(n) 人沒有參加", "ほか\(n)人は参加していません", n == 1 ? "1 person is not taking part" : "\(n) people are not taking part")
+        t("還有 \(n) 人沒有分享成績", "ほか\(n)人は成績を共有していません", n == 1 ? "1 person does not share results" : "\(n) people do not share results")
     }
     func rankAdded(runs: Int, drop: String) -> String {
         t("自己補上 \(runs) 趟 · \(drop)",
           "手動で追加 \(runs)本 · \(drop)",
           "Added by hand: \(runs) \(runs == 1 ? "run" : "runs") · \(drop)")
+    }
+
+    func rankLabel(_ by: RankBy) -> String {
+        switch by {
+        case .days: return rankDays
+        case .drop: return rankDrop
+        case .runs: return tripRuns
+        case .distance: return rankDistance
+        case .time: return rankTime
+        case .speed: return rankSpeed
+        case .altitude: return rankAltitude
+        }
+    }
+
+    func rankText(_ by: RankBy, _ value: Double, units: UnitSystem) -> String {
+        switch by {
+        case .days: return rankDayCount(Int(value.rounded()))
+        case .drop, .altitude: return UnitFormatter.formatElevation(value, units: units)
+        case .runs: return rankRuns(Int(value.rounded()))
+        case .distance: return UnitFormatter.formatDistance(value, units: units)
+        case .time: return rankDuration(minutes: Int((value / 60).rounded()))
+        case .speed: return UnitFormatter.formatSpeed(value, units: units)
+        }
     }
 
     func tripProblem(_ error: TeamApiError) -> String {

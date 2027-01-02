@@ -6,6 +6,8 @@ final class MemoryTripStorage: TripStorage {
     var tokens: [String: String] = [:]
     var ownStays: Data?
     var added: Data?
+    var shareScores = true
+    var scoresExplained = false
 }
 
 final class FakeTripApi: TripApi {
@@ -16,7 +18,7 @@ final class FakeTripApi: TripApi {
     var stays: [String: TripPlace] = [:]
     var dates = TripDates(resort: "paradiski", start: "2027-02-13", end: "2027-02-20")
     var isPlainTeam = false
-    var scores: [String: DayScore]?
+    var scores: TripScores?
 
     private func call(_ name: String) throws {
         calls.append(name)
@@ -29,7 +31,7 @@ final class FakeTripApi: TripApi {
             team: .init(id: "TRIP22", code: "ABC234", name: "Les Arcs", captainId: "bo"),
             trip: .init(resort: dates.resort, start: dates.start, end: dates.end, days: withDays ? days : [:]),
             members: [
-                .init(id: "ann", name: "Ann", color: "#0284c7", stay: stay, stays: stays, scores: scores),
+                .init(id: "ann", name: "Ann", color: "#0284c7", stay: stay, stays: stays, scores: scores?.days, seasons: scores?.seasons ?? [:]),
                 .init(id: "bo", name: "Bo", color: "#7c3aed", stay: TripPlace(name: "Bo's hotel", lat: 45.6, lon: 6.8)),
             ]
         )
@@ -71,9 +73,9 @@ final class FakeTripApi: TripApi {
         stays = days
         return snapshot()
     }
-    func saveScores(_ t: SavedTrip, days: [String: DayScore], join: Bool) async throws -> TripSnapshot {
+    func saveScores(_ t: SavedTrip, _ scores: TripScores, join: Bool) async throws -> TripSnapshot {
         try call("scores")
-        if join || scores != nil { scores = days }
+        if join || self.scores != nil { self.scores = scores }
         return snapshot()
     }
     func deleteScores(_ t: SavedTrip) async throws -> TripSnapshot {
@@ -226,28 +228,47 @@ final class TripStoreTests: XCTestCase {
         XCTAssertEqual(days[second]?.runs, 7)
     }
 
-    func testTotalsAreOnlySentByThoseWhoTakePartAndOnlyWhenTheyChange() async throws {
+    func testTotalsAreSharedOnceExplainedUntilTurnedOffAndOnlySentWhenTheyChange() async throws {
         let store = store()
         let id = try await store.join(code: "ABC234")
-        let day = ["2027-02-14": DayScore(runs: 5, drop: 2100)]
-        await store.sendScores { _ in day }
+        let day = TripScores(days: ["2027-02-14": DayScore(runs: 5, drop: 2100)], seasons: ["2026": DayScore(runs: 5, drop: 2100, days: 1)])
+        func shared() -> TripScores? {
+            guard let me = store.trip(id)?.me, let days = me.scores else { return nil }
+            return TripScores(days: days, seasons: me.seasons)
+        }
+        // Someone who was in the trip before has not been told yet.
+        var done = await store.syncScores { _ in day }
+        XCTAssertTrue(done)
         XCTAssertFalse(api.calls.contains("scores"))
-        try await store.joinLeaderboard(id, days: day)
-        await store.sendScores { _ in day }
+        store.scoresExplained()
+        await store.syncScores { _ in day }
+        await store.syncScores { _ in day }
         XCTAssertEqual(api.calls.filter { $0 == "scores" }.count, 1)
-        let more = day.merging(["2027-02-15": DayScore(runs: 3, drop: 900)]) { a, _ in a }
+        XCTAssertEqual(shared(), day)
+        var more = day
+        more.days["2027-02-15"] = DayScore(runs: 3, drop: 900)
+        let newer = more
         api.error = .offline
-        await store.sendScores { _ in more }
-        XCTAssertEqual(store.trip(id)?.me?.scores, day)
+        done = await store.syncScores { _ in newer }
+        XCTAssertFalse(done)
+        XCTAssertEqual(shared(), day)
         api.error = nil
-        await store.sendScores { _ in more }
-        XCTAssertEqual(store.trip(id)?.me?.scores, more)
-        XCTAssertEqual(self.store().trip(id)?.me?.scores, more, "also after a restart")
-        try await store.leaveLeaderboard(id)
+        await store.syncScores { _ in newer }
+        XCTAssertEqual(shared(), newer)
+        XCTAssertEqual(self.store().trip(id)?.me?.scores, newer.days, "also after a restart")
+        // Turned off without a signal: it is taken down with the next one.
+        store.scoresExplained(on: false)
+        api.error = .offline
+        done = await store.syncScores { _ in newer }
+        XCTAssertFalse(done)
+        api.error = nil
+        await store.syncScores { _ in newer }
+        XCTAssertNil(shared())
+        XCTAssertNil(api.scores)
         let before = api.calls.count
-        await store.sendScores { _ in more }
+        await store.syncScores { _ in newer }
         XCTAssertEqual(api.calls.count, before)
-        XCTAssertEqual(store.trip(id)?.takesPart, false)
+        XCTAssertEqual(self.store().sharing, ScoreSharing(isOn: false, isExplained: true))
     }
 
     func testThePlaceCountsWhatWasRecordedAndTiesShareIt() async throws {
@@ -257,22 +278,59 @@ final class TripStoreTests: XCTestCase {
         func member(_ id: String, _ days: [String: DayScore]?) -> TripSnapshot.Member { .init(id: id, name: id, color: "", scores: days) }
         var snapshot = base.snapshot
         snapshot.members = [
-            member("ann", ["2027-02-14": DayScore(runs: 5, drop: 2000), "2027-02-15": DayScore(runs: 1, drop: 300)]),
-            member("bo", ["2027-02-14": DayScore(runs: 8, drop: 2000, addedRuns: 9, addedDrop: 9000)]),
+            member("ann", ["2027-02-14": DayScore(runs: 5, drop: 2000, speed: 40), "2027-02-15": DayScore(runs: 1, drop: 300, speed: 60)]),
+            member("bo", ["2027-02-14": DayScore(runs: 8, drop: 2000, speed: 55.5, addedRuns: 9, addedDrop: 9000)]),
             member("cy", ["2027-02-14": DayScore(runs: 2, drop: 400)]),
             member("di", ["2027-02-14": DayScore(addedRuns: 3, addedDrop: 700)]),
             member("ed", nil),
         ]
+        snapshot.members[2].seasons = ["2026": DayScore(runs: 90, drop: 40_000, days: 12)]
         let trip = try XCTUnwrap(SavedTrip(snapshot: snapshot, token: "t", profileKey: ""))
-        let day = trip.standings(on: second, by: .drop)
+        let today = CalendarDay("2027-02-15")!
+        func list(_ over: RankOver, _ by: RankBy) -> [Standing] { trip.standings(over, by: by, today: today) }
+        let day = list(.day(second), .drop)
         XCTAssertEqual(day.map(\.member.id), ["ann", "bo", "cy", "di"])
         XCTAssertEqual(day.map(\.place), [1, 1, 3, nil])
-        XCTAssertEqual(trip.standings(on: nil, by: .drop).map(\.place), [1, 2, 3, nil])
-        XCTAssertEqual(trip.standings(on: nil, by: .runs).map(\.member.id), ["bo", "ann", "cy", "di"])
+        XCTAssertEqual(list(.trip, .drop).map(\.place), [1, 2, 3, nil])
+        XCTAssertEqual(list(.trip, .runs).map(\.member.id), ["bo", "ann", "cy", "di"])
+        XCTAssertEqual(list(.trip, .days).map(\.place), [1, 2, 2, nil])
+        XCTAssertEqual(list(.season(2026), .days).first?.member.id, "cy")
+        // The fastest counts, not the sum, and the last day moved Ann up.
+        let ann = try XCTUnwrap(list(.trip, .speed).first)
+        XCTAssertEqual([ann.total.speed, ann.gain], [60, 20])
+        XCTAssertTrue(ann.isUp)
+        XCTAssertEqual(trip.standings(.trip, by: .speed, today: today.adding(20)).first?.gain, 0)
+    }
+
+    func testASeasonRunsFromJulyToJuneAndStopsWithATripThatIsOver() async throws {
+        let store = store()
+        let id = try await store.join(code: "ABC234")
+        let trip = try XCTUnwrap(store.trip(id))
+        func track(_ date: String, speed: Double = 62.83, top: Double? = 3226.4) -> TrackRecord {
+            TrackRecord(
+                id: date, title: date, activityType: "ski", resortId: nil,
+                startTimeMs: Int64(CalendarDay(date)!.noon().timeIntervalSince1970 * 1000), endTimeMs: nil, isRecording: false, pointCount: 0,
+                totalDistanceM: 0, skiDescentDistanceM: 9000.4, skiVerticalDropM: 1499.6, skiRunCount: 4, liftAscentM: 0, walkAscentM: 0,
+                hikeAscentM: 0, hikeDescentM: 0, durationSec: 3600, movingSec: 0, maxSpeedKmh: speed, avgSpeedKmh: 0, minEleM: nil, maxEleM: top,
+                demCorrected: false
+            )
+        }
         // What this phone filled in stays apart.
         let filled = try XCTUnwrap(AddedDay(json: #"{"date":"2027-02-16","stops":[],"runs":2,"lifts":0,"distanceM":0,"dropM":500.4}"#))
-        let mine = trip.scores(tracks: [], added: [AddedDay.key("paradiski", CalendarDay("2027-02-16")!): filled])
-        XCTAssertEqual(mine, ["2027-02-16": DayScore(addedRuns: 2, addedDrop: 500)])
+        let added = [AddedDay.key("paradiski", CalendarDay("2027-02-16")!): filled]
+        // The second is an old recording in which a GPS jump was cut off at 180 km/h.
+        let tracks = [track("2026-06-30"), track("2026-12-20", speed: 180, top: nil), track("2027-02-14", speed: 50), track("2027-03-20")]
+        let during = trip.scores(tracks: tracks, added: added, today: trip.start)
+        XCTAssertEqual(during.days, [
+            "2027-02-14": DayScore(runs: 4, drop: 1500, distance: 9000, time: 3600, speed: 50, altitude: 3226),
+            "2027-02-16": DayScore(addedRuns: 2, addedDrop: 500),
+        ])
+        XCTAssertEqual(during.seasons.mapValues(\.days), ["2025": 1, "2026": 3])
+        let after = trip.scores(tracks: tracks, added: [:], today: trip.end.adding(40)).seasons["2026"]
+        XCTAssertEqual(after, DayScore(runs: 8, drop: 3000, distance: 18_000, time: 7200, speed: 50, altitude: 3226, days: 2))
+        // The service leaves out what does not apply.
+        let sent = Data(#"{"days":2,"runs":8,"drop":3000,"distance":18000,"time":7200,"speed":50,"altitude":3226}"#.utf8)
+        XCTAssertEqual(try JSONDecoder().decode(DayScore.self, from: sent), after)
     }
 
     func testOnlyTheServiceKnowsWhetherACodeIsForATrip() async throws {

@@ -15,6 +15,7 @@ import app.skiresort3d.data.trips.AddedDay
 import app.skiresort3d.data.trips.AddedDays
 import app.skiresort3d.data.trips.DeviceTripStorage
 import app.skiresort3d.data.trips.SavedTrip
+import app.skiresort3d.data.trips.ScoreSharing
 import app.skiresort3d.data.trips.TripApiClient
 import app.skiresort3d.data.trips.TripDay
 import app.skiresort3d.data.trips.TripDayChangedException
@@ -58,6 +59,7 @@ class TripsViewModel(application: Application) : AndroidViewModel(application) {
     /** A build without the service has no trips to offer. */
     val available = BuildConfig.TEAM_API_URL.isNotEmpty()
     val trips: StateFlow<List<SavedTrip>> = store.trips
+    val scoreSharing: StateFlow<ScoreSharing> = store.sharing
 
     private val _openId = MutableStateFlow<String?>(null)
     val openId: StateFlow<String?> = _openId.asStateFlow()
@@ -125,6 +127,9 @@ class TripsViewModel(application: Application) : AndroidViewModel(application) {
 
     private suspend fun entered(id: String) {
         _openId.value = id
+        // The page before this one said what the others get to see.
+        store.scoresExplained()
+        sendScores()
         loadPhotos()
     }
 
@@ -210,19 +215,21 @@ class TripsViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun joinLeaderboard(trip: SavedTrip) = run { store.joinLeaderboard(trip.id, scoresOf(trip, finishedTracks.first(), added.value)) }
-
-    fun leaveLeaderboard(id: String) = run { store.leaveLeaderboard(id) }
+    /** The choice holds for every trip. Without a signal, what was shared is taken down as soon as there is one. */
+    fun shareScores(on: Boolean) {
+        store.scoresExplained(on)
+        viewModelScope.launch { if (!sendScoresNow()) _message.value = TripMessage.Problem(TeamProblem.OFFLINE) }
+    }
 
     /** What was recorded without a signal goes out when the app is opened again. */
     fun sendScores() {
         viewModelScope.launch { sendScoresNow() }
     }
 
-    private suspend fun sendScoresNow() {
-        if (trips.value.none { it.me?.scores != null }) return
+    private suspend fun sendScoresNow(): Boolean {
+        if (trips.value.isEmpty()) return true
         val tracks = finishedTracks.first()
-        store.sendScores { scoresOf(it, tracks, added.value) }
+        return store.syncScores { scoresOf(it, tracks, added.value, LocalDate.now()) }
     }
 
     /** @param date null for the whole trip */

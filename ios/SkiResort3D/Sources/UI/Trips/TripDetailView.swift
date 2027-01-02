@@ -86,7 +86,7 @@ struct TripDetailView: View {
                 TripSkiedLine(text: s.tripSkiedAll, added: added, units: units, strings: s) {
                     viewModel.showSkied(trip, on: nil, tracks: tracks)
                 }
-                Text(trip.takesPart ? s.rankOnlyTotals : s.tripOnlyOnPhone).font(GS.Font.footnote).foregroundColor(GS.Color.text2)
+                Text(trip.sharesScores ? s.rankOnlyTotals : s.tripOnlyOnPhone).font(GS.Font.footnote).foregroundColor(GS.Color.text2)
             }
         }
     }

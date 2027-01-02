@@ -62,12 +62,16 @@ internal data class DayRecord(val tracks: List<TrackEntity>) {
     val dropM get() = tracks.sumOf { it.skiVerticalDropM }
     val distanceM get() = tracks.sumOf { it.skiDescentDistanceM }
     val maxSpeedKmh get() = tracks.maxOf { it.maxSpeedKmh }
+    val durationSec get() = tracks.sumOf { it.durationSec }
+    val maxEleM get() = tracks.mapNotNull { it.maxEleM }.maxOrNull()
 }
 
 internal fun recordsByDay(tracks: List<TrackEntity>, trip: SavedTrip, zone: ZoneId = ZoneId.systemDefault()): Map<LocalDate, DayRecord> =
+    recordsByDay(tracks, zone).filterKeys { it >= trip.start && it <= trip.end }
+
+internal fun recordsByDay(tracks: List<TrackEntity>, zone: ZoneId = ZoneId.systemDefault()): Map<LocalDate, DayRecord> =
     tracks.filter { it.activityType == "ski" && it.isFinished }
         .groupBy { Instant.ofEpochMilli(it.startedAtMs).atZone(zone).toLocalDate() }
-        .filterKeys { it >= trip.start && it <= trip.end }
         .mapValues { (_, day) -> DayRecord(day.sortedBy { it.startedAtMs }) }
 
 @Composable

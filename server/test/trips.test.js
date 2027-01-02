@@ -88,22 +88,30 @@ test('the group plans each day, and nobody overwrites what they have not seen', 
   }
 });
 
-test('the leaderboard shows the totals of those who take part, until they stop', async () => {
+test('the leaderboard shows the totals of those who share them, until they stop', async () => {
   const a = await create();
   const b = await join(a.team.code, 'Mei');
   const path = `teams/${a.team.id}`;
-  const scoresOf = async (who) => (await call('GET', `${path}/trip`, a.token)).json.members.find((m) => m.id === who.me).scores;
-  const day = { runs: 12, drop: 5400, addedRuns: 2, addedDrop: 600 };
+  const member = async (who) => (await call('GET', `${path}/trip`, a.token)).json.members.find((m) => m.id === who.me);
+  const scoresOf = async (who) => (await member(who)).scores;
+  const day = { runs: 12, drop: 5400, distance: 31200, time: 18000, speed: 62.8, altitude: 3226, addedRuns: 2, addedDrop: 600 };
+  const season = { days: 9, runs: 90, drop: 48000, distance: 260000, time: 150000, speed: 71.5, altitude: 3226 };
   const days = { '2027-02-14': day };
-  // An update alone never makes anyone take part.
+  const seasons = { 2026: season };
+  // An update alone never makes anyone share.
   assert.equal((await call('PUT', `${path}/me/scores`, b.token, { days })).status, 200);
   assert.equal(await scoresOf(b), null);
   // Anything besides the totals is dropped, and days outside the trip are not shown.
-  await call('PUT', `${path}/me/scores`, b.token, { join: true, days: { '2027-02-14': { ...day, drop: 5400.4, maxSpeed: 90, lat: 45 }, '2027-03-01': day } });
+  await call('PUT', `${path}/me/scores`, b.token, {
+    join: true,
+    days: { '2027-02-14': { ...day, drop: 5400.4, speed: 62.83, lat: 45, startedAt: 5 }, '2027-03-01': day },
+    seasons: { 2026: { ...season, lat: 45 } },
+  });
   assert.deepEqual(await scoresOf(b), days);
-  assert.equal(await scoresOf(a), null);
+  assert.deepEqual((await member(b)).seasons, seasons);
+  assert.deepEqual([await scoresOf(a), (await member(a)).seasons], [null, {}]);
   const more = { '2027-02-14': day, '2027-02-15': { ...day, runs: 3 } };
-  assert.deepEqual((await call('PUT', `${path}/me/scores`, b.token, { days: more })).json.members[1].scores, more);
+  assert.deepEqual((await call('PUT', `${path}/me/scores`, b.token, { days: more, seasons })).json.members[1].scores, more);
   // Positions, a stop and a new name leave them alone, and a sync does not carry them.
   const synced = await call('POST', `${path}/sync`, b.token, { location: { lat: 45, lon: 6, ageMs: 0 } });
   assert.equal(synced.text.includes('5400'), false);
@@ -112,15 +120,16 @@ test('the leaderboard shows the totals of those who take part, until they stop',
   assert.deepEqual(await scoresOf(b), more);
   // Stopping wins over an update that arrives late.
   assert.equal((await call('DELETE', `${path}/me/scores`, b.token)).status, 200);
-  await call('PUT', `${path}/me/scores`, b.token, { days: more });
-  assert.equal(await scoresOf(b), null);
-  // Someone without a day yet takes part too.
+  await call('PUT', `${path}/me/scores`, b.token, { days: more, seasons });
+  assert.deepEqual([await scoresOf(b), (await member(b)).seasons], [null, {}]);
+  // Someone without a day yet shares too.
   await call('PUT', `${path}/me/scores`, a.token, { join: true, days: {} });
   assert.deepEqual(await scoresOf(a), {});
-  for (const bad of [{ ...day, runs: -1 }, { ...day, drop: '5' }, { runs: 1 }, null]) {
-    assert.equal((await call('PUT', `${path}/me/scores`, a.token, { join: true, days: { '2027-02-14': bad } })).status, 400);
-  }
-  assert.equal((await call('PUT', `${path}/me/scores`, a.token, { days: { '2027-02-30': day } })).status, 400);
+  const refused = async (body) => assert.equal((await call('PUT', `${path}/me/scores`, a.token, { join: true, ...body })).status, 400, JSON.stringify(body));
+  for (const bad of [{ ...day, runs: -1 }, { ...day, drop: '5' }, { ...day, speed: 900 }, { runs: 1 }, null]) await refused({ days: { '2027-02-14': bad } });
+  for (const bad of [{ ...season, days: 400 }, { ...season, speed: 900 }, null]) await refused({ seasons: { 2026: bad } });
+  await refused({ seasons: { winter: season } });
+  await refused({ days: { '2027-02-30': day } });
   const plain = (await call('POST', 'teams', null, { name: 'x', profile: { name: 'E' } })).json;
   assert.equal((await call('PUT', `teams/${plain.team.id}/me/scores`, plain.token, { join: true, days })).status, 404);
 });

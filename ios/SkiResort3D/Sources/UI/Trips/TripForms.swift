@@ -77,6 +77,9 @@ struct TripForm: View {
                 TextField(s.tripName, text: Binding(get: { name }, set: { typed = String($0.prefix(TripLimit.name)) }))
                     .submitLabel(.done)
             }
+            if trip == nil, viewModel.trips.sharing.isOn {
+                Section {} footer: { Text(s.rankWhat) }
+            }
         }
     }
 
@@ -191,7 +194,10 @@ struct TripInvitationView: View {
                     }
                     .fixedSize(horizontal: false, vertical: true)
                 } footer: {
-                    Text(s.tripJoinBody)
+                    VStack(alignment: .leading, spacing: GS.Space.s8) {
+                        Text(s.tripJoinBody)
+                        if viewModel.trips.sharing.isOn { Text(s.rankWhat) }
+                    }
                 }
             }
         }

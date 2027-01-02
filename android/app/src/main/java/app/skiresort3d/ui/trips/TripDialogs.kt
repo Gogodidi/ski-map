@@ -131,6 +131,7 @@ fun TripForm(
     resorts: List<ResortItem>,
     suggestedResortId: String?,
     today: LocalDate,
+    sharesScores: Boolean,
     localeCode: String,
     t: TripStrings,
     onDismiss: () -> Unit,
@@ -165,6 +166,7 @@ fun TripForm(
                     keyboardOptions = DoneKeyboardOptions,
                     keyboardActions = doneKeyboardActions(),
                 )
+                if (trip == null && sharesScores) Text(t.rankWhat, fontSize = 13.sp, lineHeight = 19.sp, color = AlpineMuted)
             }
         },
         confirmButton = {
@@ -330,13 +332,21 @@ fun JoinByCodeDialog(t: TripStrings, onDismiss: () -> Unit, onScan: () -> Unit, 
 
 /** Before joining: which trip it is, and what the others will see. */
 @Composable
-fun InvitationDialog(invitation: TripInvitation, resort: ResortItem?, localeCode: String, t: TripStrings, onDismiss: () -> Unit, onJoin: () -> Unit) {
+fun InvitationDialog(
+    invitation: TripInvitation,
+    resort: ResortItem?,
+    sharesScores: Boolean,
+    localeCode: String,
+    t: TripStrings,
+    onDismiss: () -> Unit,
+    onJoin: () -> Unit,
+) {
     val trip = invitation.invite.trip ?: return
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(t.joinTitle(invitation.invite.name), fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column {
                     Text(resort?.displayName(localeCode) ?: trip.resort, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = AlpineInk)
                     Text(
@@ -346,6 +356,7 @@ fun InvitationDialog(invitation: TripInvitation, resort: ResortItem?, localeCode
                     )
                 }
                 Text(t.joinBody, fontSize = 15.sp, lineHeight = 21.sp)
+                if (sharesScores) Text(t.rankWhat, fontSize = 15.sp, lineHeight = 21.sp)
             }
         },
         confirmButton = { TextButton(onClick = onJoin) { Text(t.joinBtn, fontWeight = FontWeight.Bold) } },

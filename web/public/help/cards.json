@@ -1114,44 +1114,44 @@
    "art": "leaderboard",
    "zh-TW": {
     "title": "朋友排行榜",
-    "what": "和同團的朋友比單日或整趟假期的落差和趟數。不比速度。",
+    "what": "和同團的朋友比單日、整趟假期和整季的成績。",
     "how": [
-     "按「參加排行榜」，你的成績才會出現。",
-     "切換「整趟假期」或「單日」，再選比落差或趟數。",
-     "不想比了，按「不參加了」，你的成績會從排行榜刪除。"
+     "選「單日」、「整趟」或「整季」，再選要比的項目。",
+     "點一個朋友，兩個人的成績會並排顯示。",
+     "不想分享時，到設定關閉「讓同團的人看到我的成績」，已分享的成績會刪除。"
     ],
     "know": [
-     "同團的人只看得到你每天的趟數和落差，看不到路線、時間和速度。",
-     "排名只算手機記錄的部分。自己補上的另外列出，不算進名次。",
-     "結束紀錄後才會更新；沒有網路時，連上後打開 App 就會補傳。"
+     "加入假期後會自動分享：滑雪天數、落差、趟數、滑行距離、滑雪時間、最高速度和最高海拔。整季也包含這趟假期以外的日子。看不到路線和幾點去滑。",
+     "滑雪時間是整段紀錄的長度，包含搭纜車和休息。最高速度會先排除 GPS 跳點。請在安全的速度內滑，不要為了名次加速。",
+     "排名只算手機記錄的部分，自己補上的另外列出。結束紀錄後更新；沒有網路時，連上後打開 App 就會補傳。"
     ]
    },
    "ja": {
     "title": "友だちランキング",
-    "what": "旅行のメンバーと、1日または旅行全体の標高差と本数を比べます。スピードは比べません。",
+    "what": "旅行のメンバーと、1日・旅行全体・シーズンの成績を比べます。",
     "how": [
-     "「ランキングに参加」を押すと、あなたの記録が表示されます。",
-     "「旅行全体」か「1日」、「標高差」か「本数」を切り替えられます。",
-     "やめるときは「参加をやめる」を押すと、あなたの記録がランキングから削除されます。"
+     "「1日」「旅行全体」「シーズン」を選び、比べる項目を選びます。",
+     "メンバーをタップすると、2人の成績が並んで表示されます。",
+     "共有をやめるときは、設定の「旅行のメンバーに成績を表示」をオフにします。共有した成績は削除されます。"
     ],
     "know": [
-     "メンバーに見えるのは、毎日の本数と標高差だけです。ルート・時刻・スピードは見えません。",
-     "順位はスマホで記録した分だけで決まります。手動で追加した分は別に表示され、順位には入りません。",
-     "記録を終了すると更新されます。圏外のときは、つながってからアプリを開くと送信されます。"
+     "旅行に参加すると自動で共有されます：滑走日数、標高差、本数、滑走距離、滞在時間、最高速度、最高標高。シーズンにはこの旅行以外の日も含まれます。ルートや滑った時刻は見えません。",
+     "滞在時間は記録全体の長さで、リフトや休憩も含みます。最高速度はGPSの誤差を除いた値です。順位のためにスピードを出さず、安全に滑ってください。",
+     "順位はスマホで記録した分だけで決まり、手動で追加した分は別に表示されます。記録を終了すると更新され、圏外のときはつながってからアプリを開くと送信されます。"
     ]
    },
    "en": {
     "title": "Friends leaderboard",
-    "what": "Compare vertical and runs with the people on your trip, for one day or the whole trip. Speed is not compared.",
+    "what": "Compare your day, the trip and the season with the people on your trip.",
     "how": [
-     "Tap \"Join the leaderboard\" to show your results.",
-     "Switch between the whole trip and one day, and between vertical and runs.",
-     "To stop, tap \"Stop taking part\". Your results are removed from the leaderboard."
+     "Choose day, trip or season, then what to compare.",
+     "Tap a friend to see both of you side by side.",
+     "To stop sharing, turn off \"Show my results to people on my trips\" in Settings. What you shared is deleted."
     ],
     "know": [
-     "The others only see your runs and vertical for each day, never your route, times or speed.",
-     "Only what the phone recorded counts for the ranking. Runs you added yourself are listed separately.",
-     "It updates after you end a recording. Without a connection, it is sent when you open the app online."
+     "Joining a trip shares these: days, vertical, runs, distance, time, top speed and highest point. The season includes days outside this trip. Nobody sees your route or when you skied.",
+     "Time is the whole recording, with lifts and breaks. GPS jumps are left out of the top speed. Ski at a safe speed, not for a place on the list.",
+     "Only what the phone recorded counts for the ranking; runs you added yourself are listed separately. It updates after you end a recording. Without a connection, it is sent when you open the app online."
     ]
    }
   }

@@ -11,6 +11,14 @@ protocol TripStorage: AnyObject {
     var ownStays: Data? { get set }
     /// Runs filled in by hand. They stay on this phone, like the recordings.
     var added: Data? { get set }
+    var shareScores: Bool { get set }
+    var scoresExplained: Bool { get set }
+}
+
+/// Whoever is in a trip shares totals with the others in it, once they have been told, unless they turn it off.
+struct ScoreSharing: Equatable {
+    var isOn: Bool
+    var isExplained: Bool
 }
 
 /// The tokens in the Keychain (this device only), the rest in UserDefaults.
@@ -43,6 +51,16 @@ final class DeviceTripStorage: TripStorage {
         get { defaults.data(forKey: "trips.v1.added") }
         set { defaults.set(newValue, forKey: "trips.v1.added") }
     }
+
+    var shareScores: Bool {
+        get { defaults.object(forKey: "trips.v1.shareScores") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "trips.v1.shareScores") }
+    }
+
+    var scoresExplained: Bool {
+        get { defaults.bool(forKey: "trips.v1.scoresExplained") }
+        set { defaults.set(newValue, forKey: "trips.v1.scoresExplained") }
+    }
 }
 
 /// The ski trips this phone is in. Every change goes to the service first, so what is shown is what the
@@ -50,6 +68,7 @@ final class DeviceTripStorage: TripStorage {
 @MainActor
 final class TripStore: ObservableObject {
     @Published private(set) var trips: [SavedTrip]
+    @Published private(set) var sharing: ScoreSharing
 
     private let api: TripApi
     private let storage: TripStorage
@@ -60,6 +79,7 @@ final class TripStore: ObservableObject {
         self.api = api
         self.storage = storage
         self.profile = profile
+        sharing = ScoreSharing(isOn: storage.shareScores, isExplained: storage.scoresExplained)
         let tokens = storage.tokens
         let saved = storage.trips.flatMap { try? JSONDecoder().decode([SavedTrip].self, from: $0) } ?? []
         // A restored backup has no tokens, and without one the trip can't be opened any more.
@@ -154,25 +174,39 @@ final class TripStore: ObservableObject {
         }
     }
 
-    func joinLeaderboard(_ id: String, days: [String: DayScore]) async throws {
-        try await update(id) { try await self.api.saveScores($0, days: days, join: true) }
+    /// - Parameter on: nil leaves it as it is: the person has only read what is shared.
+    func scoresExplained(on: Bool? = nil) {
+        if let on { storage.shareScores = on }
+        storage.scoresExplained = true
+        sharing = ScoreSharing(isOn: storage.shareScores, isExplained: true)
     }
 
-    func leaveLeaderboard(_ id: String) async throws {
-        try await update(id) { try await self.api.deleteScores($0) }
-    }
-
-    /// Sends this phone's totals where they changed and the person takes part. What fails is sent the next time.
-    func sendScores(_ daysOf: @escaping @MainActor (SavedTrip) -> [String: DayScore]) async {
-        try? await oneAtATime {
+    /// Brings what the service has in line with this phone: the totals where they changed, or nothing when
+    /// sharing is off. What fails is done the next time.
+    /// - Returns: false when something failed
+    @discardableResult
+    func syncScores(_ scoresOf: @escaping @MainActor (SavedTrip) -> TripScores) async -> Bool {
+        let done = try? await oneAtATime { () async throws -> Bool in
+            var done = true
             for trip in self.trips {
-                guard let sent = trip.me?.scores else { continue }
-                let days = daysOf(trip)
-                // A trip that is gone is dropped by the next refresh, which also tells the person.
-                guard days != sent, let answer = try? await self.api.saveScores(trip, days: days, join: false) else { continue }
-                self.put(answer, for: trip.id)
+                let sharing = self.sharing
+                let sent = trip.me.flatMap { me in me.scores.map { TripScores(days: $0, seasons: me.seasons) } }
+                let scores = sharing.isOn && sharing.isExplained ? scoresOf(trip) : nil
+                if scores == sent || (scores == nil && sharing.isOn) { continue }
+                do {
+                    if let scores {
+                        self.put(try await self.api.saveScores(trip, scores, join: sent == nil), for: trip.id)
+                    } else {
+                        self.put(try await self.api.deleteScores(trip), for: trip.id)
+                    }
+                } catch {
+                    // A trip that is gone is dropped by the next refresh, which also tells the person.
+                    done = false
+                }
             }
+            return done
         }
+        return done ?? false
     }
 
     func removeMember(_ id: String, memberId: String) async throws {

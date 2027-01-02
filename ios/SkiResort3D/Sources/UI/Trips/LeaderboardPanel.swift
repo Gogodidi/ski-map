@@ -1,16 +1,19 @@
 import SwiftUI
 
-/// Who of the trip skied most, for one day or the whole trip. Everyone chooses for themselves to take part.
+/// Who of the trip skied most, for a day, the trip or a season. Whoever is in the trip shares, unless they turn it off.
 struct LeaderboardPanel: View {
+    private enum Span: Hashable { case day, trip, season }
+
     @ObservedObject var model: TripsModel
     let trip: SavedTrip
     let today: CalendarDay
     let units: UnitSystem
     let strings: AppStrings
-    @State private var oneDay: Bool
+    @State private var chosenSpan: Span
     @State private var chosenDay: CalendarDay
+    @State private var season: Int
     @State private var by = RankBy.drop
-    @State private var isLeaving = false
+    @State private var comparing: TripSnapshot.Member?
 
     init(model: TripsModel, trip: SavedTrip, today: CalendarDay, units: UnitSystem, strings: AppStrings) {
         self.model = model
@@ -18,16 +21,29 @@ struct LeaderboardPanel: View {
         self.today = today
         self.units = units
         self.strings = strings
-        _oneDay = State(initialValue: today >= trip.start && today <= trip.end)
+        _chosenSpan = State(initialValue: trip.isOver(today) ? .trip : .day)
         _chosenDay = State(initialValue: trip.firstRankedDay(today))
+        _season = State(initialValue: today.season)
     }
 
     private var started: Bool { today >= trip.start }
+    /// Before the trip there is only the season to compare.
+    private var span: Span { started ? chosenSpan : .season }
     /// The dates of the trip can change while this is open.
     private var day: CalendarDay { min(max(chosenDay, trip.start), trip.end) }
+    private var over: RankOver {
+        switch span {
+        case .day: return .day(day)
+        case .trip: return .trip
+        case .season: return .season(season)
+        }
+    }
+    /// On one day, everyone who skied has one day.
+    private var choices: [RankBy] { RankBy.allCases.filter { $0 != .days || span != .day } }
+    private var rankedBy: RankBy { choices.contains(by) ? by : .drop }
 
     var body: some View {
-        let list = trip.standings(on: started && oneDay ? day : nil, by: by)
+        let list = trip.standings(over, by: rankedBy, today: today)
         TripPanel {
             HStack(spacing: GS.Space.s8) {
                 Text(strings.rankTitle)
@@ -37,50 +53,108 @@ struct LeaderboardPanel: View {
                 Spacer(minLength: 0)
                 HelpButton(topic: "leaderboard", strings: strings)
             }
-            if started, !list.isEmpty { choices }
+            if !list.isEmpty {
+                spans
+                rankings
+            }
             ForEach(list) { place($0) }
             others(list.count)
-            takingPart
+            sharing
         }
-        .confirmationDialog(strings.rankLeaveConfirm, isPresented: $isLeaving, titleVisibility: .visible) {
-            Button(strings.rankLeave, role: .destructive) { model.leaveLeaderboard(trip.id) }
-            Button(strings.cancel, role: .cancel) {}
+        .sheet(item: $comparing) { member in
+            LeaderboardComparison(
+                title: title,
+                standings: list.filter { $0.id == trip.memberId && $0.id != member.id } + list.filter { $0.id == member.id },
+                myId: trip.memberId,
+                rows: choices,
+                photos: model.photos,
+                units: units,
+                strings: strings
+            )
+        }
+    }
+
+    private var title: String {
+        switch over {
+        case .day(let date): return strings.tripDayLabel(date)
+        case .trip: return strings.rankTrip
+        case .season(let year): return strings.rankSeasonName(year)
         }
     }
 
     @ViewBuilder
-    private var choices: some View {
-        Picker(strings.rankTitle, selection: $oneDay) {
-            Text(strings.rankTrip).tag(false)
-            Text(strings.rankDay).tag(true)
+    private var spans: some View {
+        if started {
+            Picker(strings.rankTitle, selection: $chosenSpan) {
+                Text(strings.rankDay).tag(Span.day)
+                Text(strings.rankTrip).tag(Span.trip)
+                Text(strings.rankSeason).tag(Span.season)
+            }
+            .pickerStyle(.segmented)
+            .controlSize(.large)
         }
-        .pickerStyle(.segmented)
-        .controlSize(.large)
-        if oneDay { dayStepper }
-        Picker(strings.rankTitle, selection: $by) {
-            Text(strings.rankDrop).tag(RankBy.drop)
-            Text(strings.tripRuns).tag(RankBy.runs)
+        if span == .day { dayStepper }
+        if span == .season { seasonStepper }
+    }
+
+    private var rankings: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: GS.Space.s8)], spacing: GS.Space.s8) {
+            ForEach(choices, id: \.self) { choice in
+                let chosen = choice == rankedBy
+                Button {
+                    by = choice
+                } label: {
+                    Text(strings.rankLabel(choice))
+                        .font(GS.Font.subhead.weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .foregroundColor(chosen ? GS.Color.accent : GS.Color.text)
+                        .padding(.horizontal, GS.Space.s8)
+                        .frame(maxWidth: .infinity, minHeight: GS.Size.tapMin)
+                        .background(Capsule().fill(chosen ? GS.Color.accentSoft : GS.Color.surface2))
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(chosen ? .isSelected : [])
+            }
         }
-        .pickerStyle(.segmented)
-        .controlSize(.large)
     }
 
     private var dayStepper: some View {
         let number = day == today ? strings.tripToday : strings.tripDay(trip.start.days(to: day) + 1)
-        return HStack {
-            step("chevron.left", label: strings.rankDayBefore, by: -1, enabled: day > trip.start)
-            Text("\(strings.tripDayLabel(day)) · \(number)")
-                .font(GS.Font.headline)
-                .foregroundColor(GS.Color.text)
-                .frame(maxWidth: .infinity)
-            step("chevron.right", label: strings.rankDayAfter, by: 1, enabled: day < min(today, trip.end))
+        return stepper("\(strings.tripDayLabel(day)) · \(number)") {
+            step("chevron.left", label: strings.rankDayBefore, enabled: day > trip.start) { chosenDay = day.adding(-1) }
+        } after: {
+            step("chevron.right", label: strings.rankDayAfter, enabled: day < min(today, trip.end)) { chosenDay = day.adding(1) }
         }
     }
 
-    private func step(_ icon: String, label: String, by days: Int, enabled: Bool) -> some View {
-        Button {
-            chosenDay = day.adding(days)
-        } label: {
+    private var seasonStepper: some View {
+        let seasons = trip.seasons(today)
+        let before = seasons.last { $0 < season }
+        let after = seasons.first { $0 > season }
+        return stepper(strings.rankSeasonName(season)) {
+            step("chevron.left", label: strings.rankSeasonBefore, enabled: before != nil) { season = before ?? season }
+        } after: {
+            step("chevron.right", label: strings.rankSeasonAfter, enabled: after != nil) { season = after ?? season }
+        }
+    }
+
+    private func stepper<Before: View, After: View>(
+        _ text: String, @ViewBuilder before: () -> Before, @ViewBuilder after: () -> After
+    ) -> some View {
+        HStack {
+            before()
+            Text(text)
+                .font(GS.Font.headline)
+                .foregroundColor(GS.Color.text)
+                .frame(maxWidth: .infinity)
+            after()
+        }
+    }
+
+    private func step(_ icon: String, label: String, enabled: Bool, onStep: @escaping () -> Void) -> some View {
+        Button(action: onStep) {
             Image(systemName: icon)
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundColor(enabled ? GS.Color.accent : GS.Color.text3.opacity(0.4))
@@ -101,29 +175,33 @@ struct LeaderboardPanel: View {
         }
     }
 
+    /// What the others see of me. Nothing is sent before this phone has shown it once.
     @ViewBuilder
-    private var takingPart: some View {
-        Text(trip.takesPart ? strings.rankSharing : strings.rankIntro)
+    private var sharing: some View {
+        let now = model.sharing
+        Text(!now.isOn ? strings.rankOff : now.isExplained ? strings.rankSharing : strings.rankWhat)
             .font(GS.Font.footnote)
             .foregroundColor(GS.Color.text2)
             .fixedSize(horizontal: false, vertical: true)
-        if trip.takesPart {
-            Button(strings.rankLeave) { isLeaving = true }
+        if !now.isOn {
+            Button(strings.rankTurnOn) { model.shareScores(true) }
+                .font(GS.Font.headline)
+                .tint(GS.Color.accent)
+                .frame(minHeight: GS.Size.tapMin)
+        } else if !now.isExplained {
+            Button(strings.rankUnderstood) { model.shareScores(true) }
+                .buttonStyle(.gsPrimary)
+            Button(strings.rankDontShare) { model.shareScores(false) }
                 .font(GS.Font.headline)
                 .tint(GS.Color.text2)
-                .frame(minHeight: GS.Size.tapMin)
-                .disabled(model.isBusy)
-        } else {
-            Button(strings.rankJoin) { model.joinLeaderboard(trip.id) }
-                .buttonStyle(.gsPrimary)
-                .disabled(model.isBusy)
+                .frame(maxWidth: .infinity, minHeight: GS.Size.tapMin)
         }
     }
 
     private func place(_ standing: Standing) -> some View {
         let mine = standing.member.id == trip.memberId
         let first = standing.place == 1
-        return HStack(spacing: GS.Space.s8) {
+        let row = HStack(spacing: GS.Space.s8) {
             Text(standing.place.map { "\($0)" } ?? "–")
                 .font(GS.Font.headline.monospacedDigit())
                 .foregroundColor(first ? GS.Color.onAccent : GS.Color.text2)
@@ -148,7 +226,11 @@ struct LeaderboardPanel: View {
         }
         .padding(GS.Space.s8)
         .background(RoundedRectangle(cornerRadius: GS.Radius.md, style: .continuous).fill(mine ? GS.Color.accentSoft : .clear))
-        .accessibilityElement(children: .combine)
+        .contentShape(Rectangle())
+        return Button { comparing = standing.member } label: { row }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityHint(Text(strings.rankCompare))
     }
 
     @ViewBuilder
@@ -156,16 +238,90 @@ struct LeaderboardPanel: View {
         if standing.place == nil {
             Text(strings.rankNone).font(GS.Font.footnote).foregroundColor(GS.Color.text2)
         } else {
-            let drop = elevation(standing.total.drop)
-            let runs = strings.rankRuns(standing.total.runs)
             VStack(alignment: .trailing, spacing: GS.Space.s2) {
-                Text(by == .drop ? drop : runs).font(GS.Font.title3.monospacedDigit()).foregroundColor(GS.Color.text)
-                Text(by == .drop ? runs : drop).font(GS.Font.footnote.monospacedDigit()).foregroundColor(GS.Color.text2)
+                Text(strings.rankText(rankedBy, rankedBy.value(standing.total), units: units))
+                    .font(GS.Font.title3.monospacedDigit())
+                    .foregroundColor(GS.Color.text)
+                if standing.gain > 0 { gain(standing) }
             }
             .lineLimit(1)
             .fixedSize()
         }
     }
 
+    private func gain(_ standing: Standing) -> some View {
+        HStack(spacing: GS.Space.s2) {
+            if standing.isUp {
+                Image(systemName: "arrow.up").font(.system(size: 11, weight: .bold)).accessibilityLabel(Text(strings.rankUp))
+            }
+            Text("+" + strings.rankText(rankedBy, standing.gain, units: units)).font(GS.Font.footnote.monospacedDigit())
+        }
+        .foregroundColor(GS.Color.success)
+    }
+
     private func elevation(_ metres: Int) -> String { UnitFormatter.formatElevation(Double(metres), units: units) }
+}
+
+/// Me and one of the others, side by side, with the better one in blue.
+private struct LeaderboardComparison: View {
+    @Environment(\.dismiss) private var dismiss
+    let title: String
+    let standings: [Standing]
+    let myId: String
+    let rows: [RankBy]
+    let photos: [String: Data]
+    let units: UnitSystem
+    let strings: AppStrings
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: GS.Space.s16) {
+                    HStack(alignment: .top) {
+                        Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+                        ForEach(standings) { standing in
+                            VStack(spacing: GS.Space.s4) {
+                                TripMemberAvatar(member: standing.member, photos: photos, size: 44)
+                                Text(standing.id == myId ? strings.tripYou(standing.member.name) : standing.member.name)
+                                    .font(GS.Font.footnote.weight(.semibold))
+                                    .foregroundColor(GS.Color.text)
+                                    .lineLimit(1)
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
+                    }
+                    ForEach(rows, id: \.self) { row($0) }
+                }
+                .padding(GS.Space.s16)
+            }
+            .background(GS.Color.bg.ignoresSafeArea())
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(strings.tripDone) { dismiss() } } }
+        }
+        .tint(GS.Color.accent)
+        .presentationDetents([.medium, .large])
+    }
+
+    private func row(_ by: RankBy) -> some View {
+        let values = standings.map { by.value($0.total) }
+        let best = values.max() ?? 0
+        let tied = values.allSatisfy { $0 == best }
+        return HStack {
+            Text(strings.rankLabel(by))
+                .font(GS.Font.footnote)
+                .foregroundColor(GS.Color.text2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            ForEach(standings) { standing in
+                let value = by.value(standing.total)
+                Text(value > 0 ? strings.rankText(by, value, units: units) : "–")
+                    .font(GS.Font.headline.monospacedDigit())
+                    .foregroundColor(value == best && !tied ? GS.Color.accent : GS.Color.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
 }
