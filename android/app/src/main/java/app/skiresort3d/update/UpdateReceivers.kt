@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.util.Log
 import androidx.core.content.IntentCompat
+import app.skiresort3d.data.repository.versionLabel
 import app.skiresort3d.BuildConfig
 
 /** Result of an install that [AppUpdateInstaller] started. */
@@ -38,6 +39,6 @@ class AppReplacedReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         AppUpdateState(context).needsAttentionVersion = 0
-        UpdateNotifications.showUpdated(context, BuildConfig.VERSION_NAME)
+        UpdateNotifications.showUpdated(context, versionLabel(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE))
     }
 }

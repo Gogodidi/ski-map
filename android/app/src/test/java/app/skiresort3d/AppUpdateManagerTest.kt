@@ -33,6 +33,7 @@ class AppUpdateManagerTest {
         assertEquals("v1.0.7", parsed.tag)
         assertEquals(12, parsed.versionCode)
         assertEquals("1.0.7", parsed.versionName)
+        assertEquals("1.0.7 (${parsed.versionCode})", parsed.label)
         assertEquals(56_400_000L, parsed.sizeBytes)
         assertEquals("abcdef0123456789", parsed.sha256)
         assertEquals("Bug fixes and performance improvements", parsed.releaseNotes)
