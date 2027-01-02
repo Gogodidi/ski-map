@@ -605,6 +605,14 @@ fun SkiResortApp(
         }
     }
 
+    // Invitations to meet come as notifications, so being in a team is the moment to ask.
+    val liveTeamId = teamUiState.team?.id?.takeIf { isLiveTeam }
+    LaunchedEffect(liveTeamId) {
+        // Not over another question that is already open.
+        if (liveTeamId == null || pendingActionAfterPermission != null || !needsNotificationPermission()) return@LaunchedEffect
+        if (TeamPush.isFirstAsk(context, liveTeamId)) runWithNotifications { }
+    }
+
     // For what shows a notification while it runs or sends one later: recording, team sharing, the watch
     val runWithLocationAndNotifications: (() -> Unit) -> Unit = { action ->
         val needsNotifications = needsNotificationPermission()
@@ -984,7 +992,7 @@ fun SkiResortApp(
                     onDisbandTeam = { teamViewModel.disbandTeam(context) },
                     onMessage = teamViewModel::showMessage,
                     modifier = formMod,
-                    meetups = { MeetupCard(meetupState, teamUiState, meetupStrings, meetupActions) },
+                    meetups = { MeetupCard(meetupState, teamUiState, meetupStrings, strings.localeCode, meetupActions) },
                 ) else TeamScreen(
                     uiState = teamUiState,
                     userLocation = liveLoc,

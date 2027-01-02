@@ -126,6 +126,7 @@ extension AppStrings {
 
     // MARK: Joining and managing
 
+    var teamInviteMessage: String { t("加入我的滑雪隊伍", "スキーチームに参加しませんか？", "Join my ski team") }
     func teamInviteTitle(_ code: String) -> String { t("加入隊伍 \(code)？", "チーム \(code) に参加しますか？", "Join team \(code)?") }
     var teamInviteBody: String {
         t("加入後，隊友會看到你的名字和頭像。只有在你按「開始紀錄」之後，他們才看得到你的位置；暫停或結束就停止。沒有訊號時，會用藍牙告訴附近的隊友。",

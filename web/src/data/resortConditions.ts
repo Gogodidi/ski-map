@@ -1,3 +1,4 @@
+import { readSnow, type SnowReport } from './snowReport.ts';
 import type { RunLabel } from '../scene/runLabels.ts';
 import { BLUE_LEVEL } from '../ui/resort/view/resortViewTypes.ts';
 
@@ -11,6 +12,8 @@ export interface ConditionItem {
   status: RunStatus;
   from?: string;
   to?: string;
+  /** YYYY-MM-DD, only for the few runs whose resort says when it was groomed. */
+  groomedOn?: string;
 }
 
 export interface ConditionSource {
@@ -21,6 +24,7 @@ export interface ConditionSource {
   /** When the website was read, in ms. */
   at: number | null;
   items: ConditionItem[];
+  snow?: SnowReport | null;
 }
 
 export interface RunCondition {
@@ -47,7 +51,14 @@ function readSource(raw: unknown, skewMs: number): ConditionSource | null {
   const items = s.items.filter(
     (i) => i && typeof i.name === 'string' && (i.kind === 'lift' || i.kind === 'run') && STATUSES.includes(i.status),
   );
-  return { id: s.id, name: s.name, url: s.url, at: typeof s.at === 'number' ? s.at + skewMs : null, items };
+  return {
+    id: s.id,
+    name: s.name,
+    url: s.url,
+    at: typeof s.at === 'number' ? s.at + skewMs : null,
+    items,
+    snow: readSnow(s.snow),
+  };
 }
 
 export async function fetchConditions(resortId: string, signal?: AbortSignal): Promise<ConditionSource[]> {

@@ -578,17 +578,19 @@ private struct TeamSosNotice: View {
 // MARK: QR share sheet (QS1–QS5)
 
 private struct QrShareSheet: View {
+    @EnvironmentObject private var viewModel: MainViewModel
     let code: String
     let title: String
     let closeLabel: String
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        let joinURL = TeamQrHelper.joinURL(for: code)
+        let s = viewModel.strings
+        let link = TeamQrHelper.inviteURL(for: code)
         NavigationStack {
             ScrollView {
                 VStack(spacing: GS.Space.s16) {
-                    if let img = TeamQrHelper.generateQrImage(for: joinURL) {
+                    if let img = TeamQrHelper.generateQrImage(for: link.absoluteString) {
                         // Always on white, also in dark mode: scanners need the contrast.
                         Image(uiImage: img)
                             .interpolation(.none)
@@ -604,11 +606,13 @@ private struct QrShareSheet: View {
                         .font(GS.Font.title2.monospaced())
                         .foregroundColor(GS.Color.text)
                         .textSelection(.enabled)
-                    Text(joinURL)
-                        .font(GS.Font.footnote)
+                    Text(s.tripInviteHint)
+                        .font(GS.Font.body)
                         .foregroundColor(GS.Color.text2)
                         .multilineTextAlignment(.center)
-                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                    ShareLink(item: "\(s.teamInviteMessage)\n\(link.absoluteString)") { Label(s.tripShare, systemImage: "square.and.arrow.up") }
+                        .buttonStyle(.gsPrimary)
                 }
                 .padding(GS.Space.s16)
                 .frame(maxWidth: .infinity)
@@ -623,7 +627,7 @@ private struct QrShareSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large])
     }
 }
 

@@ -17,6 +17,7 @@ import {
   ListOrdered,
   Mountain,
   Route,
+  Utensils,
 } from 'lucide-react';
 import { cx } from '../../cx.ts';
 import { useFormat } from '../../i18n.tsx';
@@ -29,13 +30,17 @@ import type { DrawerPage, PanelTab, SheetSnap } from './resortViewTypes.ts';
 
 /** Help card of each tab; the others explain the map as a whole. */
 const TAB_HELP: Partial<Record<PanelTab, string>> = {
+  snow: 'snow',
   forecast: 'forecast',
   lastLift: 'last-lift',
   route: 'route',
   pistes: 'pistes',
   lifts: 'lifts',
+  day: 'my-route',
 };
-const MAP_HELP = [...Object.values(TAB_HELP), 'stay', 'layers', 'analysis', 'heatmap'];
+/** Help card of a page that has another name than its card. */
+const PAGE_HELP: Partial<Record<DrawerPage, string>> = { meet: 'meetup' };
+const MAP_HELP = [...Object.values(TAB_HELP), 'stay', 'dining', 'layers', 'analysis', 'heatmap'];
 
 /** Height of the title row: what stays visible when the drawer is folded. */
 export const DRAWER_HEAD_PX = 50;
@@ -193,7 +198,10 @@ export function MapDrawer({
 
   const canDrag = !isSide && !page;
   const expanded = Boolean(page) || sheet !== 'fold';
-  const helpTopic = page?.id ?? (sheet === 'expand' ? TAB_HELP[tab] : undefined) ?? 'map';
+  const helpTopic = (page && (PAGE_HELP[page.id] ?? page.id)) ?? (sheet === 'expand' ? TAB_HELP[tab] : undefined) ?? 'map';
+
+  // Not every resort publishes its snow
+  const mapHelp = MAP_HELP.filter((id) => id !== 'snow' || tabs.some((item) => item.id === 'snow'));
 
   return (
     <section
@@ -202,7 +210,12 @@ export function MapDrawer({
         (panelRef as { current: HTMLElement | null }).current = node;
       }}
       aria-label={page ? page.title : title}
-      className={cx('md-drawer', isSide ? 'is-side' : 'is-bottom', hidden && 'r3d-hidden')}
+      className={cx(
+        'md-drawer',
+        isSide ? 'is-side' : 'is-bottom',
+        showFull && 'is-full',
+        hidden && 'r3d-hidden',
+      )}
       style={
         isSide
           ? { top: sideTop, height: visible }
@@ -250,7 +263,7 @@ export function MapDrawer({
           <h2 ref={titleRef} tabIndex={-1} className="md-title">
             {page ? page.title : title}
           </h2>
-          <HelpButton topic={helpTopic} more={helpTopic === 'map' ? MAP_HELP : undefined} />
+          <HelpButton topic={helpTopic} more={helpTopic === 'map' ? mapHelp : undefined} />
           {!page && status && <span className="md-status">{status}</span>}
           {page?.onReset && (
             <button type="button" className="md-text-btn" onClick={page.onReset}>
@@ -329,6 +342,8 @@ export interface DrawerHomeProps {
   forecast: ResortForecastController;
   lastLift: LastLiftController;
   analysisActive: boolean;
+  /** Today's snow in one row, for resorts that publish it. */
+  snow?: ReactNode;
   onForecast: () => void;
   onLastLift: () => void;
   onRoute: () => void;
@@ -338,6 +353,7 @@ export interface DrawerHomeProps {
   onAnalysis: () => void;
   onStay?: () => void;
   onMeet?: () => void;
+  onDining?: () => void;
   onAr?: () => void;
 }
 
@@ -357,6 +373,7 @@ export function DrawerHome({
   forecast,
   lastLift,
   analysisActive,
+  snow,
   onForecast,
   onLastLift,
   onRoute,
@@ -365,6 +382,7 @@ export function DrawerHome({
   onAnalysis,
   onStay,
   onMeet,
+  onDining,
   onAr,
 }: DrawerHomeProps) {
   const format = useFormat();
@@ -402,6 +420,7 @@ export function DrawerHome({
       needsMap: true,
     },
     onStay && { id: 'stay', label: m.stay.tool, Icon: BedDouble, onClick: onStay, needsMap: true },
+    onDining && { id: 'dining', label: m.dining.title, Icon: Utensils, onClick: onDining, needsMap: true },
     onAr && { id: 'ar', label: m.dock.ar, Icon: Binoculars, onClick: onAr },
   ].filter(Boolean) as Array<{
     id: string;
@@ -441,7 +460,8 @@ export function DrawerHome({
           <span className="sr-only">{m.dock.lastLift}</span>
         </button>
       </div>
-      <div className="md-tools" role="group" aria-label={m.dock.tools}>
+      {snow}
+      <div className={cx('md-tools', tools.length > 5 && 'is-many')} role="group" aria-label={m.dock.tools}>
         {tools.map((tool) => (
           <button
             key={tool.id}

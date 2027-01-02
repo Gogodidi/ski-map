@@ -19,6 +19,9 @@ data class ActiveRecordingState(
     val startedAtMs: Long = 0L,
     val elapsedSec: Long = 0L,
     val distanceM: Double = 0.0,
+    /** Runs so far and their drop; counted every [app.skiresort3d.data.tracking.LiveDayCounter.INTERVAL_MS]. */
+    val runCount: Int = 0,
+    val dropM: Double = 0.0,
     val currentSpeedKmh: Double = 0.0,
     val currentElevationM: Double? = null,
     val pointCount: Int = 0,

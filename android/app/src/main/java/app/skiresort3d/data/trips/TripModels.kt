@@ -17,7 +17,12 @@ data class TripRouteStop(
     val level: Double = 0.0,
     val ids: List<String> = emptyList(),
     val at: String? = null,
+    /** Where a restaurant is. Runs and lifts are found by their ids instead. */
+    val place: StopPoint? = null,
 )
+
+@Serializable
+data class StopPoint(val lat: Double, val lon: Double)
 
 /** A route planned on the map. Inside a trip it has no start and end: those are where its author stays. */
 @Serializable

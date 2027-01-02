@@ -22,3 +22,7 @@ section { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--borde
 .code button { min-height: 44px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 15px; cursor: pointer; }
 .fine { margin-top: 16px; color: var(--text2); font-size: 13px; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+ol { margin-top: 14px; padding-left: 22px; color: var(--text2); font-size: 15px; }
+li + li { margin-top: 4px; }
+.note { margin-top: 20px; font-weight: 600; }

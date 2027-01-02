@@ -110,7 +110,10 @@ function parseRoute(value) {
     name: cleanText(value.name, 60),
     resortId: value.resortId,
     stops: stops.map((stop) => {
-      if (!['piste', 'lift'].includes(stop?.kind) || !Array.isArray(stop.ids) || stop.ids.length > 4 || !stop.ids.every(mapId)) fail(400, 'bad_route');
+      if (!['piste', 'lift', 'place'].includes(stop?.kind) || !Array.isArray(stop.ids) || stop.ids.length > 4 || !stop.ids.every(mapId)) fail(400, 'bad_route');
+      // A restaurant is not on the map's network, so it brings its own position.
+      const at = stop.kind === 'place' ? stop.place : null;
+      if (stop.kind === 'place' && (!inRange(at?.lat, -90, 90) || !inRange(at?.lon, -180, 180))) fail(400, 'bad_route');
       return {
         kind: stop.kind,
         name: cleanText(stop.name, 80),
@@ -118,6 +121,7 @@ function parseRoute(value) {
         level: Number.isFinite(stop.level) && stop.level >= 0 && stop.level <= 9 ? stop.level : 0,
         ids: stop.ids,
         ...(mapId(stop.at) ? { at: stop.at } : {}),
+        ...(at ? { place: { lat: at.lat, lon: at.lon } } : {}),
       };
     }),
     start: null,

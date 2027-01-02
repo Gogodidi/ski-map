@@ -454,7 +454,19 @@ private struct RecordingSectionCard: View {
             (s.recordsSpeedNow, UnitFormatter.formatSpeed(locationManager.liveSpeedKmh, units: units)),
             (s.recordsElevationNow, locationManager.liveElevationM.map { UnitFormatter.formatElevation($0, units: units) }),
         ]
-        return ViewThatFits(in: .horizontal) {
+        // The same two numbers as on the lock screen.
+        let skied: [(String, String?)] = [
+            (s.liveRuns, String(locationManager.liveTotals.runs)),
+            (s.rideDrop, UnitFormatter.formatElevation(locationManager.liveTotals.dropM, units: units)),
+        ]
+        return VStack(spacing: GS.Space.s8) {
+            if locationManager.activeTrack?.activityType != "hike" { tileRow(skied) }
+            tileRow(tiles)
+        }
+    }
+
+    private func tileRow(_ tiles: [(String, String?)]) -> some View {
+        ViewThatFits(in: .horizontal) {
             HStack(spacing: GS.Space.s8) { LiveTiles(tiles: tiles) }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: GS.Space.s8), GridItem(.flexible())], spacing: GS.Space.s8) {
                 LiveTiles(tiles: tiles)

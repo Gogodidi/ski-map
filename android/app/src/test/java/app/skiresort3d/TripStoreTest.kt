@@ -11,6 +11,7 @@ import app.skiresort3d.data.trips.DayScore
 import app.skiresort3d.data.trips.SavedTrip
 import app.skiresort3d.data.trips.ScoreSharing
 import app.skiresort3d.data.trips.TripScores
+import app.skiresort3d.data.trips.StopPoint
 import app.skiresort3d.data.trips.TripApi
 import app.skiresort3d.data.trips.TripDay
 import app.skiresort3d.data.trips.TripDayChangedException
@@ -22,6 +23,8 @@ import app.skiresort3d.data.trips.TripStore
 import app.skiresort3d.data.trips.inOrder
 import app.skiresort3d.ui.trips.RankBy
 import app.skiresort3d.ui.trips.RankOver
+import app.skiresort3d.data.trips.savedRoutes
+import app.skiresort3d.data.trips.toJson
 import app.skiresort3d.ui.trips.recordsByDay
 import app.skiresort3d.ui.trips.scoresOf
 import app.skiresort3d.ui.trips.standings
@@ -324,8 +327,16 @@ class TripStoreTest {
     }
 
     @Test
+    fun aLunchStopKeepsItsPlace() {
+        val json = """{"routes":[{"id":"a","resortId":"paradiski","stops":[{"kind":"place","name":"Le Forperet","level":0,"ids":["way/1"],"place":{"lat":45.526,"lon":6.633}}]}]}"""
+        val route = savedRoutes(json).single()
+        assertEquals(StopPoint(45.526, 6.633), route.stops.single().place)
+        assertEquals(listOf(route), savedRoutes("""{"routes":[${route.toJson()}]}"""))
+    }
+
+    @Test
     fun theInviteLinkGivesItsCode() {
-        val link = TeamRules.buildTripLink("https://example.net/api", "abc234")
+        val link = TeamRules.buildInviteLink("https://example.net/api", "abc234")
         assertEquals("https://example.net/api/join#ABC234", link)
         assertEquals("ABC234", TeamRules.normalizeInviteCode("Join \"Joint trip\" (Feb 13)\n$link"))
         assertTrue(TeamRules.isInviteLink(link))

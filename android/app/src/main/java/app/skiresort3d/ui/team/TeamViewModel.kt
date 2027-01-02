@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.skiresort3d.BuildConfig
 import app.skiresort3d.data.db.RouteEntity
 import app.skiresort3d.data.db.SkiResortDatabase
 import app.skiresort3d.data.model.RouteWaypoint
@@ -322,7 +323,7 @@ class TeamViewModel(application: Application) : AndroidViewModel(application) {
     fun setSos(on: Boolean) = backend.setSos(on)
 
     fun shareInviteLink(context: Context, team: TeamInfo) {
-        val link = TeamRules.buildInviteLink(team.inviteCode)
+        val link = TeamRules.buildInviteLink(BuildConfig.TEAM_API_URL, team.inviteCode)
         val text = "${team.name}\nSki Map: ${team.inviteCode}\n$link"
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"

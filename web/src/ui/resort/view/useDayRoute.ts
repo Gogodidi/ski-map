@@ -11,6 +11,7 @@ import {
   readDayRoutes,
   readDraft,
   parseRoute,
+  placeStop,
   sameStop,
   slimStop,
   startProgress,
@@ -29,7 +30,7 @@ import {
   type RouteStop,
   type StopCatalog,
 } from '../../../planner/dayRoute.ts';
-import type { RouteChain } from '../../../scene/routeChain.ts';
+import type { ChainStop, RouteChain } from '../../../scene/routeChain.ts';
 import type { RunCondition } from '../../../data/resortConditions.ts';
 import { formatTemplate } from '../../i18n.tsx';
 import type { DayRouteMessages } from './dayRouteMessages.ts';
@@ -95,6 +96,8 @@ const NO_CHAIN: RouteChain = {
   tail: null,
   next: [],
 };
+
+const chainStop = ({ ids, at, place }: RouteStop): ChainStop => (place ? { ids: [], place } : { ids, at });
 
 function readFix(loc: unknown): Fix | null {
   const l = loc as Partial<Fix> | null;
@@ -179,7 +182,7 @@ export function useDayRoute({
       }
       const matched = stops.map((stop) => matchStop(stop, catalog));
       const chain = viewer.planChain(
-        matched.map((stop) => (stop ? { ids: stop.ids, at: stop.at } : { ids: [] })),
+        matched.map((stop) => (stop ? chainStop(stop) : { ids: [] })),
         { from: ends.from ?? ends.start, onFoot: !ends.from, to: ends.end },
       );
       return {
@@ -189,7 +192,7 @@ export function useDayRoute({
         noWayHome: Boolean(ends.end) && !chain.tail,
         problems: matched.map((stop, i): StopProblem => {
           if (!stop) return 'missing';
-          if (chain.legs[i].gap) return 'gap';
+          if (chain.legs[i].gap || chain.legs[i].missing) return 'gap';
           const known = stop.ids.flatMap((id) => conditions[id]?.status ?? []);
           return known.length > 0 && known.every((status) => status === 'closed') ? 'closed' : null;
         }),
@@ -339,7 +342,8 @@ export function useDayRoute({
   const liveLeg = livePlan?.chain.legs[progress.leg];
   const liveStep = stepAtProgress(line, progress.along);
   const rideAt = line?.stepAt[liveLeg?.connect.length ?? 0] ?? 0;
-  const onTheWay = Boolean(liveStep && liveLeg?.connect.includes(liveStep));
+  // At a place there is nothing to ride: all of the leg is the way there
+  const onTheWay = Boolean(liveLeg?.ride.length && liveStep && liveLeg?.connect.includes(liveStep));
   const connecting =
     liveLeg && liveStep && liveLeg.connect.includes(liveStep)
       ? (liveLeg.connect
@@ -371,7 +375,8 @@ export function useDayRoute({
     source.chain.legs.forEach((leg, i) => {
       const index = base + i;
       if (shown === 'live' && index < liveAt) return;
-      const start = viewer.stepPaths!(leg.ride.slice(0, 1))[0]?.[0];
+      const at = source.stops[i].place;
+      const start = at ? [at.lat, at.lon] : viewer.stepPaths!(leg.ride.slice(0, 1))[0]?.[0];
       if (!start) return;
       const label = String(index + 1);
       const same = out.find(
@@ -419,6 +424,38 @@ export function useDayRoute({
     say(next.added ? m.added : m.removed, { name: stopName(stop) });
   };
 
+  /** Adds somewhere to eat to what is being planned or skied, or begins a route with it. */
+  const addPlace = (place: RoutePlace & { id: string }, stayHere = false): void => {
+    const stop = placeStop(place);
+    const insert = (base: RouteDraft): RouteDraft | null => {
+      // Already the stop before or after this point
+      if (sameStop(base.stops[base.cursor - 1], stop) || sameStop(base.stops[base.cursor], stop)) return base;
+      if (base.stops.length >= MAX_STOPS) return null;
+      return {
+        ...base,
+        stops: [...base.stops.slice(0, base.cursor), stop, ...base.stops.slice(base.cursor)],
+        cursor: base.cursor + 1,
+      };
+    };
+    const open = shown === 'route' && opened && opened !== guest ? opened : null;
+    const base: RouteDraft =
+      (shown === 'edit' && editing) ||
+      (live && { routeId: live.routeId, name: live.title, stops: live.stops.slice(live.at), start: null, end: live.end, cursor: 1 }) ||
+      (open && { routeId: open.id, name: open.name, stops: open.stops, start: open.start, end: open.end, cursor: open.stops.length }) ||
+      (draft && !draft.routeId && draft) ||
+      { routeId: null, name: '', stops: [], start: null, end: null, cursor: 0 };
+    const next = insert(base);
+    if (!next) return say(m.full, { n: MAX_STOPS });
+    if (shown === 'edit' && editing) edit(next);
+    else if (live) {
+      setLiveDraft(next);
+      setHistory([]);
+      setView('edit');
+    } else openEdit(next);
+    if (!stayHere) onShow();
+    say(m.added, { name: place.name });
+  };
+
   const autoName = (stops: RouteStop[]): string => {
     const first = stopName(stops[0]);
     const last = stopName(stops[stops.length - 1]);
@@ -443,18 +480,18 @@ export function useDayRoute({
     const chain =
       upTo === planned.stops.length
         ? planned.chain
-        : viewer.planChain(planned.stops.slice(0, upTo).map(({ ids, at }) => ({ ids, at })));
+        : viewer.planChain(planned.stops.slice(0, upTo).map(chainStop));
     const found: RouteStop[] = [];
     for (const id of chain.next) {
       const stop = stopFromId(id, catalog);
-      if (!stop?.name || legendOff.includes(legendKeyOf(stop))) continue;
+      if (!stop?.name || legendOff.includes(legendKeyOf(entryById.get(id)!))) continue;
       if (found.some((other) => sameStop(other, stop))) continue;
       found.push(stop);
       if (found.length >= 14) break;
     }
     // After a run the way on is mostly up, so lifts come first
     return [...found.filter((s) => s.kind === 'lift'), ...found.filter((s) => s.kind === 'piste')].slice(0, 8);
-  }, [shown, planned, catalog, viewer, editing, legendOff]);
+  }, [shown, planned, catalog, viewer, editing, legendOff, entryById]);
 
   const startLive = (route: DayRoute) => {
     wantsFixRef.current = true;
@@ -565,6 +602,7 @@ export function useDayRoute({
     },
     toList: () => setView('list'),
     addId,
+    addPlace,
     undo: () => {
       const last = history.at(-1);
       if (!last) return;

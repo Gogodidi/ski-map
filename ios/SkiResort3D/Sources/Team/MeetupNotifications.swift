@@ -14,6 +14,9 @@ final class MeetupReminders {
     }
 
     nonisolated static let prefix = "meetup.reminder."
+    private nonisolated static let timeKey = "at"
+
+    private nonisolated static func seconds(_ date: Date) -> Int { Int(date.timeIntervalSince1970.rounded()) }
 
     nonisolated static func due(_ state: MeetupState, now: Date) -> [Reminder] {
         state.shown.filter { $0.concerns(state.me) }.flatMap { m in
@@ -37,6 +40,7 @@ final class MeetupReminders {
         let wanted = Self.due(state, now: Date())
         if !again, wanted == last { return }
         last = wanted
+        let current = state.shown.filter { $0.concerns(state.me) }
         let earlier = work
         // One after the other, or an older list could win.
         work = Task { [center] in
@@ -44,13 +48,20 @@ final class MeetupReminders {
             let identifiers = Set(wanted.map(\.identifier))
             let old = await center.pendingNotificationRequests().map(\.identifier)
             center.removePendingNotificationRequests(withIdentifiers: old.filter { $0.hasPrefix(Self.prefix) && !identifiers.contains($0) })
+            let times = Dictionary(current.map { ($0.id, Self.seconds($0.date)) }, uniquingKeysWith: { $1 })
+            // One that already rang must not stay when its meeting point is cancelled or moved.
+            let rang = await center.deliveredNotifications().map(\.request).filter { $0.identifier.hasPrefix(Self.prefix) }
+            center.removeDeliveredNotifications(withIdentifiers: rang.filter {
+                let info = $0.content.userInfo
+                return times[info[MeetupNotices.idKey] as? String ?? ""] != info[Self.timeKey] as? Int
+            }.map(\.identifier))
             for reminder in wanted {
                 let content = UNMutableNotificationContent()
                 content.title = reminder.atTime ? strings.meetRemindNow : strings.meetRemindSoon(Int(MeetupCenter.remindBefore / 60))
                 let time = reminder.atTime ? reminder.date : reminder.date.addingTimeInterval(MeetupCenter.remindBefore)
                 content.body = "\(MeetupTime.clock(time))　\(reminder.place)"
                 content.sound = .default
-                content.userInfo = [MeetupNotices.idKey: reminder.id]
+                content.userInfo = [MeetupNotices.idKey: reminder.id, Self.timeKey: Self.seconds(time)]
                 let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, reminder.date.timeIntervalSinceNow), repeats: false)
                 try? await center.add(UNNotificationRequest(identifier: reminder.identifier, content: content, trigger: trigger))
             }

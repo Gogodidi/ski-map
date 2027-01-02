@@ -313,6 +313,8 @@ export function createApi(store, { clock = Date.now, fetcher, log, senders } = {
     const state = await loadByInvite(code);
     if (!state) fail(404, 'team_not_found');
     badCodes.giveBack(req.ip, now);
+    // Apps from before trips would join as a plain team, share positions there, and never show the trip.
+    if (tripOf(state.team) && body.trip !== true) fail(409, 'update_app');
     if (state.members.length >= MAX_MEMBERS) fail(409, 'team_full');
     const teamId = state.team.partitionKey;
     const { id, token } = await addMember(teamId, state, profile, photo, now);

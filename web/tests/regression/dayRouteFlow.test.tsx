@@ -1,9 +1,12 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { ensureSkiResortBridge } from '../../src/core/androidBridge.ts';
 import { forgetDayRoutes, readDayRoutes } from '../../src/planner/dayRoute.ts';
+import { I18nProvider } from '../../src/ui/i18n.tsx';
+import { MESSAGES } from '../../src/ui/locales.ts';
+import { DayRouteTab } from '../../src/ui/resort/view/DayRoutePanel.tsx';
 import { dayRouteMessages } from '../../src/ui/resort/view/dayRouteMessages.ts';
-import type { CatalogEntry, Ski3dViewerHandle } from '../../src/ui/resort/view/resortViewTypes.ts';
+import type { CatalogEntry, ResortPoi, Ski3dViewerHandle } from '../../src/ui/resort/view/resortViewTypes.ts';
 import { useDayRoute } from '../../src/ui/resort/view/useDayRoute.ts';
 import { graph, map } from './paradiski_fixture.ts';
 
@@ -86,4 +89,66 @@ it('keeps the saved route when a change is given up', () => {
   act(() => void day().back());
   expect(day().view).toBe('route');
   expect(day().opened?.stops).toHaveLength(1);
+});
+
+it('keeps where the day starts and ends with the route', () => {
+  const { result } = renderHook(() => useDayRoute(options));
+  const day = () => result.current;
+  const stay = { id: 's', name: 'Chalet', lat: 45.5727, lon: 6.7776 };
+  act(() => day().actions.newRoute());
+  act(() => void day().actions.addId(lifts[0]));
+  act(() => day().actions.setEnds({ start: stay, end: stay }));
+  act(() => day().actions.save());
+  expect(readDayRoutes().routes[0]).toMatchObject({ start: stay, end: stay });
+});
+
+it('adds a place for lunch to a new route, a saved one and the one being skied', () => {
+  const { result } = renderHook(() => useDayRoute(options));
+  const day = () => result.current;
+  const lunch = { id: 'way/1', name: 'Le Forperet', lat: 45.52618, lon: 6.63285 };
+  act(() => day().actions.addPlace(lunch));
+  expect(day().view).toBe('edit');
+  act(() => day().actions.addPlace(lunch));
+  expect(day().editing?.stops).toHaveLength(1);
+  act(() => day().actions.discardDraft());
+
+  act(() => day().actions.newRoute());
+  act(() => void day().actions.addId(lift('TKE - Gentil')));
+  act(() => day().actions.save());
+  act(() => day().actions.start(day().opened!));
+  act(() => day().actions.addPlace(lunch));
+  expect(day().editsLive).toBe(true);
+  expect(day().planned?.problems).toEqual([null, null]);
+  act(() => day().actions.apply());
+  expect(day().live?.route).toMatchObject({ now: 'TKE - Gentil', next: 'Le Forperet' });
+  // Kept and read back with its place
+  const json = window.localStorage.getItem('skiresort:day-routes');
+  forgetDayRoutes();
+  expect(JSON.parse(json!).live.stops[1]).toMatchObject({ kind: 'place', place: { lat: lunch.lat } });
+  expect(readDayRoutes().live?.stops[1]).toMatchObject({ kind: 'place', name: 'Le Forperet', ids: ['way/1'] });
+
+  // On the way there it counts down, and at the door the next stop comes up
+  act(() => day().actions.goTo(1));
+  expect(day().live?.onTheWay).toBe(false);
+});
+
+it('finds a restaurant by name while putting a route together', () => {
+  const place: ResortPoi = {
+    id: 'way/1', kind: 'dining', type: '', lat: 45.52618, lon: 6.63285, name: { ja: 'Le Forperet' },
+    dining: { types: ['local'], extras: [], source: 'osm', ski: 28 },
+  };
+  let day: ReturnType<typeof useDayRoute>;
+  function Panel() {
+    day = useDayRoute(options);
+    return (
+      <I18nProvider locale="en" messages={MESSAGES.en}>
+        <DayRouteTab m={MESSAGES.en.resort3d} d={options.m} day={day} entries={[]} places={[place]} locale="en" regions={[]} legendOff={[]} />
+      </I18nProvider>
+    );
+  }
+  render(<Panel />);
+  act(() => day.actions.newRoute());
+  fireEvent.change(screen.getByPlaceholderText(options.m.search), { target: { value: 'forperet' } });
+  fireEvent.click(screen.getByRole('button', { name: /Le Forperet/ }));
+  expect(day!.editing?.stops).toMatchObject([{ kind: 'place', name: 'Le Forperet' }]);
 });

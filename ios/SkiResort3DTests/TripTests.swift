@@ -414,8 +414,16 @@ final class TripModelTests: XCTestCase {
         XCTAssertEqual(TripRoute.saved(in: "nonsense"), [])
     }
 
+    func testALunchStopKeepsItsPlace() throws {
+        let json = #"{"routes":[{"id":"a","resortId":"paradiski","stops":[{"kind":"place","name":"Le Forperet","level":0,"ids":["way/1"],"place":{"lat":45.526,"lon":6.633}}]}]}"#
+        let route = try XCTUnwrap(TripRoute.saved(in: json).first)
+        XCTAssertEqual(route.stops.first?.place, TripRouteStop.Point(lat: 45.526, lon: 6.633))
+        let again = try JSONDecoder().decode(TripRoute.self, from: Data(XCTUnwrap(route.json).utf8))
+        XCTAssertEqual(again, route)
+    }
+
     func testTheInviteLinkGivesItsCode() {
-        let link = TeamQrHelper.tripURL(for: "ABC234").absoluteString
+        let link = TeamQrHelper.inviteURL(for: "ABC234").absoluteString
         XCTAssertEqual(link, "https://func-skimap-team.azurewebsites.net/api/join#ABC234")
         XCTAssertEqual(TeamQrHelper.parseJoinCode(from: "Join \"Joint trip\" (Feb 13)\n\(link)"), "ABC234")
         XCTAssertEqual(TeamQrHelper.parseJoinCode(from: "skiresort3d://join/abc234"), "ABC234")

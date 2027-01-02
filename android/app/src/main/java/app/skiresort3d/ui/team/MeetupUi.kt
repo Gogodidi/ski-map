@@ -16,6 +16,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -45,15 +46,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import app.skiresort3d.data.team.MeetPlace
 import app.skiresort3d.data.team.Meetup
 import app.skiresort3d.data.team.MeetupState
 import app.skiresort3d.data.team.TeamMember
 import app.skiresort3d.service.MeetupNotifier
+import app.skiresort3d.ui.help.HelpButton
 import app.skiresort3d.ui.theme.AlpineBlue
 import app.skiresort3d.ui.theme.AlpineInk
 import app.skiresort3d.ui.theme.AlpineMuted
@@ -217,15 +223,21 @@ private fun When(m: Meetup, t: MeetupStrings) {
     Text(m.place.name, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, color = AlpineInk)
 }
 
-/** Large enough for gloves. The answer already given is the filled one. */
+/** Large enough for gloves. The answer already given is the filled one with a tick; `null` is an invitation that just came. */
 @Composable
 private fun AnswerButtons(given: String?, t: MeetupStrings, onAnswer: (Boolean) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for ((yes, label) in listOf(false to t.decline, true to t.accept)) {
-            val filled = given == (if (yes) Meetup.YES else Meetup.NO) || (given.isNullOrEmpty() && yes)
+            val filled = given == (if (yes) Meetup.YES else Meetup.NO) || (given == null && yes)
             val size = Modifier.weight(1f).heightIn(min = 52.dp)
             if (filled) {
-                Button({ onAnswer(yes) }, size, shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = AlpineBlue)) {
+                Button(
+                    { onAnswer(yes) },
+                    if (given == null) size else size.semantics { selected = true },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = AlpineBlue),
+                ) {
+                    if (given != null) Icon(Icons.Rounded.Check, contentDescription = null, Modifier.padding(end = 6.dp).size(18.dp))
                     Text(label, fontWeight = FontWeight.Bold)
                 }
             } else {
@@ -268,7 +280,7 @@ internal fun MeetupBody(
             }
         }
     }
-    if (!mine) AnswerButtons(m.person(state.me)?.answer, t) { yes -> actions.answer(m.id, yes) }
+    if (!mine) AnswerButtons(m.person(state.me)?.answer.orEmpty(), t) { yes -> actions.answer(m.id, yes) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         TextButton(onClick = { onLeave(); actions.show(m) }) { Text(t.showOnMap, fontWeight = FontWeight.Bold) }
         if (mine) {
@@ -307,14 +319,17 @@ internal fun statusOf(p: Meetup.Person, m: Meetup, t: MeetupStrings): String {
 
 /** The Team tab's own card. */
 @Composable
-fun MeetupCard(state: MeetupState, uiState: TeamUiState, t: MeetupStrings, actions: MeetupActions) {
+fun MeetupCard(state: MeetupState, uiState: TeamUiState, t: MeetupStrings, localeCode: String, actions: MeetupActions) {
     val now = rememberNow()
     val context = LocalContext.current
     val alone = uiState.team?.members.orEmpty().none { it.uid != state.me }
+    var canNotify by remember { mutableStateOf(MeetupNotifier.enabled(context)) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { canNotify = MeetupNotifier.enabled(context) }
     TeamPanel {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(Icons.Rounded.Flag, contentDescription = null, tint = MeetupPurple, modifier = Modifier.size(22.dp))
-            Text(t.title, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = AlpineInk)
+            Text(t.title, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = AlpineInk, modifier = Modifier.weight(1f))
+            HelpButton("meetup", localeCode)
         }
         Text(if (alone) t.needPeople else t.intro, fontSize = 14.sp, color = AlpineMuted)
         for (m in state.current(now)) {
@@ -328,7 +343,12 @@ fun MeetupCard(state: MeetupState, uiState: TeamUiState, t: MeetupStrings, actio
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
         ) { Text(t.new, fontWeight = FontWeight.Bold) }
-        if (!MeetupNotifier.enabled(context)) Text(t.notificationsOff, fontSize = 14.sp, color = WarnBrown)
+        if (!canNotify) {
+            Text(t.notificationsOff, fontSize = 14.sp, color = WarnBrown)
+            TextButton(onClick = { MeetupNotifier.openSettings(context) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(t.openSettings, fontWeight = FontWeight.Bold)
+            }
+        }
         if (!state.pushWorks) Text(t.pushOff, fontSize = 14.sp, color = AlpineMuted)
     }
 }
