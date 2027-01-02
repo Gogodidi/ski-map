@@ -116,28 +116,33 @@ struct GarminApiClient: GarminApi {
     }
 }
 
-enum GarminImportOutcome { case added, alreadyRecorded, nothingToShow }
+enum GarminImportOutcome {
+    case added
+    /// The phone recorded that time too, and got the parts it lacked.
+    case filledIn
+    case alreadyRecorded
+    case nothingToShow
+    /// The phone is still recording that time.
+    case waiting
+}
 
 protocol GarminImporting {
-    /// Whether a recording on this phone already covers that time.
-    func isRecorded(_ span: ClosedRange<Int64>) async -> Bool
+    /// Whether the phone is still recording that time. Only its whole recording shows what it lacks.
+    @MainActor func mustWait(_ span: ClosedRange<Int64>) -> Bool
     func add(_ zip: Data, of activity: GarminActivity) async throws -> GarminImportOutcome
 }
 
 struct GarminImporter: GarminImporting {
+    /// Before Garmin's number of an activity, in the id of its record.
+    static let idPrefix = "garmin-"
+
     let database: SkiResortDatabase
     let repository: PackRepository
+    /// Start of the recording that is running now, or nil.
+    var recordingSince: @MainActor () -> Int64? = { nil }
 
-    func isRecorded(_ span: ClosedRange<Int64>) async -> Bool {
-        let now = Int64(Date().timeIntervalSince1970 * 1000)
-        return await database.fetchTracks().contains { Self.isSameOuting(span, $0.startTimeMs...max($0.startTimeMs, $0.endTimeMs ?? now)) }
-    }
-
-    /// The phone and the watch recorded the same skiing when they share half of the shorter recording.
-    static func isSameOuting(_ a: ClosedRange<Int64>, _ b: ClosedRange<Int64>) -> Bool {
-        let shared = min(a.upperBound, b.upperBound) - max(a.lowerBound, b.lowerBound)
-        let shorter = min(a.upperBound - a.lowerBound, b.upperBound - b.lowerBound)
-        return shared > 0 && shared * 2 >= shorter
+    @MainActor func mustWait(_ span: ClosedRange<Int64>) -> Bool {
+        recordingSince().map { $0 <= span.upperBound } ?? false
     }
 
     func add(_ zip: Data, of activity: GarminActivity) async throws -> GarminImportOutcome {
@@ -147,18 +152,47 @@ struct GarminImporter: GarminImporting {
             imported = try await Task.detached(priority: .utility) { [repository] in
                 guard let (data, ext) = try TrackFileImporter.unpack(zip) else { throw TrackImportError.noPointsFound }
                 return try TrackFileImporter.importData(
-                    data, fileExtension: ext, title: activity.activityName ?? "Garmin", activityType: "ski", repository: repository
+                    data, fileExtension: ext, title: activity.activityName ?? "Garmin", activityType: "ski",
+                    trackId: Self.idPrefix + String(activity.activityId), repository: repository
                 )
             }.value
         } catch TrackImportError.noPointsFound {
             return .nothingToShow
         }
-        if let first = imported.points.first, let last = imported.points.last, first.timestampMs <= last.timestampMs,
-           await isRecorded(first.timestampMs...last.timestampMs) {
-            return .alreadyRecorded
-        }
+        let times = imported.points.map(\.timestampMs)
+        if let first = times.min(), let last = times.max(), await mustWait(first...last) { return .waiting }
+        let filled = await Self.fillIn(imported.points, database: database, repository: repository)
+        if !filled.isEmpty { return filled.contains(where: \.gotMore) ? .filledIn : .alreadyRecorded }
         await database.insertTrack(imported.track, points: imported.points, segments: imported.segments)
         return .added
+    }
+
+    /// Puts what only `points` have into the recordings of the same time, and counts those again.
+    static func fillIn(
+        _ points: [TrackPoint], storedAs: String? = nil, database: SkiResortDatabase, repository: PackRepository
+    ) async -> [(track: TrackRecord, gotMore: Bool)] {
+        let filled = await database.fillIn(points.sorted { $0.timestampMs < $1.timestampMs }, storedAs: storedAs)
+        for (track, gotMore) in filled where gotMore {
+            let all = await database.fetchPoints(trackId: track.id)
+            let computed = await Task.detached(priority: .utility) {
+                TrackAnalysisService.compute(track: track, points: all, repository: repository)
+            }.value
+            await database.upsertTrack(computed.updatedTrack)
+            await database.replaceSegments(trackId: track.id, segments: computed.segments)
+        }
+        return filled
+    }
+
+    /// A day from the watch that came in before another recording of it joins that recording.
+    static func joinWatchDays(database: SkiResortDatabase, repository: PackRepository) async {
+        let tracks = await database.fetchTracks().filter { !$0.isRecording && $0.activityType == "ski" }
+        for day in tracks where day.id.hasPrefix(idPrefix) {
+            // Points are many, so only those of a day that has something else too.
+            guard tracks.contains(where: {
+                $0.id != day.id && $0.startTimeMs <= day.endTimeMs ?? day.startTimeMs && ($0.endTimeMs ?? $0.startTimeMs) >= day.startTimeMs
+            }) else { continue }
+            _ = await fillIn(await database.fetchPoints(trackId: day.id), storedAs: day.id, database: database, repository: repository)
+        }
     }
 }
 
@@ -173,7 +207,9 @@ extension KeychainItem: GarminKeyStorage {}
 final class GarminConnect: ObservableObject {
     struct Result: Equatable {
         var added = 0
+        var filledIn = 0
         var alreadyRecorded = 0
+        var waiting = 0
         var unreadable = 0
     }
 
@@ -183,6 +219,7 @@ final class GarminConnect: ObservableObject {
     @Published private(set) var lastResult: Result?
     @Published private(set) var lastSync: Date?
 
+    /// The records have changed.
     var onAdded: () async -> Void = {}
 
     static let keyPage = URL(string: "https://connect.garmin.com/app/settings/personalApiToken")!
@@ -261,6 +298,11 @@ final class GarminConnect: ObservableObject {
         Task { await sync() }
     }
 
+    /// What had to wait for the phone's recording comes in now.
+    func recordingEnded() {
+        if let waiting = lastResult?.waiting, waiting > 0 { Task { await sync() } }
+    }
+
     func sync() async {
         guard let key, !isSyncing else { return }
         isSyncing = true
@@ -270,21 +312,23 @@ final class GarminConnect: ObservableObject {
         var result = Result()
         do {
             for activity in try await skiing(key: key) where !done.contains(activity.activityId) {
-                if let span = activity.span, await importer.isRecorded(span) {
-                    result.alreadyRecorded += 1
+                if let span = activity.span, importer.mustWait(span) {
+                    result.waiting += 1
                     continue
                 }
                 let zip = try await withToken(key) { try await self.api.download(token: $0, id: activity.activityId) }
                 guard isConnected else { return }
                 do {
-                    switch try await importer.add(zip, of: activity) {
-                    case .added:
-                        result.added += 1
-                        done.insert(activity.activityId)
-                        await onAdded()
+                    let outcome = try await importer.add(zip, of: activity)
+                    if outcome != .waiting { done.insert(activity.activityId) }
+                    switch outcome {
+                    case .added: result.added += 1
+                    case .filledIn: result.filledIn += 1
                     case .alreadyRecorded: result.alreadyRecorded += 1
-                    case .nothingToShow: done.insert(activity.activityId)
+                    case .waiting: result.waiting += 1
+                    case .nothingToShow: break
                     }
+                    if outcome == .added || outcome == .filledIn { await onAdded() }
                 } catch {
                     // One broken file must not hold up the others.
                     result.unreadable += 1

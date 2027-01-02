@@ -222,7 +222,8 @@ function ConditionsSummary({
   pages: OfficialStatusPage[];
 }) {
   const format = useFormat();
-  if (!conditions.available) return null;
+  // Where we can't read the website, the link is still the way to find out
+  if (pages.length === 0) return null;
   return (
     <div className="r3d-status-links">
       {pages.map((page) => {
@@ -263,14 +264,16 @@ function ConditionLine({
 }) {
   const format = useFormat();
   const at = condition?.source.at;
+  // The website that answered for this lift: on some maps it is the resort next door
+  const { name, url } = condition?.source ?? page;
   return (
     <div className="r3d-status-line">
       <StatusBadge m={m} status={condition?.status ?? 'unknown'} />
       {condition?.from && condition.to && (
         <span>{format(m.conditions.hours, { from: condition.from, to: condition.to })}</span>
       )}
-      <a href={page.url} target="_blank" rel="noreferrer">
-        {format(m.conditions.source, { resort: page.name })}
+      <a href={url} target="_blank" rel="noreferrer">
+        {format(m.conditions.source, { resort: name })}
         {at ? ` ${clockAt(at)}` : ''}
         <ExternalLink size={13} aria-hidden />
       </a>
@@ -553,7 +556,7 @@ export function EntryDetailPanel({
       <p className="r3d-hint-text" style={{ margin: '-4px 0 0', fontSize: 13 }}>
         {describe(entry, true)}
       </p>
-      {conditions.available && statusPages[0] && (
+      {statusPages[0] && (
         <ConditionLine m={m} condition={conditions.byId[entry.id]} page={statusPages[0]} />
       )}
 

@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
+import app.skiresort3d.data.tracking.WatchFill
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -66,8 +67,41 @@ interface TrackDao {
     @Query("SELECT * FROM tracks WHERE isFinished = 1 ORDER BY startedAtMs DESC")
     fun observeFinishedTracks(): Flow<List<TrackEntity>>
 
-    @Query("SELECT * FROM tracks WHERE startedAtMs < :toMs AND (endedAtMs IS NULL OR endedAtMs > :fromMs)")
-    suspend fun findTracksBetween(fromMs: Long, toMs: Long): List<TrackEntity>
+    @Query("SELECT * FROM tracks WHERE isFinished = 1 AND activityType = 'ski' AND startedAtMs <= :toMs AND endedAtMs >= :fromMs ORDER BY startedAtMs ASC")
+    suspend fun findSkiTracksBetween(fromMs: Long, toMs: Long): List<TrackEntity>
+
+    @Query("SELECT * FROM tracks WHERE isFinished = 1 AND activityType = 'ski' AND id LIKE :prefix || '%'")
+    suspend fun findSkiTracksWithPrefix(prefix: String): List<TrackEntity>
+
+    /**
+     * Fills the finished ski recordings of the same time with what only [points] have, all of it or nothing.
+     * With [storedAs], these points are a record of their own, which then goes away.
+     * @return the recordings of that time, each with whether it got more points; empty when there are none
+     */
+    @Transaction
+    suspend fun fillIn(points: List<TrackPointEntity>, storedAs: String? = null): Map<String, Boolean> {
+        if (points.isEmpty()) return emptyMap()
+        val phones = findSkiTracksBetween(points.first().timestampMs, points.last().timestampMs)
+            .filter { it.id != storedAs }
+            .map { it to getPoints(it.id) }
+            .filter { WatchFill.isSameOuting(it.second, points) }
+        if (phones.isEmpty()) return emptyMap()
+        val missing = WatchFill.missing(phones.map { it.second }, points)
+        phones.zip(missing).forEach { (phone, extra) ->
+            if (extra.isEmpty()) return@forEach
+            val (track, own) = phone
+            insertPoints(extra.map { it.copy(id = 0L, trackId = track.id) })
+            updatePoints(WatchFill.joined(own, extra))
+            updateTrack(
+                track.copy(
+                    startedAtMs = minOf(track.startedAtMs, extra.first().timestampMs),
+                    endedAtMs = maxOf(track.endedAtMs ?: 0L, extra.last().timestampMs),
+                ),
+            )
+        }
+        storedAs?.let { deleteTrack(it) }
+        return phones.zip(missing).associate { (phone, extra) -> phone.first.id to extra.isNotEmpty() }
+    }
 
     @Query("SELECT * FROM tracks ORDER BY startedAtMs DESC")
     fun observeAllTracks(): Flow<List<TrackEntity>>
