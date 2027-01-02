@@ -114,6 +114,8 @@ fun TripsTab(
     onPickLodging: (LodgingPick) -> Unit,
     onShowRoute: (TripRoute) -> Unit,
     onNewRoute: (String) -> Unit,
+    /** Resort, and what the map shows. */
+    onShowSkied: (String, String) -> Unit,
     onOpenTrack: (TrackEntity) -> Unit,
     onOpenTeam: () -> Unit,
     onOpenPlanner: () -> Unit,
@@ -128,6 +130,7 @@ fun TripsTab(
     val photos by viewModel.photos.collectAsStateWithLifecycle()
     val invitation by viewModel.invitation.collectAsStateWithLifecycle()
     val ownStays by viewModel.ownStays.collectAsStateWithLifecycle()
+    val added by viewModel.added.collectAsStateWithLifecycle()
     val routes by viewModel.routes.collectAsStateWithLifecycle()
     val resortsById = remember(resorts) { resorts.associateBy { it.id } }
     val today = LocalDate.now()
@@ -190,6 +193,7 @@ fun TripsTab(
             trip = trip,
             resort = resortsById[trip.resortId],
             tracks = tracks,
+            added = added,
             photos = photos,
             busy = busy,
             offline = offline,
@@ -210,6 +214,10 @@ fun TripsTab(
                     // It starts and ends where each of us stays.
                     val stay = trip.me?.stayOn(date) ?: ownStays[trip.resortId]
                     onShowRoute(route.copy(start = stay, end = stay))
+                }
+                override fun showSkied(date: LocalDate?, records: Collection<DayRecord>) {
+                    val title = date?.let { "${t.day(trip.dates.indexOf(it) + 1)} · ${dayLabel(it, localeCode)}" } ?: trip.name
+                    viewModel.showSkied(trip, date, title, records) { onShowSkied(trip.resortId, it) }
                 }
                 override fun openTrack(track: TrackEntity) = onOpenTrack(track)
                 override fun shareLocation() {

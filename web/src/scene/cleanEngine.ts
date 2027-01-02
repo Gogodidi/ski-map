@@ -1550,11 +1550,13 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
       pisteGraph.showSkied(
         lines.map(({ path, filled }) => ({
           filled,
-          pts: path.map(([lat, lon]): [number, number, number] => {
+          pts: path.flatMap(([lat, lon]): Array<[number, number, number]> => {
             const [x, z] = place.latLonToWorld(lat, lon);
+            // Skied somewhere else
+            if (!ground.isInsideNear(x, z)) return [];
             const y = ground.sampleHeight(x, z);
-            if (ground.isInsideNear(x, z)) box.expandByPoint(new THREE.Vector3(x, y, z));
-            return [x, y, z];
+            box.expandByPoint(new THREE.Vector3(x, y, z));
+            return [[x, y, z]];
           }),
         })),
       );

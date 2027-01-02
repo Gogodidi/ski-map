@@ -777,6 +777,10 @@ fun SkiResortApp(
                         webViewPool.openDayPlannerOnMap()
                         openResort(resortId, "portal", null)
                     },
+                    onShowSkied = { resortId, json ->
+                        webViewPool.showSkiedOnMap(json)
+                        openResort(resortId, "portal", null)
+                    },
                     onOpenTrack = { recordsViewModel.openTrackDetail(it.id) },
                     onOpenTeam = { activeTab = AppTab.TEAM },
                     onOpenPlanner = openPlanner,
@@ -1155,6 +1159,9 @@ fun SkiResortApp(
                         lodgingPick = it.copy(mapOpened = true)
                         webViewPool.pickStay(save = it.tripId == null)
                     }
+                },
+                onSkied = { json ->
+                    if (json != null) tripsViewModel.skiedChanged(overlay.resortId, json) else activeResort = null
                 },
                 onOpenArPeaks = { showArPeakFinder = true },
                 onOpenSos = { showSosConfirm = true },
