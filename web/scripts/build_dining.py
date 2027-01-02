@@ -8,6 +8,10 @@ in what they serve, the phone or the website where OpenStreetMap has none.
     pip install osmium pyarrow fsspec aiohttp requests
     python scripts/build_dining.py --release 2026-12-16.0 *.osm.pbf
 
+A place gets "ski", the metres to the nearest downhill piste, when someone on skis can reach it:
+it stands beside a piste, or beside a lift that a piste leads to. After a change to the piste files
+alone, `python scripts/build_dining.py --ski-only` works that out again.
+
 Run it after build_lodging.py: places listed there as lodging are left out. What a place serves
 comes from its tags, its category or its own name ("Crêperie ...", "... ラーメン"), never from a guess.
 The result ships inside the app, so it works offline and needs no new resort pack.
@@ -16,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import unicodedata
 from collections import Counter
@@ -29,6 +34,12 @@ from build_lodging import cell, download, metres, pack_boxes, plain, site, town_
 WEB = Path(__file__).resolve().parents[1]
 OUT = WEB / "src/data/dining.json"
 MIN_CONFIDENCE = 0.5
+# A village street like those of Arc 1800 or Belle Plagne lies within this of its piste, and the
+# towns down in the valley do not
+PISTE_WALK_M = 150
+LIFT_WALK_M = 120
+# School kitchens and a transfer company that Overture files under restaurants
+NOT_FOR_GUESTS = re.compile(r"scolaire|給食|\btransfers?\b", re.IGNORECASE)
 MAX_TYPES = 4
 
 AMENITIES = {"restaurant", "cafe", "fast_food", "bar", "pub", "biergarten", "food_court", "ice_cream"}
@@ -247,11 +258,64 @@ def to_row(item: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in row.items() if v}
 
 
+def lines_of(geometry: dict[str, Any]) -> list[list[list[float]]]:
+    return geometry["coordinates"] if geometry["type"] != "LineString" else [geometry["coordinates"]]
+
+
+def mark_ski(resort: str, rows: list[dict[str, Any]]) -> None:
+    """Set "ski" on the rows that can be reached on skis, and take it off the others."""
+    data = json.loads((WEB / f"public/pistes/{resort}.json").read_text(encoding="utf-8"))
+    pieces = [(a[1], a[0], b[1], b[0]) for f in data["pistes"]["features"] if f["properties"]["pisteType"] == "downhill"
+              for line in lines_of(f["geometry"]) for a, b in zip(line, line[1:])]
+
+    def to_piste(lat: float, lon: float) -> float:
+        kx, best = 111320 * math.cos(math.radians(lat)), math.inf
+        for lat1, lon1, lat2, lon2 in pieces:
+            x, y = (lon1 - lon) * kx, (lat1 - lat) * 110574
+            dx, dy = (lon2 - lon1) * kx, (lat2 - lat1) * 110574
+            along = max(0.0, min(1.0, -(x * dx + y * dy) / (dx * dx + dy * dy or 1)))
+            best = min(best, math.hypot(x + along * dx, y + along * dy))
+        return best
+
+    ends = [{"lat": p[1], "lon": p[0]} for f in data["lifts"]["features"] for line in lines_of(f["geometry"])
+            for p in (line[0], line[-1])]
+    stations = [end for end in ends if to_piste(end["lat"], end["lon"]) <= LIFT_WALK_M]
+    for row in rows:
+        row.pop("ski", None)
+        far = to_piste(row["lat"], row["lon"])
+        if far <= PISTE_WALK_M or any(metres(row, s) <= LIFT_WALK_M for s in stations):
+            row["ski"] = max(1, round(far))
+
+
+def write(resorts: dict[str, list[dict[str, Any]]]) -> None:
+    resorts = {k: [r for r in rows if not NOT_FOR_GUESTS.search(r["name"])] for k, rows in resorts.items()}
+    with ProcessPoolExecutor(4) as pool:
+        resorts = dict(pool.map(ski_marked, resorts.items()))
+    lines = []
+    for resort, rows in resorts.items():
+        print(resort, len(rows), "places,", sum("t" in r for r in rows), "with a meal type,",
+              sum("ski" in r for r in rows), "reached on skis")
+        body = ",\n".join("   " + json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in rows)
+        lines.append(f"  {json.dumps(resort)}: [\n{body}\n  ]" if rows else f"  {json.dumps(resort)}: []")
+    OUT.write_text("{\n" + ",\n".join(lines) + "\n}\n", encoding="utf-8")
+
+
+def ski_marked(item: tuple[str, list[dict[str, Any]]]) -> tuple[str, list[dict[str, Any]]]:
+    mark_ski(*item)
+    return item
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--release", required=True, help="Overture release, for example 2026-12-16.0")
-    parser.add_argument("extracts", nargs="+")
+    parser.add_argument("--release", help="Overture release, for example 2026-12-16.0")
+    parser.add_argument("--ski-only", action="store_true", help="only work out again what can be reached on skis")
+    parser.add_argument("extracts", nargs="*")
     args = parser.parse_args()
+    if args.ski_only:
+        write(json.loads(OUT.read_text(encoding="utf-8")))
+        return
+    if not args.release or not args.extracts:
+        parser.error("--release and the .osm.pbf extracts are needed")
     boxes = pack_boxes()
     with ProcessPoolExecutor(4) as pool:
         osm = [row for rows in pool.map(osm_places, [(p, boxes) for p in args.extracts]) for row in rows]
@@ -261,7 +325,7 @@ def main() -> None:
     overture = [r for r in overture if cell(at(r)) not in towns]
     lodging = json.loads((WEB / "src/data/lodging.json").read_text(encoding="utf-8"))
     stays = {row[0].removeprefix("ov/") for rows in lodging.values() for row in rows}
-    lines, totals = [], Counter()
+    found, totals = {}, Counter()
     for resort, (w, s, e, n) in boxes.items():
         in_japan = w > 100
         here = lambda lat, lon: s <= lat <= n and w <= lon <= e  # noqa: E731
@@ -270,13 +334,10 @@ def main() -> None:
             [item for r in overture if r["id"] not in stays and here(r["bbox"]["ymin"], r["bbox"]["xmin"])
              and (item := from_overture(r, in_japan))])
         rows = sorted((to_row(p) for p in places), key=lambda r: r["id"])
-        typed = sum("t" in r for r in rows)
         totals.update(t for r in rows for t in r.get("t", []))
-        print(resort, len(rows), "places,", typed, "with a meal type")
-        body = ",\n".join("   " + json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in rows)
-        lines.append(f"  {json.dumps(resort)}: [\n{body}\n  ]" if rows else f"  {json.dumps(resort)}: []")
+        found[resort] = rows
     print(totals.most_common())
-    OUT.write_text("{\n" + ",\n".join(lines) + "\n}\n", encoding="utf-8")
+    write(found)
 
 
 if __name__ == "__main__":

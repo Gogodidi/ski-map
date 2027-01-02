@@ -15,7 +15,7 @@ import {
   pisteMapSchema,
 } from '../../pisteHelpers.ts';
 import { ensureSkiResortBridge, registerBridgeHandlers } from '../../../core/androidBridge.ts';
-import { loadDining, type MealType } from '../../../data/dining.ts';
+import { isSkiLunch, loadDining, type DiningScope, type MealType } from '../../../data/dining.ts';
 import { loadExtraLodging } from '../../../data/lodging.ts';
 import { buildMapNames, loadMapPlaces } from '../../../data/mapPlaces.ts';
 import { newCustomStayId, saveMyStay, STAY_NAME_MAX, type Stay } from '../../../planner/myStay.ts';
@@ -437,6 +437,9 @@ export function Resort3dViewClean({
   /** Looking for a place to eat: a closed card leads back to the list. */
   const [diningFlow, setDiningFlow] = useState(false);
   const [mealFilter, setMealFilter] = useState<MealType | null>(null);
+  const [diningScope, setDiningScope] = useState<DiningScope>('ski');
+  // Whether this resort has anywhere to have lunch on skis; some have only the town below
+  const [skiLunch, setSkiLunch] = useState(false);
   const [groundPick, setGroundPick] = useState<{ place: { lat: number; lon: number } | null; name: string } | null>(null);
   const [cameraMode, setCameraMode] = useState<CameraTargetMode>('whole');
 
@@ -656,6 +659,7 @@ export function Resort3dViewClean({
       if (cancelled) return;
       const dining = instance.addLodging?.(await loadDining(resortId ?? '')) ?? 0;
       if (cancelled) return;
+      setSkiLunch(instance.dining?.().some((poi) => isSkiLunch(poi.dining)) ?? false);
       setPoiCounts((prev) => ({ ...prev, lodging: prev.lodging + extraLodging, dining }));
 
       setEntries(catalogEntries);
@@ -1168,8 +1172,8 @@ export function Resort3dViewClean({
   }, [viewer, layers, stayFlow, diningFlow]);
 
   useEffect(() => {
-    viewer?.setMealFilter?.(diningFlow ? mealFilter : null);
-  }, [viewer, diningFlow, mealFilter]);
+    viewer?.setMealFilter?.(diningFlow ? mealFilter : null, diningFlow ? diningScope : 'ski');
+  }, [viewer, diningFlow, mealFilter, diningScope]);
 
   const nearestLiftToPoi = useMemo(
     () => (selectedPoi ? nearestLiftTo(selectedPoi, entries, selectedPoi.kind === 'dining') : null),
@@ -1340,10 +1344,11 @@ export function Resort3dViewClean({
     setSelectedPoi(null);
     setPickingEnd(null);
     setMealFilter(null);
+    setDiningScope(skiLunch ? 'ski' : 'all');
     setDiningFlow(true);
     setPage('dining');
   };
-  // Closing the list, or opening something else on the map, shows every restaurant again
+  // Closing the list, or opening something else on the map, goes back to the places for lunch on skis
   const diningDone = diningFlow && page !== 'dining' && selectedPoi?.kind !== 'dining';
   useEffect(() => {
     if (diningDone) setDiningFlow(false);
@@ -1714,9 +1719,11 @@ export function Resort3dViewClean({
   const layerAvailable = (key: keyof LayerState) =>
     key === 'spots'
       ? spots.length > 0
-      : key === 'parking' || key === 'lodging' || key === 'dining'
-        ? poiCounts[key] > 0
-        : true;
+      : key === 'dining'
+        ? skiLunch
+        : key === 'parking' || key === 'lodging'
+          ? poiCounts[key] > 0
+          : true;
   const layerRow = (key: keyof LayerState) => ({
     kind: 'switch' as const,
     id: key,
@@ -1850,6 +1857,15 @@ export function Resort3dViewClean({
                       entries={entries}
                       filter={mealFilter}
                       onFilter={setMealFilter}
+                      scope={diningScope}
+                      onScope={
+                        skiLunch
+                          ? (scope) => {
+                              setDiningScope(scope);
+                              setMealFilter(null);
+                            }
+                          : undefined
+                      }
                       onPick={(poi) => {
                         setPage(null);
                         setSelectedPoi(poi);

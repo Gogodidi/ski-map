@@ -46,7 +46,7 @@ import {
   type StructuresAndForestRig,
 } from './structuresAndForest.ts';
 import { createTerrainRig, type TerrainRig } from './terrain.ts';
-import { servesMeal, type MealType } from '../data/dining.ts';
+import { inScope, servesMeal, type DiningScope, type MealType } from '../data/dining.ts';
 import type { MapPlaceKind } from '../data/mapPlaces.ts';
 import {
   estimateLabelWidth,
@@ -364,6 +364,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
   let selectedSpotId: string | null = null;
   let selectedPoiId: string | null = null;
   let mealFilter: MealType | null = null;
+  let diningScope: DiningScope = 'ski';
   let lastHeadingDeg = NaN;
   let active = true;
   let disposed = false;
@@ -698,7 +699,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
       const layerOn = isParking
         ? currentLayers.parking
         : isDining
-          ? currentLayers.dining && servesMeal(item.poi.dining, mealFilter)
+          ? currentLayers.dining && inScope(item.poi.dining, diningScope) && servesMeal(item.poi.dining, mealFilter)
           : currentLayers.lodging;
       const selected = item.poi.id === selectedPoiId;
       let inRange = isParking || selected;
@@ -1455,8 +1456,9 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
       return pois.filter((p) => p.kind === 'dining') as unknown as ResortPoi[];
     },
 
-    setMealFilter(type) {
+    setMealFilter(type, scope) {
       mealFilter = type;
+      diningScope = scope;
     },
 
     setStays(stays) {

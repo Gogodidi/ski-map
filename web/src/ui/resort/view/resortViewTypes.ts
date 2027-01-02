@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useFormat } from '../../i18n.tsx';
 import type { RunLabel } from '../../../scene/runLabels.ts';
-import type { DiningInfo, MealType } from '../../../data/dining.ts';
+import type { DiningInfo, DiningScope, MealType } from '../../../data/dining.ts';
 import type { RunStatus } from '../../../data/resortConditions.ts';
 import type { Resort3dMessages } from '../../locales.ts';
 
@@ -210,7 +210,7 @@ export interface Ski3dViewerHandle {
   /** Every place to eat or drink on the map. */
   dining?: () => ResortPoi[];
   /** Shows only places that serve this, or all with null. */
-  setMealFilter?: (type: MealType | null) => void;
+  setMealFilter?: (type: MealType | null, scope: DiningScope) => void;
   /** Pins that always show: where this person and their friends stay. */
   setStays?: (stays: Array<{ id: string; lat: number; lon: number; label: string; mine: boolean }>) => void;
   /** While on, a tap on the ground gives its place as 'groundPicked' and selects nothing else. */

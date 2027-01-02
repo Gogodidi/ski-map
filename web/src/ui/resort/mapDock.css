@@ -1297,6 +1297,40 @@ html[data-relive-active='1'] .r3d-root.has-app-keys.is-short .relive-cutaway-tag
 }
 
 /* Meal types above the list of restaurants: one row that scrolls sideways */
+.dn-scope {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 12px;
+  background: var(--gs-color-surface2);
+}
+
+.dn-scope button {
+  flex: 1;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--gs-color-text2);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.dn-scope button[aria-pressed='true'] {
+  background: var(--gs-color-surface);
+  color: var(--gs-color-text);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 14%);
+}
+
+.dn-hint {
+  margin: -4px 0 -2px;
+  color: var(--gs-color-text2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .dn-filter {
   display: flex;
   flex-shrink: 0;

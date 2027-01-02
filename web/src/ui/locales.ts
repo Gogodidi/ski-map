@@ -693,6 +693,11 @@ export interface Resort3dMessages {
   dining: {
     title: string;
     all: string;
+    scope: string;
+    scopes: { ski: string; all: string };
+    skiHint: string;
+    toPiste: string;
+    noon: string;
     filter: string;
     search: string;
     count: string;
@@ -1287,6 +1292,11 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
       },
       dining: {
         title: '餐廳',
+        scope: '顯示範圍',
+        scopes: { ski: '滑雪可到的午餐', all: '所有餐廳' },
+        skiHint: '在雪道或纜車旁，滑雪就能到。沒列營業時間的，中午有沒有開請先確認。',
+        toPiste: '離雪道約 {{metres}} 公尺',
+        noon: '中午有開',
         all: '全部',
         filter: '餐點類型',
         search: '搜尋餐廳名稱',
@@ -2181,6 +2191,11 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
       },
       dining: {
         title: 'レストラン',
+        scope: '表示範囲',
+        scopes: { ski: '滑って行けるランチ', all: 'すべての店' },
+        skiHint: 'コースやリフトのそばで、滑って行ける店です。営業時間がない店は、昼の営業を事前にご確認ください。',
+        toPiste: 'コースから約 {{metres}} m',
+        noon: '昼も営業',
         all: 'すべて',
         filter: '料理の種類',
         search: '店名で検索',
@@ -3075,6 +3090,11 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
       },
       dining: {
         title: 'Restaurants',
+        scope: 'Which places',
+        scopes: { ski: 'Lunch on skis', all: 'All places' },
+        skiHint: 'Beside a piste or a lift, so you can ski there. Where no hours are listed, check that it opens for lunch.',
+        toPiste: 'About {{metres}} m from a piste',
+        noon: 'Open at noon',
         all: 'All',
         filter: 'Type of food',
         search: 'Search by name',

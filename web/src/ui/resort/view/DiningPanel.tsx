@@ -1,10 +1,13 @@
 import { useMemo, useState } from 'react';
 import { Utensils } from 'lucide-react';
 import {
+  alwaysOpensAtNoon,
+  inScope,
   mealCounts,
   openingHoursLines,
   servesMeal,
   type DiningInfo,
+  type DiningScope,
   type MealType,
 } from '../../../data/dining.ts';
 import { cx } from '../../cx.ts';
@@ -32,6 +35,8 @@ export function DiningPage({
   entries,
   filter,
   onFilter,
+  scope,
+  onScope,
   onPick,
 }: {
   m: Resort3dMessages;
@@ -40,27 +45,41 @@ export function DiningPage({
   entries: readonly CatalogEntry[];
   filter: MealType | null;
   onFilter: (type: MealType | null) => void;
+  scope: DiningScope;
+  /** Left out where the resort has only places in the town below. */
+  onScope?: (scope: DiningScope) => void;
   onPick: (poi: ResortPoi) => void;
 }) {
   const format = useFormat();
   const [query, setQuery] = useState('');
+  const shown = useMemo(() => places.filter((poi) => inScope(poi.dining, scope)), [places, scope]);
   const ranked = useMemo(
     () =>
-      places
+      shown
         .map((poi) => ({ poi, lift: nearestLiftTo(poi, entries, true) }))
         .sort((a, b) => (a.lift?.metres ?? Infinity) - (b.lift?.metres ?? Infinity)),
-    [places, entries],
+    [shown, entries],
   );
-  const meals = useMemo(() => mealCounts(places), [places]);
+  const meals = useMemo(() => mealCounts(shown), [shown]);
   const found = useMemo(() => {
-    const hits = new Set(searchLodging(places, query));
+    const hits = new Set(searchLodging(shown, query));
     return ranked.filter(({ poi }) => hits.has(poi) && servesMeal(poi.dining, filter));
-  }, [ranked, places, query, filter]);
+  }, [ranked, shown, query, filter]);
 
   return (
     <div className="md-groups st-page">
+      {onScope && (
+        <div className="dn-scope" role="group" aria-label={m.dining.scope}>
+          {(['ski', 'all'] as const).map((key) => (
+            <button key={key} type="button" aria-pressed={scope === key} onClick={() => onScope(key)}>
+              {m.dining.scopes[key]}
+            </button>
+          ))}
+        </div>
+      )}
+      {scope === 'ski' && <p className="dn-hint">{m.dining.skiHint}</p>}
       <div className="dn-filter" role="group" aria-label={m.dining.filter}>
-        {[{ type: null, count: places.length }, ...meals].map(({ type, count }) => (
+        {[{ type: null, count: shown.length }, ...meals].map(({ type, count }) => (
           <button
             key={type ?? 'all'}
             type="button"
@@ -101,6 +120,7 @@ export function DiningPage({
               <span className="st-lift">
                 {[
                   poi.dining?.types.map((type) => m.dining.meal[type]).join(m.dining.mealJoin),
+                  alwaysOpensAtNoon(poi.dining?.hours) && m.dining.noon,
                   poi.ele && `${poi.ele.toLocaleString(locale)} m`,
                   lift &&
                     format(m.stay.toLift, {
@@ -140,6 +160,8 @@ export function DiningCard({
   const facts = [
     [
       poi.ele && format(m.dining.elevation, { metres: poi.ele.toLocaleString(locale) }),
+      dining.ski !== undefined &&
+        format(m.dining.toPiste, { metres: (Math.max(1, Math.round(dining.ski / 10)) * 10).toLocaleString(locale) }),
       nearestLift &&
         format(m.stay.toLift, {
           lift: spacedLiftName(nearestLift.name, locale),

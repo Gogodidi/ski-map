@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import diningJson from '../../src/data/dining.json';
-import { loadDining, MEAL_TYPES, mealCounts, openingHoursLines, type DiningInfo, type MealType } from '../../src/data/dining.ts';
+import { alwaysOpensAtNoon, isSkiLunch, loadDining, MEAL_TYPES, mealCounts, opensAtNoon, openingHoursLines, type DiningInfo, type MealType } from '../../src/data/dining.ts';
 import { I18nProvider } from '../../src/ui/i18n.tsx';
 import { MESSAGES } from '../../src/ui/locales.ts';
 import { DiningCard, DiningPage } from '../../src/ui/resort/view/DiningPanel.tsx';
@@ -58,7 +58,7 @@ describe('places to eat', () => {
     expect(mealCounts(places)[0]).toEqual({ type: 'pizza', count: 2 });
     const onFilter = vi.fn();
     const onPick = vi.fn();
-    render(wrap(<DiningPage m={m} locale="en" places={places} entries={[lift]} filter="pizza" onFilter={onFilter} onPick={onPick} />));
+    render(wrap(<DiningPage m={m} locale="en" places={places} entries={[lift]} filter="pizza" onFilter={onFilter} scope="all" onPick={onPick} />));
     const rows = screen.getAllByRole('button').filter((b) => b.className.includes('st-row'));
     expect(rows.map((r) => r.querySelector('.st-name')?.textContent)).toEqual(['Near pizza', 'Far pizza']);
     expect(rows[0].textContent).toContain('Pizza, Italian');
@@ -66,6 +66,49 @@ describe('places to eat', () => {
     expect(onFilter).toHaveBeenCalledWith('bar');
     fireEvent.click(rows[0]);
     expect(onPick).toHaveBeenCalledWith(places[1]);
+  });
+
+  it('knows the places for lunch on skis from the rest of the valley', async () => {
+    const paradiski = await loadDining('paradiski');
+    const lunch = (name: string) => paradiski.filter((p) => p.name?.ja === name).map((p) => isSkiLunch(p.dining));
+    for (const name of ['Chalet de la Grande Rochette', 'Le Forperet', "L'Arpette", 'La Folie Douce', 'Le Sixième Ciel', 'Chalet le Solliet', 'Au Pré Gourmand', 'Le Chalet du Friolin', 'Borseliers']) {
+      expect(lunch(name), name).toEqual([true]);
+    }
+    // Down in the valley, in Bourg-Saint-Maurice, Aime and Bozel, and a refuge only a ski tour reaches
+    for (const name of ['Restaurant Pizzéria l\'Amaretto', 'La Goulue', 'Le Branzin', 'Le Refuge du Mont Jovet']) {
+      expect(lunch(name), name).toEqual([false]);
+    }
+    expect(paradiski.some((p) => p.name?.ja === 'Restaurant Scolaire')).toBe(false);
+  });
+
+  it('leaves out what is known not to serve lunch, and never claims noon without hours', () => {
+    const info = (types: MealType[], hours?: string, ski: number | undefined = 20): DiningInfo => ({ types, hours, ski, extras: [], source: 'osm' });
+    expect(isSkiLunch(info([]))).toBe(true);
+    expect(isSkiLunch(info(['bar']))).toBe(false);
+    expect(isSkiLunch(info(['bar', 'pizza']))).toBe(true);
+    expect(isSkiLunch(info(['pizza'], 'Mo-Su 18:00-22:00'))).toBe(false);
+    expect(isSkiLunch({ types: ['pizza'], extras: [], source: 'osm' })).toBe(false);
+    expect(opensAtNoon(undefined)).toBeNull();
+    expect(opensAtNoon('Mo-Su 09:00+')).toBeNull();
+    expect(opensAtNoon('Mo-Su 16:00-03:30')).toBe(false);
+    expect(opensAtNoon('Mo-Su 12:00-02:00')).toBe(true);
+    expect(alwaysOpensAtNoon('Mo-Su 12:00-14:30, 18:30-22:00')).toBe(true);
+    expect(alwaysOpensAtNoon('Tu-Su 09:30-17:00')).toBe(false);
+    expect(alwaysOpensAtNoon('Dec-Apr: 08:30-23:30')).toBe(false);
+  });
+
+  it('lists lunch on skis first, and the rest of the village on request', () => {
+    const places = [place('Slope', 45.57, ['local'], { ski: 10 }), place('Village', 45.57, ['pizza'])];
+    const onScope = vi.fn();
+    const page = (scope: 'ski' | 'all') =>
+      wrap(<DiningPage m={m} locale="en" places={places} entries={[lift]} filter={null} onFilter={() => {}} scope={scope} onScope={onScope} onPick={() => {}} />);
+    const { rerender } = render(page('ski'));
+    expect(screen.getByText('Slope')).toBeTruthy();
+    expect(screen.queryByText('Village')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'All places' }));
+    expect(onScope).toHaveBeenCalledWith('all');
+    rerender(page('all'));
+    expect(screen.getByText('Village')).toBeTruthy();
   });
 
   it('counts the top of a lift as near for someone on skis', () => {

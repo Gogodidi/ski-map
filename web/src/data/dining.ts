@@ -16,6 +16,8 @@ export interface DiningInfo {
   hours?: string;
   tel?: string;
   extras: DiningExtra[];
+  /** Metres to the nearest downhill piste, only where someone on skis can get to the place. */
+  ski?: number;
   source: 'osm' | 'overture' | 'both';
 }
 
@@ -35,6 +37,7 @@ interface DiningRow {
   web?: string;
   x?: string;
   mixed?: 1;
+  ski?: number;
 }
 
 const EXTRAS: Record<string, DiningExtra> = { v: 'vegetarian', t: 'terrace', r: 'reserve', a: 'takeaway' };
@@ -56,6 +59,7 @@ export async function loadDining(resortId: string): Promise<ResortPoi[]> {
         hours: row.hours,
         tel: row.tel,
         extras: [...(row.x ?? '')].flatMap((letter) => EXTRAS[letter] ?? []),
+        ski: row.ski,
         source: row.mixed ? ('both' as const) : row.id.startsWith('ov-') ? ('overture' as const) : ('osm' as const),
       },
     }));
@@ -66,6 +70,41 @@ export async function loadDining(resortId: string): Promise<ResortPoi[]> {
 
 export const servesMeal = (dining: DiningInfo | undefined, type: MealType | null): boolean =>
   type === null || Boolean(dining?.types.includes(type));
+
+/** A plain bar, bakery or ice cream shop says nothing about serving a meal at noon. */
+const NO_LUNCH = new Set<MealType>(['bar', 'izakaya', 'bakery', 'dessert']);
+const NOON = 12 * 60;
+
+/**
+ * Whether the hours cover lunch from half past twelve to one on some day. Null when there are no
+ * hours, or none with both ends, because then nobody knows.
+ */
+export function opensAtNoon(hours: string | undefined): boolean | null {
+  if (hours?.trim() === '24/7') return true;
+  const ranges = [...(hours ?? '').matchAll(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/g)].map(([, ...part]) => {
+    const [fromH, fromM, toH, toM] = part.map(Number);
+    const from = fromH * 60 + fromM;
+    const to = toH * 60 + toM;
+    return { from, to: to > from ? to : to + 24 * 60 };
+  });
+  if (ranges.length === 0 || /\d{1,2}:\d{2}\+/.test(hours ?? '')) return null;
+  return ranges.some(({ from, to }) => from <= NOON + 30 && to >= NOON + 60);
+}
+
+/** Open at noon on every day, all year, as far as the hours say. */
+export const alwaysOpensAtNoon = (hours: string | undefined): boolean =>
+  opensAtNoon(hours) === true && !/[a-z"]/i.test((hours ?? '').replace(/Mo-Su|PH/g, ''));
+
+/** Somewhere to stop for lunch without taking the skis off for long. */
+export const isSkiLunch = (dining: DiningInfo | undefined): boolean =>
+  dining?.ski !== undefined &&
+  (dining.types.length === 0 || dining.types.some((type) => !NO_LUNCH.has(type))) &&
+  opensAtNoon(dining.hours) !== false;
+
+export type DiningScope = 'ski' | 'all';
+
+export const inScope = (dining: DiningInfo | undefined, scope: DiningScope): boolean =>
+  scope === 'all' || isSkiLunch(dining);
 
 const DRINKS = new Set<MealType>(['cafe', 'bar']);
 
