@@ -11,11 +11,15 @@ import {
   formatPrefectureTitle,
   getBackcountryBadgeLabel,
   getPrefectureAreaGroup,
+  getLocalizedResortSubtitle,
   getPrefectureDisplayName,
+  getResortShortName,
   getWeatherForecasts,
   isBackcountryResort,
+  isFrenchRegion,
   PREFECTURE_LIST,
   RESORT_LOCALIZED_NAMES,
+  searchKey,
 } from '../../src/data/resortMetadata.ts';
 import {
   getLocalizedRegionName,
@@ -72,11 +76,11 @@ function collectLeafEntries(obj: unknown, prefix = ''): Array<[string, unknown]>
 }
 
 describe('catalog and location integrity', () => {
-  it('contains 82 unique resorts with exact 1:1 parity to resortLocations.json', () => {
-    expect(catalogResorts).toHaveLength(82);
+  it('contains 90 unique resorts with exact 1:1 parity to resortLocations.json', () => {
+    expect(catalogResorts).toHaveLength(90);
     const catalogIds = catalogResorts.map((r) => r.id);
     const uniqueIds = new Set(catalogIds);
-    expect(uniqueIds.size).toBe(82);
+    expect(uniqueIds.size).toBe(90);
 
     for (const r of catalogResorts) {
       expect(r.name.trim().length).toBeGreaterThan(0);
@@ -113,7 +117,31 @@ describe('catalog and location integrity', () => {
 });
 
 describe('resortMetadata', () => {
-  it('provides localized ja and en names for all 82 catalog resorts', () => {
+  it('words French resorts as France and finds them without accents or apostrophes', () => {
+    const french = catalogResorts.filter((r) => isFrenchRegion(r.regionName));
+    expect(french.map((r) => r.id).sort()).toEqual([
+      'alpe-dhuez',
+      'chamonix',
+      'grand-massif',
+      'les-2-alpes',
+      'paradiski',
+      'portes-du-soleil',
+      'serre-chevalier',
+      'tignes-val-disere',
+      'trois-vallees',
+    ]);
+    for (const r of french) {
+      for (const locale of ['ja', 'en'] as const) {
+        expect(getLocalizedResortSubtitle(r.regionName, undefined, locale)).not.toMatch(/Japan|日本/);
+        expect((getResortShortName(r.id, locale) ?? RESORT_LOCALIZED_NAMES[r.id][locale]).length).toBeLessThanOrEqual(22);
+      }
+    }
+    expect(getLocalizedResortSubtitle('長野縣', undefined, 'en')).toBe('Nagano, Japan');
+    expect(searchKey("Tignes & Val d'Isère")).toContain(searchKey('val disere'));
+    expect(searchKey('ガーラ')).not.toBe(searchKey('カーラ'));
+  });
+
+  it('provides localized ja and en names for all 90 catalog resorts', () => {
     for (const r of catalogResorts) {
       const entry = RESORT_LOCALIZED_NAMES[r.id];
       expect(entry, `missing RESORT_LOCALIZED_NAMES[${r.id}]`).toBeDefined();
@@ -135,10 +163,10 @@ describe('resortMetadata', () => {
     expect(getBackcountryBadgeLabel('en')).toContain('Backcountry');
   });
 
-  it('orders 18 regions strictly ascending and formats titles with unknown fallback', () => {
-    expect(PREFECTURE_LIST).toHaveLength(18);
+  it('orders 21 regions strictly ascending and formats titles with unknown fallback', () => {
+    expect(PREFECTURE_LIST).toHaveLength(21);
     const orders = PREFECTURE_LIST.map((p) => p.order);
-    expect(orders).toEqual(Array.from({ length: 18 }, (_, i) => i));
+    expect(orders).toEqual(Array.from({ length: 21 }, (_, i) => i));
 
     expect(comparePrefectures('北海道', '鳥取縣')).toBeLessThan(0);
     expect(comparePrefectures('長野縣', '北海道')).toBeGreaterThan(0);

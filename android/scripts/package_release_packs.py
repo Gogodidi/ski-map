@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Package per-resort 3D map packs into .zip archives and generate packs_manifest.json
-for hosting on GitHub Releases (cheanlee0321/3d_ski_resort_map_android-releases).
+for hosting on GitHub Releases. The Japanese packs are in cheanlee0321/3d_ski_resort_map_android-releases,
+the French ones in Gogodidi/ski-map; the apps read both lists.
 
 Usage:
     python scripts/package_release_packs.py --tag maps-v1
+    python scripts/package_release_packs.py --tag maps-france-v1 --repo Gogodidi/ski-map --country FR
 """
 
 from __future__ import annotations
@@ -49,10 +51,12 @@ def main() -> int:
         default=None,
         help="Output directory (default: <android_root>/build/release_packs)",
     )
+    parser.add_argument("--web-root", default=None, help="Folder of the web map (default: ../web)")
+    parser.add_argument("--country", default=None, help="Only the resorts of this country, for example FR")
     args = parser.parse_args()
 
     android_root = Path(__file__).resolve().parent.parent
-    web_root = android_root.parent / "3d_ski_resort_map_web"
+    web_root = Path(args.web_root) if args.web_root else android_root.parent / "web"
     packs_src = web_root / "public" / "packs"
     if not packs_src.is_dir():
         print(f"ERROR: Packs source directory not found: {packs_src}", file=sys.stderr)
@@ -63,7 +67,8 @@ def main() -> int:
     if catalog_path.is_file():
         catalog_data = json.loads(catalog_path.read_text(encoding="utf-8"))
         resorts = catalog_data.get("resorts", catalog_data) if isinstance(catalog_data, dict) else catalog_data
-        valid_ids = {str(r["id"]) for r in resorts if isinstance(r, dict) and r.get("id")}
+        valid_ids = {str(r["id"]) for r in resorts if isinstance(r, dict) and r.get("id")
+                     and args.country in (None, r.get("country"))}
 
     out_dir = Path(args.out) if args.out else (android_root / "build" / "release_packs")
     out_dir.mkdir(parents=True, exist_ok=True)

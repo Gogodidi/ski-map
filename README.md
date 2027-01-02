@@ -1,6 +1,6 @@
 # Ski Map
 
-Offline 3D ski map of Paradiski (Les Arcs and La Plagne, France), for iPhone, Android and the web.
+Offline 3D ski map of nine French ski areas, Paradiski (Les Arcs and La Plagne) first, for iPhone, Android and the web.
 
 This is a modified version of **3D Ski Resort Map by Che-An Lee**
 ([web](https://github.com/cheanlee0321/3d_ski_resort_map_web),
@@ -18,8 +18,9 @@ The original history is kept in this repository. Changes were made from January 
 ## Main changes
 
 - Paradiski: terrain, runs, lifts, forests and two-way route planning across the Vanoise Express
+- Eight more French areas: Les 3 Vallées, Tignes and Val d'Isère, Portes du Soleil, Chamonix, Grand Massif, Alpe d'Huez, Serre Chevalier, and Les 2 Alpes with La Grave. The apps download these from a release of this repository
 - French local time, blue runs, and filters for European grades
-- Emergency numbers for France (112) and the two ski patrols
+- Emergency numbers for France (112) and the ski patrols
 - Day routes: tap the lifts and runs of the day on the map, save and preview them, follow your position along the route and change it while skiing
 - Legend rows can be switched off: that difficulty fades on the map and is left out of planning
 - One bottom drawer for forecast, last lift, routes, layers and terrain; dark mode on the map
@@ -39,6 +40,12 @@ cd ios && python3 scripts/sync_web_assets.py --mode trip --web-root ../web && xc
 
 # Android (JDK 17 or later, Android SDK 36)
 cd android && python3 scripts/sync_web_assets.py --mode trip --web-root ../web && ./gradlew assembleRelease
+```
+
+The French maps that the apps download are packed like this, then attached to the release `maps-france-v1`:
+
+```sh
+cd android && python3 scripts/package_release_packs.py --web-root ../web --tag maps-france-v1 --repo Gogodidi/ski-map --country FR
 ```
 
 To install on your own devices, set your own bundle ID, application ID and signing keys.

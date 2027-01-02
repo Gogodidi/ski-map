@@ -534,7 +534,7 @@ export function EntryDetailPanel({
   const vehicleLabel =
     entry.liftType === 'chair_lift'
       ? m.detail.chair
-      : ['gondola', 'cable_car', 'mixed_lift'].includes(entry.liftType)
+      : ['gondola', 'cable_car', 'mixed_lift', 'funicular'].includes(entry.liftType)
         ? m.detail.cabin
         : null;
 

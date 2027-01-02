@@ -33,6 +33,12 @@ EXPECTED_TOTAL_RESORTS = 82
 EXPECTED_BC_IDS = ("sandanyama", "asahidake", "kurodake", "hakkoda", "gassan")
 
 
+def _ts_text(key: str, body: str) -> str | None:
+    """The string after `key`, in either kind of quotes: names like "Val d'Isère" need the double ones."""
+    m = re.search(rf"""{key}\s*:\s*(?:'([^']*)'|"([^"]*)")""", body)
+    return None if m is None else m.group(1) if m.group(1) is not None else m.group(2)
+
+
 def _extract_ts_block(source: str, pattern: str) -> str:
     match = re.search(pattern, source, re.DOTALL)
     if not match:
@@ -50,10 +56,10 @@ def parse_prefecture_list(ts_source: str) -> list[dict[str, Any]]:
         body = obj_match.group(1)
         fields: dict[str, Any] = {}
         for k in ("regionName", "jaName", "enName", "areaGroup", "jaAreaGroup", "enAreaGroup"):
-            m = re.search(rf"\b{k}\s*:\s*'([^']*)'", body)
-            if not m:
+            text = _ts_text(rf"\b{k}", body)
+            if text is None:
                 raise ValueError(f"Missing field '{k}' in PREFECTURE_LIST entry: {body}")
-            fields[k] = m.group(1)
+            fields[k] = text
         order_m = re.search(r"\border\s*:\s*(\d+)", body)
         if not order_m:
             raise ValueError(f"Missing 'order' in PREFECTURE_LIST entry: {body}")
@@ -70,11 +76,11 @@ def parse_localized_names(ts_source: str) -> dict[str, dict[str, str]]:
     )
     result: dict[str, dict[str, str]] = {}
     for m in re.finditer(
-        r"(?:'([^']+)'|([a-zA-Z0-9_-]+))\s*:\s*\{\s*ja\s*:\s*'([^']*)'\s*,\s*en\s*:\s*'([^']*)'\s*\}",
+        r"""(?:'([^']+)'|([a-zA-Z0-9_-]+))\s*:\s*\{([^}]*)\}""",
         block,
     ):
         resort_id = m.group(1) or m.group(2)
-        result[resort_id] = {"ja": m.group(3), "en": m.group(4)}
+        result[resort_id] = {k: text for k in ("ja", "en") if (text := _ts_text(rf"\b{k}", m.group(3))) is not None}
     return result
 
 
@@ -139,9 +145,9 @@ def parse_weather_forecasts(ts_source: str) -> dict[str, list[dict[str, Any]]]:
             if not slug_m:
                 continue
             target: dict[str, Any] = {"slug": slug_m.group(1)}
-            label_m = re.search(r"\blabel\s*:\s*'([^']*)'", obj_text)
-            if label_m:
-                target["label"] = label_m.group(1)
+            label = _ts_text(r"\blabel", obj_text)
+            if label is not None:
+                target["label"] = label
             labels_m = re.search(r"\blabels\s*:\s*\{([^}]*)\}", obj_text)
             if labels_m:
                 labels_body = labels_m.group(1)

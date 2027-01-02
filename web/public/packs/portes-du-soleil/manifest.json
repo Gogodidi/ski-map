@@ -1,0 +1,181 @@
+{
+  "origin": {
+    "lat": 46.2215,
+    "lon": 6.716
+  },
+  "bbox": {
+    "west": 6.54825,
+    "east": 6.88375,
+    "south": 46.10505,
+    "north": 46.33795
+  },
+  "resortSlugs": [
+    "portes-du-soleil"
+  ],
+  "packVersion": "2027-01-02.1",
+  "home": {
+    "x": 4275,
+    "y": 1569,
+    "z": 2551,
+    "a": -1.697,
+    "t": 0.48
+  },
+  "skiElevations": {
+    "bot": 1000,
+    "mid": 1650,
+    "top": 2400
+  },
+  "cameraPresets": [
+    {
+      "id": "resort-from-valley",
+      "labelKey": "view.resort-from-valley",
+      "position": [
+        -14537.7,
+        2506.8,
+        156.7
+      ],
+      "target": [
+        4275.4,
+        1569.3,
+        2551.2
+      ],
+      "fov": 50,
+      "labels": [
+        "Haute Cime",
+        "Mont de Grange",
+        "Les Cornettes de Bise"
+      ]
+    },
+    {
+      "id": "peak-from-top",
+      "labelKey": "view.peak-from-top",
+      "position": [
+        7647.8,
+        2366.8,
+        3316.4
+      ],
+      "target": [
+        15941.9,
+        3257.0,
+        6706.3
+      ],
+      "fov": 50,
+      "labels": [
+        "Haute Cime",
+        "Tour Sallière",
+        "Le Doigt",
+        "Doigts de Champéry"
+      ]
+    },
+    {
+      "id": "side-panorama",
+      "labelKey": "view.side-panorama",
+      "position": [
+        -4084.4,
+        2566.8,
+        -14380.7
+      ],
+      "target": [
+        4275.4,
+        1609.3,
+        2551.2
+      ],
+      "fov": 48,
+      "labels": [
+        "Haute Cime",
+        "Mont de Grange",
+        "Les Cornettes de Bise",
+        "Pointe de Nantaux"
+      ]
+    }
+  ],
+  "contract": "ski3d-pack-v1",
+  "terrain": {
+    "heightmap": {
+      "url": "near.bin",
+      "width": 1025,
+      "height": 1025,
+      "encoding": "uint16-dm",
+      "min": 458.8,
+      "max": 2741.0,
+      "radius": 12800
+    },
+    "tiers": {
+      "phone": {
+        "url": "overview.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      },
+      "desktop": {
+        "url": "near.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      }
+    },
+    "backdrop": {
+      "heightmapUrl": "far.bin",
+      "textureUrl": "far.webp",
+      "extent": {
+        "west": 6.242092337098005,
+        "east": 7.189907662901995,
+        "south": 45.89252298332582,
+        "north": 46.55047701667418
+      },
+      "width": 513,
+      "radius": 36000,
+      "detail": {
+        "url": "peak.bin",
+        "x": 12000,
+        "z": 2750,
+        "size": 8000,
+        "width": 257
+      }
+    }
+  },
+  "layers": {
+    "landmarks": {
+      "url": "landmarks.json"
+    },
+    "buildings": {
+      "url": "buildings.json"
+    },
+    "vegetation": {
+      "url": "vegetation.json"
+    },
+    "pois": {
+      "url": "pois.json"
+    }
+  },
+  "attribution": [
+    {
+      "id": "ign",
+      "labelKey": "credit.ign",
+      "url": "https://geoservices.ign.fr/",
+      "license": "Etalab-2.0"
+    },
+    {
+      "id": "osm",
+      "labelKey": "credit.osm",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL-1.0"
+    },
+    {
+      "id": "wikidata",
+      "labelKey": "credit.wikidata",
+      "url": "https://www.wikidata.org/",
+      "license": "CC0"
+    }
+  ],
+  "sizes": {
+    "phoneBytes": 16270693,
+    "desktopBytes": 16748233
+  }
+}

@@ -1,0 +1,181 @@
+{
+  "origin": {
+    "lat": 45.3295,
+    "lon": 6.579
+  },
+  "bbox": {
+    "west": 6.39919,
+    "east": 6.75881,
+    "south": 45.20267,
+    "north": 45.45633
+  },
+  "resortSlugs": [
+    "trois-vallees"
+  ],
+  "packVersion": "2027-01-02.1",
+  "home": {
+    "x": -111,
+    "y": 2132,
+    "z": -3111,
+    "a": 3.135,
+    "t": 0.48
+  },
+  "skiElevations": {
+    "bot": 1300,
+    "mid": 2100,
+    "top": 3200
+  },
+  "cameraPresets": [
+    {
+      "id": "resort-from-valley",
+      "labelKey": "view.resort-from-valley",
+      "position": [
+        6.8,
+        3480.1,
+        -22439.4
+      ],
+      "target": [
+        -111.0,
+        2131.6,
+        -3110.7
+      ],
+      "fov": 50,
+      "labels": [
+        "La Grande Casse",
+        "Aiguille de Péclet",
+        "Pointe de Thorens"
+      ]
+    },
+    {
+      "id": "peak-from-top",
+      "labelKey": "view.peak-from-top",
+      "position": [
+        1637.8,
+        3340.1,
+        8200.2
+      ],
+      "target": [
+        19452.9,
+        3855.0,
+        -8392.4
+      ],
+      "fov": 50,
+      "labels": [
+        "La Grande Casse",
+        "Pointe Mathews",
+        "Grande Motte",
+        "Grand Roc Noir"
+      ]
+    },
+    {
+      "id": "side-panorama",
+      "labelKey": "view.side-panorama",
+      "position": [
+        15996.6,
+        3540.1,
+        -13643.7
+      ],
+      "target": [
+        -111.0,
+        2171.6,
+        -3110.7
+      ],
+      "fov": 48,
+      "labels": [
+        "La Grande Casse",
+        "Aiguille de Péclet",
+        "Pointe de Thorens",
+        "Cime de Caron"
+      ]
+    }
+  ],
+  "contract": "ski3d-pack-v1",
+  "terrain": {
+    "heightmap": {
+      "url": "near.bin",
+      "width": 1025,
+      "height": 1025,
+      "encoding": "uint16-dm",
+      "min": 550.4,
+      "max": 3689.7,
+      "radius": 13952
+    },
+    "tiers": {
+      "phone": {
+        "url": "overview.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      },
+      "desktop": {
+        "url": "near.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      }
+    },
+    "backdrop": {
+      "heightmapUrl": "far.bin",
+      "textureUrl": "far.webp",
+      "extent": {
+        "west": 6.112612770808057,
+        "east": 7.045387229191943,
+        "south": 45.00052298332582,
+        "north": 45.65847701667418
+      },
+      "width": 513,
+      "radius": 36000,
+      "detail": {
+        "url": "peak.bin",
+        "x": 15500,
+        "z": -12500,
+        "size": 8000,
+        "width": 257
+      }
+    }
+  },
+  "layers": {
+    "landmarks": {
+      "url": "landmarks.json"
+    },
+    "buildings": {
+      "url": "buildings.json"
+    },
+    "vegetation": {
+      "url": "vegetation.json"
+    },
+    "pois": {
+      "url": "pois.json"
+    }
+  },
+  "attribution": [
+    {
+      "id": "ign",
+      "labelKey": "credit.ign",
+      "url": "https://geoservices.ign.fr/",
+      "license": "Etalab-2.0"
+    },
+    {
+      "id": "osm",
+      "labelKey": "credit.osm",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL-1.0"
+    },
+    {
+      "id": "wikidata",
+      "labelKey": "credit.wikidata",
+      "url": "https://www.wikidata.org/",
+      "license": "CC0"
+    }
+  ],
+  "sizes": {
+    "phoneBytes": 15850717,
+    "desktopBytes": 16263219
+  }
+}

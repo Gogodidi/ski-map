@@ -33,6 +33,7 @@ def classify(kind: str, tags: dict[str, str]) -> str | None:
         tags.get("landuse") == "winter_sports"
         or "piste:type" in tags
         or tags.get("aerialway") in brp.VALID_LIFTS
+        or tags.get("railway") == "funicular"
         or "building" in tags
         or tags.get("tourism") in LODGING
         or tags.get("amenity") == "parking"

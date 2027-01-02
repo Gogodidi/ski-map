@@ -60,6 +60,23 @@ final class PackDownloadTests: XCTestCase {
         XCTAssertTrue(repository.isPackDownloaded(resortId: "rusutsu"))
     }
 
+    func testFrenchPackComesFromItsOwnPlace() async throws {
+        let japan = RemotePacksManifest(
+            baseUrl: "https://packs.test/", packs: ["rusutsu": RemotePackEntry(file: "rusutsu.zip", sizeBytes: 1, sha256: "aa")]
+        )
+        let france = RemotePacksManifest(
+            baseUrl: "https://france.test/", packs: ["chamonix": RemotePackEntry(file: "chamonix.zip", sizeBytes: 1, sha256: "bb")]
+        )
+        let both = try XCTUnwrap(RemotePacksManifest.merged(japan: japan, france: france, stored: nil))
+        XCTAssertEqual(both.packs.mapValues { both.address(of: $0) }, [
+            "rusutsu": "https://packs.test/rusutsu.zip", "chamonix": "https://france.test/chamonix.zip"
+        ])
+        // One place can't be reached: what is stored from it stays
+        XCTAssertEqual(RemotePacksManifest.merged(japan: japan, france: nil, stored: both)?.packs, both.packs)
+        XCTAssertEqual(RemotePacksManifest.merged(japan: nil, france: france, stored: both)?.packs, both.packs)
+        XCTAssertNil(RemotePacksManifest.merged(japan: nil, france: nil, stored: both))
+    }
+
     func testDamagedFileIsRefusedAfterOneRetry() async throws {
         StubServer.files = ["packs_manifest.json": try manifest(for: zip("new")), "rusutsu.zip": zip("bad")]
 

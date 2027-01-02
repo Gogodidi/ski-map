@@ -331,7 +331,7 @@ private val ZhTwStrings = AppStrings(
     settingsInterval4s = "省電 (4 秒/點)",
     settingsOffRouteRadius = "導航偏離警示距離",
     settingsKeepScreenOn = "導航時保持螢幕恆亮",
-    settingsAbout = "改自 Che-An Lee 的 3D Ski Resort Map，以 GPL-3.0 授權。本版加入 Paradiski（Les Arcs、La Plagne）。地圖資料：© OpenStreetMap contributors（ODbL）、IGN（Etalab 2.0）。",
+    settingsAbout = "改自 Che-An Lee 的 3D Ski Resort Map，以 GPL-3.0 授權。本版加入法國的 9 個雪場。地圖資料：© OpenStreetMap contributors（ODbL）、IGN（Etalab 2.0）。",
     settingsPackInfoTitle = "離線 3D 地形包資訊",
     settingsPackInfoBody = { mode, bundled, total ->
         "組建模式：$mode · 已內建完整 3D 包 $bundled / $total 座（全部 $total 座皆含座標與海拔資訊）。"
@@ -585,7 +585,7 @@ private val JaStrings = AppStrings(
     settingsInterval4s = "省電力 (4 秒)",
     settingsOffRouteRadius = "ルート逸脱警告距離",
     settingsKeepScreenOn = "ナビ中は画面を常時点灯",
-    settingsAbout = "Che-An Lee 氏の 3D Ski Resort Map を改変したものです（GPL-3.0）。本版で Paradiski（Les Arcs、La Plagne）を追加しました。地図データ：© OpenStreetMap contributors（ODbL）、IGN（Etalab 2.0）。",
+    settingsAbout = "Che-An Lee 氏の 3D Ski Resort Map を改変したものです（GPL-3.0）。本版でフランスの 9 スキー場を追加しました。地図データ：© OpenStreetMap contributors（ODbL）、IGN（Etalab 2.0）。",
     settingsPackInfoTitle = "オフライン 3D パック情報",
     settingsPackInfoBody = { mode, bundled, total ->
         "ビルドモード: $mode · 同梱済み 3D パック $bundled / $total"
@@ -839,7 +839,7 @@ private val EnStrings = AppStrings(
     settingsInterval4s = "Battery saver (4s)",
     settingsOffRouteRadius = "Off-route warning distance",
     settingsKeepScreenOn = "Keep screen on during navigation",
-    settingsAbout = "Modified from 3D Ski Resort Map by Che-An Lee, licensed under GPL-3.0. This version adds Paradiski (Les Arcs, La Plagne). Map data: © OpenStreetMap contributors (ODbL), IGN (Etalab 2.0).",
+    settingsAbout = "Modified from 3D Ski Resort Map by Che-An Lee, licensed under GPL-3.0. This version adds nine French resorts. Map data: © OpenStreetMap contributors (ODbL), IGN (Etalab 2.0).",
     settingsPackInfoTitle = "Offline 3D Pack Info",
     settingsPackInfoBody = { mode, bundled, total ->
         "Build mode: $mode · Full 3D packs bundled: $bundled / $total"

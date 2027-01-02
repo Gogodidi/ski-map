@@ -1,0 +1,181 @@
+{
+  "origin": {
+    "lat": 44.932,
+    "lon": 6.558
+  },
+  "bbox": {
+    "west": 6.47689,
+    "east": 6.63911,
+    "south": 44.87439,
+    "north": 44.98961
+  },
+  "resortSlugs": [
+    "serre-chevalier"
+  ],
+  "packVersion": "2027-01-02.1",
+  "home": {
+    "x": -348,
+    "y": 1894,
+    "z": 585,
+    "a": 3.071,
+    "t": 0.48
+  },
+  "skiElevations": {
+    "bot": 1250,
+    "mid": 2000,
+    "top": 2800
+  },
+  "cameraPresets": [
+    {
+      "id": "resort-from-valley",
+      "labelKey": "view.resort-from-valley",
+      "position": [
+        222.5,
+        3025.3,
+        -7439.2
+      ],
+      "target": [
+        -347.8,
+        1893.7,
+        585.2
+      ],
+      "fov": 50,
+      "labels": [
+        "Barre des Écrins",
+        "Montagne des Agneaux",
+        "Pic Lory"
+      ]
+    },
+    {
+      "id": "peak-from-top",
+      "labelKey": "view.peak-from-top",
+      "position": [
+        -5242.4,
+        2885.3,
+        -318.9
+      ],
+      "target": [
+        -15639.8,
+        4102.0,
+        1091.7
+      ],
+      "fov": 50,
+      "labels": [
+        "Barre des Écrins",
+        "Montagne des Agneaux",
+        "Pic Lory",
+        "Dôme de Neige des Écrins"
+      ]
+    },
+    {
+      "id": "side-panorama",
+      "labelKey": "view.side-panorama",
+      "position": [
+        6626.1,
+        3085.3,
+        -3354.9
+      ],
+      "target": [
+        -347.8,
+        1933.7,
+        585.2
+      ],
+      "fov": 48,
+      "labels": [
+        "Barre des Écrins",
+        "Montagne des Agneaux",
+        "Pic Lory",
+        "Dôme de Neige des Écrins"
+      ]
+    }
+  ],
+  "contract": "ski3d-pack-v1",
+  "terrain": {
+    "heightmap": {
+      "url": "near.bin",
+      "width": 1025,
+      "height": 1025,
+      "encoding": "uint16-dm",
+      "min": 1172.2,
+      "max": 2939.4,
+      "radius": 6272
+    },
+    "tiers": {
+      "phone": {
+        "url": "overview.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      },
+      "desktop": {
+        "url": "near.webp",
+        "grain": "snow.webp",
+        "tiles": [
+          "mid",
+          "hd",
+          "trace"
+        ]
+      }
+    },
+    "backdrop": {
+      "heightmapUrl": "far.bin",
+      "textureUrl": "far.webp",
+      "extent": {
+        "west": 6.094851944744576,
+        "east": 7.0211480552554235,
+        "south": 44.60302298332582,
+        "north": 45.26097701667418
+      },
+      "width": 513,
+      "radius": 36000,
+      "detail": {
+        "url": "peak.bin",
+        "x": -19750,
+        "z": -3000,
+        "size": 8000,
+        "width": 257
+      }
+    }
+  },
+  "layers": {
+    "landmarks": {
+      "url": "landmarks.json"
+    },
+    "buildings": {
+      "url": "buildings.json"
+    },
+    "vegetation": {
+      "url": "vegetation.json"
+    },
+    "pois": {
+      "url": "pois.json"
+    }
+  },
+  "attribution": [
+    {
+      "id": "ign",
+      "labelKey": "credit.ign",
+      "url": "https://geoservices.ign.fr/",
+      "license": "Etalab-2.0"
+    },
+    {
+      "id": "osm",
+      "labelKey": "credit.osm",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "ODbL-1.0"
+    },
+    {
+      "id": "wikidata",
+      "labelKey": "credit.wikidata",
+      "url": "https://www.wikidata.org/",
+      "license": "CC0"
+    }
+  ],
+  "sizes": {
+    "phoneBytes": 14338118,
+    "desktopBytes": 14674118
+  }
+}

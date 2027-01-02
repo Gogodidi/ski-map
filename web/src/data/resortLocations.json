@@ -569,8 +569,64 @@
   "paradiski": {
     "lat": 45.526,
     "lon": 6.7505,
-    "botEle": 624,
-    "midEle": 1996,
-    "topEle": 3775
+    "botEle": 1600,
+    "midEle": 2100,
+    "topEle": 3200
+  },
+  "serre-chevalier": {
+    "lat": 44.932,
+    "lon": 6.558,
+    "botEle": 1250,
+    "midEle": 2000,
+    "topEle": 2800
+  },
+  "grand-massif": {
+    "lat": 46.0295,
+    "lon": 6.7175,
+    "botEle": 1000,
+    "midEle": 1750,
+    "topEle": 2450
+  },
+  "tignes-val-disere": {
+    "lat": 45.457,
+    "lon": 6.9665,
+    "botEle": 1550,
+    "midEle": 2500,
+    "topEle": 3450
+  },
+  "portes-du-soleil": {
+    "lat": 46.2215,
+    "lon": 6.716,
+    "botEle": 1000,
+    "midEle": 1650,
+    "topEle": 2400
+  },
+  "trois-vallees": {
+    "lat": 45.3295,
+    "lon": 6.579,
+    "botEle": 1300,
+    "midEle": 2100,
+    "topEle": 3200
+  },
+  "les-2-alpes": {
+    "lat": 45.0145,
+    "lon": 6.207,
+    "botEle": 1300,
+    "midEle": 2400,
+    "topEle": 3550
+  },
+  "chamonix": {
+    "lat": 45.945,
+    "lon": 6.8425,
+    "botEle": 1050,
+    "midEle": 2000,
+    "topEle": 3300
+  },
+  "alpe-dhuez": {
+    "lat": 45.109,
+    "lon": 6.086,
+    "botEle": 1250,
+    "midEle": 2100,
+    "topEle": 3300
   }
 }

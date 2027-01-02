@@ -196,7 +196,7 @@ function mapDifficultyToLevel(props: PisteProperties): number {
 }
 
 function liftCableHeight(liftType: string): number {
-  if (liftType === 'magic_carpet') return 2.2;
+  if (liftType === 'magic_carpet' || liftType === 'funicular') return 2.2;
   if (liftType === 'cable_car') return 30;
   if (liftType === 'gondola' || liftType === 'mixed_lift') return 18;
   return 12.5;
@@ -759,6 +759,7 @@ function estimateDurationSeconds(
 ): number {
   if (explicitSeconds !== null && explicitSeconds > 0) return explicitSeconds;
   if (kind === 'lift') {
+    if (liftType === 'funicular') return lengthM / 10 + 60;
     if (liftType === 'cable_car') return lengthM / 7.5 + 90;
     if (liftType === 'gondola' || liftType === 'mixed_lift') return lengthM / 5.0 + 60;
     if (liftType === 'magic_carpet') return Math.max(10, lengthM / 0.9);
@@ -1300,7 +1301,8 @@ export class CleanPisteGraph {
       );
 
       const cableH = liftCableHeight(liftType);
-      const isMagicCarpet = liftType === 'magic_carpet';
+      // A funicular runs on or under the ground, so neither has towers, cables or hanging cabins
+      const onGround = liftType === 'magic_carpet' || liftType === 'funicular';
       const isSurface = SURFACE_LIFT_TYPES.has(liftType);
       const isMixed = liftType === 'mixed_lift';
       const isCabin = liftType === 'gondola' || liftType === 'cable_car';
@@ -1328,21 +1330,21 @@ export class CleanPisteGraph {
       const h1 = points3D[points3D.length - 1][1] - cableH;
 
       // Station dimensions
-      const scaleX = isMagicCarpet
+      const scaleX = onGround
         ? 4.2
         : liftType === 'cable_car'
           ? 16
           : isEnclosed
             ? 14.5
             : 9.0;
-      const scaleY = isMagicCarpet
+      const scaleY = onGround
         ? 2.8
         : liftType === 'cable_car'
           ? 13.5
           : isEnclosed
             ? 10.8
             : 6.8;
-      const scaleZ = isMagicCarpet
+      const scaleZ = onGround
         ? 7
         : liftType === 'cable_car'
           ? 28
@@ -1350,7 +1352,7 @@ export class CleanPisteGraph {
             ? 23
             : 14;
 
-      const stationH = isMagicCarpet ? 2.0 : isEnclosed ? scaleY * 0.72 : scaleY * 0.68;
+      const stationH = onGround ? 2.0 : isEnclosed ? scaleY * 0.72 : scaleY * 0.68;
       const lastIdx = points3D.length - 1;
       const startYaw = Math.atan2(
         points3D[1][0] - points3D[0][0],
@@ -1417,7 +1419,7 @@ export class CleanPisteGraph {
         },
       ];
 
-      if (!isMagicCarpet && total > 90) {
+      if (!onGround && total > 90) {
         const towerSpacing =
           liftType === 'cable_car' ? 260 : isEnclosed ? 115 : 85;
         const towerCount = Math.max(1, Math.floor(total / towerSpacing) - 1);
@@ -1439,7 +1441,7 @@ export class CleanPisteGraph {
       });
 
       // Dynamic per-span terrain clearance enforcement so carriers never clip into snow
-      if (!isMagicCarpet && liftAnchors.length >= 2) {
+      if (!onGround && liftAnchors.length >= 2) {
         const hangDepth =
           liftType === 'cable_car'
             ? 6.35
@@ -1502,7 +1504,7 @@ export class CleanPisteGraph {
       }
 
       // Emit tower masts & heads from adjusted anchors
-      if (!isMagicCarpet && liftAnchors.some((a) => !a.isStation)) {
+      if (!onGround && liftAnchors.some((a) => !a.isStation)) {
         const headKey = `${gauge.toFixed(1)}_${isHeavy ? 'H' : 'L'}`;
         let headBucket = towerHeadBuckets.get(headKey);
         if (!headBucket) {
@@ -1534,7 +1536,7 @@ export class CleanPisteGraph {
       const spans: LiftSpan[] = [];
       let totalSpanLen = 0;
       const cableCenterPoints: Array<[number, number, number]> = [];
-      if (!isMagicCarpet) {
+      if (!onGround) {
         const segs = 8;
         for (let si = 0; si < towerPoints.length - 1; si += 1) {
           const a = towerPoints[si];
@@ -1581,7 +1583,7 @@ export class CleanPisteGraph {
       }
 
       const finalLiftPoints =
-        !isMagicCarpet && cableCenterPoints.length >= 2 ? cableCenterPoints : points3D;
+        !onGround && cableCenterPoints.length >= 2 ? cableCenterPoints : points3D;
       liftPolys.push({ pts: finalLiftPoints, yOffset: 0 });
 
       const pickGeo = buildFlatPickGeometry(finalLiftPoints, 18, 0);
@@ -1597,7 +1599,7 @@ export class CleanPisteGraph {
         name,
         level: 0,
         liftType,
-        occupancy: isMagicCarpet ? null : inferredSeats,
+        occupancy: onGround ? null : inferredSeats,
         bubble: inferredHood,
         length,
         top: Math.max(h0, h1),
@@ -1626,7 +1628,7 @@ export class CleanPisteGraph {
       this.edges.set(feature.id, edge);
 
       // Record cable metadata for synchronized lift-riding aerial preview
-      if (!isMagicCarpet && spans.length > 0 && totalSpanLen > 0) {
+      if (!onGround && spans.length > 0 && totalSpanLen > 0) {
         const gondolaSeats = inferredSeats >= 10 ? 10 : inferredSeats <= 6 ? 6 : 8;
         const chairSeats = Math.max(1, Math.min(8, inferredSeats));
         let flightKey: string;
@@ -1663,7 +1665,7 @@ export class CleanPisteGraph {
       }
 
       // Populate archetype-distinct animated carriers locked onto the catenary cables
-      if (!isMagicCarpet && totalSpanLen > 60) {
+      if (!onGround && totalSpanLen > 60) {
         const spacing = liftType === 'cable_car' ? totalSpanLen * 0.9 : isEnclosed ? 105 : 70;
         const perSide =
           liftType === 'cable_car'
@@ -2773,8 +2775,10 @@ export class CleanPisteGraph {
     const walkPenalty = ride ? 70 : 35;
     const liftTops = new Set<number>();
     const liftBases = new Set<number>();
+    const cableCarTops = new Set<number>();
     for (const edge of allowed) {
       if (edge.kind !== 'lift') continue;
+      if (edge.liftType === 'cable_car') cableCarTops.add(edgeEndNodes.get(edge.id)!);
       liftBases.add(edgeStartNodes.get(edge.id)!);
       liftTops.add(edgeEndNodes.get(edge.id)!);
       if (edge.twoWay) liftTops.add(edgeStartNodes.get(edge.id)!);
@@ -2788,7 +2792,7 @@ export class CleanPisteGraph {
           step: { kind: 'walk', metres: d, ski: d < 80 },
           dropM: 0,
         });
-      } else if (dy > 3 && dy <= 6 && d > 1 && d <= 60 && dy / d <= 0.12) {
+      } else if (dy > 3 && dy <= 10 && d > 1 && d <= 80 && dy / d <= 0.22) {
         addArc(from, {
           to,
           cost: d / walkSpeed + walkPenalty + dy * 12,
@@ -2800,6 +2804,14 @@ export class CleanPisteGraph {
         addArc(from, {
           to,
           cost: d / walkSpeed + walkPenalty + dy * 12,
+          step: { kind: 'walk', metres: d, ski: false },
+          dropM: 0,
+        });
+      } else if (dy > 3 && dy <= 45 && d > 1 && d <= 45 && cableCarTops.has(from)) {
+        // A summit station stands on the edge of a cliff, so the ground under it reads far too low (Le Brévent)
+        addArc(from, {
+          to,
+          cost: d / walkSpeed + walkPenalty + 60,
           step: { kind: 'walk', metres: d, ski: false },
           dropM: 0,
         });

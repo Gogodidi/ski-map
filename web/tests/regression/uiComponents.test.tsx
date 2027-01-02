@@ -34,10 +34,10 @@ describe('PortalPage', () => {
     });
   });
 
-  it('renders all 82 resorts expanded by default and invokes onSelectResort on card click', () => {
+  it('renders all 90 resorts expanded by default and invokes onSelectResort on card click', () => {
     const { onSelectResort, container } = renderPortal();
     const cards = container.querySelectorAll('.portal-card');
-    expect(cards.length).toBe(82);
+    expect(cards.length).toBe(90);
 
     fireEvent.click(cards[0]);
     expect(onSelectResort).toHaveBeenCalledTimes(1);
@@ -64,13 +64,13 @@ describe('PortalPage', () => {
     expect(container.querySelector('.portal-empty')).toBeInTheDocument();
 
     fireEvent.change(search, { target: { value: '' } });
-    expect(container.querySelectorAll('.portal-card').length).toBe(82);
+    expect(container.querySelectorAll('.portal-card').length).toBe(90);
   });
 
   it('toggles single prefecture collapse/expand and global collapse/expand all', () => {
     const { container } = renderPortal();
     const headers = container.querySelectorAll('.prefecture-header');
-    expect(headers.length).toBe(17);
+    expect(headers.length).toBe(20);
 
     // Toggle first prefecture closed
     fireEvent.click(headers[0]);
@@ -85,7 +85,7 @@ describe('PortalPage', () => {
     fireEvent.click(toggleAllBtn);
     expect(container.querySelectorAll('.portal-card').length).toBe(0);
     fireEvent.click(toggleAllBtn);
-    expect(container.querySelectorAll('.portal-card').length).toBe(82);
+    expect(container.querySelectorAll('.portal-card').length).toBe(90);
   });
 
   it('handles GPS nearest resort: auto-open, too-far toast, permission denied, and insecure context', () => {

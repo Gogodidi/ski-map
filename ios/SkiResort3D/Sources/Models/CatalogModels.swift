@@ -74,13 +74,19 @@ struct ResortItem: Codable, Equatable, Identifiable {
     }
 
     func matchesSearch(_ query: String) -> Bool {
-        let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let q = query.searchKey
         if q.isEmpty { return true }
-        return id.lowercased().contains(q)
-            || nameZh.lowercased().contains(q)
-            || nameJa.lowercased().contains(q)
-            || nameEn.lowercased().contains(q)
-            || regionName.lowercased().contains(q)
-            || subtitle.lowercased().contains(q)
+        return [id, nameZh, nameJa, nameEn, regionName, subtitle].contains { $0.searchKey.contains(q) }
+    }
+}
+
+extension String {
+    /// For searching: the same with or without accents, apostrophes and hyphens ("val disere").
+    var searchKey: String {
+        let kept = lowercased().decomposedStringWithCanonicalMapping.unicodeScalars.filter {
+            !(0x300...0x36F).contains($0.value) && !"'’-".unicodeScalars.contains($0)
+        }
+        return String(String.UnicodeScalarView(kept)).precomposedStringWithCanonicalMapping
+            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }

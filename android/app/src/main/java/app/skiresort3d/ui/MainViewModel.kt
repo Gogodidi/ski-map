@@ -42,6 +42,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.Normalizer
 
 sealed interface NearestLocationUiEvent {
     data class AutoOpenResort(val candidate: ResortDistance) : NearestLocationUiEvent
@@ -559,6 +560,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     companion object {
         const val RESORT_LOCATION_RANGE_KM = 10.0
 
+        private val SEARCH_NOISE = Regex("[\\u0300-\\u036f'’-]")
+
+        /** The same with or without accents, apostrophes and hyphens ("val disere"). */
+        private fun String.searchKey(): String =
+            Normalizer.normalize(
+                Normalizer.normalize(lowercase(), Normalizer.Form.NFD).replace(SEARCH_NOISE, ""),
+                Normalizer.Form.NFC,
+            ).trim()
+
         private fun buildCatalogSearchIndex(catalog: AndroidResortCatalog): CatalogSearchIndex {
             val byRegion = catalog.resorts.groupBy { it.regionName }
             val orderedPrefs = catalog.prefectures.sortedBy { it.order }
@@ -586,7 +596,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         if (r.isBackcountry) {
                             append("bc backcountry 野雪 バックカントリー ")
                         }
-                    }.lowercase()
+                    }.searchKey()
                     IndexedResort(r, haystack)
                 }
                 indexedPairs += pref to indexedList
@@ -598,7 +608,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             index: CatalogSearchIndex,
             rawQuery: String,
         ): List<PrefectureGroup> {
-            val query = rawQuery.trim().lowercase()
+            val query = rawQuery.searchKey()
             if (query.isEmpty()) return index.allGroupsUnfiltered
 
             val groups = ArrayList<PrefectureGroup>(index.orderedPrefectures.size)

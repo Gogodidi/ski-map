@@ -64,7 +64,7 @@ OVERPASS_ENDPOINTS = [
     "https://overpass.kumi.systems/api/interpreter",
 ]
 
-FRENCH_REGIONS = {"法國薩瓦"}
+FRENCH_REGIONS = {"法國薩瓦", "法國上薩瓦", "法國伊澤爾", "法國上阿爾卑斯"}
 
 VALID_LIFTS = {
     "chair_lift",
@@ -72,6 +72,8 @@ VALID_LIFTS = {
     "cable_car",
     "mixed_lift",
     "drag_lift",
+    "t-bar",
+    "j-bar",
     "t_bar",
     "j_bar",
     "platter",
@@ -392,6 +394,80 @@ def pt_in_or_near_polys(x: float, z: float, polys: list[list[tuple[float, float]
     return False
 
 
+VALLEY_CUT_M = 1500.0
+
+
+def near_the_runs(pistes: list[dict[str, Any]], lifts: list[dict[str, Any]], proj, limit_m: float) -> list[dict[str, Any]]:
+    """Without the lanes and paths that stay farther than limit_m from every run and lift."""
+    from scipy.spatial import cKDTree
+
+    def points(feature: dict[str, Any]) -> list[tuple[float, float]]:
+        return [proj.latlon_to_xz(lat, lon) for lon, lat in feature["geometry"]["coordinates"]]
+
+    ski = [f for f in pistes if f["properties"]["pisteType"] not in ("road", "skitour")] + lifts
+    tree = cKDTree([p for f in ski for p in points(f)])
+    return [
+        f for f in pistes
+        if f["properties"]["pisteType"] not in ("road", "skitour") or f.get("major")
+        or tree.query(points(f))[0].min() <= limit_m
+    ]
+
+
+def funicular_features(cfg: dict[str, Any], elements: list[dict[str, Any]], height) -> list[dict[str, Any]]:
+    """The funiculars that carry skiers, listed in the config: OpenStreetMap maps each in several pieces,
+    with two tracks where the cars pass, and one line from bottom to top is needed."""
+    features = []
+    for item in cfg.get("funiculars", []):
+        ways = [e for e in elements if e["type"] == "way" and e["id"] in item["wayIds"]]
+        if len(ways) != len(item["wayIds"]):
+            raise SystemExit(f"{cfg['id']}: {item['name']} is not complete in the extracts")
+        links: dict[tuple[float, float], list[tuple[tuple[float, float], list[tuple[float, float]]]]] = {}
+        for way in ways:
+            line = [(round(p["lon"], 6), round(p["lat"], 6)) for p in way["geometry"]]
+            links.setdefault(line[0], []).append((line[-1], line))
+            links.setdefault(line[-1], []).append((line[0], line[::-1]))
+        ends = [point for point, out in links.items() if len(out) == 1]
+        if len(ends) != 2:
+            raise SystemExit(f"{cfg['id']}: {item['name']} has {len(ends)} ends")
+        path, at, seen = [min(ends, key=lambda p: height(p[1], p[0]))], None, set()
+        at = path[0]
+        seen.add(at)
+        while step := next(((to, line) for to, line in links[at] if to not in seen), None):
+            at = step[0]
+            seen.add(at)
+            path += step[1][1:]
+        features.append({
+            "type": "Feature",
+            "id": f"way/{item['wayIds'][0]}",
+            "geometry": {"type": "LineString", "coordinates": [list(p) for p in path]},
+            "properties": {"name": item["name"], "names": {"ja": item["name"]}, "liftType": "funicular", "occupancy": None,
+                           "durationSeconds": item.get("durationSeconds"), "bubble": None, "twoWay": True},
+        })
+    return features
+
+
+def join_rings(lines: list[list[list[float]]]) -> list[list[list[float]]]:
+    """Closed rings from the outer ways of a relation, which often each hold only part of a ring."""
+    rest = [list(line) for line in lines]
+    rings: list[list[list[float]]] = []
+    while rest:
+        ring = rest.pop(0)
+        while ring[0] != ring[-1]:
+            for i, line in enumerate(rest):
+                if line[0] == ring[-1]:
+                    ring += rest.pop(i)[1:]
+                elif line[-1] == ring[-1]:
+                    ring += rest.pop(i)[::-1][1:]
+                else:
+                    continue
+                break
+            else:
+                ring.append(ring[0])  # a part is missing: close it straight
+        if len(ring) >= 4:
+            rings.append(ring)
+    return rings
+
+
 def extract_area_rings_lonlat(el: dict) -> list[list[list[float]]]:
     rings: list[list[list[float]]] = []
     if el["type"] == "way" and "geometry" in el:
@@ -401,13 +477,12 @@ def extract_area_rings_lonlat(el: dict) -> list[list[list[float]]]:
                 ring.append(ring[0])
             rings.append(ring)
     elif el["type"] == "relation" and "members" in el:
-        for m in el["members"]:
-            if m.get("role") in ("outer", "") and "geometry" in m:
-                ring = [[p["lon"], p["lat"]] for p in m["geometry"]]
-                if len(ring) >= 3:
-                    if ring[0] != ring[-1]:
-                        ring.append(ring[0])
-                    rings.append(ring)
+        lines = [
+            [[p["lon"], p["lat"]] for p in m["geometry"]]
+            for m in el["members"]
+            if m.get("role") in ("outer", "") and len(m.get("geometry", [])) >= 2
+        ]
+        rings.extend(join_rings(lines))
     return rings
 
 
@@ -546,6 +621,10 @@ def compute_baked_winter_texture(
         slope_ok = np.clip((42.0 - slope_deg) / 14.0, 0.0, 1.0)
         is_water = np.clip((18.0 - elev) / 14.0, 0.0, 1.0) * np.clip((0.36 - luma) / 0.18, 0.0, 1.0)
         photo_forest = np.clip(green_dom * 0.65 + darkness * 0.55, 0.0, 1.0) * elev_ok * slope_ok * (1.0 - is_water)
+        # White: no photo, as beyond the French border. Judge by height and steepness alone there
+        no_photo = photo_rgb.min(axis=2) >= 250
+        by_height = np.clip((treeline_m - elev) / 260.0, 0.0, 1.0) * np.clip((elev - 220.0) / 200.0, 0.35, 1.0)
+        photo_forest = np.where(no_photo, by_height * slope_ok * 0.8, photo_forest)
         canopy_mottle = np.clip((luma - ndimage.gaussian_filter(luma, sigma=5.0)) * 2.2, -0.26, 0.26)
         wood_shd = np.array([0.16, 0.24, 0.36], dtype=np.float32)
         wood_lit = np.array([0.38, 0.46, 0.58], dtype=np.float32)
@@ -913,11 +992,12 @@ def _trim_buildings_to_budget(
     focus_pts_xz: np.ndarray,
     max_pack_bytes: int,
     target_pack_bytes: int,
+    max_count: int,
 ) -> tuple[list[dict[str, Any]], int]:
-    """Keep buildings closest to ski pistes/lifts until pack fits within budget."""
+    """Keep buildings closest to ski pistes/lifts until pack fits within budget and has at most max_count."""
     bpath = pack_dir / "buildings.json"
     total_bytes = _update_manifest_sizes(pack_dir)
-    if total_bytes <= max_pack_bytes or not buildings:
+    if (total_bytes <= max_pack_bytes and len(buildings) <= max_count) or not buildings:
         return buildings, total_bytes
 
     def _dist_to_resort(b: dict[str, Any]) -> float:
@@ -941,11 +1021,12 @@ def _trim_buildings_to_budget(
     cur_b_bytes = bpath.stat().st_size if bpath.exists() else 0
     other_bytes = total_bytes - cur_b_bytes
     max_b_bytes = max(120_000, target_pack_bytes - other_bytes)
-    if cur_b_bytes <= max_b_bytes:
+    if cur_b_bytes <= max_b_bytes and len(buildings) <= max_count:
         return buildings, total_bytes
 
     ratio = max(0.05, min(0.95, (max_b_bytes * 0.92) / max(1, cur_b_bytes)))
-    keep_n = max(20, int(len(scored) * ratio))
+    keep_n = len(scored) if cur_b_bytes <= max_b_bytes else max(20, int(len(scored) * ratio))
+    keep_n = min(keep_n, max_count)
     kept = scored[:keep_n]
     bpath.write_text(json.dumps(kept, ensure_ascii=False), encoding="utf-8")
     total_bytes = _update_manifest_sizes(pack_dir)
@@ -1010,6 +1091,8 @@ def _reencode_webp_to_budget(
 
 DEFAULT_MAX_PACK_BYTES = 10 * 1024 * 1024
 TARGET_PACK_BYTES = int(9.75 * 1024 * 1024)
+# About what Paradiski has, the most that has run on a phone
+MAX_BUILDINGS = 18_000
 
 
 def build_resort(
@@ -1085,7 +1168,7 @@ def build_resort(
       way["landuse"="winter_sports"]({bbox_near});
       relation["landuse"="winter_sports"]({bbox_near});
       way["piste:type"]({bbox_near});
-      way["aerialway"~"chair_lift|gondola|cable_car|mixed_lift|drag_lift|t_bar|j_bar|platter|rope_tow|magic_carpet"]({bbox_near});
+      way["aerialway"~"chair_lift|gondola|cable_car|mixed_lift|drag_lift|t[-_]bar|j[-_]bar|platter|rope_tow|magic_carpet"]({bbox_near});
       way["building"]({bbox_near});
       node["tourism"~"hotel|hostel|guest_house|chalet|alpine_hut|wilderness_hut|apartment"]({bbox_near});
       way["tourism"~"hotel|hostel|guest_house|chalet|alpine_hut|wilderness_hut|apartment"]({bbox_near});
@@ -1226,8 +1309,10 @@ def build_resort(
             return False
         return True
 
+    # Lifts and runs of the resort that lie outside its mapped area, such as on a glacier above it
+    extra_way_ids = set(cfg.get("extraWayIds", []))
     piste_features: list[dict[str, Any]] = []
-    lift_features: list[dict[str, Any]] = []
+    lift_features: list[dict[str, Any]] = funicular_features(cfg, all_core_elements, lambda lat, lon: sample_near_h(*proj.latlon_to_xz(lat, lon)))
     road_lines_major_xz: list[np.ndarray] = []
     road_lines_minor_xz: list[np.ndarray] = []
     major_hw_types = {"trunk", "primary", "secondary", "tertiary", "unclassified"}
@@ -1306,11 +1391,12 @@ def build_resort(
                             "difficulty": "road",
                             "pisteType": "road",
                         },
+                        **({"major": True} if is_major and country == "FR" else {}),
                     })
                     road_count += 1
             continue
 
-        if not belongs_to_resort(pts_xz, is_lift=tags.get("aerialway") in VALID_LIFTS):
+        if el["id"] not in extra_way_ids and not belongs_to_resort(pts_xz, is_lift=tags.get("aerialway") in VALID_LIFTS):
             continue
 
         # Lifts
@@ -1336,7 +1422,9 @@ def build_resort(
                     "occupancy": parse_int_tag(tags.get("aerialway:occupancy")),
                     "durationSeconds": parse_duration_seconds(tags.get("aerialway:duration")),
                     "bubble": bubble,
-                    **({"twoWay": True} if country == "FR" and aw in ("cable_car", "gondola") else {}),
+                    **({"twoWay": True} if country == "FR" and (
+                        aw in ("cable_car", "gondola") or (aw == "chair_lift" and tags.get("oneway") == "no")
+                    ) else {}),
                 },
             })
             continue
@@ -1370,6 +1458,14 @@ def build_resort(
                 },
             })
             continue
+
+    if country == "FR":
+        # A box this wide holds whole valley towns; their lanes and paths would be most of the file
+        piste_features = near_the_runs(piste_features, lift_features, proj, VALLEY_CUT_M)
+        for f in piste_features:
+            f.pop("major", None)
+        road_count = sum(f["properties"]["pisteType"] == "road" for f in piste_features)
+        trail_count = sum(f["properties"]["pisteType"] == "skitour" for f in piste_features)
 
     print(
         f"  Filtered: {len(area_features)} areas, {len(piste_features)} pistes "
@@ -2036,6 +2132,10 @@ def build_resort(
 
     total_bytes = _update_manifest_sizes(pack_dir)
     webp_drop = 0
+    if len(buildings) > MAX_BUILDINGS:
+        buildings, total_bytes = _trim_buildings_to_budget(
+            pack_dir, buildings, all_pts_xz, 1 << 40, 1 << 40, MAX_BUILDINGS
+        )
 
     # Enforce <= 10 MB pack budget by shrinking nearRadius first, then trimming outer buildings & WebP quality
     if total_bytes > max_pack_bytes:
@@ -2067,7 +2167,8 @@ def build_resort(
 
         # After shrinking radius as tightly as feasible, trim outer town buildings then WebP quality
         buildings, total_bytes = _trim_buildings_to_budget(
-            pack_dir, buildings, all_pts_xz, max_pack_bytes, TARGET_PACK_BYTES
+            pack_dir, buildings, all_pts_xz, max_pack_bytes,
+            max(TARGET_PACK_BYTES, max_pack_bytes - 256 * 1024), MAX_BUILDINGS,
         )
         if total_bytes > max_pack_bytes:
             total_bytes, webp_drop = _reencode_webp_to_budget(pack_dir, max_pack_bytes, base_near_q=74)
@@ -2235,6 +2336,9 @@ def build_resort(
                 continue
             pname = f["properties"].get("name")
             if not pname:
+                continue
+            # Off-piste itineraries such as the glaciers of La Grave are no suggestion for a first look
+            if country == "FR" and f["properties"].get("difficulty") in (None, "freeride", "extreme"):
                 continue
             scored_pistes.append((line_length_m(arr), f, arr))
         scored_pistes.sort(key=lambda item: -item[0])
