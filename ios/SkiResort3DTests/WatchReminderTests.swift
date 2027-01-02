@@ -13,7 +13,7 @@ final class WatchReminderTests: XCTestCase {
 
         func askToNotify() async -> Bool { !denied }
         func notificationsDenied() async -> Bool { denied }
-        func hasPendingRequest(_ identifier: String) async -> Bool { pending[identifier] != nil }
+        func pendingRequest(_ identifier: String) async -> UNNotificationRequest? { pending[identifier] }
         func add(_ request: UNNotificationRequest) async throws {
             if refusals > 0 {
                 refusals -= 1
@@ -22,7 +22,8 @@ final class WatchReminderTests: XCTestCase {
             pending[request.identifier] = request
         }
         func removePendingNotificationRequests(withIdentifiers identifiers: [String]) {
-            identifiers.forEach { pending[$0] = nil }
+            // While notifications are off, iOS keeps the request and brings it back later
+            if !denied { identifiers.forEach { pending[$0] = nil } }
         }
     }
 
@@ -57,6 +58,39 @@ final class WatchReminderTests: XCTestCase {
         await watch.checkReminder(strings: strings)
         XCTAssertEqual(center.pending.count, 1)
         XCTAssertFalse(watch.remindersOff)
+    }
+
+    func testReminderOfAnEarlierWatchIsReplaced() async {
+        let center = FakeCenter()
+        let watch = manager(center)
+        watch.startSession(label: "Old", durationMinutes: 15, strings: strings)
+        await watch.checkReminder(strings: strings)
+        center.denied = true
+        watch.stopSession()
+        watch.startSession(label: "New", durationMinutes: 60, strings: strings)
+        await watch.checkReminder(strings: strings)
+        XCTAssertTrue(watch.remindersOff)
+
+        center.denied = false
+        let restarted = manager(center)
+        await restarted.checkReminder(strings: strings)
+        XCTAssertFalse(restarted.remindersOff)
+        XCTAssertEqual(center.pending.count, 1)
+        let body = center.pending.values.first?.content.body ?? ""
+        XCTAssertTrue(body.contains("New"), body)
+    }
+
+    func testReminderOfAnEndedWatchIsRemoved() async {
+        let center = FakeCenter()
+        let watch = manager(center)
+        watch.startSession(label: "Trip", durationMinutes: 15, strings: strings)
+        await watch.checkReminder(strings: strings)
+        center.denied = true
+        watch.stopSession()
+        XCTAssertEqual(center.pending.count, 1)
+        center.denied = false
+        await watch.checkReminder(strings: strings)
+        XCTAssertTrue(center.pending.isEmpty)
     }
 
     func testRestartStillWarnsAndThenSetsTheReminder() async {
