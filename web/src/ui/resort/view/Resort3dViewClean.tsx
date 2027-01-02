@@ -44,6 +44,8 @@ import '../mapDock.css';
 import '../../glass.css';
 import { readLayerChoices, rememberLayerChoice } from './layerPrefs.ts';
 import { officialStatusPages } from '../../../data/officialStatus.ts';
+import { SnowPanel, SnowRow } from './SnowPanel.tsx';
+import { SNOW_MESSAGES } from './snowMessages.ts';
 import { useResortConditions } from './useResortConditions.ts';
 import { DayRouteTab, dayRoutePeek } from './DayRoutePanel.tsx';
 import { dayRouteMessages } from './dayRouteMessages.ts';
@@ -1744,6 +1746,7 @@ export function Resort3dViewClean({
         <ResortForecastPanel controller={forecast} resortId={effectiveResortId} resortName={title} />
       );
     }
+    if (tab === 'snow') return <SnowPanel sources={conditions.sources ?? null} />;
     if (tab === 'about') {
       const statusPages = officialStatusPages(resortId);
       return (
@@ -1912,6 +1915,7 @@ export function Resort3dViewClean({
         forecast={forecast}
         lastLift={lastLift}
         analysisActive={terrainAnalysis.activeCount > 0}
+        snow={conditions.available ? <SnowRow sources={conditions.sources ?? null} onOpen={() => openTab('snow')} /> : null}
         onForecast={() => openTab('forecast')}
         onLastLift={() => openTab('lastLift')}
         onRoute={() => openTab('route')}
@@ -2204,6 +2208,7 @@ export function Resort3dViewClean({
   ).length;
 
   const drawerTabs: Array<{ id: PanelTab; label: string }> = [
+    ...(conditions.available ? [{ id: 'snow' as const, label: SNOW_MESSAGES[locale].tab }] : []),
     { id: 'forecast', label: m.dock.forecast },
     { id: 'lastLift', label: m.dock.lastLift },
     { id: 'route', label: m.dock.route },
