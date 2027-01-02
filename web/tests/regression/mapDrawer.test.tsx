@@ -104,6 +104,17 @@ describe('map drawer', () => {
     expect(screen.getByRole('region', { name: 'My stay' }).style.top).toBe('68px');
   });
 
+  it('lets a summary scroll when a phone on its side has no room for all of it', () => {
+    const tall = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(350);
+    const side = { layout: 'side', sideTop: 68, safeTop: 0, safeBottom: 0 } as const;
+    const { unmount } = wrap(drawer('summary', { ...side, containerHeight: 375 }));
+    expect(screen.getByText('tiles').parentElement).toHaveStyle({ height: '245px' });
+    unmount();
+    wrap(drawer('summary', { ...side, containerHeight: 800 }));
+    expect(screen.getByText('tiles').parentElement).not.toHaveClass('is-tight');
+    tall.mockRestore();
+  });
+
   it('shows the tiles half open and the tabs fully open', () => {
     const { rerender } = wrap(drawer('summary'));
     expect(screen.getByText('tiles')).toBeVisible();

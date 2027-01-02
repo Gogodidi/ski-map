@@ -108,30 +108,31 @@ final class RecordingLiveActivity {
 
     @available(iOS 16.2, *)
     private func content() -> ActivityContent<LiveRecordingAttributes.ContentState> {
-        let isRunning = location.recordingState == .recording
+        let runningSince = location.runningSince
         return ActivityContent(
             state: Self.state(
-                startTimeMs: location.activeTrack?.startTimeMs ?? 0,
+                runningSince: runningSince,
                 isSki: location.activeTrack?.activityType == "ski",
-                isRunning: isRunning,
                 elapsedSec: location.liveElapsedSec,
                 totals: location.liveTotals,
                 distanceM: location.liveDistanceM,
                 units: settings.settings.unitSystem
             ),
             // During a pause nothing changes, so there is nothing to go stale.
-            staleDate: isRunning ? Date().addingTimeInterval(Self.staleAfter) : nil
+            staleDate: runningSince != nil ? Date().addingTimeInterval(Self.staleAfter) : nil
         )
     }
 
     @available(iOS 16.2, *)
     static func state(
-        startTimeMs: Int64, isSki: Bool, isRunning: Bool, elapsedSec: Int64,
+        runningSince: Date?, isSki: Bool, elapsedSec: Int64,
         totals: LiveDayTotals, distanceM: Double, units: UnitSystem
     ) -> LiveRecordingAttributes.ContentState {
-        LiveRecordingAttributes.ContentState(
-            runningSince: isRunning ? Date(timeIntervalSince1970: Double(startTimeMs) / 1000) : nil,
-            pausedAt: isRunning ? "" : UnitFormatter.formatDuration(elapsedSec),
+        let time = UnitFormatter.formatDuration(elapsedSec)
+        return LiveRecordingAttributes.ContentState(
+            runningSince: runningSince,
+            // The running time is written by the system, as 6:44 and not 06:44.
+            pausedAt: runningSince != nil ? "" : time.hasPrefix("0") ? String(time.dropFirst()) : time,
             runs: isSki ? String(totals.runs) : nil,
             drop: isSki ? UnitFormatter.formatElevation(totals.dropM, units: units) : nil,
             distance: UnitFormatter.formatDistance(distanceM, units: units)

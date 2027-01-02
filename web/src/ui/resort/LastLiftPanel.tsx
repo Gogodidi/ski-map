@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CLOSING_PRESETS,
   chosenBaseId,
+  closingTimeFor,
   computeLastLiftStatus,
   extractReturnBaseCandidates,
   extractStartPointCandidates,
@@ -11,13 +12,17 @@ import {
   loadLastLiftConfig,
   parseHHmmToMinutes,
   saveLastLiftConfig,
+  savedClosingMinutes,
+  type ClosingTime,
   type LastLiftConfig,
   type LastLiftDifficultyFilter,
   type LastLiftStatus,
+  type LiftHours,
   type ResortRunLike,
   type ReturnBaseCandidate,
 } from '../../planner/lastLift.ts';
 import type { LastLiftMessages } from '../locales.ts';
+import { useFormat } from '../i18n.tsx';
 import type { Stay } from '../../planner/myStay.ts';
 import './lastLift.css';
 
@@ -57,6 +62,8 @@ export interface UseLastLiftOptions {
   ready: boolean;
   /** Where this person stays: its nearest lift is the way home unless they choose another. */
   stay?: Stay | null;
+  /** What the resort says about its lifts today, by id. */
+  hours?: Readonly<Record<string, LiftHours | undefined>>;
   onConvertToNavigation?: (title: string, steps: unknown[]) => void;
 }
 
@@ -75,10 +82,12 @@ export interface LastLiftController {
   activeStart: ReturnBaseCandidate | null;
   planResult: LastLiftPlanResult | null;
   status: LastLiftStatus;
+  closing: ClosingTime;
+  liftName: (id: string) => string;
   setEnabled: (enabled: boolean) => void;
   setBaseId: (id: string | null) => void;
   setFromId: (id: string | null) => void;
-  setClosingMinutes: (min: number) => void;
+  setClosingMinutes: (min: number | null) => void;
   setFilter: (filter: LastLiftDifficultyFilter) => void;
   setSimulatedNowMinutes: (min: number | null) => void;
   previewRouteOnMap: () => void;
@@ -86,16 +95,15 @@ export interface LastLiftController {
   badgeText: string | null;
 }
 
+const NO_HOURS: Readonly<Record<string, LiftHours | undefined>> = {};
+
 function defaultConfigFor(resortId: string): LastLiftConfig {
   const saved = loadLastLiftConfig(resortId);
   return {
     enabled: saved?.enabled ?? false,
     baseId: saved?.baseId ?? null,
     baseForStay: saved?.baseForStay ?? null,
-    closingMinutes:
-      typeof saved?.closingMinutes === 'number' && Number.isFinite(saved.closingMinutes)
-        ? saved.closingMinutes
-        : 16 * 60,
+    closingMinutes: savedClosingMinutes(saved),
     filter: saved?.filter ?? 'any',
     fromId: saved?.fromId ?? null,
     simulatedNowMinutes: null,
@@ -108,6 +116,7 @@ export function useLastLift({
   viewer,
   ready,
   stay = null,
+  hours = NO_HOURS,
   onConvertToNavigation,
 }: UseLastLiftOptions): LastLiftController {
   const [open, setOpen] = useState(false);
@@ -238,16 +247,23 @@ export function useLastLift({
 
   const effectiveNow = config.simulatedNowMinutes ?? nowMinutes;
 
+  const closing = useMemo(() => {
+    const onTheWay = (planResult?.steps ?? []).flatMap((s) => (s.kind === 'lift' && s.id ? [s.id] : []));
+    // A way home without lifts ends at the base's own lift
+    return closingTimeFor(onTheWay.length > 0 || !activeBase ? onTheWay : [activeBase.id], hours, config.closingMinutes);
+  }, [planResult, activeBase, hours, config.closingMinutes]);
+
   const status = useMemo(
     () =>
       computeLastLiftStatus({
         nowMinutes: effectiveNow,
-        closingMinutes: config.closingMinutes,
+        closingMinutes: closing.minutes,
         routeSeconds:
           typeof planResult?.durationS === 'number' ? planResult.durationS : null,
         steps: planResult?.steps,
+        stopped: closing.stoppedId !== null && closing.kind !== 'chosen',
       }),
-    [effectiveNow, config.closingMinutes, planResult],
+    [effectiveNow, closing, planResult],
   );
 
   const updateConfig = useCallback(
@@ -301,6 +317,8 @@ export function useLastLift({
     activeStart,
     planResult,
     status,
+    closing,
+    liftName: (id) => runsSnapshot.find((r) => r.id === id)?.name?.trim() ?? '',
     setEnabled: (enabled) => updateConfig((p) => ({ ...p, enabled })),
     setBaseId: (id) =>
       updateConfig((p) => ({ ...p, baseId: id, baseForStay: stay?.id ?? null, enabled: true })),
@@ -324,6 +342,7 @@ interface LastLiftPanelProps {
 }
 
 export function LastLiftPanel({ controller, m, stayLabel }: LastLiftPanelProps) {
+  const format = useFormat();
   if (!controller.open) return null;
 
   const {
@@ -337,6 +356,8 @@ export function LastLiftPanel({ controller, m, stayLabel }: LastLiftPanelProps) 
     activeStart,
     planResult,
     status,
+    closing,
+    liftName,
     setBaseId,
     setFromId,
     setClosingMinutes,
@@ -346,17 +367,44 @@ export function LastLiftPanel({ controller, m, stayLabel }: LastLiftPanelProps) 
     setOpen,
   } = controller;
 
+  const estimated = closing.kind === 'estimate';
+  const missedTitle = status.stopped
+    ? liftName(closing.stoppedId ?? '')
+    : status.remainingMinutes > 0
+      ? m.statusTooLate
+      : estimated
+        ? m.statusMissedEstimate
+        : m.statusMissed;
   const urgencyTitle =
     status.urgency === 'safe'
-      ? m.statusSafe
+      ? estimated
+        ? m.statusSafeEstimate
+        : m.statusSafe
       : status.urgency === 'caution'
         ? m.statusCaution
         : status.urgency === 'urgent'
           ? m.statusUrgent
-          : m.statusMissed;
+          : missedTitle;
+
+  const time = formatMinutesHHmm(closing.minutes);
+  const firstTime = closing.first && { lift: liftName(closing.first.id), time: formatMinutesHHmm(closing.first.minutes) };
+  const note =
+    closing.kind === 'official' && firstTime
+      ? format(m.closingOfficial, firstTime)
+      : estimated
+        ? format(m.closingEstimate, { time })
+        : firstTime && closing.first!.minutes < closing.minutes
+          ? null
+          : m.closingChosen;
+  const warning = closing.stoppedId
+    ? format(m.liftStopped, { lift: liftName(closing.stoppedId) })
+    : closing.kind === 'chosen' && firstTime && closing.first!.minutes < closing.minutes
+      ? format(m.closingEarlier, firstTime)
+      : null;
 
   const formatCountdown = (mins: number) => {
-    if (mins <= 0) return m.closedNow;
+    if (status.stopped) return m.notRunning;
+    if (mins <= 0) return estimated ? m.closedMaybe : m.closedNow;
     const h = Math.floor(mins / 60);
     const rem = mins % 60;
     return h > 0 ? `${h}h ${String(rem).padStart(2, '0')}m` : `${rem} min`;
@@ -388,7 +436,7 @@ export function LastLiftPanel({ controller, m, stayLabel }: LastLiftPanelProps) 
             <div className="ll-hero-top">
               <span className="ll-hero-badge">{urgencyTitle}</span>
               <span className="ll-hero-badge">
-                {m.closingAt} {formatMinutesHHmm(config.closingMinutes)}
+                {estimated ? format(m.closingAbout, { time }) : `${m.closingAt} ${time}`}
               </span>
             </div>
             <div className="ll-hero-countdown">{formatCountdown(status.remainingMinutes)}</div>
@@ -401,12 +449,15 @@ export function LastLiftPanel({ controller, m, stayLabel }: LastLiftPanelProps) 
               </span>
               <span>
                 {m.buffer}:{' '}
-                {status.bufferMinutes !== null
+                {status.bufferMinutes !== null && !status.stopped
                   ? `${status.bufferMinutes >= 0 ? '+' : ''}${status.bufferMinutes} min`
                   : '—'}
               </span>
             </div>
           </div>
+
+          {warning && <p className="ll-note is-warn">{warning}</p>}
+          {note && <p className="ll-note">{note}</p>}
 
           <div className="ll-label-row">
             <span className="ll-label">{m.closingTimeAria}</span>
@@ -414,7 +465,7 @@ export function LastLiftPanel({ controller, m, stayLabel }: LastLiftPanelProps) 
               type="time"
               className="ll-time-input"
               aria-label={m.closingTimeAria}
-              value={formatMinutesHHmm(config.closingMinutes)}
+              value={time}
               onChange={(e) => {
                 const parsed = parseHHmmToMinutes(e.target.value);
                 if (parsed !== null) setClosingMinutes(parsed);
@@ -423,11 +474,20 @@ export function LastLiftPanel({ controller, m, stayLabel }: LastLiftPanelProps) 
           </div>
 
           <div className="ll-chips">
+            <button
+              type="button"
+              className={`ll-chip ${config.closingMinutes === null ? 'is-active' : ''}`}
+              aria-pressed={config.closingMinutes === null}
+              onClick={() => setClosingMinutes(null)}
+            >
+              {m.closingAuto}
+            </button>
             {CLOSING_PRESETS.map((p) => (
               <button
                 key={p.label}
                 type="button"
                 className={`ll-chip ${config.closingMinutes === p.minutes ? 'is-active' : ''}`}
+                aria-pressed={config.closingMinutes === p.minutes}
                 onClick={() => setClosingMinutes(p.minutes)}
               >
                 {p.label}

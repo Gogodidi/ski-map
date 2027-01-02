@@ -320,7 +320,6 @@ private struct RecordingSectionCard: View {
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var confirmStop = false
     @State private var pulse = false
     @State private var lastState: RecordingState?
 
@@ -336,10 +335,6 @@ private struct RecordingSectionCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: GS.Radius.lg, style: .continuous).fill(GS.Color.surface))
         .overlay(RoundedRectangle(cornerRadius: GS.Radius.lg, style: .continuous).strokeBorder(GS.Color.border, lineWidth: 1))
-        .confirmationDialog(strings.recordsStopConfirm, isPresented: $confirmStop, titleVisibility: .visible) {
-            Button(strings.stopRecording, role: .destructive, action: onStop)
-            Button(strings.recordsKeepRecording, role: .cancel) {}
-        }
         .onAppear { lastState = locationManager.recordingState }
         .onChange(of: locationManager.recordingState) { state in
             let old = lastState ?? state
@@ -408,10 +403,18 @@ private struct RecordingSectionCard: View {
                 liveTiles
             }
 
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: GS.Space.s8) { controlButtons(isRecording: isRecording) }
-                VStack(spacing: GS.Space.s8) { controlButtons(isRecording: isRecording) }
-            }
+            RecordingButtons(
+                isRecording: isRecording,
+                strings: strings,
+                onPauseOrResume: {
+                    if isRecording {
+                        locationManager.pauseRecording()
+                    } else {
+                        locationManager.resumeRecording()
+                    }
+                },
+                onStop: onStop
+            )
         }
     }
 
@@ -477,31 +480,6 @@ private struct RecordingSectionCard: View {
             }
             VStack(spacing: GS.Space.s8) { LiveTiles(tiles: tiles) }
         }
-    }
-
-    @ViewBuilder
-    private func controlButtons(isRecording: Bool) -> some View {
-        Button {
-            if isRecording {
-                locationManager.pauseRecording()
-            } else {
-                locationManager.resumeRecording()
-            }
-        } label: {
-            Label(
-                isRecording ? strings.pauseRecording : strings.resumeRecording,
-                systemImage: isRecording ? "pause.fill" : "play.fill"
-            )
-        }
-        .buttonStyle(.gsSecondary)
-
-        Button {
-            confirmStop = true
-        } label: {
-            Label(strings.stopRecording, systemImage: "stop.fill")
-                .foregroundColor(GS.Color.danger)
-        }
-        .buttonStyle(.gsSecondary)
     }
 
     private func announce(from old: RecordingState, to new: RecordingState) {

@@ -60,6 +60,8 @@ export interface MapDrawerProps {
   hidden: boolean;
   title: string;
   status?: string | null;
+  /** The status goes when the title leaves no room for all of it, instead of being cut. */
+  statusOptional?: boolean;
   tabs: Array<{ id: PanelTab; label: string }>;
   tab: PanelTab;
   onTab: (tab: PanelTab) => void;
@@ -129,6 +131,7 @@ export function MapDrawer({
   hidden,
   title,
   status,
+  statusOptional,
   tabs,
   tab,
   onTab,
@@ -177,6 +180,9 @@ export function MapDrawer({
     DRAWER_HEAD_PX + pageHeight + bottomPad,
     Math.max(260, containerHeight * (isSide ? 1 : PAGE_MAX_FRACTION)),
   );
+  // A phone on its side has too little room for a whole summary: it scrolls, and its buttons stay in view
+  const peekRoom = fullHeight - DRAWER_HEAD_PX - bottomPad;
+  const tight = isSide && peekHeight > peekRoom;
   const visible = page ? (typing ? fullHeight : pageVisible) : heights[sheet];
   const showFull = !page && (dragFull ?? sheet === 'expand');
   const showPeek = !page && !showFull && (sheet !== 'fold' || dragFull !== null);
@@ -314,7 +320,7 @@ export function MapDrawer({
             {page ? page.title : title}
           </h2>
           <HelpButton topic={helpTopic} more={helpTopic === 'map' ? mapHelp : undefined} />
-          {!page && status && <span className="md-status">{status}</span>}
+          {!page && status && <span className={cx('md-status', statusOptional && 'is-optional')}>{status}</span>}
           {page?.onReset && (
             <button type="button" className="md-text-btn" onClick={page.onReset}>
               {m.dock.reset}
@@ -353,7 +359,12 @@ export function MapDrawer({
         </div>
       )}
 
-      <div ref={peekRef} className="md-peek" hidden={!showPeek}>
+      <div
+        ref={peekRef}
+        className={cx('md-peek', tight && 'is-tight')}
+        style={tight ? { height: peekRoom } : undefined}
+        hidden={!showPeek}
+      >
         {peek}
       </div>
 
@@ -438,10 +449,14 @@ export function DrawerHome({
   const elevationM = forecast.geo?.elevations[forecast.elevation];
   const hasLift = lastLift.bases.length > 0;
   const minutes = lastLift.status.remainingMinutes;
-  const left =
-    minutes <= 0
-      ? m.lastLift.closedNow
-      : format(m.dock.left, {
+  const estimated = lastLift.closing?.kind === 'estimate';
+  const left = lastLift.status.stopped
+    ? m.lastLift.notRunning
+    : minutes <= 0
+      ? estimated
+        ? m.lastLift.closedMaybe
+        : m.lastLift.closedNow
+      : format(estimated ? m.dock.leftAbout : m.dock.left, {
           time:
             minutes >= 60
               ? `${Math.floor(minutes / 60)}h${String(minutes % 60).padStart(2, '0')}`
@@ -490,7 +505,7 @@ export function DrawerHome({
         </button>
         <button type="button" className="md-tile" disabled={!hasLift} onClick={onLastLift}>
           <b className="md-tile-value is-warn">
-            {hasLift ? formatMinutesHHmm(lastLift.config.closingMinutes) : '—'}
+            {hasLift ? formatMinutesHHmm(lastLift.closing.minutes) : '—'}
           </b>
           <span className={cx('md-tile-label', hasLift && 'is-warn')}>
             {hasLift ? left : m.dock.lastLift}

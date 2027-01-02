@@ -552,15 +552,23 @@ class TrackRecordingService : Service(), SensorEventListener {
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val nm = getSystemService(NotificationManager::class.java) ?: return
+            val turnedOff = nm.getNotificationChannel(OLD_CHANNEL_ID)?.importance == NotificationManager.IMPORTANCE_NONE
+            // Android can hide silent notifications (low importance) from the lock screen. This one belongs there,
+            // so it has normal importance and is kept quiet by having no sound or vibration.
             val channel = NotificationChannel(
                 CHANNEL_ID,
                 "GPS Track Recording",
-                NotificationManager.IMPORTANCE_LOW,
+                if (turnedOff) NotificationManager.IMPORTANCE_NONE else NotificationManager.IMPORTANCE_DEFAULT,
             ).apply {
                 description = "Active ski / hike GPS recording notification"
+                setSound(null, null)
+                enableVibration(false)
+                enableLights(false)
             }
-            val nm = getSystemService(NotificationManager::class.java)
-            nm?.createNotificationChannel(channel)
+            nm.createNotificationChannel(channel)
+            // The importance of a channel can't be raised once it exists, hence the new one.
+            runCatching { nm.deleteNotificationChannel(OLD_CHANNEL_ID) }
         }
     }
 
@@ -607,6 +615,8 @@ class TrackRecordingService : Service(), SensorEventListener {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
+            // A group of its own, so Android does not stack it with the app's other notifications and hide the buttons.
+            .setGroup(CHANNEL_ID)
             .setContentIntent(openIntent)
             .addAction(0, notice.toggle, togglePending)
             .addAction(0, notice.stop, stopPending)
@@ -628,7 +638,8 @@ class TrackRecordingService : Service(), SensorEventListener {
     }
 
     companion object {
-        private const val CHANNEL_ID = "ski3d_track_recording"
+        private const val CHANNEL_ID = "ski3d_track_recording_visible"
+        private const val OLD_CHANNEL_ID = "ski3d_track_recording"
         private const val NOTIF_ID = 3001
         private const val NOTIF_INTERVAL_SEC = 15L
         private const val WAKE_LOCK_TAG = "app.skiresort3d:TrackRecordingWakeLock"
