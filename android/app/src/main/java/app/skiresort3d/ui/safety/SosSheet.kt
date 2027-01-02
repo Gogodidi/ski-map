@@ -1,5 +1,7 @@
 package app.skiresort3d.ui.safety
 
+import app.skiresort3d.ui.team.ropeStringsFor
+import androidx.compose.material3.AlertDialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -86,6 +88,9 @@ fun SosSheet(
     strings: AppStrings,
     activeWatchShareUrl: String? = null,
     onMarkWatchSos: (() -> Unit)? = null,
+    /** Whether I call my team for help. null without a team. */
+    teamSos: Boolean? = null,
+    onSetTeamSos: (Boolean) -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -99,8 +104,10 @@ fun SosSheet(
         }
     }
     val sosText = sosLocationTextFor(localeCode)
+    val ropeStrings = remember(localeCode) { ropeStringsFor(localeCode) }
     var copiedNotice by remember { mutableStateOf(false) }
     var watchSosMarked by remember { mutableStateOf(false) }
+    var confirmTeamSos by remember { mutableStateOf(false) }
 
     val sosMessage = remember(resortName, location, batteryPct, nowMs, localeCode, activeWatchShareUrl) {
         SosMessageBuilder.buildSosMessage(
@@ -114,6 +121,23 @@ fun SosSheet(
             timestampMs = location?.timestampMs ?: nowMs,
             localeCode = localeCode,
             watchShareUrl = activeWatchShareUrl,
+        )
+    }
+
+    if (confirmTeamSos) {
+        AlertDialog(
+            onDismissRequest = { confirmTeamSos = false },
+            title = { Text(ropeStrings.sosSend, fontWeight = FontWeight.Bold) },
+            text = { Text(ropeStrings.sosConfirm) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmTeamSos = false
+                        onSetTeamSos(true)
+                    },
+                ) { Text(ropeStrings.sosButton, color = SosRed, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = { TextButton(onClick = { confirmTeamSos = false }) { Text(strings.cancelBtn) } },
         )
     }
 
@@ -400,6 +424,22 @@ fun SosSheet(
                     Icon(Icons.Rounded.Share, contentDescription = null, tint = AlpineBlue, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.size(6.dp))
                     Text(strings.sosShareBtn, fontWeight = FontWeight.Bold, color = AlpineBlue, fontSize = 13.sp)
+                }
+            }
+
+            if (teamSos != null) {
+                OutlinedButton(
+                    onClick = { if (teamSos) onSetTeamSos(false) else confirmTeamSos = true },
+                    border = BorderStroke(1.dp, SosRedBorder),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text(
+                        text = if (teamSos) ropeStrings.sosEnd else ropeStrings.sosSend,
+                        fontWeight = FontWeight.Bold,
+                        color = SosRed,
+                        fontSize = 14.sp,
+                    )
                 }
             }
 

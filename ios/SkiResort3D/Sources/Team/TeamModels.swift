@@ -79,6 +79,7 @@ struct TeamRope: Codable, Equatable {
 
 /// What a teammate's phone last said over Bluetooth.
 struct NearbyReport: Equatable {
+    var heardAtMs: Int64
     var position: TeamMember.Position?
     var isSos: Bool
 }

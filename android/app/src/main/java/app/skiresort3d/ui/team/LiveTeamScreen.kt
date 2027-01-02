@@ -84,7 +84,6 @@ import androidx.compose.ui.window.DialogProperties
 import app.skiresort3d.data.geo.GeoUtils
 import app.skiresort3d.data.geo.UserLocation
 import app.skiresort3d.data.model.UnitSystem
-import app.skiresort3d.data.team.AzureTeamBackend
 import app.skiresort3d.data.team.LiveMemberLocation
 import app.skiresort3d.data.team.TeamAvatar
 import app.skiresort3d.data.team.TeamConnection
@@ -94,6 +93,8 @@ import app.skiresort3d.data.team.TeamPhoto
 import app.skiresort3d.data.team.TeamProfile
 import app.skiresort3d.data.team.TeamQrHelper
 import app.skiresort3d.data.team.TeamRules
+import app.skiresort3d.service.RecordingStatus
+import app.skiresort3d.service.TeamLink
 import app.skiresort3d.ui.common.DoneKeyboardOptions
 import app.skiresort3d.ui.common.dismissKeyboardOnTouch
 import app.skiresort3d.ui.common.doneKeyboardActions
@@ -141,7 +142,10 @@ fun LiveTeamScreen(
     onJoinTeam: (String) -> Unit,
     onScanQr: () -> Unit,
     onShareInvite: () -> Unit,
-    onSetSharing: (Boolean) -> Unit,
+    recordingStatus: RecordingStatus,
+    onStartRecording: () -> Unit,
+    onSetSharesWhileRecording: (Boolean) -> Unit,
+    onEndSos: () -> Unit,
     onMakeCaptain: (String) -> Unit,
     onRemoveMember: (String) -> Unit,
     onLeaveTeam: () -> Unit,
@@ -196,20 +200,12 @@ fun LiveTeamScreen(
                 item { JoinCard(uiState.isBusy, strings, { code -> onUseCode(TeamRules.normalizeInviteCode(code)) }, onScanQr) }
             } else {
                 item { TeamCard(team, strings, t, onShareInvite) }
-                item { SharingCard(uiState.isSharingWithTeam, uiState.isRemovingPosition, t, onSetSharing) }
+                item { SharingCard(uiState, recordingStatus, strings, t, onStartRecording, onSetSharesWhileRecording, onEndSos) }
                 item { MembersCard(uiState, team, userLocation, unitSystem, strings, t, onMakeCaptain, onRemoveMember) }
                 item { ProfileCard(uiState, t) { editingProfile = true } }
             }
-            item {
-                BleSafetyRopeCard(
-                    defaultCode = team?.inviteCode,
-                    defaultTeamName = team?.name,
-                    defaultMemberName = uiState.profile.name.ifBlank { "Skier" },
-                    strings = strings,
-                    onToast = onMessage,
-                )
-            }
             if (team != null) {
+                item { BleSafetyRopeCard(uiState.isSharingWithTeam, team, userLocation, unitSystem, strings) }
                 item {
                     if (isTrip) StopTripRow(uiState.isBusy, strings, tripStrings, onStopTrip)
                     else LeaveRow(uiState.isCaptain, uiState.isBusy, strings, t, onLeaveTeam, onDisbandTeam)
@@ -453,27 +449,57 @@ private fun TeamCard(team: TeamInfo, strings: AppStrings, t: TeamStrings, onShar
 }
 
 @Composable
-private fun SharingCard(sharing: Boolean, removing: Boolean, t: TeamStrings, onSetSharing: (Boolean) -> Unit) {
+private fun SharingCard(
+    uiState: TeamUiState,
+    recording: RecordingStatus,
+    strings: AppStrings,
+    t: TeamStrings,
+    onStartRecording: () -> Unit,
+    onSetSharesWhileRecording: (Boolean) -> Unit,
+    onEndSos: () -> Unit,
+) {
+    val shares = uiState.sharesWhileRecording
     TeamPanel {
+        if (uiState.isSos) {
+            Text(TeamLink.strings.sosOn, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = DangerRed)
+            OutlinedButton(onClick = onEndSos, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(TeamLink.strings.sosEnd, fontWeight = FontWeight.Bold, color = AlpineInk)
+            }
+        }
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.fillMaxWidth().toggleable(sharing, role = Role.Switch, onValueChange = onSetSharing),
+            modifier = Modifier.fillMaxWidth().toggleable(shares, role = Role.Switch, onValueChange = onSetSharesWhileRecording),
         ) {
-            Icon(Icons.Rounded.LocationOn, contentDescription = null, tint = if (sharing) OfflineGreen else AlpineMuted)
+            Icon(
+                Icons.Rounded.LocationOn,
+                contentDescription = null,
+                tint = if (uiState.isSharingWithTeam) OfflineGreen else AlpineMuted,
+            )
             Column(Modifier.weight(1f)) {
                 Text(t.shareMine, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = AlpineInk)
                 Text(
                     text = when {
-                        sharing -> t.shareOn(AzureTeamBackend.SHARING_HOURS)
-                        removing -> t.shareRemoving
-                        else -> t.shareOff
+                        uiState.isSos -> t.shareSos
+                        uiState.isSharingWithTeam -> t.shareOn
+                        uiState.isRemovingPosition -> t.shareRemoving
+                        !shares -> t.shareOff
+                        recording == RecordingStatus.PAUSED -> t.sharePaused
+                        else -> t.shareWaiting
                     },
                     fontSize = 13.sp,
                     color = AlpineMuted,
                 )
             }
-            Switch(checked = sharing, onCheckedChange = null)
+            Switch(checked = shares, onCheckedChange = null)
+        }
+        if (recording == RecordingStatus.IDLE && shares) {
+            Button(
+                onClick = onStartRecording,
+                colors = ButtonDefaults.buttonColors(containerColor = AlpineBlue),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) { Text(strings.startRecordingBtn, fontWeight = FontWeight.Bold) }
         }
     }
 }
@@ -592,10 +618,15 @@ private fun MemberRow(
             }
             val fresh = minutes == 0
             Text(
-                text = listOfNotNull(age, distance).joinToString(" · "),
+                text = listOfNotNull(
+                    "SOS".takeIf { member.isSos },
+                    age,
+                    t.nearby.takeIf { location?.isNearby == true },
+                    distance,
+                ).joinToString(" · "),
                 fontSize = 13.sp,
-                color = if (fresh) OfflineGreen else AlpineMuted,
-                fontWeight = if (fresh) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (member.isSos) DangerRed else if (fresh) OfflineGreen else AlpineMuted,
+                fontWeight = if (fresh || member.isSos) FontWeight.SemiBold else FontWeight.Normal,
             )
         }
         if (canManage) {

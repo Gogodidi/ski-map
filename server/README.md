@@ -19,9 +19,15 @@ Azure Functions (Flex Consumption, Node) and one Azure Table. No Firebase, no ac
 | `DELETE teams/{code}/me` | Leave |
 | `POST teams/{code}/captain`, `DELETE teams/{code}/members/{id}`, `DELETE teams/{code}` | Captain: hand over, remove, disband |
 
+## Finding each other over Bluetooth
+
+Each answer carries `team.rope`, a random key that only members get, and a number (`slot`, 0 to 31) for each member. The apps use them to recognise each other without a signal. The key is not the invite code: every Bluetooth packet contains part of its hash, and from that a 6-character code could be worked out. It changes together with the invite code when someone is removed. Teams from before get a key with their next sync. Packets are not encrypted, so someone within Bluetooth range can read the position in them.
+
+A position can carry `sos: true`: its owner calls the team for help.
+
 ## Ski trips
 
-A trip is a team with a resort and dates, so joining, leaving, removing and the invite code work the same. Being in a trip never shares a position; sharing stays a separate switch.
+A trip is a team with a resort and dates, so joining, leaving, removing and the invite code work the same. Being in a trip or a team never shares a position by itself: from 1.5 the apps send it only while a day is recorded, or while someone calls the team for help.
 
 - **Lodging** belongs to each member (one place, and other places for single days). Only people in the trip see it.
 - **Days** hold one note and one planned route for the whole group. A route never carries its author's start and end, which are usually their lodging. `rev` guards against overwriting a plan that someone else just changed.

@@ -378,14 +378,12 @@ final class LiveTeamBackend: ObservableObject {
     private func publishMembers() {
         let oldest = Int64((now().timeIntervalSince1970 - Self.nearbyAge) * 1000)
         let merged = reported.map { member -> TeamMember in
-            guard member.id != myId, let slot = member.slot, let report = nearby[slot] else { return member }
+            guard member.id != myId, let slot = member.slot, let report = nearby[slot], report.heardAtMs > oldest else { return member }
             var member = member
-            if let heard = report.position, heard.updatedAtMs > oldest, heard.updatedAtMs > member.position?.updatedAtMs ?? 0 {
-                member.position = heard
-                member.isSos = report.isSos
-            } else if report.isSos {
-                member.isSos = true
-            }
+            let reportedAt = member.position?.updatedAtMs ?? 0
+            // A later position without the call takes an earlier call over Bluetooth back.
+            if report.isSos && report.heardAtMs > reportedAt { member.isSos = true }
+            if let heard = report.position, heard.updatedAtMs > oldest, heard.updatedAtMs > reportedAt { member.position = heard }
             return member
         }
         if merged != members { members = merged }

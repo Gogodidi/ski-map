@@ -168,23 +168,31 @@ final class LiveTeamTests: XCTestCase {
         XCTAssertTrue(storage.mustDeletePosition)
         // Without a signal Bluetooth still knows who is who.
         XCTAssertEqual(team.rope?.key, "k")
-        team.setNearby([5: NearbyReport(position: nearby(at: clock), isSos: false)])
+        team.setNearby([5: NearbyReport(heardAtMs: ms(clock), position: nearby(at: clock), isSos: false)])
         XCTAssertEqual(team.buildBridgePayloads().map(\.name), ["Mei"])
     }
 
+    private func ms(_ at: Date) -> Int64 { Int64(at.timeIntervalSince1970 * 1000) }
+
     private func nearby(at: Date) -> TeamMember.Position {
-        .init(lat: 45.6, lon: 6.9, ele: 2000, heading: nil, updatedAtMs: Int64(at.timeIntervalSince1970 * 1000), isNearby: true)
+        .init(lat: 45.6, lon: 6.9, ele: 2000, heading: nil, updatedAtMs: ms(at), isNearby: true)
     }
 
     func testTheNewerOfNetworkAndBluetoothIsShown() async {
         let team = makeBackend()
         await team.createRoom(name: "")
         // The service's position is 60 s old.
-        team.setNearby([5: NearbyReport(position: nearby(at: clock - 61), isSos: false)])
+        team.setNearby([5: NearbyReport(heardAtMs: ms(clock - 61), position: nearby(at: clock - 61), isSos: false)])
         XCTAssertEqual(team.buildBridgePayloads()[0].lat, 45.57)
-        team.setNearby([5: NearbyReport(position: nearby(at: clock - 5), isSos: false)])
+        team.setNearby([5: NearbyReport(heardAtMs: ms(clock - 5), position: nearby(at: clock - 5), isSos: false)])
         XCTAssertEqual(team.buildBridgePayloads()[0].lat, 45.6)
         XCTAssertEqual(team.members.first { $0.id == "f" }?.position?.isNearby, true)
+        // A call for help over Bluetooth counts until a later position from the service comes without it.
+        team.setNearby([5: NearbyReport(heardAtMs: ms(clock), position: nil, isSos: true)])
+        XCTAssertEqual(team.members.first { $0.id == "f" }?.isSos, true)
+        team.setNearby([5: NearbyReport(heardAtMs: ms(clock - 61), position: nil, isSos: true)])
+        XCTAssertEqual(team.members.first { $0.id == "f" }?.isSos, false)
+        team.setNearby([5: NearbyReport(heardAtMs: ms(clock - 5), position: nearby(at: clock - 5), isSos: false)])
         clock += 31 * 60
         await team.syncOnce()
         XCTAssertEqual(team.buildBridgePayloads()[0].lat, 45.57)

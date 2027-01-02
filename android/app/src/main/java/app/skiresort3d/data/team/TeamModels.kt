@@ -25,6 +25,10 @@ data class TeamMember(
     val colorHex: String,
     val isCaptain: Boolean = false,
     val joinedAtMs: Long = 0L,
+    /** Number of this member in Bluetooth packets, given by the team service. */
+    val slot: Int? = null,
+    /** Calls the team for help. */
+    val isSos: Boolean = false,
 )
 
 @Serializable
@@ -51,7 +55,38 @@ data class LiveMemberLocation(
     val headingDeg: Float? = null,
     val speedMps: Float? = null,
     val updatedAtMs: Long = 0L,
+    val isSos: Boolean = false,
+    /** Heard over Bluetooth instead of from the service. */
+    val isNearby: Boolean = false,
 )
+
+/** What is needed to find the team over Bluetooth, kept on the phone for where there is no signal. */
+@Serializable
+data class TeamRope(
+    val key: String,
+    /** My own number. */
+    val slot: Int,
+    val people: List<Person>,
+) {
+    @Serializable
+    data class Person(
+        val id: String,
+        val name: String,
+        val color: String,
+        val emoji: String,
+        val isLeader: Boolean,
+        val slot: Int?,
+    )
+}
+
+/** What a teammate's phone last said over Bluetooth. */
+data class NearbyReport(
+    val heardAtMs: Long,
+    val isSos: Boolean,
+    val position: Position?,
+) {
+    data class Position(val lat: Double, val lon: Double, val ele: Double?, val atMs: Long)
+}
 
 @Serializable
 data class TeamSharedRoute(

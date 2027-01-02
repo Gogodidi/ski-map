@@ -31,26 +31,6 @@ data class SafetyStrings(
     val watchCopiedToast: String,
     val watchSafeReturnBtn: String,
     val watchStatusSos: String,
-    // Phase C: Offline BLE Safety Rope
-    val ropeTitle: String,
-    val ropeSubtitle: String,
-    val ropeIphoneHint: String,
-    val ropeStartCaptainBtn: String,
-    val ropeScanJoinBtn: String,
-    val ropeShowQrBtn: String,
-    val ropeStopBtn: String,
-    val ropeWaitBtn: String,
-    val ropeWaitActiveBtn: String,
-    val ropeTimeoutLabel: String,
-    val ropeFrontLabel: String,
-    val ropeBackLabel: String,
-    val ropeYouLabel: String,
-    val ropeListenOnlyHint: String,
-    val ropeLostLabel: String,
-    val ropeNoPeerLabel: String,
-    val ropePermissionNeeded: String,
-    val ropeQrDialogTitle: String,
-    val ropeQrDialogHint: String,
     val watchExtendLabel: String,
     val watchExtend1hBtn: String,
     val watchExtend2hBtn: String,
@@ -302,25 +282,6 @@ data class AppStrings(
     val watchCopiedToast: String get() = safety.watchCopiedToast
     val watchSafeReturnBtn: String get() = safety.watchSafeReturnBtn
     val watchStatusSos: String get() = safety.watchStatusSos
-    val ropeTitle: String get() = safety.ropeTitle
-    val ropeSubtitle: String get() = safety.ropeSubtitle
-    val ropeIphoneHint: String get() = safety.ropeIphoneHint
-    val ropeStartCaptainBtn: String get() = safety.ropeStartCaptainBtn
-    val ropeScanJoinBtn: String get() = safety.ropeScanJoinBtn
-    val ropeShowQrBtn: String get() = safety.ropeShowQrBtn
-    val ropeStopBtn: String get() = safety.ropeStopBtn
-    val ropeWaitBtn: String get() = safety.ropeWaitBtn
-    val ropeWaitActiveBtn: String get() = safety.ropeWaitActiveBtn
-    val ropeTimeoutLabel: String get() = safety.ropeTimeoutLabel
-    val ropeFrontLabel: String get() = safety.ropeFrontLabel
-    val ropeBackLabel: String get() = safety.ropeBackLabel
-    val ropeYouLabel: String get() = safety.ropeYouLabel
-    val ropeListenOnlyHint: String get() = safety.ropeListenOnlyHint
-    val ropeLostLabel: String get() = safety.ropeLostLabel
-    val ropeNoPeerLabel: String get() = safety.ropeNoPeerLabel
-    val ropePermissionNeeded: String get() = safety.ropePermissionNeeded
-    val ropeQrDialogTitle: String get() = safety.ropeQrDialogTitle
-    val ropeQrDialogHint: String get() = safety.ropeQrDialogHint
     val watchExtendLabel: String get() = safety.watchExtendLabel
     val watchExtend1hBtn: String get() = safety.watchExtend1hBtn
     val watchExtend2hBtn: String get() = safety.watchExtend2hBtn
@@ -570,25 +531,6 @@ private val ZhTwStrings = AppStrings(
     watchCopiedToast = "已複製留守連結",
     watchSafeReturnBtn = "我已平安下山（結束留守）",
     watchStatusSos = "SOS 警示中",
-    ropeTitle = "離線數位安全繩 (BLE)",
-    ropeSubtitle = "免行動網路！透過藍牙廣播接力串連前後隊友，落後斷線自動震動與音效提醒。",
-    ropeIphoneHint = "iPhone 隊友鎖屏或切到別的 App 時，這裡收不到訊號，會顯示斷線。",
-    ropeStartCaptainBtn = "開啟安全繩",
-    ropeScanJoinBtn = "掃碼加入安全繩",
-    ropeShowQrBtn = "出示隊員 QR",
-    ropeStopBtn = "結束安全繩",
-    ropeWaitBtn = "等我一下",
-    ropeWaitActiveBtn = "取消等待",
-    ropeTimeoutLabel = "斷線提醒",
-    ropeFrontLabel = "前位",
-    ropeBackLabel = "後位",
-    ropeYouLabel = "你",
-    ropeListenOnlyHint = "此裝置不支援 BLE 廣播，目前僅能接收隊友訊號。",
-    ropeLostLabel = "斷線",
-    ropeNoPeerLabel = "尚未偵測",
-    ropePermissionNeeded = "請允許藍牙掃描與廣播權限以啟用離線安全繩。",
-    ropeQrDialogTitle = "掃碼加入離線安全繩",
-    ropeQrDialogHint = "請下一位隊友掃描此 QR Code（每位掃完可按「下一個序號」繼續加人）。",
     watchExtendLabel = "延長預計收工時間（收工前 15 分鐘會跳通知提醒）",
     watchExtend1hBtn = "延長 +1 小時",
     watchExtend2hBtn = "延長 +2 小時",
@@ -839,25 +781,6 @@ private val JaStrings = AppStrings(
     watchCopiedToast = "リンクをコピーしました",
     watchSafeReturnBtn = "無事に下山しました（終了）",
     watchStatusSos = "SOS 警告中",
-    ropeTitle = "オフライン安全ロープ (BLE)",
-    ropeSubtitle = "圏外でも利用可能！BLE リレーで前後の仲間を繋ぎ、切断時に振動と音で通知します。",
-    ropeIphoneHint = "iPhone のメンバーがロック中や他のアプリを使用中は、電波を受信できず「切断」と表示されます。",
-    ropeStartCaptainBtn = "リーダーとして開始",
-    ropeScanJoinBtn = "QR で参加",
-    ropeShowQrBtn = "招待 QR 表示",
-    ropeStopBtn = "安全ロープ終了",
-    ropeWaitBtn = "ちょっと待って",
-    ropeWaitActiveBtn = "解除",
-    ropeTimeoutLabel = "切断通知",
-    ropeFrontLabel = "前",
-    ropeBackLabel = "後",
-    ropeYouLabel = "あなた",
-    ropeListenOnlyHint = "この端末は BLE 発信に非対応のため受信専用です。",
-    ropeLostLabel = "切断",
-    ropeNoPeerLabel = "未検出",
-    ropePermissionNeeded = "オフライン安全ロープを使うには Bluetooth 権限が必要です。",
-    ropeQrDialogTitle = "QR で安全ロープに参加",
-    ropeQrDialogHint = "次の仲間がこの QR コードをスキャンして参加できます。",
     watchExtendLabel = "下山予定時刻を延長（15 分前に通知でお知らせ）",
     watchExtend1hBtn = "+1 時間延長",
     watchExtend2hBtn = "+2 時間延長",
@@ -1108,25 +1031,6 @@ private val EnStrings = AppStrings(
     watchCopiedToast = "Watch link copied",
     watchSafeReturnBtn = "I'm Safely Back (End Watch)",
     watchStatusSos = "SOS Alert Active",
-    ropeTitle = "Offline BLE Safety Rope",
-    ropeSubtitle = "Zero cell signal required. Links front/back teammates via BLE relay and vibrates if someone drops behind.",
-    ropeIphoneHint = "When a teammate's iPhone is locked or shows another app, this phone cannot hear it and reports it as lost.",
-    ropeStartCaptainBtn = "Start as Captain",
-    ropeScanJoinBtn = "Scan QR to Join",
-    ropeShowQrBtn = "Member QR",
-    ropeStopBtn = "Stop Rope",
-    ropeWaitBtn = "Wait for Me",
-    ropeWaitActiveBtn = "Cancel Wait",
-    ropeTimeoutLabel = "Disconnect alert",
-    ropeFrontLabel = "Front",
-    ropeBackLabel = "Back",
-    ropeYouLabel = "You",
-    ropeListenOnlyHint = "This device does not support BLE advertising (listen-only mode).",
-    ropeLostLabel = "Lost",
-    ropeNoPeerLabel = "None yet",
-    ropePermissionNeeded = "Bluetooth permissions are required for the offline safety rope.",
-    ropeQrDialogTitle = "Scan to Join Safety Rope",
-    ropeQrDialogHint = "Have the next teammate scan this QR code to link into the chain.",
     watchExtendLabel = "Extend expected return (15-min pre-return reminder)",
     watchExtend1hBtn = "Extend +1h",
     watchExtend2hBtn = "Extend +2h",

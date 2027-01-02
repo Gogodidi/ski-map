@@ -40,7 +40,7 @@ data class TeamSnapshot(
     val members: List<Member>,
 ) {
     @Serializable
-    data class Team(val id: String, val code: String, val name: String, val captainId: String)
+    data class Team(val id: String, val code: String, val name: String, val captainId: String, val rope: String? = null)
 
     @Serializable
     data class Member(
@@ -50,6 +50,7 @@ data class TeamSnapshot(
         val emoji: String = "",
         val photo: String = "",
         val location: Location? = null,
+        val slot: Int? = null,
     )
 
     @Serializable
@@ -60,6 +61,7 @@ data class TeamSnapshot(
         val heading: Double? = null,
         val speed: Double? = null,
         val at: Long,
+        val sos: Boolean = false,
     )
 }
 
@@ -103,6 +105,7 @@ class TeamApiClient(private val baseUrl: String) : TeamApi {
                             position.headingDeg?.takeIf { it.isFinite() }?.let { put("heading", it.toDouble()) }
                             position.speedMps?.takeIf { it.isFinite() }?.let { put("speed", it.toDouble()) }
                             put("ageMs", ageMs)
+                            if (position.isSos) put("sos", true)
                         },
                     )
                 }

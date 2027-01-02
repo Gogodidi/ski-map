@@ -86,6 +86,7 @@ import app.skiresort3d.ui.resorts.ResortsListScreen
 import app.skiresort3d.data.safety.ResortEmergencyDirectory
 import app.skiresort3d.data.safety.WatchSessionRepository
 import app.skiresort3d.service.TeamLocationBridge
+import app.skiresort3d.service.TeamLink
 import app.skiresort3d.service.TeamLocationService
 import app.skiresort3d.ui.safety.SosSheet
 import app.skiresort3d.ui.safety.WatchSessionSheet
@@ -215,7 +216,6 @@ fun SkiResortApp(
     val teamStrings = remember(localeCode) { teamStringsFor(localeCode) }
     val isLiveTeam = teamUiState.backendMode == TeamBackendMode.AZURE
     val teamProblem by teamViewModel.problem.collectAsStateWithLifecycle()
-    val startTeamSharing by teamViewModel.startSharing.collectAsStateWithLifecycle()
     var invitedTeamCode by rememberSaveable { mutableStateOf<String?>(null) }
 
     val tripStrings = remember(localeCode) { tripStringsFor(localeCode) }
@@ -278,7 +278,6 @@ fun SkiResortApp(
     // Push live user location into all pooled WebViews AND into NavigationEngine
     val liveLoc = activeRecording.lastLocation ?: state.userLocation
     LaunchedEffect(liveLoc) {
-        BleSafetyRopeBridge.locationProvider = { liveLoc }
         webViewPool.setUserLocation(liveLoc)
         if (liveLoc != null) {
             navigationViewModel.onLocationUpdate(liveLoc)
@@ -585,12 +584,35 @@ fun SkiResortApp(
         }
     }
 
-    LaunchedEffect(startTeamSharing) {
-        if (startTeamSharing) {
-            teamViewModel.startSharingHandled()
-            runWithLocationAndNotifications { teamViewModel.setTeamSharing(context, true, teamStrings) }
+    // Recording with a team also looks for teammates over Bluetooth. A no doesn't stop the recording.
+    var afterBluetooth by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val bluetoothPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        afterBluetooth?.invoke()
+        afterBluetooth = null
+    }
+    val startRecording: (String, ResortItem?, String?) -> Unit = { mode, resort, resumeTrackId ->
+        runWithLocationAndNotifications {
+            val start = {
+                recordsViewModel.startRecording(
+                    context = context,
+                    activityType = mode,
+                    intervalSec = state.settings.recordingIntervalSec,
+                    matchedResort = resort,
+                    resumeTrackId = resumeTrackId,
+                )
+            }
+            val needsBluetooth = isLiveTeam && teamUiState.team != null && teamUiState.sharesWhileRecording
+            if (needsBluetooth && !BleSafetyRopeBridge.hasBlePermissions(context)) {
+                afterBluetooth = start
+                bluetoothPermissionLauncher.launch(BleSafetyRopeBridge.requiredPermissions())
+            } else {
+                start()
+            }
         }
     }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { TeamLink.refresh() }
 
     // The 3D map's own locate key asks through the same explanation as the rest of the app
     DisposableEffect(webViewPool) {
@@ -835,29 +857,14 @@ fun SkiResortApp(
                     unitSystem = state.settings.unitSystem,
                     strings = strings,
                     localeCode = localeCode,
-                    onStartRecording = { mode ->
-                        runWithLocationAndNotifications {
-                            recordsViewModel.startRecording(
-                                context = context,
-                                activityType = mode,
-                                intervalSec = state.settings.recordingIntervalSec,
-                                matchedResort = matchedResortForDefaultMode,
-                            )
-                        }
-                    },
+                    sharingNote = teamUiState.team?.takeIf { isLiveTeam && teamUiState.isSharingWithTeam }
+                        ?.let { teamStrings.recordingShares(it.name.ifEmpty { it.inviteCode }) },
+                    onStartRecording = { mode -> startRecording(mode, matchedResortForDefaultMode, null) },
                     onPauseRecording = { recordsViewModel.pauseRecording(context) },
                     onResumeRecording = { recordsViewModel.resumeRecording(context) },
                     onStopRecording = { recordsViewModel.stopRecording(context) },
                     onResumeUnfinished = { t ->
-                        runWithLocationAndNotifications {
-                            recordsViewModel.startRecording(
-                                context = context,
-                                activityType = t.activityType,
-                                intervalSec = state.settings.recordingIntervalSec,
-                                matchedResort = t.resortId?.let { id -> state.catalog?.resorts?.firstOrNull { it.id == id } },
-                                resumeTrackId = t.id,
-                            )
-                        }
+                        startRecording(t.activityType, state.catalog?.resorts?.firstOrNull { it.id == t.resortId }, t.id)
                     },
                     onFinalizeUnfinished = { t -> recordsViewModel.finalizeUnfinishedTrack(t.id) },
                     onImportClick = { importTrackLauncher.launch(arrayOf("*/*")) },
@@ -895,13 +902,10 @@ fun SkiResortApp(
                         )
                     },
                     onShareInvite = { teamUiState.team?.let { teamViewModel.shareInviteLink(context, it) } },
-                    onSetSharing = { on ->
-                        if (on) {
-                            runWithLocationAndNotifications { teamViewModel.setTeamSharing(context, true, teamStrings) }
-                        } else {
-                            teamViewModel.setTeamSharing(context, false, teamStrings)
-                        }
-                    },
+                    recordingStatus = activeRecording.status,
+                    onStartRecording = { startRecording("ski", matchedResortForDefaultMode, null) },
+                    onSetSharesWhileRecording = teamViewModel::setSharesWhileRecording,
+                    onEndSos = { teamViewModel.setSos(false) },
                     onMakeCaptain = teamViewModel::transferCaptain,
                     onRemoveMember = { teamViewModel.kickMember(it, blacklist = false) },
                     onLeaveTeam = { teamViewModel.leaveTeam(context) },
@@ -983,7 +987,6 @@ fun SkiResortApp(
                     onShareMergedGpx = { sess -> teamViewModel.shareMergedGpx(context, sess) },
                     onShareMemberGpx = { sess, summary -> teamViewModel.shareMemberGpx(context, sess.title, summary) },
                     onDeleteSession = teamViewModel::deleteCompletedSession,
-                    onRopeToast = { msg -> teamViewModel.showMessage(msg) },
                     modifier = formMod,
                 )
             }
@@ -1476,6 +1479,12 @@ fun SkiResortApp(
                     watchRepo.setSos(true)
                     appScope.launch { watchRepo.sync() }
                 }
+            },
+            teamSos = if (isLiveTeam && teamUiState.team != null) teamUiState.isSos else null,
+            onSetTeamSos = { on ->
+                // Without the permission the team still gets what Bluetooth can tell.
+                teamViewModel.setSos(on)
+                if (on) runWithLocationAndNotifications { TeamLink.refresh() }
             },
             onDismiss = { showSosSheet = false },
         )

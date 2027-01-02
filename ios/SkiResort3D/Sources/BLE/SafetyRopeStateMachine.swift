@@ -22,7 +22,7 @@ struct SafetyRopePeer: Identifiable, Equatable {
             lat: packet.lat, lon: packet.lon, ele: Double(packet.eleM), heading: nil,
             updatedAtMs: lastSeenMs - Int64(packet.ageSec) * 1000, isNearby: true
         )
-        return NearbyReport(position: packet.hasGps ? position : nil, isSos: packet.sosAlert)
+        return NearbyReport(heardAtMs: lastSeenMs, position: packet.hasGps ? position : nil, isSos: packet.sosAlert)
     }
 }
 
