@@ -48,6 +48,7 @@ import app.skiresort3d.ui.help.HelpButton
 import app.skiresort3d.ui.i18n.AppStrings
 import app.skiresort3d.ui.update.AutoUpdateSettingsRow
 import app.skiresort3d.ui.update.WhatsNewSettingsRow
+import app.skiresort3d.ui.team.teamStringsFor
 import app.skiresort3d.ui.theme.AlpineIce
 import app.skiresort3d.ui.theme.AlpineInk
 import app.skiresort3d.ui.theme.AlpineMuted
@@ -326,7 +327,7 @@ fun SettingsSheet(
             WhatsNewSettingsRow(localeCode = settings.resolvedLocaleCode(), onClick = onShowWhatsNew)
 
             Text(
-                text = strings.settingsAbout,
+                text = strings.settingsAbout + "\n" + teamStringsFor(settings.resolvedLocaleCode()).credits,
                 fontSize = 12.sp,
                 color = AlpineMuted,
             )

@@ -13,6 +13,7 @@ The original history is kept in this repository. Changes were made from January 
 | `web/` | React and Three.js map, and the scripts that build the map data |
 | `ios/` | SwiftUI app that embeds the web map |
 | `android/` | Jetpack Compose app that embeds the web map |
+| `avatars/` | Avatar pictures for both apps, and the script that makes them |
 
 ## Main changes
 
@@ -45,5 +46,8 @@ Code: [GPL-3.0](LICENSE), © 2026 Che-An Lee and contributors.
 Map data: © OpenStreetMap contributors ([ODbL](https://www.openstreetmap.org/copyright));
 terrain and aerial imagery: IGN ([Etalab 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/)).
 The Japanese resorts use the original project's data and credits; see `web/README.md`.
+
+Avatar pictures: Microsoft Fluent Emoji (MIT), and Open Peeps, Lorelei and Notionists (CC0); see
+[`avatars/library/LICENSES.txt`](avatars/library/LICENSES.txt).
 
 The map is no substitute for piste signs, closures or ski patrol instructions.

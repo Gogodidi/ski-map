@@ -69,7 +69,7 @@ struct SettingsView: View {
                 .listRowBackground(GS.Color.surface)
 
                 Section {
-                    Text(s.aboutBody)
+                    Text(s.aboutBody + "\n" + s.avatarCredits)
                         .font(GS.Font.footnote)
                         .foregroundColor(GS.Color.text2)
                         .fixedSize(horizontal: false, vertical: true)

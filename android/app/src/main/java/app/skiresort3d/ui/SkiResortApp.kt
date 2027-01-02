@@ -768,6 +768,7 @@ fun SkiResortApp(
                     unitSystem = state.settings.unitSystem,
                     strings = strings,
                     teamStrings = teamStrings,
+                    localeCode = localeCode,
                     invitedCode = invitedTeamCode,
                     onInviteHandled = { invitedTeamCode = null },
                     onSaveProfile = teamViewModel::saveProfile,
