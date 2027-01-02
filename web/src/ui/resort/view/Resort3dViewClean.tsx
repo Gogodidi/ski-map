@@ -18,6 +18,12 @@ import {
 import { ensureSkiResortBridge, registerBridgeHandlers } from '../../../core/androidBridge.ts';
 import { loadExtraLodging } from '../../../data/lodging.ts';
 import { buildMapNames, loadMapPlaces } from '../../../data/mapPlaces.ts';
+import {
+  meetPlaces,
+  nearestMeetPlace,
+  readMeetupFlags,
+  subscribeMeetupFlags,
+} from '../../../planner/meetups.ts';
 import { newCustomStayId, saveMyStay, STAY_NAME_MAX, type Stay } from '../../../planner/myStay.ts';
 import { isBackcountryResort } from '../../../data/resortMetadata.ts';
 import { getResortShortName } from '../../../data/resortMetadata.ts';
@@ -68,6 +74,7 @@ import {
   routeFilterLabel,
   SpotCard,
 } from './ResortPanels.tsx';
+import { MeetPlacePage, meetPlaceName } from './MeetPlacePage.tsx';
 import { GroundPickCard, nearestLiftTo, StayPage, useMyStay } from './StayPanel.tsx';
 import {
   ROUTE_FILTER_PARAM_MAP,
@@ -461,8 +468,8 @@ export function Resort3dViewClean({
   const [selectedPoi, setSelectedPoi] = useState<ResortPoi | null>(null);
   const [poiCounts, setPoiCounts] = useState({ parking: 0, lodging: 0 });
   const [selectedEntry, setSelectedEntry] = useState<CatalogEntry | null>(null);
-  /** Choosing where to stay: for this phone, or because the app asked for a place, or both. */
-  const [stayFlow, setStayFlow] = useState<'own' | 'app' | 'appAndOwn' | null>(null);
+  /** Choosing a place: where to stay for this phone, because the app asked for one, or both; or where to meet. */
+  const [stayFlow, setStayFlow] = useState<'own' | 'app' | 'appAndOwn' | 'meet' | null>(null);
   const [groundPick, setGroundPick] = useState<{ place: { lat: number; lon: number } | null; name: string } | null>(null);
   const [cameraMode, setCameraMode] = useState<CameraTargetMode>('whole');
 
@@ -1297,6 +1304,10 @@ export function Resort3dViewClean({
         if (place) setGroundPick((prev) => prev && { ...prev, place });
         else showToast(m.stay.offMap);
       }),
+      viewer.on('meetupSelected', (e) => {
+        const id = (e as { id?: string } | null)?.id;
+        if (id) callHost((host) => host.onMeetupTapped?.(id));
+      }),
       viewer.on('ended', () => {
         const currentFlight = flightRef.current;
         setFlightState(null);
@@ -1384,30 +1395,51 @@ export function Resort3dViewClean({
 
   const ready = status === 'ready' && Boolean(viewer);
 
-  const openStay = (flow: 'own' | 'app' | 'appAndOwn') => {
+  const places = useMemo(
+    () =>
+      stayFlow === 'meet'
+        ? meetPlaces(entries, viewer?.lodging?.() ?? [], (poi) => poiTitle(poi, locale))
+        : [],
+    [stayFlow, entries, viewer, locale],
+  );
+  const meetName = (spot: { lat: number; lon: number }) => {
+    const near = nearestMeetPlace(spot, places);
+    return near && meetPlaceName(near, m, locale, format);
+  };
+
+  const flowPage = stayFlow === 'meet' ? 'meet' : 'stay';
+  const openStay = (flow: 'own' | 'app' | 'appAndOwn' | 'meet') => {
     setSelectedEntry(null);
     setSelectedSpot(null);
     setSelectedPoi(null);
     setPickingEnd(null);
     setGroundPick(null);
     setStayFlow(flow);
-    setPage('stay');
+    setPage(flow === 'meet' ? 'meet' : 'stay');
   };
   const stayForApp = stayFlow === 'app' || stayFlow === 'appAndOwn';
   const endStay = (picked: Stay | null) => {
     if (stayForApp) callHost((host) => host.onStayPicked?.(picked ? JSON.stringify(picked) : ''));
+    if (stayFlow === 'meet') {
+      const place = picked && { name: picked.name, lat: picked.lat, lon: picked.lon };
+      callHost((host) => host.onMeetupPicked?.(place ? JSON.stringify(place) : ''));
+    }
     setStayFlow(null);
     setGroundPick(null);
     setSelectedPoi(null);
     setPage(null);
   };
   const chooseStay = (stay: Stay) => {
+    if (stayFlow === 'meet') {
+      endStay({ ...stay, name: stay.name.trim().slice(0, STAY_NAME_MAX) || meetName(stay) || m.meet.unnamed });
+      return;
+    }
     const picked = { ...stay, name: stay.name.trim().slice(0, STAY_NAME_MAX) || m.stay.title };
     if (stayFlow !== 'app') showToast(saveMyStay(effectiveResortId, picked) ? m.stay.saved : m.stay.notKept);
     endStay(picked);
   };
   // Opening something else on the map ends the choice; the app must hear about that
-  const stayAbandoned = stayFlow !== null && page !== 'stay' && !selectedPoi && !groundPick;
+  const stayAbandoned = stayFlow !== null && page !== flowPage && !selectedPoi && !groundPick;
   useEffect(() => {
     if (stayAbandoned) endStay(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1417,8 +1449,15 @@ export function Resort3dViewClean({
   openStayRef.current = openStay;
   useEffect(() => {
     if (!ready) return;
-    return registerBridgeHandlers({ pickStay: (save) => openStayRef.current(save ? 'appAndOwn' : 'app') });
-  }, [ready]);
+    return registerBridgeHandlers({
+      pickStay: (save) => openStayRef.current(save ? 'appAndOwn' : 'app'),
+      pickMeetup: () => openStayRef.current('meet'),
+      showPlace: (place) => {
+        setSheet('fold');
+        viewer?.focusPlace?.(place);
+      },
+    });
+  }, [ready, viewer]);
 
   // Tells the app where this person stays, now and after every change
   const ownStayJson = JSON.stringify(myStay.own);
@@ -1430,18 +1469,26 @@ export function Resort3dViewClean({
     viewer?.setGroundPick?.(Boolean(groundPick));
   }, [viewer, groundPick]);
 
+  const flags = useSyncExternalStore(subscribeMeetupFlags, readMeetupFlags, readMeetupFlags);
+  const meetDraft = stayFlow === 'meet' ? groundPick?.place : null;
+  const meetDraftName = groundPick?.name.trim() || (meetDraft && meetName(meetDraft)) || m.meet.unnamed;
+  useEffect(() => {
+    if (!ready) return;
+    viewer?.setMeetups?.(meetDraft ? [...flags, { id: 'draft', ...meetDraft, label: meetDraftName }] : flags);
+  }, [viewer, ready, flags, meetDraft, meetDraftName]);
+
   useEffect(() => {
     const { stay, friends } = myStay;
-    const draft = groundPick?.place;
+    const draft = stayFlow === 'meet' ? null : groundPick?.place;
     viewer?.setStays?.([
       ...friends.map((s) => ({ ...s, label: s.who ?? s.name })),
       ...(draft
-        ? [{ id: 'draft', ...draft, label: groundPick.name.trim() || m.stay.title, mine: true }]
+        ? [{ id: 'draft', ...draft, label: groundPick!.name.trim() || m.stay.title, mine: true }]
         : stay
           ? [{ ...stay, label: stay.name, mine: true }]
           : []),
     ]);
-  }, [viewer, myStay, groundPick, m]);
+  }, [viewer, myStay, stayFlow, groundPick, m]);
   const formatMb = (bytes: number) => (bytes / 1e6).toFixed(1);
 
   useEffect(() => {
@@ -1800,6 +1847,7 @@ export function Resort3dViewClean({
         onSkiPlan={openSkiPlan || undefined}
         onAnalysis={() => setPage('analysis')}
         onStay={() => openStay('own')}
+        onMeet={appHost?.onMeetupNew ? () => callHost((host) => host.onMeetupNew?.()) : undefined}
         onAr={
           appHost?.onOpenAr ? () => callHost((host) => host.onOpenAr?.()) : undefined
         }
@@ -1938,20 +1986,36 @@ export function Resort3dViewClean({
                   />
                 ),
               }
-            : null;
-
+            : page === 'meet'
+              ? {
+                  id: page,
+                  title: m.meet.title,
+                  content: (
+                    <MeetPlacePage
+                      m={m}
+                      locale={locale}
+                      places={places}
+                      onPick={(place, name) => endStay({ id: place.id, name, lat: place.lat, lon: place.lon })}
+                      onPickOnMap={() => {
+                        setPage(null);
+                        setGroundPick({ place: null, name: '' });
+                      }}
+                    />
+                  ),
+                }
+              : null;
 
   const closePage = () => {
-    if (page === 'stay') endStay(null);
+    if (page === 'stay' || page === 'meet') endStay(null);
     else setPage(page === 'heatmap' ? 'layers' : null);
   };
   const closePoi = () => {
     setSelectedPoi(null);
-    if (stayFlow) setPage('stay');
+    if (stayFlow) setPage(flowPage);
   };
   const cancelGroundPick = () => {
     setGroundPick(null);
-    setPage('stay');
+    setPage(flowPage);
   };
 
   // The phone's own Back key closes one panel at a time before it leaves the map
@@ -2099,6 +2163,7 @@ export function Resort3dViewClean({
             m={m}
             place={groundPick.place}
             name={groundPick.name}
+            text={stayFlow === 'meet' ? { ...m.meet, namePlaceholder: (meetDraft && meetName(meetDraft)) || m.meet.namePlaceholder } : m.stay}
             onName={(name) => setGroundPick((prev) => prev && { ...prev, name })}
             onSave={() => {
               if (groundPick.place) {
@@ -2164,7 +2229,12 @@ export function Resort3dViewClean({
                 poi={selectedPoi}
                 nearestLift={nearestLiftToPoi}
                 stay={
-                  selectedPoi.kind !== 'lodging'
+                  stayFlow === 'meet'
+                    ? {
+                        label: m.meet.chooseHere,
+                        onChoose: () => chooseStay({ ...selectedPoi, name: poiTitle(selectedPoi, locale) ?? '' }),
+                      }
+                    : selectedPoi.kind !== 'lodging'
                     ? null
                     : !stayForApp && myStay.stay?.id === selectedPoi.id
                       ? { label: m.stay.chosen }

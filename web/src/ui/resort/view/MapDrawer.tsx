@@ -12,6 +12,7 @@ import {
   CalendarDays,
   ChevronDown,
   ChevronUp,
+  Flag,
   Flame,
   ListOrdered,
   Mountain,
@@ -323,6 +324,7 @@ export interface DrawerHomeProps {
   onSkiPlan?: () => void;
   onAnalysis: () => void;
   onStay?: () => void;
+  onMeet?: () => void;
   onAr?: () => void;
 }
 
@@ -349,6 +351,7 @@ export function DrawerHome({
   onSkiPlan,
   onAnalysis,
   onStay,
+  onMeet,
   onAr,
 }: DrawerHomeProps) {
   const format = useFormat();
@@ -375,6 +378,7 @@ export function DrawerHome({
       onClick: ownRoutes.onClick,
       needsMap: true,
     },
+    onMeet && { id: 'meet', label: m.meet.tool, Icon: Flag, onClick: onMeet, needsMap: true },
     onSkiPlan && { id: 'plan', label: m.dock.skiPlan, Icon: CalendarDays, onClick: onSkiPlan },
     {
       id: 'analysis',
