@@ -257,6 +257,7 @@ All 3D terrain models, trails, and lift layouts are reconstructed from public op
 - **Forest Canopy & Satellite Vegetation**: [Meta / WRI Global Canopy Height (1m)](https://registry.opendata.aws/dataforgood-fb-forests/), [Copernicus Sentinel-2 L2A](https://registry.opendata.aws/sentinel-2-l2a-cogs/) (AWS Earth Search), and Ministry of the Environment, Japan
 - **Base Maps, Pistes, Lifts, Roads, Trails, Buildings, POIs & Search**: [OpenStreetMap](https://www.openstreetmap.org/) contributors ([ODbL-1.0](https://opendatacommons.org/licenses/odbl/)), Nominatim & Overpass API
 - **Extra Lodging**: [Overture Maps](https://overturemaps.org/) places, release 2026-12-16.0, from Meta, Microsoft and others ([CDLA-Permissive-2.0](https://cdla.dev/permissive-2-0/)) and Foursquare Open Source Places ([Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0)). Built by `scripts/build_lodging.py`.
+- **Restaurants**: OpenStreetMap and the same Overture Maps places, merged by `scripts/build_dining.py`. The merged file `src/data/dining.json` is under the ODbL.
 - **Trail Routing**: [BRouter](https://brouter.de/) (`hiking-mountain`) and optional [OpenRouteService](https://openrouteservice.org/)
 - **Weather Forecast Data**: [Open-Meteo](https://open-meteo.com/) (ECMWF IFS), [Windy](https://www.windy.com/) & [snow-forecast.com](https://www.snow-forecast.com/)
 - **Multilingual Place Names**: [Wikidata](https://www.wikidata.org/) (CC0)

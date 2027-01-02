@@ -1002,6 +1002,31 @@
   background: var(--r3d-ink);
 }
 
+.r3d-poi-badge.is-dining {
+  border-radius: 9999px;
+  background: #9a3412;
+  color: #ffffff;
+}
+
+.dn-meals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dn-meals li {
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background: var(--gs-color-warning-soft);
+  color: var(--gs-color-warning);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+}
+
 .r3d-card-close {
   display: flex;
   width: 36px;
@@ -1337,6 +1362,10 @@
   background: #18334b;
 }
 
+.ski3d-pin-lodging.is-dining {
+  background: #9a3412;
+}
+
 .ski3d-pin-lodging span {
   display: none;
 }
@@ -1356,6 +1385,7 @@
 
 /* While someone taps the ground to mark their stay, only places to stay answer besides the map */
 .ski3d-labels.is-picking .ski3d-pin-parking,
+.ski3d-labels.is-picking .ski3d-pin-lodging.is-dining,
 .ski3d-labels.is-picking .ski3d-pill.spot {
   pointer-events: none;
 }
