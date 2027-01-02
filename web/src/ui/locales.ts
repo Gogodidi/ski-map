@@ -685,6 +685,34 @@ export interface Resort3dMessages {
     googleMaps: string;
     parkingNote: string;
     lodgingNote: string;
+    lodgingNoteOverture: string;
+  };
+  stay: {
+    title: string;
+    tool: string;
+    intro: string;
+    fromTrip: string;
+    toLift: string;
+    show: string;
+    remove: string;
+    removed: string;
+    pickOnMap: string;
+    search: string;
+    count: string;
+    countMore: string;
+    none: string;
+    tapHint: string;
+    moveHint: string;
+    offMap: string;
+    namePlaceholder: string;
+    save: string;
+    cancel: string;
+    choose: string;
+    chooseForTrip: string;
+    chosen: string;
+    saved: string;
+    notKept: string;
+    baseNear: string;
   };
   spot: {
     title: string;
@@ -1231,6 +1259,34 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         googleMaps: '在 Google 地圖查看',
         parkingNote: '位置與資料來自 OpenStreetMap，收費與開放時間以現場為準。',
         lodgingNote: '位置與資料來自 OpenStreetMap。',
+        lodgingNoteOverture: '位置與資料來自 Overture Maps，可能有誤差。',
+      },
+      stay: {
+        title: '我的住宿',
+        tool: '住宿',
+        intro: '選好住宿點，地圖會一直標出來，返程和每天的路線也會用到它。',
+        fromTrip: '由滑雪假期設定',
+        toLift: '離{{lift}}約 {{metres}} 公尺',
+        show: '看位置',
+        remove: '移除',
+        removed: '已移除住宿點',
+        pickOnMap: '在地圖上點位置',
+        search: '搜尋住宿名稱',
+        count: '{{count}} 間住宿，離纜車近的在前',
+        countMore: '{{count}} 間住宿，先列出離纜車最近的 {{shown}} 間',
+        none: '找不到這個名稱，可以改在地圖上點位置',
+        tapHint: '放大地圖，點一下住宿的位置',
+        moveHint: '再點一次可以改位置',
+        offMap: '這裡超出詳細地圖的範圍',
+        namePlaceholder: '住宿名稱（可不填）',
+        save: '儲存',
+        cancel: '取消',
+        choose: '設為我的住宿',
+        chooseForTrip: '選這裡',
+        chosen: '這是我的住宿',
+        saved: '已設為我的住宿',
+        notKept: '手機無法儲存，關掉地圖後會消失',
+        baseNear: '{{stay}}（搭{{lift}}）',
       },
       spot: {
         title: '附近特色',
@@ -2033,6 +2089,34 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         googleMaps: 'Google マップで見る',
         parkingNote: '位置と情報は OpenStreetMap より。料金・営業時間は現地でご確認ください。',
         lodgingNote: '位置と情報は OpenStreetMap より。',
+        lodgingNoteOverture: '位置と情報は Overture Maps より。ずれている場合があります。',
+      },
+      stay: {
+        title: '自分の宿',
+        tool: '宿',
+        intro: '宿を選ぶと地図に常に表示され、帰りのルートや毎日のルートにも使われます。',
+        fromTrip: 'スキー旅行で設定',
+        toLift: '{{lift}}まで {{metres}} m',
+        show: '地図で見る',
+        remove: '削除',
+        removed: '宿を削除しました',
+        pickOnMap: '地図で場所を選ぶ',
+        search: '宿の名前で検索',
+        count: '{{count}} 件（リフトに近い順）',
+        countMore: '{{count}} 件のうちリフトに近い {{shown}} 件',
+        none: '見つかりません。地図で場所を選べます',
+        tapHint: '地図を拡大して宿の場所をタップ',
+        moveHint: 'もう一度タップすると場所を変えられます',
+        offMap: '詳細地図の範囲外です',
+        namePlaceholder: '宿の名前（省略可）',
+        save: '保存',
+        cancel: 'キャンセル',
+        choose: '自分の宿にする',
+        chooseForTrip: 'ここを選ぶ',
+        chosen: '自分の宿です',
+        saved: '自分の宿に設定しました',
+        notKept: '保存できないため、地図を閉じると消えます',
+        baseNear: '{{stay}}（{{lift}}）',
       },
       spot: {
         title: '周辺スポット',
@@ -2835,6 +2919,34 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         googleMaps: 'View on Google Maps',
         parkingNote: 'Location and info from OpenStreetMap. Check on-site for fees and hours.',
         lodgingNote: 'Location and info from OpenStreetMap.',
+        lodgingNoteOverture: 'Location and info from Overture Maps. It can be slightly off.',
+      },
+      stay: {
+        title: 'My stay',
+        tool: 'Stay',
+        intro: 'Pick where you stay. The map always marks it, and your way back and daily routes use it.',
+        fromTrip: 'Set by your ski trip',
+        toLift: '{{metres}} m to {{lift}}',
+        show: 'Show',
+        remove: 'Remove',
+        removed: 'Stay removed',
+        pickOnMap: 'Pick a spot on the map',
+        search: 'Search by name',
+        count: '{{count}} places, nearest to a lift first',
+        countMore: '{{count}} places, showing the {{shown}} nearest to a lift',
+        none: 'No place with this name. You can pick a spot on the map',
+        tapHint: 'Zoom in and tap where you stay',
+        moveHint: 'Tap again to move it',
+        offMap: 'This is outside the detailed map',
+        namePlaceholder: 'Name (optional)',
+        save: 'Save',
+        cancel: 'Cancel',
+        choose: 'Set as my stay',
+        chooseForTrip: 'Choose this',
+        chosen: 'This is my stay',
+        saved: 'Saved as my stay',
+        notKept: 'The phone cannot keep it. It goes away when the map closes',
+        baseNear: '{{stay}} ({{lift}})',
       },
       spot: {
         title: 'Nearby Spots',

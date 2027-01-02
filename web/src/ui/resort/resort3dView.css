@@ -1308,6 +1308,69 @@
   background: #18334b;
 }
 
+.ski3d-pin-lodging span {
+  display: none;
+}
+
+.ski3d-pin-lodging.has-name {
+  width: auto;
+  gap: 4px;
+  padding: 0 8px 0 5px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ski3d-pin-lodging.has-name span {
+  display: inline;
+}
+
+/* While someone taps the ground to mark their stay, only places to stay answer besides the map */
+.ski3d-labels.is-picking .ski3d-pin-parking,
+.ski3d-labels.is-picking .ski3d-pill.spot {
+  pointer-events: none;
+}
+
+.ski3d-pin-stay {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: none;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px 0 7px;
+  border: 2px solid #ffffff;
+  border-radius: 9999px;
+  background: #4b5f73;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(12, 36, 59, 0.4);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.ski3d-pin-stay.is-mine {
+  background: #c2410c;
+}
+
+.ski3d-pin-stay::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 0 0 2px;
+  background: #ffffff;
+  transform: rotate(45deg);
+  z-index: -1;
+}
+
 .ski3d-pin-parking.is-selected,
 .ski3d-pin-lodging.is-selected {
   box-shadow: 0 0 0 3px #f59e0b, 0 2px 8px rgba(12, 36, 59, 0.4);

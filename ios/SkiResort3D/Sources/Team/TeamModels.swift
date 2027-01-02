@@ -53,6 +53,16 @@ struct BridgeTeammatePayload: Codable, Equatable {
     let updatedAt: Int64
 }
 
+/// A place where a member of a ski trip stays. `mine` marks the one of the person with this phone.
+struct BridgeStayPayload: Codable, Equatable {
+    let id: String?
+    let name: String
+    let lat: Double
+    let lon: Double
+    let who: String?
+    let mine: Bool
+}
+
 struct BridgeMultiReplayParticipant: Codable, Equatable {
     let id: String
     let name: String

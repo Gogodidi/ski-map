@@ -32,6 +32,8 @@ class AndroidHostBridge(
     private val onOpenSos: () -> Unit = {},
     private val onBack: () -> Unit = {},
     private val onOpenAr: () -> Unit = {},
+    private val onStayPicked: (String) -> Unit = {},
+    private val onStayChanged: (String, String) -> Unit = { _, _ -> },
     private val onChromeReady: (Boolean) -> Unit = {},
 ) {
     @JavascriptInterface
@@ -118,6 +120,18 @@ class AndroidHostBridge(
         onOpenAr.invoke()
     }
 
+    /** The place to stay chosen after `pickStay`, as JSON; empty when nothing was chosen. */
+    @JavascriptInterface
+    fun onStayPicked(json: String) {
+        onStayPicked.invoke(json)
+    }
+
+    /** The stay saved on this phone for a resort, sent when its map opens and after each change. */
+    @JavascriptInterface
+    fun onStayChanged(resortId: String, json: String) {
+        onStayChanged.invoke(resortId, json)
+    }
+
     /** True once the page draws its own Back and SOS keys, false when they go away. */
     @JavascriptInterface
     fun onChromeReady(ready: Boolean) {
@@ -147,6 +161,8 @@ fun PooledSkiResortWebView(
     onOpenSos: () -> Unit = {},
     onBack: () -> Unit = {},
     onOpenAr: () -> Unit = {},
+    onStayPicked: (String) -> Unit = {},
+    onStayChanged: (String, String) -> Unit = { _, _ -> },
 ) {
     val currentHistoryCallback by rememberUpdatedState(onHistoryUrlChanged)
     val currentOpenResort by rememberUpdatedState(onRequestOpenResort)
@@ -160,6 +176,8 @@ fun PooledSkiResortWebView(
     val currentOpenSos by rememberUpdatedState(onOpenSos)
     val currentBack by rememberUpdatedState(onBack)
     val currentOpenAr by rememberUpdatedState(onOpenAr)
+    val currentStayPicked by rememberUpdatedState(onStayPicked)
+    val currentStayChanged by rememberUpdatedState(onStayChanged)
 
     val callbacks = remember {
         PoolCallbacks(
@@ -175,6 +193,8 @@ fun PooledSkiResortWebView(
             onOpenSos = { currentOpenSos() },
             onBack = { currentBack() },
             onOpenAr = { currentOpenAr() },
+            onStayPicked = { json -> currentStayPicked(json) },
+            onStayChanged = { id, json -> currentStayChanged(id, json) },
         )
     }
 

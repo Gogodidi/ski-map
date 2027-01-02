@@ -32,6 +32,7 @@ import type {
   CatalogEntry,
   EndpointAt,
   LayerState,
+  ResortPoi,
   Ski3dViewerHandle,
 } from '../ui/resort/view/resortViewTypes.ts';
 import {
@@ -113,12 +114,29 @@ interface PoiPinItem {
   poi: Poi;
   el: HTMLButtonElement;
   worldPos: THREE.Vector3;
+  /** Width with its name beside the icon, or 0 without a name. */
+  nameWidth: number;
 }
+
+interface StayPinItem {
+  id: string;
+  mine: boolean;
+  el: HTMLDivElement;
+  worldPos: THREE.Vector3;
+  width: number;
+}
+
+/** How far from the camera places to stay show, and how near they also show their name. */
+const LODGING_MAX_DEPTH_M = 4200;
+const LODGING_NAME_DEPTH_M = 1300;
 
 const PIN_SVG =
   '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
 const BED_SVG =
   '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4v16M2 8h18a2 2 0 0 1 2 2v10M2 17h20M6 8v9"/></svg>';
+
+const HOUSE_SVG =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 2.5 11h2.7v9.5h5.3v-6h3v6h5.3V11h2.7z"/></svg>';
 
 const nameIcon = (body: string) =>
   `<svg class="ski3d-name-icon" width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">${body}</svg>`;
@@ -241,6 +259,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
       emit('moved');
     },
     onHover: (clientX, clientY) => {
+      if (groundPick) return 'crosshair';
       if (!pisteGraph) return 'grab';
       const rect = renderer.domElement.getBoundingClientRect();
       pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
@@ -249,6 +268,11 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
       return pisteGraph.pick(raycaster) ? 'pointer' : 'grab';
     },
     onClick: (clientX, clientY) => {
+      if (groundPick) {
+        const place = skiPlanOverlay?.pickGround(clientX, clientY);
+        emit('groundPicked', place ?? null);
+        return;
+      }
       if (!pisteGraph || skiPlanOverlay?.isPlacingPoints()) return;
       const rect = renderer.domElement.getBoundingClientRect();
       pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
@@ -322,6 +346,8 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
   let namedLifts = new Set<string>();
   let runStatuses: Readonly<Record<string, RunStatus>> | null = null;
   let poiPins: PoiPinItem[] = [];
+  let stayPins: StayPinItem[] = [];
+  let groundPick = false;
   let nearRadiusM = 4096;
   let nameLocale = 'zh-TW';
   let nameFrame = 0;
@@ -656,27 +682,27 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
     }
 
     // POI pins (parking = 40, lodging = 20, selected = 200)
-    const LODGING_MAX_DEPTH_M = 1600;
-    const LODGING_CONE_COS = Math.cos(THREE.MathUtils.degToRad(24));
     camera.getWorldDirection(camForwardVec);
     for (const item of poiPins) {
       const isParking = item.poi.kind === 'parking';
       const layerOn = isParking ? currentLayers.parking : currentLayers.lodging;
       const selected = item.poi.id === selectedPoiId;
       let inRange = isParking || selected;
-      if (!inRange && layerOn) {
-        toPoiVec.subVectors(item.worldPos, camera.position);
-        const depth = toPoiVec.dot(camForwardVec);
-        const dist = toPoiVec.length();
-        inRange =
-          depth > 0 &&
-          depth <= LODGING_MAX_DEPTH_M &&
-          dist > 0 &&
-          depth >= dist * LODGING_CONE_COS;
+      let named = false;
+      if (!isParking && (layerOn || selected)) {
+        const depth = toPoiVec.subVectors(item.worldPos, camera.position).dot(camForwardVec);
+        inRange ||= depth > 0 && depth <= LODGING_MAX_DEPTH_M;
+        named = item.nameWidth > 0 && (selected || (depth > 0 && depth <= LODGING_NAME_DEPTH_M));
       }
-      const visible = layerOn && inRange;
+      // The stay has a pin of its own on the same spot
+      const isStay = stayPins.some((stay) => stay.id === item.poi.id);
+      // A place picked from the list shows even while the layer is off
+      const visible = !isStay && (selected || layerOn) && inRange;
       item.el.classList.toggle('is-selected', selected);
       const screen = visible ? projectToScreen(item.worldPos, w, h) : null;
+      // Without room for the name between the buttons, the icon alone shows
+      if (named && screen && !selected) named = Boolean(fitName(screen, item.nameWidth, false, nameView, nameCovers));
+      item.el.classList.toggle('has-name', named);
       if (!screen) {
         hidden.push(item.el);
       } else {
@@ -684,11 +710,29 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
           el: item.el,
           sx: screen.sx,
           sy: screen.sy,
-          width: 28,
+          width: named ? item.nameWidth : 28,
           height: 28,
           isName: false,
           priority: selected ? 200 : isParking ? 40 : 20,
           transform: `translate(${screen.sx.toFixed(1)}px, ${screen.sy.toFixed(1)}px) translate(-50%, -50%)`,
+        });
+      }
+    }
+
+    for (const item of stayPins) {
+      const screen = projectToScreen(item.worldPos, w, h);
+      if (!screen) {
+        hidden.push(item.el);
+      } else {
+        candidates.push({
+          el: item.el,
+          sx: screen.sx,
+          sy: screen.sy,
+          width: item.width,
+          height: 32,
+          isName: false,
+          priority: item.mine ? 220 : 210,
+          transform: `translate(${screen.sx.toFixed(1)}px, ${screen.sy.toFixed(1)}px) translate(-50%, -100%)`,
         });
       }
     }
@@ -853,14 +897,24 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
       } else {
         el.innerHTML = BED_SVG;
       }
-      el.setAttribute('aria-label', poi.name?.zh || poi.name?.ja || poi.name?.en || poi.kind);
+      const { ja, en, zh } = poi.name ?? { ja: null, en: null, zh: null };
+      const label = (nameLocale.startsWith('en') ? en : nameLocale.startsWith('ja') ? ja : zh) || ja || en || zh;
+      el.setAttribute('aria-label', label || poi.kind);
+      let nameWidth = 0;
+      if (!isParking && label) {
+        const short = label.length > 24 ? `${label.slice(0, 23)}…` : label;
+        const text = document.createElement('span');
+        text.textContent = short;
+        el.appendChild(text);
+        nameWidth = estimateLabelWidth(short, 12, 36);
+      }
       el.addEventListener('click', (ev) => {
         ev.stopPropagation();
         emit('poiSelected', poi);
       });
       labelLayer.appendChild(el);
       const y = sampler.sampleHeight(poi.x, poi.z) + 18;
-      poiPins.push({ poi, el, worldPos: new THREE.Vector3(poi.x, y, poi.z) });
+      poiPins.push({ poi, el, worldPos: new THREE.Vector3(poi.x, y, poi.z), nameWidth });
     }
   };
 
@@ -1009,6 +1063,15 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
     osmLink.textContent = '© OpenStreetMap contributors';
     osmLi.appendChild(osmLink);
     list.appendChild(osmLi);
+
+    const overtureLi = document.createElement('li');
+    const overtureLink = document.createElement('a');
+    overtureLink.href = 'https://docs.overturemaps.org/attribution/';
+    overtureLink.target = '_blank';
+    overtureLink.rel = 'noopener noreferrer';
+    overtureLink.textContent = 'Overture Maps Foundation';
+    overtureLi.appendChild(overtureLink);
+    list.appendChild(overtureLi);
 
     pop.appendChild(list);
     wrap.appendChild(pop);
@@ -1340,6 +1403,75 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
 
     setPoi({ id }) {
       selectedPoiId = id;
+    },
+
+    addLodging(list) {
+      if (!projection || !sampler) return 0;
+      const known = new Set(pois.map((p) => p.id));
+      const added: Poi[] = [];
+      for (const p of list) {
+        if (known.has(p.id)) continue;
+        const [x, z] = projection.latLonToWorld(p.lat, p.lon);
+        if (!sampler.isInsideNear(x, z)) continue;
+        added.push({
+          id: p.id,
+          x,
+          z,
+          lat: p.lat,
+          lon: p.lon,
+          name: { ja: p.name?.ja ?? null, en: p.name?.en ?? null, zh: p.name?.zh ?? null, ko: p.name?.ko ?? null },
+          kind: p.kind,
+          type: p.type || null,
+          stars: null,
+          rooms: null,
+          website: p.website ?? null,
+        });
+      }
+      pois = pois.concat(added);
+      buildPoiPins();
+      return added.length;
+    },
+
+    lodging() {
+      return pois.filter((p) => p.kind === 'lodging') as unknown as ResortPoi[];
+    },
+
+    setStays(stays) {
+      for (const item of stayPins) item.el.remove();
+      stayPins = [];
+      if (!projection || !sampler) return;
+      for (const s of stays) {
+        const [x, z] = projection.latLonToWorld(s.lat, s.lon);
+        const label = s.label.length > 18 ? `${s.label.slice(0, 17)}…` : s.label;
+        const el = document.createElement('div');
+        el.className = `ski3d-pin-stay${s.mine ? ' is-mine' : ''}`;
+        el.innerHTML = `${HOUSE_SVG}<span></span>`;
+        const text = el.querySelector('span');
+        if (text) text.textContent = label;
+        labelLayer.appendChild(el);
+        stayPins.push({
+          id: s.id,
+          mine: s.mine,
+          el,
+          worldPos: new THREE.Vector3(x, sampler.sampleHeight(x, z) + 8, z),
+          width: estimateLabelWidth(label, 13, 40),
+        });
+      }
+    },
+
+    setGroundPick(on) {
+      groundPick = on;
+      labelLayer.classList.toggle('is-picking', on);
+    },
+
+    focusPlace({ lat, lon }) {
+      if (!projection || !sampler) return;
+      cleanupFlight(false);
+      followVehicleLiftId = null;
+      const [x, z] = projection.latLonToWorld(lat, lon);
+      const y = sampler.sampleHeight(x, z);
+      // Aims a little before the place, so the card at the bottom does not cover it
+      mapCamera.animateTo(new THREE.Vector3(x + 306, y + 520, z + 660), new THREE.Vector3(x + 46, y, z + 100), 43, 0.75);
     },
 
     setLayers(layers) {
