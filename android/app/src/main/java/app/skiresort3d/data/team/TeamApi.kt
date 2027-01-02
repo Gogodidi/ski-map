@@ -57,6 +57,8 @@ data class TeamSnapshot(
         val slot: Int? = null,
         /** Calls the team for help, maybe without a position. */
         val sos: Boolean = false,
+        /** When this call began, on the service's clock. 0 without one, or from an older service. */
+        val sosAt: Long = 0L,
         /** When the member last shared, called or stopped, on the service's clock. */
         val saidAt: Long = 0L,
     )

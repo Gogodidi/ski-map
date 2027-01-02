@@ -182,6 +182,9 @@ fun SkiResortApp(
     /** From a notification about a meeting point. */
     pendingMeetupId: String? = null,
     onMeetupHandled: () -> Unit = {},
+    /** A teammate's call for help was tapped. */
+    pendingTeam: Boolean = false,
+    onTeamOpened: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -375,6 +378,14 @@ fun SkiResortApp(
         if (meetupRefused) {
             snackbarHostState.showSnackbar(meetupStrings.refused, duration = SnackbarDuration.Long)
             teamViewModel.meetups?.refusedShown()
+        }
+    }
+    LaunchedEffect(pendingTeam) {
+        if (pendingTeam) {
+            activeResort = null
+            recordsViewModel.closeTrackDetail()
+            activeTab = AppTab.TEAM
+            onTeamOpened()
         }
     }
     LaunchedEffect(pendingMeetupId) {

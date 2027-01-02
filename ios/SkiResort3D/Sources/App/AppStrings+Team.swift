@@ -64,9 +64,9 @@ extension AppStrings {
     var teamSosSend: String { t("向隊友發 SOS 和我的位置", "メンバーに SOS と位置を送る", "Send SOS and My Location to My Team") }
     var teamSosButton: String { t("發 SOS", "SOS を送る", "Send SOS") }
     var teamSosConfirm: String {
-        t("隊友會收到 SOS，並持續看到你的位置，直到你取消。這不會通知救援。",
-          "メンバーに SOS が届き、取り消すまで位置が表示されます。救助隊には通知されません。",
-          "Your team gets an SOS and keeps seeing where you are until you end it. This does not alert rescue.")
+        t("這會把 SOS 和你的位置送給隊友，直到你取消。隊友不一定會馬上看到，也不會通知救援。緊急時請先打電話求救。",
+          "取り消すまで、SOS と位置をメンバーに送ります。すぐに見てもらえるとは限らず、救助隊にも通知されません。緊急のときは、先に電話で助けを呼んでください。",
+          "This sends an SOS and your location to your team until you end it. They may not see it right away, and it does not alert rescue. In an emergency, call for help first.")
     }
     var teamSosOn: String { t("正在向隊友求救", "メンバーに SOS を発信中", "Calling your team for help") }
     func teamSosProgress(_ delivery: SosDelivery) -> String {
@@ -76,14 +76,18 @@ extension AppStrings {
                      "SOS を送信しています。通信できない間は、近くのメンバーにだけ Bluetooth で届きます。",
                      "Sending the SOS. Without a connection, only teammates nearby can get it, over Bluetooth.")
         case .withoutPosition:
-            return t("SOS 已送出，但還不知道你的位置。請開啟定位，或打電話說明你在哪裡。",
-                     "SOS は送信済みですが、まだ位置がわかりません。位置情報をオンにするか、電話で場所を伝えてください。",
-                     "The SOS is sent, but your location is not known yet. Turn on location, or call and say where you are.")
+            return t("SOS 已送到伺服器，但還不知道你的位置，也不保證隊友已經看到。請開啟定位；緊急時請直接打電話，說明你在哪裡。",
+                     "SOS はサーバーに届きましたが、まだ位置がわからず、メンバーが見たとも限りません。位置情報をオンにしてください。緊急のときは、すぐ電話で場所を伝えてください。",
+                     "The SOS is on the server, but your location is not known yet, and your teammates may not have seen it. Turn on location. In an emergency, call right away and say where you are.")
         case .delivered:
-            return t("SOS 已送出。隊友的手機有網路時就會收到。",
-                     "SOS を送信しました。メンバーのスマホが通信できるときに届きます。",
-                     "The SOS is sent. Teammates get it when their phone has a connection.")
+            return t("SOS 已送到伺服器，但不保證隊友已經看到。隊友的手機有網路時，打開 App 或正在紀錄就看得到；App 關著時只能盡量通知。緊急時請直接打電話求救。",
+                     "SOS はサーバーに届きましたが、メンバーが見たとは限りません。電波があれば、アプリを開いている人と記録中の人には表示されます。アプリを閉じている人には、できる範囲で通知します。緊急のときは、すぐ電話で助けを呼んでください。",
+                     "The SOS is on the server, but that does not mean your teammates have seen it. With a connection, they see it while the app is open or recording. If it is closed, we can only try to notify them. In an emergency, call for help right away.")
         }
+    }
+    func teamSosEndedTitle(_ who: String) -> String { t("\(who) 取消了 SOS", "\(who) が SOS を取り消しました", "\(who) ended the SOS") }
+    var teamSosEndedBody: String {
+        t("如果不放心，請聯絡對方確認。", "心配なときは本人に連絡してください。", "If you are not sure, get in touch with them.")
     }
     var teamSosEnd: String { t("我沒事了，取消 SOS", "無事です。SOS を取り消す", "I'm OK, End SOS") }
     var teamPositionNearby: String { t("藍牙", "Bluetooth", "Bluetooth") }

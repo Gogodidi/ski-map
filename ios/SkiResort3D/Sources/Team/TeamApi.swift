@@ -74,6 +74,8 @@ struct TeamSnapshot: Decodable, Equatable {
         var slot: Int?
         /// The member calls the team for help, maybe without a position.
         var sos: Bool?
+        /// When this call began, on the service's clock. 0 without one, nil from an older service.
+        var sosAt: Int64?
         /// When the member last shared, called or stopped, on the service's clock.
         var saidAt: Int64?
     }

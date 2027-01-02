@@ -53,7 +53,9 @@ final class LiveTeamBackend: ObservableObject {
     /// Called when background location must start or stop.
     var onSharingChanged: ((Bool) -> Void)?
     /// A teammate started to call for help.
-    var onTeammateSos: ((TeamMember) -> Void)?
+    var onTeammateSos: (@MainActor (TeamMember) -> Void)?
+    /// The service says that a teammate's call for help has ended.
+    var onTeammateSosEnded: (@MainActor (TeamMember) -> Void)?
 
     let meetups: MeetupCenter
     private let api: TeamApi
@@ -66,7 +68,8 @@ final class LiveTeamBackend: ObservableObject {
     private var nearby: [Int: NearbyReport] = [:]
     /// When each member last shared, called or stopped, as far as the service knows. On this phone's clock.
     private var saidAtMs: [String: Int64] = [:]
-    private var callingForHelp: Set<String> = []
+    /// Who calls for help, and when each call began. 0 while only Bluetooth has said so.
+    private var callingForHelp: [String: Int64]
     private var lastFix: (location: BridgeLocationPayload, at: Date)?
     private var lastSentFixAt: Date?
     /// nil until the service has answered once since the app started.
@@ -96,6 +99,7 @@ final class LiveTeamBackend: ObservableObject {
         self.now = now
         self.profile = storage.profile
         self.membership = storage.membership
+        self.callingForHelp = storage.toldCalls
         self.sharesWhileRecording = storage.sharesWhileRecording
         if let membership {
             activeRoom = TeamRoom(inviteCode: storage.inviteCode, name: "")
@@ -395,6 +399,7 @@ final class LiveTeamBackend: ObservableObject {
             var member = member
             // Whoever heard from them last is right, also about the end of a call.
             guard report.heardAtMs > saidAtMs[member.id] ?? 0 else { return member }
+            member.sosAt = report.isSos && member.isSos ? member.sosAt : nil
             member.isSos = report.isSos
             if report.hasLeft { member.position = nil }
             if let heard = report.position, heard.updatedAtMs > oldest, heard.updatedAtMs > member.position?.updatedAtMs ?? 0 {
@@ -411,8 +416,25 @@ final class LiveTeamBackend: ObservableObject {
                                       isLeader: false, position: nil, slot: slot, isSos: true))
         }
         let before = callingForHelp
-        callingForHelp = Set(calling.map(\.id))
-        for member in calling where !before.contains(member.id) { onTeammateSos?(member) }
+        // What was known when the app was closed counts until the service has answered.
+        let hasAnswer = shareNumber != nil
+        callingForHelp = hasAnswer ? [:] : before
+        for member in calling { callingForHelp[member.id] = member.sosAt ?? 0 }
+        let told = callingForHelp.filter { $0.value > 0 }
+        if told != storage.toldCalls { storage.toldCalls = told }
+        for member in calling {
+            let at = member.sosAt ?? 0
+            if let known = before[member.id], known == 0 || at == 0 || known == at { continue }
+            onTeammateSos?(member)
+        }
+        guard hasAnswer else { return }
+        // Only on the service's word. That Bluetooth hears nothing any more does not mean that they are fine.
+        for member in reported where !member.isSos && callingForHelp[member.id] == nil {
+            guard let at = before[member.id], at > 0 else { continue }
+            var member = member
+            member.sosAt = at
+            onTeammateSosEnded?(member)
+        }
     }
 
     // MARK: Sync loop
@@ -587,7 +609,8 @@ final class LiveTeamBackend: ObservableObject {
                     )
                 },
                 slot: m.slot,
-                isSos: isMine ? isSos : m.sos ?? false
+                isSos: isMine ? isSos : m.sos ?? false,
+                sosAt: m.sosAt.flatMap { $0 > 0 ? $0 : nil }
             )
         }
         saidAtMs = [:]
@@ -655,7 +678,8 @@ final class LiveTeamBackend: ObservableObject {
         rope = nil
         nearby = [:]
         saidAtMs = [:]
-        callingForHelp = []
+        callingForHelp = [:]
+        storage.toldCalls = [:]
         reported = []
         lastSentFixAt = nil
         activeRoom = nil
