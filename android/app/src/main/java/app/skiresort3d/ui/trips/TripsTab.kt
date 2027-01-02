@@ -53,7 +53,7 @@ import java.time.LocalDate
 /** Choosing on the map where I stay: during a trip, with a date only for that night, or without a trip. */
 data class LodgingPick(val tripId: String?, val resortId: String, val date: String?, val mapOpened: Boolean = false)
 
-private const val DEFAULT_RESORT_ID = "paradiski"
+internal const val DEFAULT_RESORT_ID = "paradiski"
 private val placeJson = Json { ignoreUnknownKeys = true }
 
 internal fun parsePlace(json: String?): TripPlace? =

@@ -30,6 +30,7 @@ class AzureTeamBackend(
     private val clock: () -> Long = System::currentTimeMillis,
     /** The location service can end: my position is deleted, or `false` if that has to wait for a connection. */
     private val onSharingStopped: (deleted: Boolean) -> Unit = {},
+    override val meetups: MeetupCenter? = null,
     /** false in tests, which step through [syncOnce] themselves. */
     runsLoop: Boolean = true,
 ) : TeamBackend {
@@ -74,6 +75,7 @@ class AzureTeamBackend(
     override val completedSessions: StateFlow<List<GroupRecordingSession>> = MutableStateFlow(emptyList())
 
     init {
+        meetups?.onWaiting = ::poke
         refreshUser()
         membership?.let { m ->
             _currentTeam.value = TeamInfo(id = m.code, name = "", inviteCode = storage.inviteCode, captainUid = "")
@@ -97,7 +99,7 @@ class AzureTeamBackend(
     }
 
     private fun shouldRun() = membership != null &&
-        (_sharing.value || stopPending || storage.positionSent || profileChanged || _liveLocations.subscriptionCount.value > 0)
+        (_sharing.value || stopPending || storage.positionSent || profileChanged || meetups?.hasWaiting == true || _liveLocations.subscriptionCount.value > 0)
 
     private fun poke() {
         wake.trySend(Unit)
@@ -168,7 +170,15 @@ class AzureTeamBackend(
         TeamOpResult.Success(Unit)
     }
 
-    override suspend fun exitTrip() = end { api.deleteMyPosition(it) }
+    override suspend fun exitTrip() = end {
+        api.deleteMyPosition(it)
+        try {
+            // This phone stops listening to the trip, so nothing should wake it for that.
+            api.removePush(it)
+        } catch (_: TeamApiException) {
+            // The position is gone, which is what counts.
+        }
+    }
 
     /** Without a connection the team stays, but sharing has already stopped. */
     override suspend fun leaveTeam() = end { api.leave(it) }
@@ -283,6 +293,7 @@ class AzureTeamBackend(
                     _problem.value = TeamProblem.FAILED
                 }
             }
+            meetups?.send(api, m)
             val share = shareNumber
             val fix = lastFix?.takeIf {
                 share != null && _sharing.value && it.updatedAtMs != lastSentAtMs && clock() - it.updatedAtMs < MAX_FIX_AGE_MS
@@ -291,6 +302,8 @@ class AzureTeamBackend(
             val snapshot = api.sync(m, fix, if (fix == null) 0L else (clock() - fix.updatedAtMs).coerceAtLeast(0L), share ?: 0)
             if (fix != null) lastSentAtMs = fix.updatedAtMs
             apply(snapshot)
+            // Says at once that an invitation has arrived.
+            meetups?.send(api, m)
             loadPhotos(m, snapshot)
         } catch (e: TeamApiException) {
             if (e.problem == TeamProblem.NOT_MEMBER) {
@@ -333,6 +346,7 @@ class AzureTeamBackend(
             )
         }
         showAvatars(snapshot)
+        meetups?.received(snapshot)
     }
 
     private fun showAvatars(snapshot: TeamSnapshot) {
@@ -373,6 +387,7 @@ class AzureTeamBackend(
         _avatars.value = emptyMap()
         _connection.value = TeamConnection.CONNECTING
         photos.clear()
+        meetups?.clear()
         refreshUser()
     }
 

@@ -63,6 +63,7 @@ import app.skiresort3d.ui.theme.AlpineMuted
 import app.skiresort3d.ui.theme.SosRed
 import app.skiresort3d.ui.webview.MAP_CHECK_MS
 import app.skiresort3d.ui.webview.MapChrome
+import app.skiresort3d.ui.webview.MapMeetups
 import app.skiresort3d.ui.webview.PooledSkiResortWebView
 import app.skiresort3d.ui.webview.WebSlot
 import app.skiresort3d.ui.webview.WebViewPool
@@ -111,6 +112,7 @@ fun Resort3dScreen(
     onOpenArPeaks: () -> Unit = {},
     onStayPicked: (String) -> Unit = {},
     onStayChanged: (String, String) -> Unit = { _, _ -> },
+    meetups: MapMeetups = MapMeetups(),
     onOpenSos: () -> Unit = {},
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -194,6 +196,7 @@ fun Resort3dScreen(
             onOpenAr = onOpenArPeaks,
             onStayPicked = onStayPicked,
             onStayChanged = onStayChanged,
+            meetups = meetups,
         )
 
         // The page draws these itself. Until it does, or after it crashed, they must still be there.

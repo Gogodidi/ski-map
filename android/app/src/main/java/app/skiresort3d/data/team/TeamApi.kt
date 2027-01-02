@@ -5,9 +5,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.put
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -38,6 +41,7 @@ data class TeamSnapshot(
     val share: Int = 0,
     val team: Team,
     val members: List<Member>,
+    val meetups: List<Meetup> = emptyList(),
 ) {
     @Serializable
     data class Team(val id: String, val code: String, val name: String, val captainId: String)
@@ -76,6 +80,15 @@ interface TeamApi {
     suspend fun disband(m: TeamMembership)
     suspend fun makeCaptain(m: TeamMembership, memberId: String): TeamSnapshot
     suspend fun remove(m: TeamMembership, memberId: String): TeamSnapshot
+    suspend fun saveMeetup(m: TeamMembership, meetup: Meetup): TeamSnapshot
+    suspend fun cancelMeetup(m: TeamMembership, id: String): TeamSnapshot
+
+    /** Without an [answer] it only says that this version has arrived. */
+    suspend fun answerMeetup(m: TeamMembership, id: String, rev: Int, answer: String?): TeamSnapshot
+
+    /** @return whether the service can really send push messages to this phone. */
+    suspend fun registerPush(m: TeamMembership, address: PushAddress): Boolean
+    suspend fun removePush(m: TeamMembership)
 }
 
 /** Client of the team location service in `/server`. */
@@ -137,6 +150,38 @@ class TeamApiClient(private val baseUrl: String) : TeamApi {
 
     override suspend fun remove(m: TeamMembership, memberId: String) =
         snapshot("DELETE", "teams/${m.code}/members/$memberId", m.token, null)
+
+    override suspend fun saveMeetup(m: TeamMembership, meetup: Meetup) =
+        snapshot(
+            "PUT", "teams/${m.code}/meetups/${meetup.id}", m.token,
+            buildJsonObject {
+                put("at", meetup.at)
+                put("resort", meetup.resort)
+                put("place", json.encodeToJsonElement(meetup.place))
+                put("invite", JsonArray(meetup.people.map { JsonPrimitive(it.id) }))
+            },
+        )
+
+    override suspend fun cancelMeetup(m: TeamMembership, id: String) =
+        snapshot("DELETE", "teams/${m.code}/meetups/$id", m.token, null)
+
+    override suspend fun answerMeetup(m: TeamMembership, id: String, rev: Int, answer: String?) =
+        snapshot(
+            "POST", "teams/${m.code}/meetups/$id/answer", m.token,
+            buildJsonObject { put("rev", rev); answer?.let { put("answer", it) } },
+        )
+
+    override suspend fun registerPush(m: TeamMembership, address: PushAddress): Boolean {
+        val bytes = send(
+            "PUT", "teams/${m.code}/me/push", m.token,
+            buildJsonObject { put("kind", "fcm"); put("token", address.token); put("lang", address.lang); put("tz", address.tz) },
+        )
+        return runCatching { json.decodeFromString<Map<String, Boolean>>(bytes.decodeToString())["push"] == true }.getOrDefault(false)
+    }
+
+    override suspend fun removePush(m: TeamMembership) {
+        send("DELETE", "teams/${m.code}/me/push", m.token, null)
+    }
 
     private suspend fun snapshot(method: String, path: String, token: String?, body: JsonObject?): TeamSnapshot {
         val bytes = send(method, path, token, body)

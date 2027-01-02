@@ -34,6 +34,9 @@ class AndroidHostBridge(
     private val onOpenAr: () -> Unit = {},
     private val onStayPicked: (String) -> Unit = {},
     private val onStayChanged: (String, String) -> Unit = { _, _ -> },
+    private val onMeetupNew: () -> Unit = {},
+    private val onMeetupPicked: (String) -> Unit = {},
+    private val onMeetupTapped: (String) -> Unit = {},
     private val onChromeReady: (Boolean) -> Unit = {},
     private val onDayRoutesChanged: (String) -> Unit = {},
 ) {
@@ -133,6 +136,23 @@ class AndroidHostBridge(
         onStayChanged.invoke(resortId, json)
     }
 
+    /** The person wants to plan a meeting point; the page waits for `pickMeetup`. */
+    @JavascriptInterface
+    fun onMeetupNew() {
+        onMeetupNew.invoke()
+    }
+
+    /** The place chosen after `pickMeetup`, as JSON; empty when nothing was chosen. */
+    @JavascriptInterface
+    fun onMeetupPicked(json: String) {
+        onMeetupPicked.invoke(json)
+    }
+
+    @JavascriptInterface
+    fun onMeetupTapped(id: String) {
+        onMeetupTapped.invoke(id)
+    }
+
     /** True once the page draws its own Back and SOS keys, false when they go away. */
     @JavascriptInterface
     fun onChromeReady(ready: Boolean) {
@@ -170,7 +190,9 @@ fun PooledSkiResortWebView(
     onOpenAr: () -> Unit = {},
     onStayPicked: (String) -> Unit = {},
     onStayChanged: (String, String) -> Unit = { _, _ -> },
+    meetups: MapMeetups = MapMeetups(),
 ) {
+    val currentMeetups by rememberUpdatedState(meetups)
     val currentHistoryCallback by rememberUpdatedState(onHistoryUrlChanged)
     val currentOpenResort by rememberUpdatedState(onRequestOpenResort)
     val currentOpenExplore by rememberUpdatedState(onRequestOpenExplore)
@@ -202,6 +224,7 @@ fun PooledSkiResortWebView(
             onOpenAr = { currentOpenAr() },
             onStayPicked = { json -> currentStayPicked(json) },
             onStayChanged = { id, json -> currentStayChanged(id, json) },
+            meetups = MapMeetups({ currentMeetups.onNew() }, { currentMeetups.onPicked(it) }, { currentMeetups.onTapped(it) }),
         )
     }
 

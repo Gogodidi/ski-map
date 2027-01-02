@@ -2,6 +2,8 @@ package app.skiresort3d
 
 import app.skiresort3d.data.team.AzureTeamBackend
 import app.skiresort3d.data.team.LiveMemberLocation
+import app.skiresort3d.data.team.Meetup
+import app.skiresort3d.data.team.PushAddress
 import app.skiresort3d.data.team.TeamApi
 import app.skiresort3d.data.team.TeamApiException
 import app.skiresort3d.data.team.TeamConnection
@@ -73,6 +75,11 @@ class AzureTeamBackendTest {
         override suspend fun disband(m: TeamMembership) = call("disband")
         override suspend fun makeCaptain(m: TeamMembership, memberId: String) = call("captain").let { snapshot() }
         override suspend fun remove(m: TeamMembership, memberId: String) = call("remove").let { snapshot() }
+        override suspend fun saveMeetup(m: TeamMembership, meetup: Meetup) = call("meet ${meetup.place.name}").let { snapshot() }
+        override suspend fun cancelMeetup(m: TeamMembership, id: String) = call("cancel meet").let { snapshot() }
+        override suspend fun answerMeetup(m: TeamMembership, id: String, rev: Int, answer: String?) = call("answer $answer").let { snapshot() }
+        override suspend fun registerPush(m: TeamMembership, address: PushAddress) = call("push").let { true }
+        override suspend fun removePush(m: TeamMembership) = call("no push")
     }
 
     private var now = 1_800_000_000_000L
@@ -103,7 +110,7 @@ class AzureTeamBackendTest {
         b.syncOnce()
         assertTrue(b.enterTrip(TeamMembership("OTHER2", "ann", "token"), "XYZ234", "Other") is TeamOpResult.Error)
         b.exitTrip()
-        assertEquals("delete", api.calls.last())
+        assertEquals(listOf("delete", "no push"), api.calls.takeLast(2))
         assertNull(b.currentTeam.value)
         assertNull(storage.membership)
         assertFalse(api.calls.contains("leave"))

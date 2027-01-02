@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.skiresort3d.data.db.takePersistableReadPermission
+import app.skiresort3d.service.MeetupNotifier
 import app.skiresort3d.ui.MainViewModel
 import app.skiresort3d.ui.SkiResortApp
 import app.skiresort3d.ui.navigation.NavigationViewModel
@@ -32,6 +33,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var webViewPool: WebViewPool
     private var pendingImportUri by mutableStateOf<Uri?>(null)
     private var pendingTeamInviteCode by mutableStateOf<String?>(null)
+    private var pendingMeetupId by mutableStateOf<String?>(null)
     private var activeFileChooserResult: ((List<Uri>) -> Unit)? = null
 
     private val fileChooserLauncher = registerForActivityResult(
@@ -76,6 +78,8 @@ class MainActivity : ComponentActivity() {
                     onImportUriHandled = { pendingImportUri = null },
                     pendingTeamInviteCode = pendingTeamInviteCode,
                     onTeamInviteHandled = { pendingTeamInviteCode = null },
+                    pendingMeetupId = pendingMeetupId,
+                    onMeetupHandled = { pendingMeetupId = null },
                 )
             }
         }
@@ -99,6 +103,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleViewIntent(intent: Intent?) {
+        if (intent?.action == MeetupNotifier.OPEN) pendingMeetupId = intent.data?.schemeSpecificPart
         if (intent?.action == Intent.ACTION_VIEW) {
             intent.data?.let { uri ->
                 if (uri.scheme.equals("skiresort3d", ignoreCase = true) &&
