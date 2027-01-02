@@ -45,7 +45,11 @@ class TripApiClient(private val baseUrl: String) : TripApi {
     }
 
     override suspend fun join(code: String, profile: TeamProfile) =
-        snapshot("POST", "teams/$code/members", null) { put("profile", profileJson(profile)) }
+        snapshot("POST", "teams/$code/members", null) {
+            put("profile", profileJson(profile))
+            // Says that this app knows trips. The service turns older ones away.
+            put("trip", true)
+        }
 
     override suspend fun get(t: SavedTrip) = call("GET", "teams/${t.id}/trip", t.token, null, TripSnapshot.serializer())
 

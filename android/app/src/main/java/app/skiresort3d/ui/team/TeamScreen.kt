@@ -80,6 +80,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.skiresort3d.BuildConfig
 import app.skiresort3d.data.db.RouteEntity
 import app.skiresort3d.data.geo.GeoUtils
 import app.skiresort3d.data.geo.UserLocation
@@ -671,7 +672,7 @@ private fun SquadTabContent(
     }
 
     if (showQrDialog) {
-        val inviteLink = remember(team.inviteCode) { TeamRules.buildInviteLink(team.inviteCode) }
+        val inviteLink = remember(team.inviteCode) { TeamRules.buildInviteLink(BuildConfig.TEAM_API_URL, team.inviteCode) }
         val qrBitmap = remember(inviteLink) { TeamQrHelper.generateQrBitmap(inviteLink, 512) }
         AlertDialog(
             onDismissRequest = { showQrDialog = false },

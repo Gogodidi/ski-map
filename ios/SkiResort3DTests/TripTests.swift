@@ -304,7 +304,7 @@ final class TripModelTests: XCTestCase {
     }
 
     func testTheInviteLinkGivesItsCode() {
-        let link = TeamQrHelper.tripURL(for: "ABC234").absoluteString
+        let link = TeamQrHelper.inviteURL(for: "ABC234").absoluteString
         XCTAssertEqual(link, "https://func-skimap-team.azurewebsites.net/api/join#ABC234")
         XCTAssertEqual(TeamQrHelper.parseJoinCode(from: "Join \"Joint trip\" (Feb 13)\n\(link)"), "ABC234")
         XCTAssertEqual(TeamQrHelper.parseJoinCode(from: "skiresort3d://join/abc234"), "ABC234")

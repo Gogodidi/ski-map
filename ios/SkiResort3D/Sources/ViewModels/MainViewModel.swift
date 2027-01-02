@@ -97,6 +97,7 @@ final class MainViewModel: ObservableObject {
     let database: SkiResortDatabase
     let garmin: GarminConnect
     let locationManager: LocationRecordingManager
+    let liveActivity: RecordingLiveActivity
     let webViewPool: WebViewPool
     let watchSessionManager: WatchSessionManager
     let familyWatch: FamilyWatchSharing
@@ -139,6 +140,7 @@ final class MainViewModel: ObservableObject {
         self.database = database
         self.garmin = GarminConnect(importer: GarminImporter(database: database, repository: packRepository))
         self.locationManager = LocationRecordingManager(database: database, packRepository: packRepository)
+        self.liveActivity = RecordingLiveActivity(location: self.locationManager, settings: self.settingsStore)
         self.webViewPool = WebViewPool()
         self.watchSessionManager = WatchSessionManager()
         self.familyWatch = familyWatch ?? FamilyWatchSharing()
@@ -459,7 +461,7 @@ final class MainViewModel: ObservableObject {
     }
 
     /// iOS turns reminders away until notifications are allowed.
-    private func askToRemind() {
+    func askToRemind() {
         Task {
             _ = await UNUserNotificationCenter.current().askToNotify()
             teamBackend.meetups.remindAgain()

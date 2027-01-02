@@ -27,6 +27,7 @@ struct SkiResort3DApp: App {
                 .onChange(of: scenePhase) { phase in
                     if phase != .inactive { viewModel.teamBackend.setForeground(phase == .active) }
                     if phase == .active { viewModel.garmin.syncIfDue() }
+                    if phase == .active { viewModel.liveActivity.appBecameActive() }
                     if phase == .active { Task { await viewModel.watchSessionManager.checkReminder(strings: viewModel.strings) } }
                 }
         }

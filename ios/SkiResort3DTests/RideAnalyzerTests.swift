@@ -55,6 +55,23 @@ final class RideAnalyzerTests: XCTestCase {
         )
     }
 
+    /// What the lock screen counts during the day must be what the record page shows in the evening.
+    func testTheLiveCountEndsWithTheNumbersOfTheRecordPage() async throws {
+        for useMap in [true, false] {
+            let end = compute(useMap: useMap).updatedTrack
+            let map: LiveDayCounter.ResortMap? = useMap ? (dem: dem, trails: trails) : nil
+            let counter = LiveDayCounter(track: end) { _ in map }
+            var seen = Set<Int>()
+            for point in points {
+                if let totals = await counter.add(point) { seen.insert(totals.runs) }
+            }
+            let last = await counter.count()
+            XCTAssertEqual(last.runs, end.skiRunCount)
+            XCTAssertEqual(last.dropM, end.skiVerticalDropM, accuracy: end.skiVerticalDropM * 0.01)
+            XCTAssertGreaterThanOrEqual(seen.count, end.skiRunCount)
+        }
+    }
+
     func testEveryRunAndLiftIsFoundWithItsName() throws {
         let a = try XCTUnwrap(compute().analysis)
         XCTAssertEqual(a.lifts.map(\.liftName), truth.filter { $0.kind == "lift" }.map { $0.names[0] })

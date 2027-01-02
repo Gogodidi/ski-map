@@ -41,9 +41,9 @@ extension AppStrings {
     }
     var garminRules: String {
         t(
-            "會帶入這個雪季（9 月起）的滑雪和單板活動。手機同時也有記錄的那段不會重複帶入。",
-            "今シーズン（9月から）のスキーとスノーボードを取り込みます。スマホでも記録していた時間は重ねて取り込みません。",
-            "Brings in skiing and snowboarding from this season, since September. Times that the phone recorded too are left out, so nothing counts twice."
+            "會帶入這個雪季（9 月起）的滑雪和單板活動。同一段時間手機已經有紀錄的話，就不會再帶入手錶的。",
+            "今シーズン（9月から）のスキーとスノーボードを取り込みます。同じ時間の記録がスマホにある場合、ウォッチの記録は取り込みません。",
+            "Brings in skiing and snowboarding from this season, since September. When the phone recorded the same time, the watch's recording is left out, so nothing counts twice."
         )
     }
 

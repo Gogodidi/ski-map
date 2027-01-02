@@ -8,6 +8,7 @@ import app.skiresort3d.data.geo.DemElevationSampler
 import app.skiresort3d.data.io.TrackFileImporter
 import app.skiresort3d.data.model.ResortItem
 import app.skiresort3d.data.tracking.ComputedTrackStats
+import app.skiresort3d.data.tracking.ResortMap
 import app.skiresort3d.data.tracking.TrackStatsCalculator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -126,6 +127,13 @@ class TrackRepository(
             segments = computed.segments,
         )
         if (saved) computed else null
+    }
+
+    /** Terrain and lines around a recording that still runs; null when it is not in a known resort. */
+    fun resortMap(resortId: String?, points: List<TrackPointEntity>): ResortMap? {
+        val middle = points.getOrNull(points.size / 2)
+        val id = resortId ?: middle?.let { demSampler.findResortId(it.lat, it.lon) } ?: return null
+        return ResortMap(demSampler.loadGrid(id), demSampler.loadTrails(id))
     }
 
     suspend fun renameTrack(trackId: String, title: String) = withContext(Dispatchers.IO) {
