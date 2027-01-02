@@ -87,3 +87,14 @@ it('keeps the saved route when a change is given up', () => {
   expect(day().view).toBe('route');
   expect(day().opened?.stops).toHaveLength(1);
 });
+
+it('keeps where the day starts and ends with the route', () => {
+  const { result } = renderHook(() => useDayRoute(options));
+  const day = () => result.current;
+  const stay = { id: 's', name: 'Chalet', lat: 45.5727, lon: 6.7776 };
+  act(() => day().actions.newRoute());
+  act(() => void day().actions.addId(lifts[0]));
+  act(() => day().actions.setEnds({ start: stay, end: stay }));
+  act(() => day().actions.save());
+  expect(readDayRoutes().routes[0]).toMatchObject({ start: stay, end: stay });
+});

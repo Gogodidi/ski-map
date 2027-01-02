@@ -7,7 +7,7 @@ import type { ChainStop, RouteChain } from '../../../scene/routeChain.ts';
 
 export type PanelTab = 'forecast' | 'lastLift' | 'route' | 'pistes' | 'lifts' | 'plan' | 'day' | 'about';
 /** A panel that takes over the drawer until the person taps Done. */
-export type DrawerPage = 'layers' | 'analysis' | 'heatmap';
+export type DrawerPage = 'layers' | 'analysis' | 'heatmap' | 'stay';
 export type SheetSnap = 'fold' | 'summary' | 'expand';
 export type RouteFilter = 'any' | 'avoidAdvanced' | 'beginner';
 export type EndpointSide = 'from' | 'to';
@@ -213,6 +213,16 @@ export interface Ski3dViewerHandle {
   ) => void;
   setSpots: (opts: { spots: Array<Record<string, unknown>>; selected: string | null }) => void;
   setPoi: (opts: { id: string | null }) => void;
+  /** Adds places to stay that the resort pack does not have. Returns how many lie on the map. */
+  addLodging?: (list: ResortPoi[]) => number;
+  /** Every place to stay on the map, from the pack and added. */
+  lodging?: () => ResortPoi[];
+  /** Pins that always show: where this person and their friends stay. */
+  setStays?: (stays: Array<{ id: string; lat: number; lon: number; label: string; mine: boolean }>) => void;
+  /** While on, a tap on the ground gives its place as 'groundPicked' and selects nothing else. */
+  setGroundPick?: (on: boolean) => void;
+  /** Moves the camera close to a place, without touching the dot of the phone's own position. */
+  focusPlace?: (place: { lat: number; lon: number }) => void;
   setLayers: (layers: LayerState) => void;
   setInsets: (insets: { left: number; bottom: number; top: number; still: boolean }) => void;
   setCamera: (opts: { mode: string; presetId?: string }) => void;

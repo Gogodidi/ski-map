@@ -7,6 +7,7 @@ import {
   type RefObject,
 } from 'react';
 import {
+  BedDouble,
   Binoculars,
   CalendarDays,
   ChevronDown,
@@ -321,6 +322,7 @@ export interface DrawerHomeProps {
   ownRoutes?: { label: string; onClick: () => void };
   onSkiPlan?: () => void;
   onAnalysis: () => void;
+  onStay?: () => void;
   onAr?: () => void;
 }
 
@@ -346,6 +348,7 @@ export function DrawerHome({
   ownRoutes,
   onSkiPlan,
   onAnalysis,
+  onStay,
   onAr,
 }: DrawerHomeProps) {
   const format = useFormat();
@@ -381,6 +384,7 @@ export function DrawerHome({
       active: analysisActive,
       needsMap: true,
     },
+    onStay && { id: 'stay', label: m.stay.tool, Icon: BedDouble, onClick: onStay, needsMap: true },
     onAr && { id: 'ar', label: m.dock.ar, Icon: Binoculars, onClick: onAr },
   ].filter(Boolean) as Array<{
     id: string;
@@ -420,7 +424,7 @@ export function DrawerHome({
           <span className="sr-only">{m.dock.lastLift}</span>
         </button>
       </div>
-      <div className="md-tools" role="group" aria-label={m.dock.tools}>
+      <div className={cx('md-tools', tools.length > 5 && 'is-many')} role="group" aria-label={m.dock.tools}>
         {tools.map((tool) => (
           <button
             key={tool.id}

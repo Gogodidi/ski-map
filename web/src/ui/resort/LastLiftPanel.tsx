@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CLOSING_PRESETS,
+  chosenBaseId,
   computeLastLiftStatus,
   extractReturnBaseCandidates,
   extractStartPointCandidates,
@@ -17,12 +18,16 @@ import {
   type ReturnBaseCandidate,
 } from '../../planner/lastLift.ts';
 import type { LastLiftMessages } from '../locales.ts';
+import type { Stay } from '../../planner/myStay.ts';
 import './lastLift.css';
 
 /** In a linked area the lowest station can be a valley away from where people stay. */
 const DEFAULT_BASE_LIFT: Record<string, string> = {
   paradiski: 'way/1344604210', // Transarc I, Arc 1800
 };
+
+/** Further away than this, people take a bus and the nearest lift says little. */
+const STAY_LIFT_MAX_M = 3000;
 
 export interface LastLiftPlanResult {
   steps: Array<{ kind: string; id?: string; [k: string]: unknown }>;
@@ -50,6 +55,8 @@ export interface UseLastLiftOptions {
   resortName: string;
   viewer: LastLiftViewerLike | null;
   ready: boolean;
+  /** Where this person stays: its nearest lift is the way home unless they choose another. */
+  stay?: Stay | null;
   onConvertToNavigation?: (title: string, steps: unknown[]) => void;
 }
 
@@ -61,11 +68,15 @@ export interface LastLiftController {
   bases: ReturnBaseCandidate[];
   starts: ReturnBaseCandidate[];
   activeBase: ReturnBaseCandidate | null;
+  stay: Stay | null;
+  /** The lift nearest to the stay, when one is close. */
+  stayBase: ReturnBaseCandidate | null;
+  baseIsChosen: boolean;
   activeStart: ReturnBaseCandidate | null;
   planResult: LastLiftPlanResult | null;
   status: LastLiftStatus;
   setEnabled: (enabled: boolean) => void;
-  setBaseId: (id: string) => void;
+  setBaseId: (id: string | null) => void;
   setFromId: (id: string | null) => void;
   setClosingMinutes: (min: number) => void;
   setFilter: (filter: LastLiftDifficultyFilter) => void;
@@ -80,6 +91,7 @@ function defaultConfigFor(resortId: string): LastLiftConfig {
   return {
     enabled: saved?.enabled ?? false,
     baseId: saved?.baseId ?? null,
+    baseForStay: saved?.baseForStay ?? null,
     closingMinutes:
       typeof saved?.closingMinutes === 'number' && Number.isFinite(saved.closingMinutes)
         ? saved.closingMinutes
@@ -95,6 +107,7 @@ export function useLastLift({
   resortName,
   viewer,
   ready,
+  stay = null,
   onConvertToNavigation,
 }: UseLastLiftOptions): LastLiftController {
   const [open, setOpen] = useState(false);
@@ -156,12 +169,19 @@ export function useLastLift({
     return starts[0];
   }, [starts, config.fromId, userGps]);
 
+  const stayBase = useMemo(
+    () => (stay ? findNearestStartCandidate(bases, stay.lat, stay.lon, STAY_LIFT_MAX_M) : null),
+    [bases, stay],
+  );
+  const baseId = chosenBaseId(config, stay?.id ?? null);
+
   const activeBase = useMemo(() => {
     if (bases.length === 0) return null;
-    if (config.baseId) {
-      const exact = bases.find((b) => b.id === config.baseId);
+    if (baseId) {
+      const exact = bases.find((b) => b.id === baseId);
       if (exact) return exact;
     }
+    if (stayBase) return stayBase;
     const preferred = bases.find((b) => b.id === DEFAULT_BASE_LIFT[resortId]);
     if (preferred) return preferred;
     // Auto-pick the lowest-elevation base station that is actually reachable from the current start
@@ -184,7 +204,7 @@ export function useLastLift({
       }
     }
     return bases[0];
-  }, [bases, resortId, config.baseId, config.filter, ready, viewer, tentativeStart]);
+  }, [bases, resortId, baseId, stayBase, config.filter, ready, viewer, tentativeStart]);
 
   const activeStart = useMemo(() => {
     if (!tentativeStart) return null;
@@ -275,11 +295,15 @@ export function useLastLift({
     bases,
     starts,
     activeBase,
+    stay,
+    stayBase,
+    baseIsChosen: bases.some((b) => b.id === baseId),
     activeStart,
     planResult,
     status,
     setEnabled: (enabled) => updateConfig((p) => ({ ...p, enabled })),
-    setBaseId: (baseId) => updateConfig((p) => ({ ...p, baseId, enabled: true })),
+    setBaseId: (id) =>
+      updateConfig((p) => ({ ...p, baseId: id, baseForStay: stay?.id ?? null, enabled: true })),
     setFromId: (fromId) => updateConfig((p) => ({ ...p, fromId })),
     setClosingMinutes: (closingMinutes) =>
       updateConfig((p) => ({ ...p, closingMinutes, enabled: true })),
@@ -295,9 +319,11 @@ export function useLastLift({
 interface LastLiftPanelProps {
   controller: LastLiftController;
   m: LastLiftMessages;
+  /** Text for the choice that follows the stay. */
+  stayLabel?: string;
 }
 
-export function LastLiftPanel({ controller, m }: LastLiftPanelProps) {
+export function LastLiftPanel({ controller, m, stayLabel }: LastLiftPanelProps) {
   if (!controller.open) return null;
 
   const {
@@ -305,6 +331,9 @@ export function LastLiftPanel({ controller, m }: LastLiftPanelProps) {
     bases,
     starts,
     activeBase,
+    stay,
+    stayBase,
+    baseIsChosen,
     activeStart,
     planResult,
     status,
@@ -411,9 +440,12 @@ export function LastLiftPanel({ controller, m }: LastLiftPanelProps) {
             <select
               className="ll-select"
               aria-label={m.baseLabel}
-              value={activeBase?.id ?? ''}
-              onChange={(e) => setBaseId(e.target.value)}
+              value={stayBase && !baseIsChosen ? '' : (activeBase?.id ?? '')}
+              onChange={(e) => setBaseId(e.target.value || null)}
             >
+              {stay && stayBase && (
+                <option value="">{stayLabel ?? stay.name}</option>
+              )}
               {bases.map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.name} ({b.elevationM}m)
