@@ -193,7 +193,7 @@ private fun AvatarEditor(
     LaunchedEffect(categoryId, query) { grid.scrollToItem(0) }
 
     // On a low screen or with very large text, the top part would leave no room for the pictures
-    val headerScrolls = LocalConfiguration.current.screenHeightDp < 520 || LocalDensity.current.fontScale > 1.5f
+    val headerScrolls = LocalConfiguration.current.screenHeightDp < 620 || LocalDensity.current.fontScale > 1.5f
     val header: @Composable () -> Unit = {
         Column(Modifier.padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             // While searching, the keyboard needs the room

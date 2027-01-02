@@ -153,6 +153,8 @@ struct AvatarEditor<Intro: View>: View {
     @State private var query = ""
     @State private var pickedItem: PhotosPickerItem?
     @State private var photoFailed = false
+    /// While searching, the keyboard needs the room.
+    @FocusState private var searching: Bool
 
     private let library = AvatarLibrary.shared
 
@@ -222,7 +224,7 @@ struct AvatarEditor<Intro: View>: View {
 
     private var header: some View {
         VStack(spacing: GS.Space.s12) {
-            intro
+            if !searching { intro }
             HStack(spacing: GS.Space.s16) {
                 TeamAvatarView(name: draft.trimmedName, color: color, emoji: draft.emoji, photo: draft.photo, size: 88)
                 VStack(alignment: .leading, spacing: GS.Space.s8) {
@@ -249,7 +251,7 @@ struct AvatarEditor<Intro: View>: View {
                     .foregroundColor(GS.Color.accent)
                 }
             }
-            if let picture = draft.picture { backgroundRow(picture) }
+            if let picture = draft.picture, !searching { backgroundRow(picture) }
         }
         .padding(.horizontal, GS.Size.edge)
         .padding(.vertical, GS.Space.s12)
@@ -286,6 +288,7 @@ struct AvatarEditor<Intro: View>: View {
                 TextField(strings.avatarSearch, text: $query)
                     .font(GS.Font.body)
                     .autocorrectionDisabled()
+                    .focused($searching)
                     .submitLabel(.search)
                 if !query.isEmpty {
                     Button { query = "" } label: {
