@@ -101,6 +101,15 @@ extension AppStrings {
     var bleNoPeersR2: String { t("掃描附近隊友中…", "近くのメンバーを検索中…", "Scanning for nearby teammates…") }
     var bleNoPeersHint: String { t("隊友要開啟同一個安全繩代碼。", "メンバーも同じロープコードで開始してください。", "Teammates need to start the same rope code.") }
 
+    // MARK: recording.*
+
+    var recordingLocationDenied: String { t("還沒有開始紀錄", "記録を開始していません", "Recording has not started") }
+    var recordingLocationDeniedBody: String {
+        t("請在「設定」裡允許 Ski Map 使用位置，並打開「精確位置」，不然紀錄會是空的。",
+          "「設定」で Ski Map に位置情報を許可し、「正確な位置情報」をオンにしてください。オフのままだと記録が空になります。",
+          "In Settings, allow Ski Map to use your location and turn on Precise Location. Otherwise the recording would be empty.")
+    }
+
     // MARK: watch.*
 
     func watchOverdue(_ time: String) -> String { String(format: t("已逾時 %@", "%@ 超過", "Overdue by %@"), time) }
