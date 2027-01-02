@@ -408,7 +408,8 @@
      "While sharing is on it also updates with the phone locked, and it turns itself off after 8 hours.",
      "A team holds up to 20 people. When you leave, your name and position are deleted from the server."
     ]
-   }
+   },
+   "art": "team"
   },
   "rope-ios": {
    "zh-TW": {
@@ -842,7 +843,8 @@
      "The way back is an estimate without queues or breaks. Leave early.",
      "Getting from La Plagne back to Les Arcs takes the linking cable car, which can stop early in strong wind."
     ]
-   }
+   },
+   "art": "last-lift"
   },
   "route": {
    "zh-TW": {
