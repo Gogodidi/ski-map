@@ -34,6 +34,13 @@ extension AppStrings {
     var teamShareMineOff: String {
         t("隊友現在看不到你的位置。", "メンバーにあなたの位置は表示されていません。", "Your teammates can't see where you are.")
     }
+    var teamShareMineRemoving: String {
+        t(
+            "正在刪除你最後的位置，需要訊號才能完成。",
+            "最後の位置を削除しています。完了には電波が必要です。",
+            "Deleting your last position. This needs a signal."
+        )
+    }
     var teamOnline: String { t("已連線", "接続中", "Online") }
     var teamConnecting: String { t("連線中…", "接続しています…", "Connecting…") }
     var teamOffline: String { t("沒有連線", "オフライン", "Offline") }
@@ -64,6 +71,9 @@ extension AppStrings {
     var teamMakeLeader: String { t("設為隊長", "リーダーにする", "Make Leader") }
     var teamRemoveMember: String { t("移出隊伍", "チームから外す", "Remove from Team") }
     func teamRemoveConfirm(_ name: String) -> String { t("把「\(name)」移出隊伍？", "「\(name)」をチームから外しますか？", "Remove \(name) from the team?") }
+    var teamRemoveNewCode: String {
+        t("邀請碼會換新，舊的不能再用。", "招待コードが新しくなり、古いコードは使えなくなります。", "The invite code changes, and the old one stops working.")
+    }
     func a11yMemberActions(_ name: String) -> String { t("\(name) 的選項", "\(name) の操作", "Options for \(name)") }
     var teamLocationDenied: String {
         t("請先在設定裡允許 Ski Map 使用位置。", "設定で Ski Map に位置情報を許可してください。", "Allow Ski Map to use your location in Settings first.")

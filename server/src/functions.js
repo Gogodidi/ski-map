@@ -1,15 +1,21 @@
 import { app } from '@azure/functions';
 import { DefaultAzureCredential } from '@azure/identity';
-import { createApi } from './api.js';
+import { clientKey, createApi } from './api.js';
 import { TableStore } from './store.js';
 
 const api = createApi(TableStore.fromEnv(process.env, () => new DefaultAzureCredential()));
 
-/** Azure appends the real client address last, so earlier entries cannot be used to dodge limits. */
-function clientIp(request) {
-  const last = (request.headers.get('x-forwarded-for') ?? '').split(',').pop().trim();
-  const v4WithPort = /^(\d+\.\d+\.\d+\.\d+):\d+$/.exec(last);
-  return v4WithPort ? v4WithPort[1] : last || 'unknown';
+/** Reads at most `max` bytes, also when the sender does not say how long the body is. */
+async function readText(request, max) {
+  if (Number(request.headers.get('content-length') ?? 0) > max) return null;
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request.body ?? []) {
+    size += chunk.length;
+    if (size > max) return null;
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks).toString('utf8');
 }
 
 app.http('api', {
@@ -22,10 +28,9 @@ app.http('api', {
       const res = await api.handle({
         method: request.method,
         path: request.params.path ?? '',
-        ip: clientIp(request),
+        ip: clientKey(request.headers.get('x-forwarded-for')),
         header: (name) => request.headers.get(name),
-        text: async (max) =>
-          Number(request.headers.get('content-length') ?? 0) > max ? null : request.text(),
+        text: (max) => readText(request, max),
       });
       if (res.bytes) return { status: res.status, body: res.bytes, headers: { ...headers, 'Content-Type': res.type } };
       return { status: res.status, jsonBody: res.json, headers };

@@ -37,7 +37,7 @@ data class TeamSnapshot(
     val members: List<Member>,
 ) {
     @Serializable
-    data class Team(val code: String, val name: String, val captainId: String)
+    data class Team(val id: String, val code: String, val name: String, val captainId: String)
 
     @Serializable
     data class Member(

@@ -182,11 +182,12 @@ fun LiveTeamScreen(
             val team = uiState.team
             if (team == null) {
                 item { ProfileCard(uiState, t) { editingProfile = true } }
+                item { Text(t.inviteBody, fontSize = 14.sp, color = AlpineMuted, modifier = Modifier.padding(horizontal = 4.dp)) }
                 item { CreateCard(uiState, strings, t) { name -> withProfile { onCreateTeam(name) } } }
                 item { JoinCard(uiState.isBusy, strings, { code -> withProfile { onJoinTeam(code) } }, { withProfile(onScanQr) }) }
             } else {
                 item { TeamCard(team, strings, t, onShareInvite) }
-                item { SharingCard(uiState.isSharingWithTeam, t, onSetSharing) }
+                item { SharingCard(uiState.isSharingWithTeam, uiState.isRemovingPosition, t, onSetSharing) }
                 item { MembersCard(uiState, team, userLocation, unitSystem, strings, t, onMakeCaptain, onRemoveMember) }
                 item { ProfileCard(uiState, t) { editingProfile = true } }
             }
@@ -440,7 +441,7 @@ private fun TeamCard(team: TeamInfo, strings: AppStrings, t: TeamStrings, onShar
 }
 
 @Composable
-private fun SharingCard(sharing: Boolean, t: TeamStrings, onSetSharing: (Boolean) -> Unit) {
+private fun SharingCard(sharing: Boolean, removing: Boolean, t: TeamStrings, onSetSharing: (Boolean) -> Unit) {
     TeamPanel {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -451,7 +452,11 @@ private fun SharingCard(sharing: Boolean, t: TeamStrings, onSetSharing: (Boolean
             Column(Modifier.weight(1f)) {
                 Text(t.shareMine, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = AlpineInk)
                 Text(
-                    text = if (sharing) t.shareOn(AzureTeamBackend.SHARING_HOURS) else t.shareOff,
+                    text = when {
+                        sharing -> t.shareOn(AzureTeamBackend.SHARING_HOURS)
+                        removing -> t.shareRemoving
+                        else -> t.shareOff
+                    },
                     fontSize = 13.sp,
                     color = AlpineMuted,
                 )

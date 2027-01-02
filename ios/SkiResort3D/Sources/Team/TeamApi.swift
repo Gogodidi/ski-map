@@ -18,6 +18,7 @@ enum TeamApiError: Error, Equatable {
 
 /// This phone's place in a team. The token is the only proof of membership, so it lives in the Keychain.
 struct TeamMembership: Codable, Equatable {
+    /// The team's address on the service. The invite code can change later, this does not.
     let code: String
     let memberId: String
     let token: String
@@ -35,6 +36,7 @@ struct TeamPositionUpload: Encodable, Equatable {
 
 struct TeamSnapshot: Decodable, Equatable {
     struct Team: Decodable, Equatable {
+        let id: String
         let code: String
         let name: String
         let captainId: String

@@ -44,7 +44,7 @@ class AzureTeamBackendTest {
             now = now + HOUR,
             me = "ann",
             token = token,
-            team = TeamSnapshot.Team("ABC234", "Crew", "ann"),
+            team = TeamSnapshot.Team("TEAM22", "ABC234", "Crew", "ann"),
             members = listOf(
                 TeamSnapshot.Member("ann", "Ann", "#0284c7", "🦊", "", mine),
                 TeamSnapshot.Member("bo", "Bo", "#7c3aed", "", boPhoto, TeamSnapshot.Location(45.57, 6.8, at = now + HOUR - 30_000)),
@@ -70,9 +70,9 @@ class AzureTeamBackendTest {
     private var now = 1_800_000_000_000L
     private val storage = MemoryStorage()
     private val api = FakeApi()
-    private var stopped = 0
+    private val stopped = mutableListOf<Boolean>()
 
-    private fun backend() = AzureTeamBackend(api, storage, clock = { now }, onSharingStopped = { stopped++ }, runsLoop = false)
+    private fun backend() = AzureTeamBackend(api, storage, clock = { now }, onSharingStopped = { stopped += it }, runsLoop = false)
     private fun fix(lat: Double, at: Long = now) = LiveMemberLocation("ann", "Ann", "#0284c7", lat, 6.8, updatedAtMs = at)
 
     @Test
@@ -119,17 +119,20 @@ class AzureTeamBackendTest {
         b.publishLiveLocation(fix(45.5))
         b.syncOnce()
         b.setSharingWithTeam(false)
-        assertEquals(1, stopped)
+        assertTrue("the location service keeps the app awake until the position is gone", stopped.isEmpty())
+        assertTrue(b.removingPosition.value)
         assertNull(b.liveLocations.value.firstOrNull { it.uid == "ann" })
         api.fail = TeamProblem.OFFLINE
         b.syncOnce()
         assertEquals(TeamConnection.OFFLINE, b.connection.value)
         assertTrue(storage.positionSent)
+        assertEquals(listOf(false), stopped) // Deleting has to wait for a connection.
 
         api.fail = null
         api.calls.clear()
         val restarted = backend()
-        assertEquals("ABC234", restarted.currentTeam.value?.inviteCode)
+        assertEquals("TEAM22", storage.membership?.code)
+        assertTrue(restarted.removingPosition.value)
         restarted.syncOnce()
         restarted.syncOnce()
         assertEquals(1, api.calls.count { it == "delete" })
@@ -146,7 +149,7 @@ class AzureTeamBackendTest {
         assertNull(b.currentTeam.value)
         assertNull(storage.membership)
         assertFalse(b.sharingWithTeam.value)
-        assertEquals(1, stopped)
+        assertEquals(listOf(true), stopped)
         assertEquals(TeamProblem.NOT_MEMBER, b.problem.value)
         assertTrue(b.liveLocations.value.isEmpty())
     }

@@ -1,9 +1,10 @@
 import Combine
 import Foundation
+import UIKit
 
 /// Keeps one team in step with the service: sends this phone's position while sharing is on and
 /// reads everyone's. Everything that talks to the service about the current team runs in `loop`,
-/// one call at a time, so a position can never arrive after the request that deletes it.
+/// one call at a time. The service turns away a position that is still on its way in when sharing stops.
 @MainActor
 final class LiveTeamBackend: ObservableObject {
     enum Connection: Equatable {
@@ -32,6 +33,8 @@ final class LiveTeamBackend: ObservableObject {
     @Published private(set) var myId: String?
     @Published private(set) var connection: Connection = .connecting
     @Published private(set) var isSharing = false
+    /// Sharing is off, but the service has not confirmed yet that my last position is gone.
+    @Published private(set) var isRemovingPosition = false
     @Published private(set) var isBusy = false
     @Published private(set) var profile: TeamProfile
     @Published private(set) var photos: [String: Data] = [:]
@@ -55,6 +58,7 @@ final class LiveTeamBackend: ObservableObject {
     private var isForeground = false
     private var profileChanged = false
     private var photoFailures: [String: Date] = [:]
+    private var removalTask = UIBackgroundTaskIdentifier.invalid
 
     /// - Parameter runsLoop: false in tests, which step through `syncOnce` themselves.
     init(
@@ -79,6 +83,7 @@ final class LiveTeamBackend: ObservableObject {
                 storage.sharingUntil = nil
                 storage.mustDeletePosition = true
             }
+            isRemovingPosition = storage.mustDeletePosition
         }
     }
 
@@ -97,8 +102,10 @@ final class LiveTeamBackend: ObservableObject {
         }
     }
 
-    func updateMyLocation(_ location: BridgeLocationPayload) {
-        lastFix = (location, now())
+    /// - Parameter at: when the phone was there. iOS often starts with a fix it remembers from earlier.
+    func updateMyLocation(_ location: BridgeLocationPayload, at: Date) {
+        guard location.accuracy != nil, now().timeIntervalSince(at) < Self.maxFixAge else { return }
+        lastFix = (location, at)
         // The first position should show up at once.
         if isSharing && awaitingFirstFix {
             awaitingFirstFix = false
@@ -130,7 +137,7 @@ final class LiveTeamBackend: ObservableObject {
             notice = .teamNotFound
             return
         }
-        if membership?.code == normalized { return }
+        if activeRoom?.inviteCode == normalized { return }
         await enter { try await self.api.join(code: normalized, profile: self.profile) }
     }
 
@@ -145,10 +152,10 @@ final class LiveTeamBackend: ObservableObject {
         do {
             let snapshot = try await request()
             guard let token = snapshot.token else { throw TeamApiError.other("no_token") }
-            let new = TeamMembership(code: snapshot.team.code, memberId: snapshot.me, token: token)
+            let new = TeamMembership(code: snapshot.team.id, memberId: snapshot.me, token: token)
             membership = new
             storage.membership = new
-            storage.mustDeletePosition = false
+            setRemoving(false)
             profileChanged = false
             apply(snapshot)
             setSharing(true)
@@ -164,11 +171,28 @@ final class LiveTeamBackend: ObservableObject {
         awaitingFirstFix = on
         lastSentFixAt = nil
         storage.sharingUntil = on ? now().addingTimeInterval(TimeInterval(Self.sharingHours) * 3600) : nil
-        storage.mustDeletePosition = !on
+        setRemoving(!on)
         if !on, let i = members.firstIndex(where: { $0.id == myId }) { members[i].position = nil }
         onSharingChanged?(on)
         startLoop()
         poke()
+    }
+
+    /// Keeps the app awake for the moment it takes to delete the position, also when the phone is locked
+    /// right away. Without a connection it is tried again when the app is opened.
+    private func setRemoving(_ on: Bool) {
+        storage.mustDeletePosition = on
+        isRemovingPosition = on
+        if removalTask != .invalid {
+            UIApplication.shared.endBackgroundTask(removalTask)
+            removalTask = .invalid
+        }
+        guard on, runsLoop else { return }
+        removalTask = UIApplication.shared.beginBackgroundTask(withName: "team position") { [weak self] in
+            guard let self, self.removalTask != .invalid else { return }
+            UIApplication.shared.endBackgroundTask(self.removalTask)
+            self.removalTask = .invalid
+        }
     }
 
     /// Leaves only once the service has confirmed it. Without a connection sharing still stops at once.
@@ -297,7 +321,7 @@ final class LiveTeamBackend: ObservableObject {
         do {
             if storage.mustDeletePosition {
                 try await api.deleteMyPosition(membership)
-                if !isSharing { storage.mustDeletePosition = false }
+                if !isSharing { setRemoving(false) }
             }
             if profileChanged {
                 let sent = profile
@@ -382,7 +406,7 @@ final class LiveTeamBackend: ObservableObject {
         membership = nil
         storage.membership = nil
         storage.sharingUntil = nil
-        storage.mustDeletePosition = false
+        setRemoving(false)
         profileChanged = false
         isSharing = false
         lastSentFixAt = nil

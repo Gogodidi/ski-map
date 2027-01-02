@@ -3,7 +3,8 @@ import { TableClient } from '@azure/data-tables';
 /**
  * One table, one partition per team. Row keys sort so that a sync reads everything except photos
  * in a single query:
- *   a_team, b_<memberId> (member), c_<memberId> (last location), z_<memberId> (photo)
+ *   a_team, b_<memberId> (member with their last position), z_<memberId> (photo)
+ * A team that got a new invite code has one more partition: <code>/a_team with `alias`, the team's id.
  */
 export class TableStore {
   constructor(client) {
@@ -22,7 +23,7 @@ export class TableStore {
     );
   }
 
-  /** Team, members and locations of one team. Codes are validated before they get here. */
+  /** Team and members of one team. Codes are validated before they get here. */
   async readTeam(code) {
     const rows = [];
     const filter = `PartitionKey eq '${code}' and RowKey lt 'd'`;
@@ -65,6 +66,17 @@ export class TableStore {
     }
   }
 
+  /** Writes the whole row if it is still the version that was read. Returns false when it changed or is gone. */
+  async replace(row, etag) {
+    try {
+      await this.client.updateEntity(row, 'Replace', { etag });
+      return true;
+    } catch (e) {
+      if (e.statusCode === 404 || e.statusCode === 412) return false;
+      throw e;
+    }
+  }
+
   async remove(code, rowKey) {
     try {
       await this.client.deleteEntity(code, rowKey);
@@ -82,8 +94,9 @@ export class TableStore {
     for (const key of keys) await this.remove(code, key);
   }
 
+  /** Every row, without the photos themselves. */
   async *all() {
-    const queryOptions = { filter: "RowKey lt 'd'" };
-    yield* this.client.listEntities({ queryOptions });
+    const select = ['partitionKey', 'rowKey', 'alias', 'code', 'activeAt', 'joinedAt', 'seenAt', 'at'];
+    yield* this.client.listEntities({ queryOptions: { select } });
   }
 }

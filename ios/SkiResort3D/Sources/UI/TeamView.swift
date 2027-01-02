@@ -258,6 +258,8 @@ private struct TeamSharingCard: View {
                 Task { await backend.remove(member.id) }
             }
             Button(s.cancel, role: .cancel) {}
+        } message: { _ in
+            Text(s.teamRemoveNewCode)
         }
     }
 
@@ -299,7 +301,10 @@ private struct TeamSharingCard: View {
                 Text(s.teamShareMine)
                     .font(GS.Font.headline)
                     .foregroundColor(GS.Color.text)
-                Text(backend.isSharing ? s.teamShareMineOn(LiveTeamBackend.sharingHours) : s.teamShareMineOff)
+                Text(
+                    backend.isSharing ? s.teamShareMineOn(LiveTeamBackend.sharingHours)
+                        : backend.isRemovingPosition ? s.teamShareMineRemoving : s.teamShareMineOff
+                )
                     .font(GS.Font.footnote)
                     .foregroundColor(GS.Color.text2)
             }
