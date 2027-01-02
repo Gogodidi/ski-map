@@ -146,6 +146,16 @@ private struct TrackChartPanel: View {
 
     @State private var selected: TrackChartsView.Sample?
 
+    /// Speed starts at 0. Elevation starts just below the lowest point: from 0 m a run looks flat.
+    private var yDomain: ClosedRange<Double> {
+        let values = samples.map { $0[keyPath: value] }
+        let high = values.max() ?? 1
+        guard fillsArea else { return 0...max(high * 1.1, 1) }
+        let low = values.min() ?? 0
+        let margin = max((high - low) * 0.08, 5)
+        return (low - margin)...(high + margin)
+    }
+
     var body: some View {
         let totalMinutes = samples.last?.minute ?? 0
         let ticks = GSActivityFormat.elapsedTicks(totalMinutes: totalMinutes)
@@ -161,7 +171,8 @@ private struct TrackChartPanel: View {
                     if fillsArea {
                         AreaMark(
                             x: .value("t", item.minute),
-                            y: .value("v", item[keyPath: value])
+                            yStart: .value("v", yDomain.lowerBound),
+                            yEnd: .value("v", item[keyPath: value])
                         )
                         .foregroundStyle(color.opacity(GS.Color.Data.elevationFillOpacity))
                     }
@@ -187,7 +198,7 @@ private struct TrackChartPanel: View {
                 }
             }
             .chartXScale(domain: 0...max(totalMinutes, 1))
-            .chartYScale(domain: .automatic(includesZero: !fillsArea))
+            .chartYScale(domain: yDomain)
             .chartXAxis {
                 AxisMarks(values: ticks) { mark in
                     AxisGridLine().foregroundStyle(GS.Color.border)
