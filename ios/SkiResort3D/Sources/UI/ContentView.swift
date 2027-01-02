@@ -109,9 +109,14 @@ struct ContentView: View {
         viewModel.catalog.resorts.first(where: { $0.id == id })?.localizedName(for: lang) ?? id
     }
 
-    /// Opaque tab bar (DESIGN 5.10): surface background, 1 pt border line on top, accent when selected,
+    /// iOS 26 and later: the system's Liquid Glass tab bar, which a custom background would cover.
+    /// Before that, an opaque tab bar (DESIGN 5.10): surface background, 1 pt border line on top, accent when selected,
     /// text2 otherwise, 11 pt semibold labels. Set once for standard and scroll-edge, in all three layouts.
     private static let tabBarAppearanceConfigured: Void = {
+        if #available(iOS 26.0, *) {
+            UITabBar.appearance().tintColor = GS.UIPalette.accent
+            return
+        }
         let appearance = UITabBarAppearance()
         appearance.configureWithOpaqueBackground()
         appearance.backgroundColor = GS.UIPalette.surface
@@ -132,11 +137,17 @@ struct ContentView: View {
     }()
 }
 
+/// Does nothing on iOS 26 and later, where the tab bar is glass.
 private struct OpaqueTabBar: ViewModifier {
+    @ViewBuilder
     func body(content: Content) -> some View {
-        content
-            .toolbarBackground(GS.Color.surface, for: .tabBar)
-            .toolbarBackground(.visible, for: .tabBar)
+        if #available(iOS 26.0, *) {
+            content
+        } else {
+            content
+                .toolbarBackground(GS.Color.surface, for: .tabBar)
+                .toolbarBackground(.visible, for: .tabBar)
+        }
     }
 }
 
