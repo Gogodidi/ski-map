@@ -40,7 +40,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Ski Map uses the camera for the AR Peak Finder overlay and scanning team invite QR codes.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>While you record a day with your team, Ski Map uses Bluetooth to find teammates nearby when there is no signal.</string>
+	<string>Ski Map uses Bluetooth Low Energy to keep in touch with nearby teammates via the offline BLE Safety Rope.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Ski Map accesses your photo library when attaching media to Relive video projects.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
@@ -57,9 +57,9 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>
+		<string>remote-notification</string>
 		<string>bluetooth-central</string>
 		<string>bluetooth-peripheral</string>
-		<string>remote-notification</string>
 	</array>
 	<key>UILaunchScreen</key>
 	<dict/>
