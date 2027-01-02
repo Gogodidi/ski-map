@@ -120,6 +120,13 @@ class TripStore(
         }
     }
 
+    /** What changed of a day and of where I stay that night. */
+    suspend fun saveDay(id: String, date: String, before: TripDay, day: TripDay, night: TripPlace?) {
+        // The night first: it can be sent twice, while the day would then count as changed by someone else.
+        if (night != trip(id)?.me?.stays?.get(date)) saveLodging(id, night, date)
+        if (day != before) saveDay(id, date, day)
+    }
+
     /** @param date null for the whole trip, otherwise only that night. */
     suspend fun saveLodging(id: String, place: TripPlace?, date: String? = null) = update(id) {
         val me = it.me ?: throw TeamApiException(TeamProblem.NOT_MEMBER)

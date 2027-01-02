@@ -403,7 +403,6 @@ fun DayDialog(
     t: TripStrings,
     onDismiss: () -> Unit,
     onLodging: () -> Unit,
-    onClearLodging: () -> Unit,
     onSave: () -> Unit,
 ) {
     val date = draft.date
@@ -411,8 +410,7 @@ fun DayDialog(
     val route = draft.route
     var choosing by remember { mutableStateOf(false) }
     val author = trip.members.firstOrNull { it.id == before.by }?.name
-    val stay = trip.me?.stayOn(date)
-    val other = trip.me?.stays?.containsKey(date.toString()) == true
+    val stay = draft.night ?: trip.me?.stay
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.imePadding(),
@@ -457,7 +455,7 @@ fun DayDialog(
                     Text(t.tonight, fontSize = 13.sp, color = AlpineMuted)
                     Text(stay?.name ?: t.noLodging, fontSize = 16.sp, color = AlpineInk)
                     TextButton(contentPadding = PaddingValues(0.dp), onClick = onLodging, enabled = !busy) { Text(t.otherLodgingTonight, fontWeight = FontWeight.Bold) }
-                    if (other) TextButton(contentPadding = PaddingValues(0.dp), onClick = onClearLodging, enabled = !busy) { Text(t.sameLodging) }
+                    if (draft.night != null) TextButton(contentPadding = PaddingValues(0.dp), onClick = { onChange(draft.copy(night = null)) }, enabled = !busy) { Text(t.sameLodging) }
                 }
             }
         },
