@@ -98,7 +98,8 @@ fun RecordsScreen(
     routes: List<RouteEntity>,
     activeRecording: ActiveRecordingState,
     unfinishedTrack: TrackEntity?,
-    defaultActivityType: String,
+    selectedActivity: String,
+    onActivitySelected: (String) -> Unit,
     recordingIntervalSec: Int,
     unitSystem: UnitSystem,
     strings: AppStrings,
@@ -119,7 +120,6 @@ fun RecordsScreen(
     onDeleteRoute: (RouteEntity) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var selectedMode by remember(defaultActivityType) { mutableStateOf(defaultActivityType) }
     var subTab by remember { mutableIntStateOf(0) } // 0 = Tracks, 1 = Routes
     val days = remember(tracks) { groupByDay(tracks) }
     val context = LocalContext.current
@@ -289,14 +289,14 @@ fun RecordsScreen(
                 item(key = "recording_card") {
                     RecordingControlCard(
                         activeRecording = activeRecording,
-                        selectedMode = selectedMode,
+                        selectedMode = selectedActivity,
                         recordingIntervalSec = recordingIntervalSec,
                         unitSystem = unitSystem,
                         strings = strings,
                         rides = rideStringsFor(localeCode),
-                        onModeSelected = { selectedMode = it },
+                        onModeSelected = onActivitySelected,
                         sharingNote = sharingNote,
-                        onStart = { onStartRecording(selectedMode) },
+                        onStart = { onStartRecording(selectedActivity) },
                         onPause = onPauseRecording,
                         onResume = onResumeRecording,
                         onStop = onStopRecording,
