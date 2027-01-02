@@ -87,6 +87,9 @@ enum class SosDelivery {
     SENDING,
     WITHOUT_POSITION,
     DELIVERED,
+    /** Taken back here, but the service may not know it yet. */
+    ENDING,
+    ENDED,
 }
 
 /** What a teammate's phone last said over Bluetooth. */

@@ -55,6 +55,7 @@ struct TripsView: View {
         }
         .onChange(of: model.invitation) { showInvitation($0) }
         .onAppear { showInvitation(model.invitation) }
+        .task { await model.takeOverMapStays() }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             while !Task.isCancelled {

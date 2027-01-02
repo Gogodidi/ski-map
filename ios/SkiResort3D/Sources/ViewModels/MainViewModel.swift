@@ -70,6 +70,8 @@ final class MainViewModel: ObservableObject {
     @Published var importErrorMessage: String?
     /// Title of the record that already holds the file someone imported again.
     @Published var alreadyImportedTitle: String?
+    /// Whether that record got the parts it lacked.
+    private(set) var alreadyImportedGotMore = false
     @Published var showReliveMediaPicker = false
     @Published var showTeamProfile = false
     /// Name and avatar are asked for before anything else, once. The rest of the app opens after it.
@@ -138,8 +140,12 @@ final class MainViewModel: ObservableObject {
         self.packDownloadManager = PackDownloadManager(repository: packRepository)
         self.updateManager = AppUpdateManager()
         self.database = database
-        self.garmin = GarminConnect(importer: GarminImporter(database: database, repository: packRepository))
-        self.locationManager = LocationRecordingManager(database: database, packRepository: packRepository)
+        let locationManager = LocationRecordingManager(database: database, packRepository: packRepository)
+        self.locationManager = locationManager
+        self.garmin = GarminConnect(importer: GarminImporter(
+            database: database, repository: packRepository,
+            recordingSince: { [weak locationManager] in locationManager?.activeTrack?.startTimeMs }
+        ))
         self.liveActivity = RecordingLiveActivity(location: self.locationManager, settings: self.settingsStore)
         self.webViewPool = WebViewPool()
         self.watchSessionManager = WatchSessionManager()
@@ -675,9 +681,19 @@ final class MainViewModel: ObservableObject {
                 where !track.isRecording && track.pointCount == imported.points.count {
                     let saved = await database.fetchPoints(trackId: track.id)
                     if TrackFileImporter.isSameRoute(saved, imported.points) {
+                        alreadyImportedGotMore = false
                         alreadyImportedTitle = track.title
                         return
                     }
+                }
+                // The same skiing from another app or a watch.
+                let sameTime = imported.hasTimes
+                    ? await GarminImporter.fillIn(imported.points, database: database, repository: packRepository) : []
+                if let record = sameTime.first(where: \.gotMore) ?? sameTime.first {
+                    alreadyImportedGotMore = record.gotMore
+                    alreadyImportedTitle = record.track.title
+                    await loadTracks()
+                    return
                 }
                 await database.insertTrack(imported.track, points: imported.points, segments: imported.segments)
                 await loadTracks()
@@ -951,12 +967,15 @@ final class MainViewModel: ObservableObject {
 
     func stopRecording() async {
         _ = await locationManager.stopRecording()
+        await GarminImporter.joinWatchDays(database: database, repository: packRepository)
         await loadTracks()
+        garmin.recordingEnded()
     }
 
     /// Splits a ski day into runs and lifts, and saves the corrected totals when they changed.
     func analyzeDay(track: TrackRecord, points: [TrackPoint]) async {
-        if dayAnalysis?.trackId == track.id { return }
+        // The watch can have filled in what was missing since.
+        if let known = dayAnalysis, known.trackId == track.id, known.points.count == points.count { return }
         let repository = packRepository
         let (computed, turns) = await Task.detached(priority: .userInitiated) {
             let computed = TrackAnalysisService.compute(track: track, points: points, repository: repository)

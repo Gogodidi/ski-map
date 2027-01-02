@@ -15,6 +15,8 @@ data class ParsedTrackFile(
     val title: String?,
     val activityTypeHint: String?, // "ski" | "hike" | null
     val points: List<TrackPointEntity>,
+    /** False when the file had none and the importer made them up. They say nothing about when this was. */
+    val hasTimes: Boolean = true,
 )
 
 /**
@@ -106,7 +108,8 @@ object TrackFileImporter {
 
         val points = mutableListOf<TrackPointEntity>()
         val trkSegs = doc.getElementsByTagName("trkseg")
-        var fallbackEpoch = System.currentTimeMillis() - 600_000L
+        val madeUpStart = System.currentTimeMillis() - 600_000L
+        var fallbackEpoch = madeUpStart
 
         if (trkSegs.length > 0) {
             for (s in 0 until trkSegs.length) {
@@ -156,7 +159,7 @@ object TrackFileImporter {
             }
         }
 
-        return ParsedTrackFile(title = title, activityTypeHint = typeHint, points = points.sortedBy { it.timestampMs })
+        return ParsedTrackFile(title = title, activityTypeHint = typeHint, points = points.sortedBy { it.timestampMs }, hasTimes = points.firstOrNull()?.timestampMs != madeUpStart)
     }
 
     fun parseTcx(input: InputStream, trackId: String = "imported"): ParsedTrackFile {
@@ -178,7 +181,8 @@ object TrackFileImporter {
 
         val points = mutableListOf<TrackPointEntity>()
         val tpNodes = doc.getElementsByTagName("Trackpoint")
-        var fallbackEpoch = System.currentTimeMillis() - 600_000L
+        val madeUpStart = System.currentTimeMillis() - 600_000L
+        var fallbackEpoch = madeUpStart
 
         for (i in 0 until tpNodes.length) {
             val tp = tpNodes.item(i) as? Element ?: continue
@@ -197,7 +201,7 @@ object TrackFileImporter {
             )
         }
 
-        return ParsedTrackFile(title = null, activityTypeHint = typeHint, points = points.sortedBy { it.timestampMs })
+        return ParsedTrackFile(title = null, activityTypeHint = typeHint, points = points.sortedBy { it.timestampMs }, hasTimes = points.firstOrNull()?.timestampMs != madeUpStart)
     }
 
     private data class FitFieldDef(val num: Int, val size: Int, val baseType: Int)

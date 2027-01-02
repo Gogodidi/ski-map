@@ -351,7 +351,7 @@ fun InvitationDialog(
                 Column {
                     Text(resort?.displayName(localeCode) ?: trip.resort, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = AlpineInk)
                     Text(
-                        "${datesLabel(LocalDate.parse(trip.start), LocalDate.parse(trip.end), localeCode)}  ·  ${t.joinedPeople(invitation.invite.members)}",
+                        "${datesLabel(LocalDate.parse(trip.start), LocalDate.parse(trip.end), localeCode).datesWhole()}  ·  ${t.joinedPeople(invitation.invite.members)}",
                         fontSize = 15.sp,
                         color = AlpineMuted,
                     )

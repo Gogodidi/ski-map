@@ -202,7 +202,9 @@ fun SosSheet(
 
             val teamSosNotice = when {
                 teamSos == true -> ropeStrings.sosOn to ropeStrings.sosProgress(teamSosDelivery)
-                teamSos == false && endedTeamSos -> ropeStrings.sosEndedByMe to ropeStrings.sosEndedByMeBody
+                teamSos == false && endedTeamSos && teamSosDelivery == SosDelivery.ENDED ->
+                    ropeStrings.sosEndedByMe to ropeStrings.sosEndedByMeBody
+                teamSos == false && endedTeamSos -> ropeStrings.sosEnding to ropeStrings.sosEndingBody
                 else -> null
             }
             // Only the short line stays above the part that scrolls: with the largest text the rest would push

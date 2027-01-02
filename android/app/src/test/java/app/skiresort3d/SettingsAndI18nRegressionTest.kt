@@ -2,6 +2,7 @@ package app.skiresort3d
 
 import app.skiresort3d.data.model.AppLocale
 import app.skiresort3d.data.model.AppSettings
+import app.skiresort3d.data.model.RecordingActivity
 import app.skiresort3d.data.model.UnitSystem
 import app.skiresort3d.ui.i18n.appStringsFor
 import org.junit.Assert.assertEquals
@@ -46,6 +47,15 @@ class SettingsAndI18nRegressionTest {
         assertEquals(1, defaults.recordingIntervalSec)
         assertEquals(50, defaults.offRouteThresholdM)
         assertTrue(defaults.keepScreenOnNav)
+        assertEquals("ski", defaults.recordingActivity)
+    }
+
+    @Test
+    fun recordingActivityKeepsTheLastChoiceAndDefaultsToSkiing() {
+        assertEquals("hike", RecordingActivity.fromStorage("hike"))
+        assertEquals("ski", RecordingActivity.fromStorage("ski"))
+        assertEquals("ski", RecordingActivity.fromStorage(null))
+        assertEquals("ski", RecordingActivity.fromStorage("bogus"))
     }
 
     @Test

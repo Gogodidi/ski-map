@@ -4,6 +4,9 @@ import android.net.Uri
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.widget.FrameLayout
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -12,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
+import kotlinx.coroutines.delay
 
 class AndroidHostBridge(
     private val onRequestOpenResort: (String, String?) -> Unit,
@@ -185,9 +189,13 @@ class AndroidHostBridge(
     }
 }
 
+// Back closes the keyboard but leaves the page's field focused, and the page can't see the keyboard go.
+private const val LEAVE_FIELD_JS = "document.activeElement?.matches('input, textarea') && document.activeElement.blur()"
+
 /**
  * Lightweight Compose host attaching a persistent WebView from [WebViewPool] without destroying it on dispose.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PooledSkiResortWebView(
     slot: WebSlot,
@@ -274,6 +282,19 @@ fun PooledSkiResortWebView(
                 WebSlot.EXPLORE -> pool.releaseExploreWebView(webView)
                 WebSlot.RESORT -> pool.releaseResortWebView(webView)
             }
+        }
+    }
+
+    val keyboardShown = WindowInsets.isImeVisible
+    val wasShown = remember(webView) { booleanArrayOf(false) }
+    LaunchedEffect(keyboardShown, webView) {
+        if (keyboardShown) {
+            wasShown[0] = true
+        } else if (wasShown[0]) {
+            // Turning the phone hides it for a moment
+            delay(400)
+            wasShown[0] = false
+            webView.evaluateJavascript(LEAVE_FIELD_JS, null)
         }
     }
 

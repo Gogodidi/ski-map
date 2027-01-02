@@ -263,8 +263,9 @@ private struct SosSheetContent: View {
 
     private func teamSosNotice(_ s: AppStrings) -> (title: String, text: String)? {
         if team.isSos { return (s.teamSosOn, s.teamSosProgress(team.sosDelivery)) }
-        if endedTeamSos, team.activeRoom != nil { return (s.teamSosEndedByMe, s.teamSosEndedByMeBody) }
-        return nil
+        guard endedTeamSos, team.activeRoom != nil else { return nil }
+        if team.sosDelivery == .ended { return (s.teamSosEndedByMe, s.teamSosEndedByMeBody) }
+        return (s.teamSosEnding, s.teamSosEndingBody)
     }
 
     /// Says so when the position is two minutes old or more.

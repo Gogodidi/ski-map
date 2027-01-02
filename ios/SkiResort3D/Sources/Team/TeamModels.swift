@@ -112,6 +112,9 @@ enum SosDelivery: Equatable {
     case sending
     case withoutPosition
     case delivered
+    /// Taken back here, but the service may not know it yet.
+    case ending
+    case ended
 }
 
 /// A place where a member of a ski trip stays. `mine` marks the one of the person with this phone.

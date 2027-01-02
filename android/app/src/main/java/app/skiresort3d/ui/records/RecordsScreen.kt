@@ -84,6 +84,7 @@ import app.skiresort3d.ui.theme.BcOrangeBg
 import app.skiresort3d.ui.theme.OfflineGreen
 import app.skiresort3d.ui.theme.OfflineGreenBg
 import app.skiresort3d.ui.theme.OnlineBlueBg
+import app.skiresort3d.ui.theme.listPadding
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -97,7 +98,8 @@ fun RecordsScreen(
     routes: List<RouteEntity>,
     activeRecording: ActiveRecordingState,
     unfinishedTrack: TrackEntity?,
-    defaultActivityType: String,
+    selectedActivity: String,
+    onActivitySelected: (String) -> Unit,
     recordingIntervalSec: Int,
     unitSystem: UnitSystem,
     strings: AppStrings,
@@ -118,7 +120,6 @@ fun RecordsScreen(
     onDeleteRoute: (RouteEntity) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var selectedMode by remember(defaultActivityType) { mutableStateOf(defaultActivityType) }
     var subTab by remember { mutableIntStateOf(0) } // 0 = Tracks, 1 = Routes
     val days = remember(tracks) { groupByDay(tracks) }
     val context = LocalContext.current
@@ -203,7 +204,7 @@ fun RecordsScreen(
         if (subTab == 0) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                contentPadding = listPadding(horizontal = 14.dp, top = 8.dp, bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (unfinishedTrack != null && activeRecording.status == RecordingStatus.IDLE) {
@@ -288,14 +289,14 @@ fun RecordsScreen(
                 item(key = "recording_card") {
                     RecordingControlCard(
                         activeRecording = activeRecording,
-                        selectedMode = selectedMode,
+                        selectedMode = selectedActivity,
                         recordingIntervalSec = recordingIntervalSec,
                         unitSystem = unitSystem,
                         strings = strings,
                         rides = rideStringsFor(localeCode),
-                        onModeSelected = { selectedMode = it },
+                        onModeSelected = onActivitySelected,
                         sharingNote = sharingNote,
-                        onStart = { onStartRecording(selectedMode) },
+                        onStart = { onStartRecording(selectedActivity) },
                         onPause = onPauseRecording,
                         onResume = onResumeRecording,
                         onStop = onStopRecording,
@@ -338,7 +339,7 @@ fun RecordsScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                contentPadding = listPadding(horizontal = 14.dp, top = 8.dp, bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (routes.isEmpty()) {

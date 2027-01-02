@@ -850,6 +850,27 @@ export function forestGridLayout(
   return { spacing: (2 * terrainHalfSpan) / (size - 1), halfSpan: terrainHalfSpan };
 }
 
+/** Half the distance over which the ground under a tree is measured, about half a crown. */
+const TREE_GROUND_STEP = 6;
+
+/** Upward unit normal of the ground at a tree, as signed bytes. */
+export function packGroundNormal(
+  sampler: Pick<TerrainHeightSampler, 'sampleDrawnHeight'>,
+  x: number,
+  z: number,
+  out: Int8Array,
+  offset: number,
+): void {
+  const d = TREE_GROUND_STEP;
+  const nx = (sampler.sampleDrawnHeight(x - d, z) - sampler.sampleDrawnHeight(x + d, z)) / (2 * d);
+  const nz = (sampler.sampleDrawnHeight(x, z - d) - sampler.sampleDrawnHeight(x, z + d)) / (2 * d);
+  const scale = 127 / Math.hypot(nx, 1, nz);
+  out[offset] = Math.round(nx * scale);
+  out[offset + 1] = Math.round(scale);
+  out[offset + 2] = Math.round(nz * scale);
+  out[offset + 3] = 0;
+}
+
 const CONTACT_AO_MAX_DIST = 850;
 const MAX_NEAR_SHADOWS = 40000;
 const LOD_FADE_DURATION_SEC = 0.6;
@@ -1092,6 +1113,7 @@ interface ForestChunk {
   mesh: THREE.Mesh | null;
   posH: Float32Array | null;
   widths: Float32Array | null;
+  normals: Int8Array | null;
   currentLod: number;
 }
 
@@ -1127,6 +1149,7 @@ function createTreeShaderMaterial(
       attribute vec4 aTreePosH;
       attribute vec4 aTreeMeta;
       attribute vec3 aTreeTint;
+      attribute vec4 aTreeNormal;
 
       varying vec2 vUv;
       varying vec2 vAtlasCell;
@@ -1146,11 +1169,24 @@ function createTreeShaderMaterial(
         float lodFade = tier < 0.5 ? 1.0 : smoothstep(stagger, stagger + 0.45, rawFade);
         float lodScale = mix(0.15, 1.0, lodFade);
         float flipX = step(3.14159265, aTreeMeta.y);
-        float relY = (position.y - 0.08) * h * lodScale;
+        float relY = (position.y - 0.03) * h * lodScale;
         vec4 worldRoot = modelMatrix * vec4(aTreePosH.xyz, 1.0);
         vec4 mvPosition = viewMatrix * worldRoot;
-        mvPosition.xy += vec2(position.x * w * lodScale, relY);
+        vec3 offset = vec3(position.x * w * lodScale, relY, 0.0);
+        mvPosition.xyz += offset;
         gl_Position = projectionMatrix * mvPosition;
+
+        // The picture faces the camera, so on a slope part of it lies under the snow and would be
+        // cut off. Keep it where it is on screen, but give each corner the depth of the point on
+        // its line of sight that is clear of the slope. Slopes that face away stay hidden.
+        float eyeDist = length(mvPosition.xyz);
+        vec3 groundNormal = normalize(mat3(viewMatrix) * aTreeNormal.xyz);
+        float facing = -dot(groundNormal, mvPosition.xyz) / eyeDist;
+        float buried = 1.0 + 0.1 * h - dot(groundNormal, offset);
+        float pull = clamp(buried / max(facing, 0.1), 0.0, min(1.5 * max(w, h), 0.5 * eyeDist));
+        pull *= smoothstep(0.0, 0.1, facing);
+        vec4 clearPos = projectionMatrix * vec4(mvPosition.xyz * (1.0 - pull / eyeDist), 1.0);
+        gl_Position.z = clearPos.z / clearPos.w * gl_Position.w;
 
         float cellIdx = floor(aTreeMeta.z + 0.5);
         vUv = vec2(mix(uv.x, 1.0 - uv.x, flipX), uv.y);
@@ -1407,6 +1443,7 @@ export async function createStructuresAndForestRig(
         mesh: null,
         posH: null,
         widths: null,
+        normals: null,
         currentLod: -1,
       });
     }
@@ -1424,6 +1461,7 @@ export async function createStructuresAndForestRig(
     const metaTmp = new Float32Array(maxCells * 4);
     const tintTmp = new Uint8Array(maxCells * 3);
     const widthsTmp = new Float32Array(maxCells);
+    const normalsTmp = new Int8Array(maxCells * 4);
 
     const jitterSpan = spacing * 0.78;
     const fwEdge = Math.min(900, Math.max(320, forestHalfSpan * 0.18));
@@ -1469,7 +1507,7 @@ export async function createStructuresAndForestRig(
               edgeScale = 0.52 + 0.48 * keepProb;
             }
           }
-          const y = sampler.sampleHeight(x, z);
+          const y = sampler.sampleDrawnHeight(x, z);
           if (y > treeline) continue;
 
           const patch = Math.floor(r / patchStep) * patchSize + Math.floor(c / patchStep);
@@ -1493,6 +1531,7 @@ export async function createStructuresAndForestRig(
           tintTmp[t3 + 2] = Math.min(255, Math.round(st.tintB * 128));
 
           widthsTmp[count] = treeW;
+          packGroundNormal(sampler, x, z, normalsTmp, p4);
 
           if (y < minTreeY) minTreeY = y;
           const topY = y + st.h;
@@ -1517,6 +1556,7 @@ export async function createStructuresAndForestRig(
     const meta = metaTmp.slice(0, count * 4);
     const tint = tintTmp.slice(0, count * 3);
     const widths = widthsTmp.slice(0, count);
+    const normals = normalsTmp.slice(0, count * 4);
 
     const geo = new THREE.InstancedBufferGeometry();
     geo.setAttribute('position', baseQuadPos.clone());
@@ -1524,6 +1564,7 @@ export async function createStructuresAndForestRig(
     geo.setAttribute('aTreePosH', new THREE.InstancedBufferAttribute(posH, 4));
     geo.setAttribute('aTreeMeta', new THREE.InstancedBufferAttribute(meta, 4));
     geo.setAttribute('aTreeTint', new THREE.InstancedBufferAttribute(tint, 3, true));
+    geo.setAttribute('aTreeNormal', new THREE.InstancedBufferAttribute(normals, 4, true));
     geo.instanceCount = 0;
 
     const mesh = new THREE.Mesh(geo, treeMat);
@@ -1542,6 +1583,7 @@ export async function createStructuresAndForestRig(
     chunk.mesh = mesh;
     chunk.posH = posH;
     chunk.widths = widths;
+    chunk.normals = normals;
     chunk.currentLod = -1;
   }
 
@@ -1603,14 +1645,16 @@ export async function createStructuresAndForestRig(
       const ch = nearChunks[i];
       const posH = ch.posH;
       const widths = ch.widths;
-      if (!posH || !widths) continue;
+      const normals = ch.normals;
+      if (!posH || !widths || !normals) continue;
       const treeLimit = ch.geo ? ch.geo.instanceCount : ch.n100;
       for (let t = 0; t < treeLimit && shadowCount < MAX_NEAR_SHADOWS; t++) {
         const p4 = t * 4;
         const contactRadius = widths[t] * 1.15;
         const sOff = shadowCount * 16;
         shadowMatArr[sOff] = contactRadius;
-        shadowMatArr[sOff + 1] = 0;
+        // Lay the disc on the slope; a level one would stick out of it on the downhill side.
+        shadowMatArr[sOff + 1] = (-normals[p4] / normals[p4 + 1]) * contactRadius;
         shadowMatArr[sOff + 2] = 0;
         shadowMatArr[sOff + 3] = 0;
         shadowMatArr[sOff + 4] = 0;
@@ -1618,7 +1662,7 @@ export async function createStructuresAndForestRig(
         shadowMatArr[sOff + 6] = 0;
         shadowMatArr[sOff + 7] = 0;
         shadowMatArr[sOff + 8] = 0;
-        shadowMatArr[sOff + 9] = 0;
+        shadowMatArr[sOff + 9] = (-normals[p4 + 2] / normals[p4 + 1]) * contactRadius;
         shadowMatArr[sOff + 10] = contactRadius;
         shadowMatArr[sOff + 11] = 0;
         shadowMatArr[sOff + 12] = posH[p4];
@@ -1747,6 +1791,7 @@ export async function createStructuresAndForestRig(
       ch.n100 = 0;
       ch.posH = null;
       ch.widths = null;
+      ch.normals = null;
       ch.currentLod = -1;
     }
     lastNearShadowKey = '';

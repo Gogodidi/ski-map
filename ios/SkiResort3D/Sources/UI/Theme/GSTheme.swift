@@ -294,6 +294,13 @@ extension View {
         modifier(GSGlass(shape: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)))
     }
 
+    /// Glass for a bar with text that lists scroll under. Glass alone lets a blue button turn the text
+    /// unreadable, so it gets the same share of surface color as the panels on the 3D map (glass.css).
+    func gsBarSurface() -> some View {
+        background(RoundedRectangle(cornerRadius: GS.Radius.md, style: .continuous).fill(GS.Color.surface.opacity(0.74)))
+            .gsOverlaySurface(cornerRadius: GS.Radius.md)
+    }
+
     /// Same as `gsOverlaySurface` but capsule-shaped.
     func gsOverlayCapsule() -> some View {
         modifier(GSGlass(shape: Capsule()))

@@ -73,7 +73,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 private const val MINUTE = 60_000L
-private const val KEEP_MS = 3 * 60 * MINUTE
+private const val KEEP_MS = 60 * MINUTE
 private val MeetupPurple = Color(0xFF6D28D9)
 private val WarnBrown = Color(0xFF92400E)
 
@@ -279,6 +279,9 @@ internal fun MeetupBody(
                 Text(statusOf(p, m, t), fontSize = 14.sp, color = if (p.answer == Meetup.YES) OfflineGreen else AlpineMuted)
             }
         }
+    }
+    if (mine && !state.isWaiting(m.id) && m.people.any { it.id != state.me && it.seen == 0 && it.answer.isEmpty() }) {
+        Text(t.notDeliveredWhy, fontSize = 14.sp, color = AlpineMuted)
     }
     if (!mine) AnswerButtons(m.person(state.me)?.answer.orEmpty(), t) { yes -> actions.answer(m.id, yes) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -336,12 +336,14 @@ final class WebViewPool: NSObject, ObservableObject, WKNavigationDelegate {
         }
     }
 
-    /// Safari does not tell web pages about Reduce Transparency, so the map page hears it from here.
+    /// Safari does not tell web pages about Reduce Transparency, so the map pages hear it from here.
     func pushGlass(reduceTransparency: Bool) {
         let value = reduceTransparency ? "off" : "on"
-        resortWebView?.evaluateJavaScript(
-            "document.documentElement.dataset.glass='\(value)';", completionHandler: nil
-        )
+        for webView in [resortWebView, exploreWebView] {
+            webView?.evaluateJavaScript(
+                "document.documentElement.dataset.glass='\(value)';", completionHandler: nil
+            )
+        }
     }
 
     private func makeWebView(bridge: WebViewBridgeHandler) -> WKWebView {
@@ -377,8 +379,8 @@ final class WebViewPool: NSObject, ObservableObject, WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         if webView === resortWebView {
             WebViewBridgeHandler.pushChromeLayout(resortLayout, to: webView)
-            pushGlass(reduceTransparency: UIAccessibility.isReduceTransparencyEnabled)
         }
+        pushGlass(reduceTransparency: UIAccessibility.isReduceTransparencyEnabled)
         let token = UUID()
         bridgeWaitTokens[ObjectIdentifier(webView)] = token
         pushPendingStateWhenBridgeExists(to: webView, token: token, attemptsLeft: 150)

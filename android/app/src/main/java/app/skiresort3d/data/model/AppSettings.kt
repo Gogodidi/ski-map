@@ -38,6 +38,14 @@ enum class UnitSystem(val storageValue: String) {
     }
 }
 
+/** The activity chosen on the record card. Skiing until the person picks something else. */
+object RecordingActivity {
+    const val SKI = "ski"
+    const val HIKE = "hike"
+
+    fun fromStorage(value: String?): String = if (value == HIKE) HIKE else SKI
+}
+
 data class AppSettings(
     val locale: AppLocale = AppLocale.SYSTEM,
     val unitSystem: UnitSystem = UnitSystem.METRIC,
@@ -49,6 +57,7 @@ data class AppSettings(
     val lastUpdateCheckAtMs: Long = 0L,
     val resortSort: ResortSortMode = ResortSortMode.REGION,
     val recentResortIds: List<String> = emptyList(), // newest first
+    val recordingActivity: String = RecordingActivity.SKI, // last choice on the record card
 ) {
     fun resolvedLocaleCode(): String = locale.resolveLocaleCode()
 }

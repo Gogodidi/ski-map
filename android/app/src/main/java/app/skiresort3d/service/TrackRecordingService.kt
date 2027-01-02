@@ -596,7 +596,7 @@ class TrackRecordingService : Service(), SensorEventListener {
         )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.brand_logo)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(notice.title)
             .setContentText(notice.text)
             // The phone itself keeps the time, so nothing has to wake up for every second.

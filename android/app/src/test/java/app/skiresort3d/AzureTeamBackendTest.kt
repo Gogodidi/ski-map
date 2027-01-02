@@ -337,8 +337,13 @@ class AzureTeamBackendTest {
         b.syncOnce()
         assertEquals(SosDelivery.DELIVERED, b.sosDelivery.value)
         b.setSos(false)
+        api.fail = TeamProblem.OFFLINE
+        b.syncOnce()
+        assertEquals(SosDelivery.ENDING, b.sosDelivery.value)
+        api.fail = null
         b.syncOnce()
         assertEquals("delete", api.calls[api.calls.size - 2])
+        assertEquals(SosDelivery.ENDED, b.sosDelivery.value)
     }
 
     @Test

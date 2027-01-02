@@ -25,6 +25,9 @@ import app.skiresort3d.ui.trips.RankBy
 import app.skiresort3d.ui.trips.RankOver
 import app.skiresort3d.data.trips.savedRoutes
 import app.skiresort3d.data.trips.toJson
+import app.skiresort3d.ui.trips.datesWhole
+import app.skiresort3d.ui.trips.mapStays
+import app.skiresort3d.ui.trips.parsePlace
 import app.skiresort3d.ui.trips.recordsByDay
 import app.skiresort3d.ui.trips.scoresOf
 import app.skiresort3d.ui.trips.standings
@@ -191,6 +194,22 @@ class TripStoreTest {
     }
 
     @Test
+    fun staysOnlyTheMapKnewAreUnderstood() {
+        // As evaluateJavascript hands over an object whose values are texts.
+        val told = """{"paradiski":"{\"id\":\"9\",\"name\":\"Yama\",\"lat\":45.57,\"lon\":6.82}"}"""
+        assertEquals("Yama", parsePlace(mapStays(told)!!["paradiski"])?.name)
+        assertEquals(emptyMap<String, String>(), mapStays("{}"))
+        assertNull("the page could not read its storage", mapStays("null"))
+    }
+
+    @Test
+    fun aDateIsNotBrokenInside() {
+        val whole = "1月31日 – 2月4日".datesWhole()
+        assertEquals("1月31日 – 2月4日", whole.replace("\u2060", ""))
+        whole.split(" – ").forEach { date -> assertEquals(date.replace("\u2060", "").length * 2 - 1, date.length) }
+    }
+
+    @Test
     fun aNewNameIsSentOnce() = runTest {
         val store = store()
         store.join("ABC234")
@@ -233,6 +252,17 @@ class TripStoreTest {
         val record = days.values.single()
         assertEquals(listOf("early", "late"), record.tracks.map { it.id })
         assertEquals(7, record.runs)
+    }
+
+    @Test
+    fun aRideWithoutARunHasNoTopSpeed() = runTest {
+        val trip = store().let { it.trip(it.join("ABC234"))!! }
+        val bus = track("2027-02-14", runs = 0, speed = 78.6, distance = 0.0).copy(id = "bus", skiVerticalDropM = 0.0)
+        assertEquals(0.0, recordsByDay(listOf(bus)).values.single().maxSpeedKmh, 0.0)
+        assertEquals(TripScores(emptyMap(), emptyMap()), scoresOf(trip, listOf(bus), emptyMap(), trip.start))
+        val both = listOf(bus, track("2027-02-14", speed = 50.0))
+        assertEquals(50.0, recordsByDay(both).values.single().maxSpeedKmh, 0.0)
+        assertEquals(50.0, scoresOf(trip, both, emptyMap(), trip.start).days.values.single().speed, 0.0)
     }
 
     @Test

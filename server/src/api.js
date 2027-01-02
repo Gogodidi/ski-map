@@ -494,10 +494,11 @@ export function createApi(store, { clock = Date.now, fetcher, log, senders } = {
     if (parts[0] === 'health' && method === 'GET') return { status: 200, json: { ok: true } };
     if (parts[0] === 'invite' && parts.length === 2 && method === 'GET') return invite(req, parts[1], now);
     if (['family', 'join'].includes(parts[0]) && method === 'GET') return page(parts.join('/')) ?? fail(404, 'not_found');
-    if (parts[0] === 'conditions' && parts[1] === 'paradiski' && parts.length === 2 && method === 'GET') {
+    if (parts[0] === 'conditions' && parts.length === 2 && method === 'GET') {
+      const answer = (await conditions(parts[1])) ?? fail(404, 'not_found');
       return {
         status: 200,
-        bytes: Buffer.from(JSON.stringify(await conditions())),
+        bytes: Buffer.from(JSON.stringify(answer)),
         type: 'application/json',
         // Public, and read by the map inside the apps, which runs on an address of its own
         headers: { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=60' },

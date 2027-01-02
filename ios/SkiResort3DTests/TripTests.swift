@@ -1,3 +1,4 @@
+import WebKit
 import XCTest
 @testable import SkiResort3D
 
@@ -5,6 +6,7 @@ final class MemoryTripStorage: TripStorage {
     var trips: Data?
     var tokens: [String: String] = [:]
     var ownStays: Data?
+    var mapStaysRead = false
     var added: Data?
     var shareScores = true
     var scoresExplained = false
@@ -226,6 +228,11 @@ final class TripStoreTests: XCTestCase {
         XCTAssertEqual(Array(days.keys), [second])
         XCTAssertEqual(days[second]?.tracks.map(\.id), ["early", "late"])
         XCTAssertEqual(days[second]?.runs, 7)
+        // The bus to the resort: no run, no top speed
+        let bus = track("bus", "2027-02-14T08:00:00", runs: 0)
+        XCTAssertEqual(TripDayRecord(tracks: [bus]).maxSpeedKmh, 0)
+        XCTAssertEqual(DayScore(TripDayRecord(tracks: [bus])).speed, 0)
+        XCTAssertEqual(TripDayRecord(tracks: [bus, track("run", "2027-02-14T09:00:00")]).maxSpeedKmh, 50)
     }
 
     func testTotalsAreSharedOnceExplainedUntilTurnedOffAndOnlySentWhenTheyChange() async throws {
@@ -390,6 +397,44 @@ final class TripStoreTests: XCTestCase {
         while model.isBusy { await Task.yield() }
         XCTAssertTrue(api.stays.isEmpty)
         XCTAssertEqual(api.days["2027-02-14"]?.note, "Meet 9am")
+    }
+
+    func testStaysOnlyTheMapKnewAreTakenOverOnce() async {
+        let team = LiveTeamBackend(api: TeamApiClient(), storage: NoTeamStorage(), runsLoop: false)
+        let model = TripsModel(team: team, api: api, storage: storage)
+        let yama = #"{"id":"9","name":"Yama","lat":45.57,"lon":6.82}"#
+        await model.takeOverMapStays { nil }
+        XCTAssertFalse(storage.mapStaysRead, "tried again the next time")
+        model.ownStayChanged(resortId: "niseko-united", json: #"{"id":"3","name":"Newer","lat":42.8,"lon":140.7}"#)
+        await model.takeOverMapStays { ["paradiski": yama, "niseko-united": yama] }
+        XCTAssertEqual(model.ownStays["paradiski"]?.name, "Yama")
+        XCTAssertEqual(model.ownStays["niseko-united"]?.name, "Newer")
+        model.ownStayChanged(resortId: "paradiski", json: "")
+        await model.takeOverMapStays { ["paradiski": yama] }
+        XCTAssertNil(model.ownStays["paradiski"], "a stay that was removed does not come back")
+    }
+
+    func testTheMapsStorageCanBeReadWithoutTheMap() async throws {
+        let config = WKWebViewConfiguration()
+        config.setURLSchemeHandler(AssetSchemeHandler(), forURLScheme: PackRepository.assetScheme)
+        let map = WKWebView(frame: .zero, configuration: config)
+        map.load(URLRequest(url: PackRepository.buildWebAssetURL(view: .resort, resortId: "test-resort")))
+        // On a busy GitHub Mac, WebKit alone has taken 87 s to start.
+        for _ in 0..<1800 {
+            let state = try? await map.evaluateJavaScript("location.host + document.readyState") as? String
+            if state == "appcomplete" { break }
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+        let key = "ski3d.stay.v1.test-resort"
+        _ = try await map.evaluateJavaScript("localStorage.setItem('\(key)', 'here'); true")
+        var found: String?
+        // Another page sees a change a moment later.
+        for _ in 0..<20 where found == nil {
+            found = await MapStayReader.read()?["test-resort"]
+            try await Task.sleep(nanoseconds: 200_000_000)
+        }
+        _ = try await map.evaluateJavaScript("localStorage.removeItem('\(key)'); true")
+        XCTAssertEqual(found, "here")
     }
 
     func testATripBecomesTheTeamWithoutSharingAnything() async throws {

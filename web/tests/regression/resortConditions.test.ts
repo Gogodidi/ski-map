@@ -104,3 +104,52 @@ describe('resort conditions', () => {
     expect(Math.abs(Date.now() - 60_000 - read[0].at!)).toBeLessThan(1000);
   });
 });
+
+describe('names of the Japanese resorts', () => {
+  const lift = (name: string, status: ConditionItem['status'], extra: Partial<ConditionItem> = {}): ConditionItem => ({
+    kind: 'lift',
+    name,
+    status,
+    ...extra,
+  });
+  const at = { lat: 36.7, lon: 137.8 };
+  const japan = (labels: ReturnType<typeof label>[], sources: ConditionSource[]) => matchConditions(labels, sources, NOW, 'hakuba-happo-one');
+
+  it('sees through the ways of writing one name', () => {
+    for (const [mine, theirs] of [
+      ['国際第１ペア', '国際第1ペアリフト'],
+      ['名木山第2ペアリフトA線', '名木山第2ペア'],
+      ['第一ペアリフト', '第1ペアリフト'],
+      ['鐘の鳴る丘スカイライナーII', '鐘の鳴る丘スカイライナーⅡ'],
+      ['5 温泉第１ペア', '温泉第１ペア'],
+      ['エースゴンドラ', 'エースゴンドラ(10人乗り)'],
+      ['から松ゲレンデ', 'カラ松ゲレンデ'],
+      ['朝里第1ーA', '朝里第１-Ａ'],
+    ]) {
+      expect(nameKey(mine), mine).toBe(nameKey(theirs));
+    }
+    expect(nameKey('第1ペアリフト')).not.toBe(nameKey('第2ペアリフト'));
+    expect(nameKey('第1ペアリフト')).not.toBe(nameKey('第1クワッドリフト'));
+    // A name of only common words must not match everything
+    expect(nameKey('コース')).not.toBe('');
+  });
+
+  it('joins the two halves of a run, and says nothing about names that the website lacks', () => {
+    const own = source('happo', [
+      { kind: 'run', name: '国体コース（上部）', status: 'closed' },
+      { kind: 'run', name: '国体コース（下部）', status: 'open' },
+    ]);
+    const found = japan([label('国体コース', 2, at), label('裏黒', 3, at)], [own]);
+    expect(found['国体コース-2'].status).toBe('part');
+    expect(found['裏黒-3']).toMatchObject({ status: 'unknown', source: { id: 'happo' } });
+  });
+
+  it('prefers the resort of the map, and tells which neighbour answered', () => {
+    const own = source('happo', [lift('第1ペア', 'closed', { from: '08:30', to: '16:30' })]);
+    const next = source('goryu', [lift('第1ペア', 'open'), lift('五竜テレキャビン', 'open')]);
+    const found = japan([label('第1ペア', 0, at, 'lift'), label('五竜テレキャビン', 0, at, 'lift')], [own, next]);
+    // NOW is 19:00 in Japan: the hours are over
+    expect(found['第1ペア-0']).toMatchObject({ status: 'closed', over: true, source: { id: 'happo' } });
+    expect(found['五竜テレキャビン-0']).toMatchObject({ status: 'open', source: { id: 'goryu' } });
+  });
+});

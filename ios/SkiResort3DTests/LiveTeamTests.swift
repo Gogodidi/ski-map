@@ -313,6 +313,14 @@ final class LiveTeamTests: XCTestCase {
         api.myLocation = api.friendLocation
         await team.syncOnce()
         XCTAssertEqual(team.sosDelivery, .delivered)
+        team.setSos(false)
+        api.error = .offline
+        await team.syncOnce()
+        XCTAssertEqual(team.sosDelivery, .ending)
+        api.error = nil
+        api.mySos = false
+        await team.syncOnce()
+        XCTAssertEqual(team.sosDelivery, .ended)
     }
 
     func testTheLastWordCountsWhicheverWayItCame() async {
