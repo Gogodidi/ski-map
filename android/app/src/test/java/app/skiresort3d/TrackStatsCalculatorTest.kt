@@ -65,6 +65,42 @@ class TrackStatsCalculatorTest {
         assertTrue("Expected max speed ~36 km/h, got ${u.maxSpeedKmh}", u.maxSpeedKmh >= 34.0)
     }
 
+    /** One run of 90 seconds, paused twice on the way down; then no signal for 40 seconds. */
+    @Test
+    fun savedTimesLeaveOutThePausesButNotLostSignal() {
+        var t = 1_700_000_000_000L
+        val pts = (0..90).map { i ->
+            t += when (i) {
+                0 -> 0L
+                30 -> 28_000L
+                60 -> 600_000L
+                90 -> 40_000L
+                else -> 1_000L
+            }
+            TrackPointEntity(
+                trackId = "t", timestampMs = t, lat = 42.86 - i * 0.00009, lon = 140.67, rawEleM = 1000.0 - i * 3, speedMps = 10.0,
+                isPauseResumeBreak = i == 30 || i == 60,
+            )
+        }
+        fun stats(type: String) = TrackStatsCalculator.compute(
+            TrackEntity(id = "t", title = "", activityType = type, source = "recorded", startedAtMs = pts.first().timestampMs), pts,
+        )
+        val ski = stats("ski")
+        assertEquals(127L, ski.updatedTrack.durationSec)
+        val run = ski.analysis!!.runs.single()
+        assertEquals(127L, run.durationSec)
+        assertEquals(87L, run.movingSec)
+        assertEquals(36.0, ski.updatedTrack.avgSpeedKmh, 3.0)
+        assertEquals(127L, stats("hike").updatedTrack.durationSec)
+
+        // Ended during the first and the second pause: nothing came after it.
+        assertEquals(29L, TrackStatsCalculator.compute(ski.updatedTrack, pts.take(30)).updatedTrack.durationSec)
+        assertEquals(58L, TrackStatsCalculator.compute(ski.updatedTrack, pts.take(60)).updatedTrack.durationSec)
+        // Saved with the pauses by an older version: right again as soon as it is opened and counted again.
+        val old = ski.updatedTrack.copy(durationSec = 755L)
+        assertEquals(ski.updatedTrack, TrackStatsCalculator.compute(old, pts).updatedTrack)
+    }
+
     @Test
     fun hikeModeApplies3mHysteresisAndComputesAscentDescent() {
         val baseTime = 1_700_000_000_000L
