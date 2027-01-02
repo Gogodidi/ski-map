@@ -24,6 +24,10 @@ struct TrackRecord: Identifiable, Codable, Equatable {
     var minEleM: Double?
     var maxEleM: Double?
     var demCorrected: Bool
+
+    /// Average speed to show. The distance follows the slope, the top speed is over flat ground, so an even run
+    /// could show an average above its top speed. `avgSpeedKmh` stays as it is: the leaderboard gets the skiing time from it.
+    var shownAvgSpeedKmh: Double { min(avgSpeedKmh, maxSpeedKmh) }
 }
 
 struct TrackPoint: Identifiable, Codable, Equatable {

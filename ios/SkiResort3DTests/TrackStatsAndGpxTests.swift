@@ -57,6 +57,24 @@ final class TrackStatsAndGpxTests: XCTestCase {
         XCTAssertGreaterThan(result.updatedTrack.totalDistanceM, 500.0)
     }
 
+    /// An imported file without speeds, skied evenly down a steep slope.
+    func testAverageSpeedIsNeverShownAboveTheTopSpeed() throws {
+        let points = (0...60).map { i in
+            TrackPoint(
+                id: 0, trackId: "t1", seq: i, timestampMs: 1_700_000_000_000 + Int64(i) * 1000, lat: 42.86 - Double(i) * 0.00009, lon: 140.67,
+                rawGpsEleM: 1000 - Double(i) * 4, baroRelEleM: nil, speedMps: nil, accuracyM: nil, isPauseResumeBreak: false
+            )
+        }
+        let result = TrackStatsCalculator.compute(track: makeTrack(type: "ski"), points: points)
+        let day = result.updatedTrack
+        let run = try XCTUnwrap(result.analysis?.runs.first)
+        XCTAssertEqual(day.maxSpeedKmh, 36, accuracy: 0.5)
+        XCTAssertLessThanOrEqual(day.shownAvgSpeedKmh, day.maxSpeedKmh)
+        XCTAssertLessThanOrEqual(run.avgSpeedKmh, run.maxSpeedKmh)
+        // The leaderboard still gets the time that was skied.
+        XCTAssertEqual(day.skiDescentDistanceM * 3.6 / day.avgSpeedKmh, Double(run.movingSec), accuracy: 1)
+    }
+
     /// One run of 90 seconds, paused twice on the way down; then no signal for 40 seconds.
     func testSavedTimesLeaveOutThePausesButNotLostSignal() throws {
         var t: Int64 = 1_700_000_000_000

@@ -2,8 +2,10 @@ package app.skiresort3d
 
 import app.skiresort3d.data.db.TrackEntity
 import app.skiresort3d.data.db.TrackPointEntity
+import app.skiresort3d.data.tracking.RecordedEdges
 import app.skiresort3d.data.tracking.TrackStatsCalculator
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -99,6 +101,55 @@ class TrackStatsCalculatorTest {
         // Saved with the pauses by an older version: right again as soon as it is opened and counted again.
         val old = ski.updatedTrack.copy(durationSec = 755L)
         assertEquals(ski.updatedTrack, TrackStatsCalculator.compute(old, pts).updatedTrack)
+    }
+
+    /** 90 s of recording by the clock: the first position after 5 s, a pause of a minute, then 4 s without one. */
+    @Test
+    fun savedTimeMatchesTheClockAroundStartPauseAndStop() {
+        fun point(sec: Int, step: Int, isBreak: Boolean = false) = TrackPointEntity(
+            trackId = "t", timestampMs = 1_700_000_000_000L + sec * 1000L, lat = 42.86 - step * 0.00009, lon = 140.67,
+            rawEleM = 1000.0 - step * 3, speedMps = 10.0, isPauseResumeBreak = isBreak,
+        )
+        val before = (5..38).map { point(it, it) }
+        val after = (104..147).map { point(it, it - 60, isBreak = it == 104) }
+        fun withEdges(pts: List<TrackPointEntity>, waitedMs: Long, sinceMs: Long): List<TrackPointEntity> =
+            listOfNotNull(RecordedEdges.start(pts.first(), waitedMs)) + pts.first().copy(isPauseResumeBreak = false) +
+                pts.drop(1) + listOfNotNull(RecordedEdges.end(pts.last(), sinceMs))
+
+        val track = TrackEntity(id = "t", title = "", activityType = "ski", source = "recorded", startedAtMs = 1_700_000_000_000L)
+        val without = TrackStatsCalculator.compute(track, before + after).updatedTrack
+        val edges = withEdges(before, 5_000L, 2_000L) + withEdges(after, 4_000L, 3_000L)
+        val with = TrackStatsCalculator.compute(track, edges).updatedTrack
+        assertEquals(33L + 43L, without.durationSec)
+        assertEquals(40L + 50L, with.durationSec)
+        // Only the smoothed altitude settles a little further.
+        assertEquals(without.totalDistanceM, with.totalDistanceM, 10.0)
+        assertEquals(without.skiRunCount, with.skiRunCount)
+        assertEquals(without.maxSpeedKmh, with.maxSpeedKmh, 0.01)
+        // The pause is marked once, where it ended.
+        assertEquals(listOf(100_000L), edges.filter { it.isPauseResumeBreak }.map { it.timestampMs - 1_700_000_000_000L })
+        // Positions that arrive at once need no point of their own.
+        assertNull(RecordedEdges.start(before.first(), 300L))
+        assertNull(RecordedEdges.start(before.first(), -2_000L))
+        assertNull(RecordedEdges.end(before.last(), 300L))
+    }
+
+    /** An imported file without speeds, skied evenly down a steep slope. */
+    @Test
+    fun averageSpeedIsNeverShownAboveTheTopSpeed() {
+        val pts = (0..60).map { i ->
+            TrackPointEntity(trackId = "t", timestampMs = 1_700_000_000_000L + i * 1000L, lat = 42.86 - i * 0.00009, lon = 140.67, rawEleM = 1000.0 - i * 4)
+        }
+        val result = TrackStatsCalculator.compute(
+            TrackEntity(id = "t", title = "", activityType = "ski", source = "imported", startedAtMs = pts.first().timestampMs), pts,
+        )
+        val day = result.updatedTrack
+        val run = result.analysis!!.runs.single()
+        assertEquals(36.0, day.maxSpeedKmh, 0.5)
+        assertTrue(day.shownAvgSpeedKmh <= day.maxSpeedKmh)
+        assertTrue(run.avgSpeedKmh <= run.maxSpeedKmh)
+        // The leaderboard still gets the time that was skied.
+        assertEquals(run.movingSec.toDouble(), day.skiDescentDistanceM * 3.6 / day.avgSpeedKmh, 1.0)
     }
 
     @Test

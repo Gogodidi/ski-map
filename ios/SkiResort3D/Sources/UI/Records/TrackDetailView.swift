@@ -93,7 +93,7 @@ private struct TrackDetailContent: View {
                             strings: s,
                             languageCode: lang,
                             elevationRangeM: track.minEleM.flatMap { minE in track.maxEleM.map { (minE, $0) } },
-                            avgSpeedKmh: track.avgSpeedKmh,
+                            avgSpeedKmh: track.shownAvgSpeedKmh,
                             sideBySide: landscape && !isPad
                         )
                     }
@@ -216,7 +216,7 @@ private struct TrackDetailContent: View {
             tiles.append((s.descent, UnitFormatter.formatElevation(track.hikeDescentM, units: units)))
         }
         tiles.append((s.maxSpeed, UnitFormatter.formatSpeed(track.maxSpeedKmh, units: units)))
-        tiles.append((s.avgSpeed, UnitFormatter.formatSpeed(track.avgSpeedKmh, units: units)))
+        tiles.append((s.avgSpeed, UnitFormatter.formatSpeed(track.shownAvgSpeedKmh, units: units)))
 
         let grid = Array(repeating: GridItem(.flexible(), spacing: GS.Space.s8, alignment: .top), count: columns)
         return LazyVGrid(columns: grid, alignment: .leading, spacing: GS.Space.s8) {

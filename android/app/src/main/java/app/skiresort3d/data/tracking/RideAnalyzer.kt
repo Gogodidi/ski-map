@@ -180,7 +180,8 @@ object RideAnalyzer {
                 durationSec = TrackStatsCalculator.recordedSec(points, f.start, f.end),
                 movingSec = moving.toLong(),
                 maxSpeedKmh = maxSpeed * 3.6,
-                avgSpeedKmh = if (moving > 0) movingDist / moving * 3.6 else 0.0,
+                // The distance follows the slope, the top speed is over flat ground: on a steep, even run the average would come out higher.
+                avgSpeedKmh = if (moving > 0) minOf(movingDist / moving, maxSpeed) * 3.6 else 0.0,
                 startEleM = eles[f.start],
                 endEleM = eles[f.end],
                 avgSlopeDeg = if (isRun && flat > 0) atan(down / flat) * 180.0 / PI else null,

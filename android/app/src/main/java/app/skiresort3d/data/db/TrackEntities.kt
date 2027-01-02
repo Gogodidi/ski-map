@@ -32,7 +32,13 @@ data class TrackEntity(
     val maxEleM: Double? = null,
     val demCorrected: Boolean = false,
     val pointCount: Int = 0,
-)
+) {
+    /**
+     * Average speed to show. The distance follows the slope, the top speed is over flat ground, so an even run
+     * could show an average above its top speed. [avgSpeedKmh] stays as it is: the leaderboard gets the skiing time from it.
+     */
+    val shownAvgSpeedKmh: Double get() = minOf(avgSpeedKmh, maxSpeedKmh)
+}
 
 @Entity(
     tableName = "track_points",

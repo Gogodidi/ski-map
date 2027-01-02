@@ -1,6 +1,9 @@
 package app.skiresort3d.ui.records
 
 import android.text.format.DateFormat
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.Layout
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -589,27 +592,66 @@ private fun RecordingControlCard(
                     }
                 }
 
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(
-                        onClick = if (isPaused) onResume else onPause,
-                        modifier = Modifier.weight(1f).height(46.dp),
-                        shape = RoundedCornerShape(12.dp),
-                    ) {
-                        Icon(if (isPaused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, null)
-                        Spacer(modifier = Modifier.size(4.dp))
-                        Text(if (isPaused) strings.resumeBtn else strings.pauseBtn, fontWeight = FontWeight.Bold)
-                    }
-                    Button(
-                        onClick = onStop,
-                        modifier = Modifier.weight(1f).height(46.dp),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626)),
-                    ) {
-                        Icon(Icons.Rounded.Stop, null)
-                        Spacer(modifier = Modifier.size(4.dp))
-                        Text(strings.stopSaveBtn, fontWeight = FontWeight.Bold)
-                    }
-                }
+                RecordingButtons(isPaused, strings, onPauseOrResume = if (isPaused) onResume else onPause, onStop = onStop)
+            }
+        }
+    }
+}
+
+/**
+ * Pause and stop of a running recording. Side by side while both names fit whole, otherwise stacked.
+ * Keep in step with ios/.../UI/RecordingButtons.swift.
+ */
+@Composable
+internal fun RecordingButtons(isPaused: Boolean, strings: AppStrings, onPauseOrResume: () -> Unit, onStop: () -> Unit) {
+    val padding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+    Layout(
+        modifier = Modifier.fillMaxWidth(),
+        content = {
+            OutlinedButton(
+                onClick = onPauseOrResume,
+                modifier = Modifier.heightIn(min = 46.dp),
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = padding,
+            ) {
+                Icon(if (isPaused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, null)
+                Spacer(modifier = Modifier.size(4.dp))
+                Text(if (isPaused) strings.resumeBtn else strings.pauseBtn, fontWeight = FontWeight.Bold)
+            }
+            Button(
+                onClick = onStop,
+                modifier = Modifier.heightIn(min = 46.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626)),
+                contentPadding = padding,
+            ) {
+                Icon(Icons.Rounded.Stop, null)
+                Spacer(modifier = Modifier.size(4.dp))
+                Text(strings.stopSaveBtn, fontWeight = FontWeight.Bold)
+            }
+        },
+    ) { (pause, stop), limits ->
+        val gap = 10.dp.roundToPx()
+        val width = limits.maxWidth
+        val stopNeeds = stop.maxIntrinsicWidth(Constraints.Infinity)
+        val pauseNeeds = pause.maxIntrinsicWidth(Constraints.Infinity)
+        fun exactly(w: Int) = Constraints(minWidth = w, maxWidth = w)
+        if (pauseNeeds + gap + stopNeeds <= width) {
+            // Equal halves, unless one name needs more than that.
+            val stopWidth = ((width - gap) / 2).coerceIn(stopNeeds, width - gap - pauseNeeds)
+            val height = maxOf(pause.maxIntrinsicHeight(width), stop.maxIntrinsicHeight(width))
+            val right = stop.measure(exactly(stopWidth).copy(minHeight = height))
+            val left = pause.measure(exactly(width - gap - stopWidth).copy(minHeight = height))
+            layout(width, maxOf(left.height, right.height)) {
+                left.placeRelative(0, 0)
+                right.placeRelative(width - stopWidth, 0)
+            }
+        } else {
+            val top = pause.measure(exactly(width))
+            val bottom = stop.measure(exactly(width))
+            layout(width, top.height + gap + bottom.height) {
+                top.placeRelative(0, 0)
+                bottom.placeRelative(0, top.height + gap)
             }
         }
     }
