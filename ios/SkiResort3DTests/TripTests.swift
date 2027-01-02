@@ -347,7 +347,7 @@ final class TripStoreTests: XCTestCase {
         let model = TripsModel(team: team, api: api, storage: storage)
         var opened: [String] = []
         func look() async {
-            model.lookUp(code: "ABC234", onTrip: { opened.append("trip") }, onTeam: { opened.append("team \($0)") })
+            model.lookUp(code: "ABC234", onTrip: { _ in opened.append("trip") }, onTeam: { opened.append("team \($0)") })
             while model.isBusy { await Task.yield() }
         }
         await look()
@@ -357,6 +357,43 @@ final class TripStoreTests: XCTestCase {
         await look()
         XCTAssertEqual(opened, ["trip", "team ABC234"])
         XCTAssertTrue(model.trips.isEmpty, "looking does not join")
+    }
+
+    func testAnInvitationToMyTripWaitsUntilTheMapHasClosed() async throws {
+        let id = try await store().join(code: "ABC234")
+        let teamStorage = NoTeamStorage()
+        teamStorage.profile = TeamProfile(name: "Ann", emoji: "🦊")
+        let team = LiveTeamBackend(api: TeamApiClient(), storage: teamStorage, runsLoop: false)
+        let app = MainViewModel(teamBackend: team, trips: TripsModel(team: team, api: api, storage: storage))
+        let link = try XCTUnwrap(URL(string: "skiresort3d://join/ABC234"))
+        let resort = try XCTUnwrap(app.catalog.resorts.first)
+        var paths: [[TripPage]] = []
+        let watching = app.trips.$path.dropFirst().sink { paths.append($0) }
+        defer { watching.cancel() }
+
+        app.activeResortSession = ActiveResortSession(id: resort.id, resort: resort)
+        app.handleIncomingURL(link)
+        XCTAssertNil(app.activeResortSession)
+        try await Task.sleep(nanoseconds: 1_000_000_000)
+        XCTAssertEqual(paths, [], "the map is still closing")
+        app.mapClosed()
+        try await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertEqual(app.selectedTab, .trips)
+        XCTAssertEqual(paths, [[.trip(id)]])
+
+        // The page is already open, also when the map was opened from it: it must not close and open again.
+        app.activeResortSession = ActiveResortSession(id: resort.id, resort: resort)
+        app.handleIncomingURL(link)
+        app.mapClosed()
+        try await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertEqual(paths, [[.trip(id)]])
+
+        // Nothing told that the map has closed.
+        app.trips.path = []
+        app.activeResortSession = ActiveResortSession(id: resort.id, resort: resort)
+        app.handleIncomingURL(link)
+        try await Task.sleep(nanoseconds: 4_000_000_000)
+        XCTAssertEqual(app.trips.path, [.trip(id)])
     }
 
     func testADayBeingEditedOutlivesTheMap() throws {

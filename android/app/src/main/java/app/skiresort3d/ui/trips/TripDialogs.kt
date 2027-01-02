@@ -71,6 +71,7 @@ import app.skiresort3d.data.trips.TripSnapshot
 import app.skiresort3d.data.trips.stopNames
 import app.skiresort3d.data.trips.title
 import app.skiresort3d.ui.common.DoneKeyboardOptions
+import app.skiresort3d.ui.common.FormDialog
 import app.skiresort3d.ui.common.doneKeyboardActions
 import app.skiresort3d.ui.common.keyboardField
 import app.skiresort3d.ui.theme.AlpineBlue
@@ -145,39 +146,29 @@ fun TripForm(
     var picking by rememberSaveable { mutableStateOf<String?>(null) }
     val resortName = resorts.firstOrNull { it.id == resortId }?.displayName(localeCode)
     val name = typed ?: resortName?.let { t.defaultName(it.substringBefore("（").substringBefore(" (").trim()).take(MAX_NAME) }.orEmpty()
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        modifier = Modifier.imePadding(),
-        properties = DialogProperties(decorFitsSystemWindows = false),
-        title = { Text(if (trip == null) t.create else t.edit, fontWeight = FontWeight.Bold) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                PickRow(Icons.Rounded.Landscape, t.resort, resortName ?: t.chooseResort) { picking = "resort" }
-                PickRow(
-                    Icons.Rounded.DateRange,
-                    t.dates,
-                    if (start != null && end != null) datesLabel(LocalDate.parse(start), LocalDate.parse(end), localeCode) else t.chooseDates,
-                ) { picking = "dates" }
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { typed = it.take(MAX_NAME) },
-                    label = { Text(t.name) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().keyboardField(),
-                    keyboardOptions = DoneKeyboardOptions,
-                    keyboardActions = doneKeyboardActions(),
-                )
-                if (trip == null && sharesScores) Text(t.rankWhat, fontSize = 13.sp, lineHeight = 19.sp, color = AlpineMuted)
-            }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = resortId != null && start != null && end != null && name.isNotBlank(),
-                onClick = { onSave(name.trim(), TripSnapshot.Trip(resortId!!, start!!, end!!)) },
-            ) { Text(if (trip == null) t.createBtn else t.save, fontWeight = FontWeight.Bold) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(t.cancel) } },
-    )
+    FormDialog(title = if (trip == null) t.create else t.edit, cancel = t.cancel, onDismiss = onDismiss, confirm = {
+        TextButton(
+            enabled = resortId != null && start != null && end != null && name.isNotBlank(),
+            onClick = { onSave(name.trim(), TripSnapshot.Trip(resortId!!, start!!, end!!)) },
+        ) { Text(if (trip == null) t.createBtn else t.save, fontWeight = FontWeight.Bold) }
+    }) {
+        PickRow(Icons.Rounded.Landscape, t.resort, resortName ?: t.chooseResort) { picking = "resort" }
+        PickRow(
+            Icons.Rounded.DateRange,
+            t.dates,
+            if (start != null && end != null) datesLabel(LocalDate.parse(start), LocalDate.parse(end), localeCode) else t.chooseDates,
+        ) { picking = "dates" }
+        OutlinedTextField(
+            value = name,
+            onValueChange = { typed = it.take(MAX_NAME) },
+            label = { Text(t.name) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().keyboardField(),
+            keyboardOptions = DoneKeyboardOptions,
+            keyboardActions = doneKeyboardActions(),
+        )
+        if (trip == null && sharesScores) Text(t.rankWhat, fontSize = 13.sp, lineHeight = 19.sp, color = AlpineMuted)
+    }
     when (picking) {
         "resort" -> ResortPicker(resorts, suggestedResortId, localeCode, t, { picking = null }) { resortId = it.id; picking = null }
         "dates" -> DatesPicker(start?.let(LocalDate::parse), end?.let(LocalDate::parse), today, localeCode, t, { picking = null }) { first, last ->
@@ -299,36 +290,26 @@ internal fun DatesPicker(
 @Composable
 fun JoinByCodeDialog(t: TripStrings, onDismiss: () -> Unit, onScan: () -> Unit, onCode: (String) -> Unit) {
     var code by rememberSaveable { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        modifier = Modifier.imePadding(),
-        properties = DialogProperties(decorFitsSystemWindows = false),
-        title = { Text(t.join, fontWeight = FontWeight.Bold) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(t.joinHint, fontSize = 15.sp, lineHeight = 21.sp, color = AlpineMuted)
-                OutlinedTextField(
-                    value = code,
-                    // A pasted invite message becomes its code.
-                    onValueChange = { code = if (TeamRules.isInviteLink(it)) TeamRules.normalizeInviteCode(it) else it.uppercase().take(32) },
-                    label = { Text(t.codeLabel) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().keyboardField(),
-                    keyboardOptions = DoneKeyboardOptions,
-                    keyboardActions = doneKeyboardActions(),
-                )
-                OutlinedButton(onClick = onScan, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    IconLabel(Icons.Rounded.QrCodeScanner, t.scan)
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(enabled = TeamRules.normalizeInviteCode(code).length == 6, onClick = { onCode(TeamRules.normalizeInviteCode(code)) }) {
-                Text(t.joinBtn, fontWeight = FontWeight.Bold)
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(t.cancel) } },
-    )
+    FormDialog(title = t.join, cancel = t.cancel, onDismiss = onDismiss, confirm = {
+        TextButton(enabled = TeamRules.normalizeInviteCode(code).length == 6, onClick = { onCode(TeamRules.normalizeInviteCode(code)) }) {
+            Text(t.joinBtn, fontWeight = FontWeight.Bold)
+        }
+    }) {
+        Text(t.joinHint, fontSize = 15.sp, lineHeight = 21.sp, color = AlpineMuted)
+        OutlinedTextField(
+            value = code,
+            // A pasted invite message becomes its code.
+            onValueChange = { code = if (TeamRules.isInviteLink(it)) TeamRules.normalizeInviteCode(it) else it.uppercase().take(32) },
+            label = { Text(t.codeLabel) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth().keyboardField(),
+            keyboardOptions = DoneKeyboardOptions,
+            keyboardActions = doneKeyboardActions(),
+        )
+        OutlinedButton(onClick = onScan, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            IconLabel(Icons.Rounded.QrCodeScanner, t.scan)
+        }
+    }
 }
 
 /** Before joining: which trip it is, and what the others will see. */
@@ -411,57 +392,47 @@ fun DayDialog(
     var choosing by remember { mutableStateOf(false) }
     val author = trip.members.firstOrNull { it.id == before.by }?.name
     val stay = draft.night ?: trip.me?.stay
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        modifier = Modifier.imePadding(),
-        properties = DialogProperties(decorFitsSystemWindows = false),
-        title = { Text(dayLabel(date, localeCode), fontWeight = FontWeight.Bold) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = draft.note,
-                    onValueChange = { onChange(draft.copy(note = it.take(MAX_NOTE))) },
-                    label = { Text(t.note) },
-                    placeholder = { Text(t.notePlaceholder) },
-                    minLines = 2,
-                    maxLines = 5,
-                    modifier = Modifier.fillMaxWidth().keyboardField(),
-                )
-                if (author != null && before.rev > 0) Text(t.by(author), fontSize = 13.sp, color = AlpineMuted)
-                Column {
-                    Text(t.route, fontSize = 13.sp, color = AlpineMuted)
-                    Text(route?.title ?: t.noRoute, fontSize = 16.sp, color = AlpineInk)
-                    Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                        TextButton(contentPadding = PaddingValues(0.dp), onClick = { choosing = !choosing }) { Text(t.chooseRoute, fontWeight = FontWeight.Bold) }
-                        if (route != null) TextButton(contentPadding = PaddingValues(0.dp), onClick = { onChange(draft.copy(route = null)) }) { Text(t.removeRoute) }
+    FormDialog(title = dayLabel(date, localeCode), cancel = t.cancel, onDismiss = onDismiss, confirm = {
+        TextButton(enabled = !busy, onClick = onSave) { Text(t.save, fontWeight = FontWeight.Bold) }
+    }) {
+        OutlinedTextField(
+            value = draft.note,
+            onValueChange = { onChange(draft.copy(note = it.take(MAX_NOTE))) },
+            label = { Text(t.note) },
+            placeholder = { Text(t.notePlaceholder) },
+            minLines = 2,
+            maxLines = 5,
+            modifier = Modifier.fillMaxWidth().keyboardField(),
+        )
+        if (author != null && before.rev > 0) Text(t.by(author), fontSize = 13.sp, color = AlpineMuted)
+        Column {
+            Text(t.route, fontSize = 13.sp, color = AlpineMuted)
+            Text(route?.title ?: t.noRoute, fontSize = 16.sp, color = AlpineInk)
+            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                TextButton(contentPadding = PaddingValues(0.dp), onClick = { choosing = !choosing }) { Text(t.chooseRoute, fontWeight = FontWeight.Bold) }
+                if (route != null) TextButton(contentPadding = PaddingValues(0.dp), onClick = { onChange(draft.copy(route = null)) }) { Text(t.removeRoute) }
+            }
+            if (choosing) {
+                if (savedRoutes.isEmpty()) Text(t.noSavedRoutes, fontSize = 13.sp, lineHeight = 19.sp, color = AlpineMuted)
+                savedRoutes.forEach { saved ->
+                    Column(
+                        Modifier.fillMaxWidth().clickable {
+                            // Start and end are where its author stays, and the others need not know.
+                            onChange(draft.copy(route = saved.copy(start = null, end = null)))
+                            choosing = false
+                        }.padding(vertical = 10.dp),
+                    ) {
+                        Text(saved.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = AlpineInk)
+                        if (saved.name.isNotBlank()) Text(saved.stopNames, fontSize = 13.sp, color = AlpineMuted, maxLines = 2)
                     }
-                    if (choosing) {
-                        if (savedRoutes.isEmpty()) Text(t.noSavedRoutes, fontSize = 13.sp, lineHeight = 19.sp, color = AlpineMuted)
-                        savedRoutes.forEach { saved ->
-                            Column(
-                                Modifier.fillMaxWidth().clickable {
-                                    // Start and end are where its author stays, and the others need not know.
-                                    onChange(draft.copy(route = saved.copy(start = null, end = null)))
-                                    choosing = false
-                                }.padding(vertical = 10.dp),
-                            ) {
-                                Text(saved.title, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = AlpineInk)
-                                if (saved.name.isNotBlank()) Text(saved.stopNames, fontSize = 13.sp, color = AlpineMuted, maxLines = 2)
-                            }
-                        }
-                    }
-                }
-                Column {
-                    Text(t.tonight, fontSize = 13.sp, color = AlpineMuted)
-                    Text(stay?.name ?: t.noLodging, fontSize = 16.sp, color = AlpineInk)
-                    TextButton(contentPadding = PaddingValues(0.dp), onClick = onLodging, enabled = !busy) { Text(t.otherLodgingTonight, fontWeight = FontWeight.Bold) }
-                    if (draft.night != null) TextButton(contentPadding = PaddingValues(0.dp), onClick = { onChange(draft.copy(night = null)) }, enabled = !busy) { Text(t.sameLodging) }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(enabled = !busy, onClick = onSave) { Text(t.save, fontWeight = FontWeight.Bold) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(t.cancel) } },
-    )
+        }
+        Column {
+            Text(t.tonight, fontSize = 13.sp, color = AlpineMuted)
+            Text(stay?.name ?: t.noLodging, fontSize = 16.sp, color = AlpineInk)
+            TextButton(contentPadding = PaddingValues(0.dp), onClick = onLodging, enabled = !busy) { Text(t.otherLodgingTonight, fontWeight = FontWeight.Bold) }
+            if (draft.night != null) TextButton(contentPadding = PaddingValues(0.dp), onClick = { onChange(draft.copy(night = null)) }, enabled = !busy) { Text(t.sameLodging) }
+        }
+    }
 }
