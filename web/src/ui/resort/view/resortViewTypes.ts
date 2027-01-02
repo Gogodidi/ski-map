@@ -183,6 +183,10 @@ export interface Ski3dViewerHandle {
   }) => Promise<void>;
   setPisteMap: (map: unknown) => Promise<void>;
   setPlaces: (opts: { places: Array<Record<string, unknown>> }) => void;
+  /** Reads what lies over the map, in map pixels, so that names keep clear of it. */
+  setNameCovers?: (
+    read: () => Array<{ left: number; top: number; right: number; bottom: number }>,
+  ) => void;
   setSpots: (opts: { spots: Array<Record<string, unknown>>; selected: string | null }) => void;
   setPoi: (opts: { id: string | null }) => void;
   setLayers: (layers: LayerState) => void;

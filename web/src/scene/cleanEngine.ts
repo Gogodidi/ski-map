@@ -47,11 +47,15 @@ import { createTerrainRig, type TerrainRig } from './terrain.ts';
 import type { MapPlaceKind } from '../data/mapPlaces.ts';
 import {
   estimateLabelWidth,
+  fitName,
   isBehindTerrain,
   maxNamesOnScreen,
   nameMaxDistance,
   namePriority,
+  nameReach,
+  overviewDistance,
   placeLabels,
+  type ScreenRect,
 } from './mapNames.ts';
 
 interface ManifestWithHome extends PackManifest {
@@ -115,6 +119,8 @@ const NAME_ICONS: Record<MapPlaceKind, string> = {
 };
 /** Frames between two checks of whether a ridge hides a name. */
 const TERRAIN_CHECK_FRAMES = 3;
+/** Time between two looks at where the buttons over the map are. */
+const COVER_CHECK_MS = 250;
 
 type EventCallback = (payload: unknown) => void;
 
@@ -287,6 +293,9 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
   let nearRadiusM = 4096;
   let nameLocale = 'zh-TW';
   let nameFrame = 0;
+  let readCovers: (() => ScreenRect[]) | null = null;
+  let nameCovers: ScreenRect[] = [];
+  let coversReadAt = -Infinity;
   let selectedSpotId: string | null = null;
   let selectedPoiId: string | null = null;
   let lastHeadingDeg = NaN;
@@ -430,8 +439,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
   const overviewSpherical = () => {
     const w = renderer.domElement.clientWidth || window.innerWidth || 1280;
     const h = renderer.domElement.clientHeight || window.innerHeight || 720;
-    const usableW = Math.max(320, w - currentInsets.left);
-    const dist = Math.max(5870, (8240 * h) / usableW);
+    const dist = overviewDistance(w, h, currentInsets.left);
     if (manifest?.home) {
       const { x, y, z, a, t } = manifest.home;
       return { x, y, z, r: dist, a, t, fov: 43 };
@@ -496,23 +504,23 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
 
     // Names of resorts, villages, peaks and other landmarks, and exits to other ski areas
     nameFrame = (nameFrame + 1) % TERRAIN_CHECK_FRAMES;
-    const clearBottom = h - currentInsets.bottom;
+    const now = performance.now();
+    if (readCovers && now - coversReadAt > COVER_CHECK_MS) {
+      coversReadAt = now;
+      nameCovers = readCovers();
+    }
+    const nameView = {
+      left: currentInsets.left,
+      top: 2,
+      right: w,
+      bottom: h - currentInsets.bottom,
+    };
+    const reach = nameReach(overviewDistance(w, h, currentInsets.left));
     const addName = (item: NamePinItem, index: number, isName: boolean) => {
       const dist = camera.position.distanceTo(item.worldPos);
-      const screen = dist <= item.maxDist ? projectToScreen(item.worldPos, w, h) : null;
-      const half = item.width / 2;
-      // A resort's name stands for a whole area, so it can slide in from the side
-      if (screen && item.isArea && screen.sx > currentInsets.left && screen.sx < w) {
-        screen.sx = Math.min(w - half - 1, Math.max(currentInsets.left + half + 1, screen.sx));
-      }
-      // A name cut off by an edge reads worse than none
-      const fits =
-        screen !== null &&
-        screen.sy > 14 &&
-        screen.sy < clearBottom - 12 &&
-        screen.sx - half > currentInsets.left &&
-        screen.sx + half < w;
-      if (!screen || !fits) {
+      const spot = dist <= item.maxDist * reach ? projectToScreen(item.worldPos, w, h) : null;
+      const screen = spot && fitName(spot, item.width, item.isArea, nameView, nameCovers);
+      if (!screen) {
         hidden.push(item.el);
         return;
       }
@@ -1170,6 +1178,11 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
           hiddenByTerrain: exit ? false : null,
         });
       }
+    },
+
+    setNameCovers(read) {
+      readCovers = read;
+      coversReadAt = -Infinity;
     },
 
     setSpots({ spots, selected }) {
