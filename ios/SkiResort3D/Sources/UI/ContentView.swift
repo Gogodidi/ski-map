@@ -312,7 +312,7 @@ private struct RecordingBannerSurface: ViewModifier {
             content.background(shape.fill(GS.Color.record))
         } else {
             content
-                .gsOverlaySurface(cornerRadius: GS.Radius.md)
+                .gsBarSurface()
                 .overlay(shape.strokeBorder(GS.Color.warning, lineWidth: 1.5))
         }
     }

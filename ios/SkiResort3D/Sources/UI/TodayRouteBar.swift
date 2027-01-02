@@ -54,7 +54,7 @@ private struct TodayRouteBar: View {
             .padding(.vertical, GS.Space.s8)
             .frame(maxWidth: .infinity, minHeight: GS.Size.tapMin, alignment: .leading)
             .contentShape(shape)
-            .gsOverlaySurface(cornerRadius: GS.Radius.md)
+            .gsBarSurface()
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
