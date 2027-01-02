@@ -1520,8 +1520,8 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         maptilerFallbackToast: 'MapTiler 暫時無法使用或未設定金鑰，已自動切換為 Esri 全球衛星圖資',
         maptilerUsingEsriHint: '目前使用 Esri 備援衛星',
         maptilerActiveHint: '已啟用 MapTiler 全球衛星',
-        watch: '留守',
-        watchActive: '留守中',
+        watch: '平安回報',
+        watchActive: '平安回報進行中',
         sos: 'SOS',
       },
       relive: {
@@ -2325,8 +2325,8 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         maptilerFallbackToast: 'MapTiler が利用できないため、Esri 衛星写真に自動切替しました',
         maptilerUsingEsriHint: '現在 Esri 衛星写真を使用中',
         maptilerActiveHint: 'MapTiler 衛星写真を使用中',
-        watch: '見守り',
-        watchActive: '見守中',
+        watch: '下山報告',
+        watchActive: '下山報告待ち',
         sos: 'SOS',
       },
       relive: {
@@ -3130,8 +3130,8 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         maptilerFallbackToast: 'MapTiler unavailable or no key set; switched to Esri World Imagery',
         maptilerUsingEsriHint: 'Using Esri fallback imagery',
         maptilerActiveHint: 'MapTiler Satellite active',
-        watch: 'Watch',
-        watchActive: 'Live',
+        watch: 'Safe return',
+        watchActive: 'Safe return is on',
         sos: 'SOS',
       },
       relive: {
