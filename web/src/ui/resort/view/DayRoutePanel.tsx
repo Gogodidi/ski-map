@@ -592,12 +592,13 @@ function RouteTabView({ d, day, nameOf }: PanelProps & { nameOf: (id: string) =>
 
 // ---------- While skiing ----------
 
-function LiveNow({ d, day }: PanelProps) {
+export function LiveNow({ d, day }: PanelProps) {
   const live = day.live!;
   const { route, progress, plan, base, connecting } = live;
   const stop = plan?.stops[progress.leg] ?? route.stops[route.at];
   const next = route.stops[route.at + 1];
   const problem = plan?.problems[progress.leg] ?? null;
+  const nextProblem = plan?.problems[progress.leg + 1] ?? null;
   const status = progress.finished
     ? null
     : live.hasFix
@@ -621,13 +622,14 @@ function LiveNow({ d, day }: PanelProps) {
             ]
               .filter(Boolean)
               .join(' · ')}
+            {problem && !progress.finished && <em>{problemText(d, problem)}</em>}
           </span>
         </span>
       </div>
       {!progress.finished && (
         <p className="dr-next">
           {next ? fill(d.next, { name: day.stopName(next) }) : d.last}
-          {problem && <em>{problemText(d, problem)}</em>}
+          {next && nextProblem && <em>{problemText(d, nextProblem)}</em>}
         </p>
       )}
       {progress.off !== null && !progress.finished && (

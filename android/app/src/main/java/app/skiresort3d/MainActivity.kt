@@ -18,6 +18,7 @@ import app.skiresort3d.data.db.takePersistableReadPermission
 import app.skiresort3d.service.MeetupNotifier
 import app.skiresort3d.ui.MainViewModel
 import app.skiresort3d.ui.SkiResortApp
+import app.skiresort3d.ui.common.FullScreenRoot
 import app.skiresort3d.ui.navigation.NavigationViewModel
 import app.skiresort3d.ui.records.RecordsViewModel
 import app.skiresort3d.ui.team.ProfileSetupScreen
@@ -77,20 +78,22 @@ class MainActivity : ComponentActivity() {
                         localeCode = state.settings.resolvedLocaleCode(),
                         onDone = teamViewModel::finishProfileSetup,
                     )
-                } else SkiResortApp(
-                    viewModel = viewModel,
-                    recordsViewModel = recordsViewModel,
-                    navigationViewModel = navigationViewModel,
-                    teamViewModel = teamViewModel,
-                    tripsViewModel = tripsViewModel,
-                    webViewPool = webViewPool,
-                    pendingImportUri = pendingImportUri,
-                    onImportUriHandled = { pendingImportUri = null },
-                    pendingTeamInviteCode = pendingTeamInviteCode,
-                    onTeamInviteHandled = { pendingTeamInviteCode = null },
-                    pendingMeetupId = pendingMeetupId,
-                    onMeetupHandled = { pendingMeetupId = null },
-                )
+                } else FullScreenRoot {
+                    SkiResortApp(
+                        viewModel = viewModel,
+                        recordsViewModel = recordsViewModel,
+                        navigationViewModel = navigationViewModel,
+                        teamViewModel = teamViewModel,
+                        tripsViewModel = tripsViewModel,
+                        webViewPool = webViewPool,
+                        pendingImportUri = pendingImportUri,
+                        onImportUriHandled = { pendingImportUri = null },
+                        pendingTeamInviteCode = pendingTeamInviteCode,
+                        onTeamInviteHandled = { pendingTeamInviteCode = null },
+                        pendingMeetupId = pendingMeetupId,
+                        onMeetupHandled = { pendingMeetupId = null },
+                    )
+                }
             }
         }
     }
