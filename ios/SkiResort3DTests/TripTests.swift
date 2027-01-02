@@ -389,6 +389,7 @@ private final class NoTeamStorage: TeamStorage {
     var mustDeletePosition = false
     var sharesWhileRecording = true
     var sosUntil: Date?
+    var toldCalls: [String: Int64] = [:]
     var rope: TeamRope?
 }
 

@@ -29,6 +29,8 @@ data class TeamMember(
     val slot: Int? = null,
     /** Calls the team for help. */
     val isSos: Boolean = false,
+    /** When that call began, as the service numbers it. 0 when only Bluetooth has said so. */
+    val sosAt: Long = 0L,
 )
 
 @Serializable

@@ -118,6 +118,9 @@ interface TeamStorage {
 
     /** My call for help ends by itself at this time. 0 without one. */
     var sosUntilMs: Long
+
+    /** The teammates' calls for help that this phone has alerted about, and when each began. */
+    var toldCalls: Map<String, Long>
     var rope: TeamRope?
 }
 
@@ -169,6 +172,10 @@ class DeviceTeamStorage(context: Context) : TeamStorage {
     override var sosUntilMs: Long
         get() = prefs.getLong("sosUntil", 0L)
         set(value) = prefs.edit().putLong("sosUntil", value).apply()
+
+    override var toldCalls: Map<String, Long>
+        get() = prefs.getString("toldCalls", null)?.let { runCatching { Json.decodeFromString<Map<String, Long>>(it) }.getOrNull() }.orEmpty()
+        set(value) = prefs.edit().putString("toldCalls", Json.encodeToString(value)).apply()
 
     override var rope: TeamRope?
         get() = prefs.getString("rope", null)?.let { runCatching { Json.decodeFromString<TeamRope>(it) }.getOrNull() }

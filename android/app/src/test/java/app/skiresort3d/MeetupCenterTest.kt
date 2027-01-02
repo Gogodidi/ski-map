@@ -46,6 +46,7 @@ class MeetupCenterTest {
         override var positionSent = false
         override var sharesWhileRecording = true
         override var sosUntilMs = 0L
+        override var toldCalls = emptyMap<String, Long>()
         override var rope: TeamRope? = null
     }
 

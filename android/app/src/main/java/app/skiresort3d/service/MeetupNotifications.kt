@@ -264,10 +264,14 @@ object TeamPush {
     }
 
     /** Something has changed: a few seconds are enough to fetch it, and otherwise it is done once there is a connection. */
-    suspend fun fetch(context: Context) {
+    suspend fun fetch(context: Context, sosFrom: String? = null, call: String? = null) {
         val backend = TeamBackendFactory.create(context) as? AzureTeamBackend ?: return
-        withTimeoutOrNull(12_000L) { backend.syncOnce() }
-        if (backend.connection.value != TeamConnection.ONLINE) TeamSyncWorker.schedule(context)
+        val answered = withTimeoutOrNull(12_000L) { backend.syncOnce() } != null && backend.connection.value == TeamConnection.ONLINE
+        if (answered) return
+        // A call for help is told even when the service can't be asked. Its end, "<time>-end", waits for the service.
+        val sosAt = call?.toLongOrNull()
+        if (sosFrom != null && sosAt != null) backend.heardCall(sosFrom, sosAt)
+        TeamSyncWorker.schedule(context)
     }
 }
 

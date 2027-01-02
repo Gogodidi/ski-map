@@ -32,10 +32,10 @@ final class RopeAlertTests: XCTestCase {
 
         XCTAssertEqual(center.pending[RopeAlerts.lostId(4)]?.content.title, "Lost contact with Jo")
 
-        alerts.teammateAsks(slot: 3, who: "Mei", sos: true)
+        alerts.teammateAsks(slot: 3, who: "Mei")
         alerts.cancelAllLost()
         await alerts.settle()
-        XCTAssertEqual(center.pending.values.map(\.content.title), ["SOS from Mei"])
+        XCTAssertEqual(center.pending.values.map(\.content.title), ["Mei asks you to wait"])
 
         alerts.cancelAll()
         await alerts.settle()
