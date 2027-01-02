@@ -63,6 +63,17 @@ describe('routes over Paradiski', () => {
     expect(chain.legs[1].gap).toBe(false);
   });
 
+  it('starts and ends the day where the person stays', () => {
+    // In the village, a short walk from Transarc
+    const stay = { lat: 45.5727, lon: 6.7776 };
+    const chain = graph.planChain([{ ids: [lift('Vanoise Express 1')] }], { from: stay, onFoot: true, to: stay })!;
+    expect(chain.legs[0].gap).toBe(false);
+    expect(chain.legs[0].connect.length).toBeGreaterThan(0);
+    expect(chain.tail?.length).toBeGreaterThan(0);
+    const nowhere = { lat: 46.5, lon: 7.9 };
+    expect(graph.planChain([{ ids: [lift('Transarc I')] }], { to: nowhere })!.tail).toBeNull();
+  });
+
   it('knows runs by the name on the piste', () => {
     expect(groupOf('Aiguille Rouge').length).toBeGreaterThan(0);
   });

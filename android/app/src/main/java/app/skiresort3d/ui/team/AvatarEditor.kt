@@ -80,6 +80,7 @@ import app.skiresort3d.data.team.withPicture
 import app.skiresort3d.ui.common.DoneKeyboardOptions
 import app.skiresort3d.ui.common.dismissKeyboardOnTouch
 import app.skiresort3d.ui.common.doneKeyboardActions
+import app.skiresort3d.ui.common.keyboardField
 import app.skiresort3d.ui.theme.AlpineBlue
 import app.skiresort3d.ui.theme.AlpineBorder
 import app.skiresort3d.ui.theme.AlpineIce
@@ -219,7 +220,7 @@ private fun AvatarEditor(
                 },
                 singleLine = true,
                 shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth().onFocusChanged { searching = it.isFocused },
+                modifier = Modifier.fillMaxWidth().keyboardField().onFocusChanged { searching = it.isFocused },
                 keyboardOptions = DoneKeyboardOptions,
                 keyboardActions = doneKeyboardActions(),
             )
@@ -289,7 +290,7 @@ private fun NameRow(draft: TeamProfile, onChange: (TeamProfile) -> Unit, t: Team
                 label = { Text(t.name) },
                 placeholder = { Text(t.namePlaceholder, maxLines = 1) },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().keyboardField(),
                 keyboardOptions = DoneKeyboardOptions,
                 keyboardActions = doneKeyboardActions(),
             )
