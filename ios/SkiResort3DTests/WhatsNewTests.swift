@@ -39,4 +39,16 @@ final class WhatsNewTests: XCTestCase {
         XCTAssertNotNil(release.art(dark: false))
         XCTAssertNotNil(release.art(dark: true))
     }
+
+    /// Both apps must say the same; `scripts/sync_whats_new.py` copies the text from android/.
+    func testNotesMatchAndroid() throws {
+        let release = try XCTUnwrap(WhatsNewRelease.current)
+        let android = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("android/release-notes/\(release.version).json")
+        guard let data = try? Data(contentsOf: android) else {
+            throw XCTSkip("Needs the whole repository next to ios/")
+        }
+        XCTAssertEqual(try JSONDecoder().decode([String: String].self, from: data), release.notes)
+    }
 }
