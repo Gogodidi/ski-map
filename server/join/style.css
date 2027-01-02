@@ -1,0 +1,24 @@
+:root {
+  color-scheme: light dark;
+  --bg: #e9eff6; --surface: #fff; --surface2: #eef1f5; --border: #d3d9e1; --text: #0e1621; --text2: #46505e; --accent: #0a5bd0; --on-accent: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0b0f14; --surface: #151b23; --surface2: #1d2530; --border: #2b3541; --text: #f1f4f8; --text2: #b6c0cc; --accent: #62a8ff; --on-accent: #06182f; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 20px 16px calc(20px + env(safe-area-inset-bottom)); background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "PingFang TC", "Hiragino Sans", "Noto Sans CJK TC", sans-serif; }
+main { width: 100%; max-width: 420px; padding: 24px 20px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); }
+p, h1, h2, ol { margin: 0; }
+h1 { font-size: 26px; line-height: 1.25; overflow-wrap: anywhere; }
+h2 { font-size: 17px; }
+.muted { color: var(--text2); font-size: 14px; }
+.where { margin-top: 6px; font-size: 18px; font-weight: 600; }
+.when { color: var(--text2); font-variant-numeric: tabular-nums; }
+.button { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; margin-top: 20px; padding: 10px 16px; border: 0; border-radius: 14px; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 700; font-size: 17px; text-decoration: none; text-align: center; cursor: pointer; }
+.button.second { margin-top: 10px; min-height: 48px; border: 1px solid var(--border); background: var(--surface2); color: var(--text); font-size: 16px; font-weight: 600; }
+section { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+.code { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 8px 8px 8px 14px; border-radius: 12px; background: var(--surface2); }
+.code b { font: 700 22px/1.2 ui-monospace, Menlo, monospace; letter-spacing: 3px; }
+.code button { min-height: 44px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; font-size: 15px; cursor: pointer; }
+.fine { margin-top: 16px; color: var(--text2); font-size: 13px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }

@@ -1,6 +1,7 @@
 import { randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { ApiError, RateLimiter, cleanText, fail, inRange, sha256 } from './common.js';
 import { loadPages } from './pages.js';
+import { createTrips, keepUntil, parseTrip, tripOf } from './trips.js';
 import { createWatches, isWatch } from './watch.js';
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -122,6 +123,7 @@ function view(state, meId, now) {
     share: state.members.find((m) => memberId(m) === meId)?.stops ?? 0,
     // id is the team's address and never changes; code is the current invite code.
     team: { id: state.team.partitionKey, code: state.team.code, name: state.team.name, captainId: captain },
+    trip: tripOf(state.team),
     members: state.members.map((m) => {
       const id = memberId(m);
       const fresh = m.at && now - m.at < LOCATION_TTL_MS;
@@ -152,6 +154,7 @@ export function createApi(store, { clock = Date.now } = {}) {
   const creates = new RateLimiter(20, 60 * 60 * 1000);
   const watches = createWatches(store);
   const page = loadPages();
+  const trips = createTrips(store, { auth, view, requireCaptain: (ctx) => requireCaptain(ctx) });
 
   async function load(code) {
     const state = splitRows(await store.readTeam(code));
@@ -234,10 +237,11 @@ export function createApi(store, { clock = Date.now } = {}) {
     const profile = parseProfile(body?.profile);
     const photo = body.profile.photo ? parsePhoto(body.profile.photo) : null;
     const name = cleanText(body?.name, 32) || 'Ski Team';
+    const trip = body?.trip ? parseTrip(body.trip, now) : {};
     if (!creates.take(req.ip, now)) fail(429, 'slow_down');
     for (let attempt = 0; attempt < 5; attempt += 1) {
       const code = newCode();
-      const team = { partitionKey: code, rowKey: 'a_team', code, name, captainId: '', activeAt: now };
+      const team = { partitionKey: code, rowKey: 'a_team', code, name, captainId: '', activeAt: now, ...trip };
       if (!(await store.insert(team))) continue;
       const state = { team, members: [] };
       const { id, token } = await addMember(code, state, profile, photo, now);
@@ -246,6 +250,17 @@ export function createApi(store, { clock = Date.now } = {}) {
       return { status: 201, json: { ...view(state, id, now), token } };
     }
     return fail(503, 'try_again');
+  }
+
+  /** What an invite link leads to, for someone who is not in yet: no names and no positions of members. */
+  async function invite(req, code, now) {
+    if (!badCodes.take(req.ip, now)) fail(429, 'slow_down');
+    const state = CODE_RE.test(code ?? '') ? await loadByInvite(code) : null;
+    if (!state) fail(404, 'team_not_found');
+    badCodes.giveBack(req.ip, now);
+    const trip = tripOf(state.team);
+    // A plain team is usually named after the person who made it.
+    return { status: 200, json: { trip, name: trip ? state.team.name : '', members: state.members.length } };
   }
 
   async function joinTeam(req, body, code, now) {
@@ -378,7 +393,8 @@ export function createApi(store, { clock = Date.now } = {}) {
     const parts = req.path.split('/').filter(Boolean);
     const method = req.method.toUpperCase();
     if (parts[0] === 'health' && method === 'GET') return { status: 200, json: { ok: true } };
-    if (parts[0] === 'family' && method === 'GET') return page(parts.join('/')) ?? fail(404, 'not_found');
+    if (parts[0] === 'invite' && parts.length === 2 && method === 'GET') return invite(req, parts[1], now);
+    if (['family', 'join'].includes(parts[0]) && method === 'GET') return page(parts.join('/')) ?? fail(404, 'not_found');
     if (parts[0] === 'watch' && parts.length === 1 && method === 'GET') return watches.view(req, now);
     if (parts[0] !== 'teams' && parts[0] !== 'watch') fail(404, 'not_found');
 
@@ -399,6 +415,8 @@ export function createApi(store, { clock = Date.now } = {}) {
     const code = parts[1];
     if (!CODE_RE.test(code ?? '')) fail(404, 'team_not_found');
     const what = `${method} ${parts.slice(2).map((p) => (ID_RE.test(p) ? ':id' : p)).join('/')}`;
+    const trip = await trips.route(what, req, body, code, now);
+    if (trip) return trip;
     switch (what) {
       case 'POST members':
         return joinTeam(req, body, code, now);
@@ -451,7 +469,12 @@ export function createApi(store, { clock = Date.now } = {}) {
       const members = new Map();
       const photos = [];
       const jobs = [];
-      const gone = (row) => (row.seenAt ? now - row.seenAt >= TEAM_TTL_MS : now - row.joinedAt >= 7 * DAY_MS);
+      const days = [];
+      // The team's row comes before its members' rows.
+      const gone = (row) =>
+        row.seenAt
+          ? now - row.seenAt >= TEAM_TTL_MS && now >= keepUntil(teams.get(row.partitionKey))
+          : now - row.joinedAt >= 7 * DAY_MS;
       for await (const row of store.all()) {
         const code = row.partitionKey;
         if (isWatch(row)) {
@@ -477,7 +500,11 @@ export function createApi(store, { clock = Date.now } = {}) {
             });
           }
         } else if (row.rowKey.startsWith('z_')) photos.push(row);
+        else if (row.rowKey.startsWith('e_')) days.push(row);
         else jobs.push(() => store.remove(code, row.rowKey));
+      }
+      for (const row of days) {
+        if (!teams.has(row.partitionKey)) jobs.push(() => store.remove(row.partitionKey, row.rowKey));
       }
       // A day's grace, because a team, a photo or a new code is written just before what it belongs to.
       const old = (row) => now - (row.at ?? row.activeAt ?? 0) >= DAY_MS;
