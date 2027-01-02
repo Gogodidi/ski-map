@@ -221,7 +221,7 @@ private fun TripCard(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                "${resort?.displayName(localeCode) ?: trip.resortId}  ·  ${datesLabel(trip.start, trip.end, localeCode)}",
+                "${resort?.displayName(localeCode) ?: trip.resortId}  ·  ${datesLabel(trip.start, trip.end, localeCode).datesWhole()}",
                 fontSize = 15.sp,
                 color = AlpineMuted,
             )

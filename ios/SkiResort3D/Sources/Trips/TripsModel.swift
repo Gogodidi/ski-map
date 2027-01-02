@@ -198,6 +198,13 @@ final class TripsModel: ObservableObject {
         storage.ownStays = try? JSONEncoder().encode(ownStays)
     }
 
+    /// The map tells its stays only once it is open. After an update, the ones from before are read here instead.
+    func takeOverMapStays(_ read: @MainActor () async -> [String: String]? = MapStayReader.read) async {
+        guard !storage.mapStaysRead, let stays = await read() else { return }
+        storage.mapStaysRead = true
+        for (resortId, json) in stays where ownStays[resortId] == nil { ownStayChanged(resortId: resortId, json: json) }
+    }
+
     func skiedChanged(resortId: String, json: String) {
         guard let day = AddedDay(json: json), let date = CalendarDay(day.date) else { return }
         added[AddedDay.key(resortId, date)] = day.stops.isEmpty ? nil : day

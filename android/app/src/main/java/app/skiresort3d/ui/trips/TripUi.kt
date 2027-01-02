@@ -49,6 +49,9 @@ internal fun datesLabel(start: LocalDate, end: LocalDate, localeCode: String): S
     return if (start == end) first else "$first – ${formatDate(end, "MMMd", localeCode)}"
 }
 
+/** In a longer line: each date stays whole, where Japanese and Chinese could break inside it. */
+internal fun String.datesWhole() = split(" – ").joinToString(" – ") { it.toList().joinToString("\u2060") }
+
 /** "42 days to go", "Day 3" or "Ended". */
 internal fun SavedTrip.status(today: LocalDate, t: TripStrings): String = when {
     isOver(today) -> t.over

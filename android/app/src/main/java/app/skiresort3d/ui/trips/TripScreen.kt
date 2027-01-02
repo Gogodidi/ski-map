@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -242,6 +244,7 @@ private fun Stats(record: DayRecord, unitSystem: UnitSystem, t: TripStrings) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun People(trip: SavedTrip, photos: Map<String, ByteArray>, busy: Boolean, t: TripStrings, actions: TripActions) {
     var removing by remember { mutableStateOf<TripSnapshot.Member?>(null) }
@@ -256,15 +259,20 @@ private fun People(trip: SavedTrip, photos: Map<String, ByteArray>, busy: Boolea
             ) {
                 MemberAvatar(member, photos, 40.dp)
                 Column(Modifier.weight(1f)) {
-                    Text(
-                        listOfNotNull(if (mine) t.you(member.name) else member.name, t.organizer.takeIf { member.id == trip.snapshot.team.captainId })
-                            .joinToString("  ·  "),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = AlpineInk,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    // Beside the name, or below it when there is no room.
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            if (mine) t.you(member.name) else member.name,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = AlpineInk,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (member.id == trip.snapshot.team.captainId) {
+                            Text(t.organizer, fontSize = 15.sp, color = AlpineMuted, maxLines = 1)
+                        }
+                    }
                     Text("${t.lodging} · ${member.stay?.name ?: t.notChosen}", fontSize = 13.sp, color = AlpineMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 if (mine) {
