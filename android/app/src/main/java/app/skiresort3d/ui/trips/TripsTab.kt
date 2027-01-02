@@ -191,7 +191,8 @@ fun TripsTab(
                 override fun openMap() = onOpenMap(trip.resortId)
                 override fun invite() { inviting = true }
                 override fun editTrip() { editing = true }
-                override fun editDay(date: LocalDate) = viewModel.editDay(DayDraft(trip.id, date, trip.day(date)))
+                override fun editDay(date: LocalDate) =
+                    viewModel.editDay(DayDraft(trip.id, date, trip.day(date), night = trip.me?.stays?.get(date.toString())))
                 override fun chooseLodging(date: LocalDate?) = onPickLodging(LodgingPick(trip.id, trip.resortId, date?.toString()))
                 override fun clearLodging(date: LocalDate?) { viewModel.saveLodging(trip.id, null, date?.toString()) }
                 override fun showRoute(route: TripRoute, date: LocalDate) {
@@ -233,7 +234,6 @@ fun TripsTab(
                 t = t,
                 onDismiss = { viewModel.editDay(null) },
                 onLodging = { onPickLodging(LodgingPick(trip.id, trip.resortId, date)) },
-                onClearLodging = { viewModel.saveLodging(trip.id, null, date) },
                 onSave = { viewModel.saveDay(draft) },
             )
         }

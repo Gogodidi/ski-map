@@ -62,6 +62,8 @@ data class DayDraft(
     val before: TripDay,
     val note: String = before.note,
     val route: TripRoute? = before.route,
+    /** Where I stay only that night. null is the usual place. */
+    val night: TripPlace? = null,
 )
 
 class TripsViewModel(application: Application) : AndroidViewModel(application) {
@@ -157,7 +159,8 @@ class TripsViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun saveDay(draft: DayDraft) = run {
-        store.saveDay(draft.tripId, draft.date.toString(), draft.before.copy(note = draft.note.trim(), route = draft.route))
+        val date = draft.date.toString()
+        store.saveDay(draft.tripId, date, draft.before, draft.before.copy(note = draft.note.trim(), route = draft.route), draft.night)
         dayDraft = null
     }
 
@@ -267,7 +270,14 @@ class TripsViewModel(application: Application) : AndroidViewModel(application) {
     fun lodgingPicked(pick: LodgingPick, json: String) {
         // Without a trip the map has already saved it as this phone's own stay.
         val tripId = pick.tripId ?: return
-        parsePlace(json)?.let { saveLodging(tripId, it, pick.date) }
+        val place = parsePlace(json) ?: return
+        val draft = dayDraft
+        if (draft != null && draft.tripId == tripId && draft.date.toString() == pick.date) {
+            // Saved or dropped with the rest of that day.
+            dayDraft = draft.copy(night = place)
+        } else {
+            saveLodging(tripId, place, pick.date)
+        }
     }
 
     private suspend fun loadPhotos() {

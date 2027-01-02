@@ -175,6 +175,22 @@ class TripStoreTest {
     }
 
     @Test
+    fun aDayAndItsNightAreSavedTogetherAndOnlyWhereTheyChanged() = runTest {
+        val store = store()
+        val id = store.join("ABC234")
+        store.saveDay(id, "2027-02-14", TripDay(), TripDay(), chalet)
+        assertEquals(chalet, api.stays["2027-02-14"])
+        assertTrue("the day itself was not changed", api.days.isEmpty())
+        store.saveDay(id, "2027-02-14", TripDay(), TripDay(note = "Meet 9am"), null)
+        assertTrue(api.stays.isEmpty())
+        assertEquals("Meet 9am", api.days["2027-02-14"]?.note)
+        val sent = api.calls.size
+        val saved = store.trip(id)!!.day(LocalDate.parse("2027-02-14"))
+        store.saveDay(id, "2027-02-14", saved, saved, null)
+        assertEquals(sent, api.calls.size)
+    }
+
+    @Test
     fun aNewNameIsSentOnce() = runTest {
         val store = store()
         store.join("ABC234")
