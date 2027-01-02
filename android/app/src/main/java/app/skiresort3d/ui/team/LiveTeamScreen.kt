@@ -480,6 +480,8 @@ private fun MembersCard(
     }
     var removing by remember { mutableStateOf<TeamMember?>(null) }
     val locations = uiState.liveLocations.associateBy { it.uid }
+    // While sharing, this phone knows where it is even if the map was never asked to find it.
+    val origin = locations[uiState.user?.uid]?.let { UserLocation(it.lat, it.lon) } ?: userLocation
     TeamPanel {
         Text("${t.members} ${team.members.size} / ${TeamRules.MAX_MEMBERS}", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = AlpineInk)
         if (uiState.connection == TeamConnection.OFFLINE) {
@@ -493,9 +495,10 @@ private fun MembersCard(
                 avatar = uiState.avatars[member.uid],
                 location = locations[member.uid],
                 isMe = isMe,
+                sharing = uiState.isSharingWithTeam,
                 canManage = uiState.isCaptain && !isMe && !uiState.isBusy,
                 now = now,
-                userLocation = userLocation,
+                userLocation = origin,
                 unitSystem = unitSystem,
                 strings = strings,
                 t = t,
@@ -515,6 +518,7 @@ private fun MemberRow(
     avatar: TeamAvatar?,
     location: LiveMemberLocation?,
     isMe: Boolean,
+    sharing: Boolean,
     canManage: Boolean,
     now: Long,
     userLocation: UserLocation?,
@@ -527,7 +531,7 @@ private fun MemberRow(
     var menu by remember { mutableStateOf(false) }
     val minutes = location?.let { ((now - it.updatedAtMs) / 60_000L).coerceAtLeast(0L).toInt() }
     val age = when {
-        minutes == null -> t.notSharing
+        minutes == null -> if (isMe && sharing) t.locating else t.notSharing
         minutes < 1 -> t.now
         minutes < 60 -> t.minutesAgo(minutes)
         else -> t.hoursAgo(minutes / 60)

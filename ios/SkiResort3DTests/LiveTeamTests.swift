@@ -199,7 +199,7 @@ final class LiveTeamTests: XCTestCase {
 
     func testRequestsMatchTheService() async throws {
         StubProtocol.replies = [
-            (201, #"{"now":5,"me":"0123456789abcdef","token":"tok","team":{"code":"ABC234","name":"L","captainId":"0123456789abcdef"},"members":[{"id":"0123456789abcdef","name":"E","color":"#0284c7","emoji":"","photo":"","location":null}]}"#),
+            (201, ##"{"now":5,"me":"0123456789abcdef","token":"tok","team":{"code":"ABC234","name":"L","captainId":"0123456789abcdef"},"members":[{"id":"0123456789abcdef","name":"E","color":"#0284c7","emoji":"","photo":"","location":null}]}"##),
             (401, #"{"error":"not_member"}"#),
             (401, "<html>Sign in to Wi-Fi</html>"),
         ]

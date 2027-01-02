@@ -50,6 +50,7 @@ extension AppStrings {
             ? t("\(minutes) 分鐘前", "\(minutes)分前", "\(minutes) min ago")
             : t("\(minutes / 60) 小時前", "\(minutes / 60)時間前", "\(minutes / 60) h ago")
     }
+    var teamLocating: String { t("正在定位…", "現在地を取得しています…", "Finding your location…") }
     var teamNotSharing: String { t("沒有分享位置", "位置を共有していません", "Not sharing location") }
     func teamYou(_ name: String) -> String { t("\(name)（你）", "\(name)（あなた）", "\(name) (you)") }
     func teamDefaultName(_ owner: String) -> String { t("\(owner) 的隊伍", "\(owner)のチーム", "\(owner)'s team") }

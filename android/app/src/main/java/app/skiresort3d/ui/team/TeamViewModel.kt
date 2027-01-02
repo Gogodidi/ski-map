@@ -307,7 +307,8 @@ class TeamViewModel(application: Application) : AndroidViewModel(application) {
         val started = TeamLocationService.start(
             context = context,
             teamName = team.name,
-            intervalSec = (AzureTeamBackend.SYNC_INTERVAL_MS / 1000).toInt(),
+            // Twice per sync, so what is sent is never much older than the sync itself.
+            intervalSec = (AzureTeamBackend.SYNC_INTERVAL_MS / 2000).toInt(),
             autoStopMinutes = AzureTeamBackend.SHARING_HOURS * 60,
             notice = SharingNotice(
                 title = strings.notificationTitle(team.name),

@@ -422,7 +422,7 @@ private struct TeamSharingCard: View {
     }
 
     private func memberDetail(_ member: TeamMember, isMe: Bool, now: Date, strings s: AppStrings) -> String {
-        guard let position = member.position else { return s.teamNotSharing }
+        guard let position = member.position else { return isMe && backend.isSharing ? s.teamLocating : s.teamNotSharing }
         let minutes = Int((now.timeIntervalSince1970 * 1000 - Double(position.updatedAtMs)) / 60_000)
         let age = minutes < 2 ? s.teamPositionNow : s.teamPositionMinutesAgo(minutes)
         guard !isMe, let mine = viewModel.locationManager.userLocation else { return age }

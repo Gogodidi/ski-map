@@ -1,3 +1,4 @@
+import { TEAMMATE_AGE_REFRESH_MS, teammateAge } from '../core/teammateAge.ts';
 import { createTeammateAvatar } from '../core/teammateAvatar.ts';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { MountainSnow } from 'lucide-react';
@@ -3200,6 +3201,14 @@ export function ExplorePlannerPage({
     }
   }, [bridgeState.userLocation]);
 
+  const [teammateAgeTick, setTeammateAgeTick] = useState(0);
+  const hasTeammates = bridgeState.teammates.length > 0;
+  useEffect(() => {
+    if (!hasTeammates) return;
+    const timer = window.setInterval(() => setTeammateAgeTick((n) => n + 1), TEAMMATE_AGE_REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, [hasTeammates]);
+
   // Sync teammates separately so 1Hz user GPS ticks never tear down teammate DOM markers
   useEffect(() => {
     const map = mapRef.current;
@@ -3213,9 +3222,7 @@ export function ExplorePlannerPage({
           (!watchPin || !tm.id.startsWith('watch-')),
       )
       .map((tm) => {
-        const ageMs = tm.updatedAt ? Math.max(0, Date.now() - tm.updatedAt) : 0;
-        const stale = ageMs >= 180_000;
-        const ageText = ageMs < 90_000 ? 'Live' : `${Math.max(1, Math.round(ageMs / 60_000))}m`;
+        const { text: ageText, stale } = teammateAge(tm.updatedAt);
         const el = document.createElement('div');
         el.style.cssText =
           'display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:9999px;' +
@@ -3236,7 +3243,7 @@ export function ExplorePlannerPage({
           .setLngLat([tm.lon, tm.lat])
           .addTo(map);
       });
-  }, [bridgeState.teammates, watchPin]);
+  }, [bridgeState.teammates, watchPin, teammateAgeTick, locale]);
 
   // Render dedicated live / last-known Watch (留守) pin in Explore Planner
   useEffect(() => {

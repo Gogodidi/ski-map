@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { TEAMMATE_AGE_REFRESH_MS, teammateAge } from '../core/teammateAge.ts';
 import { createTeammateAvatar } from '../core/teammateAvatar.ts';
 import type {
   BridgeMultiReplay,
@@ -123,14 +124,6 @@ void main() {
 }
 `;
 
-function formatAgeLabel(updatedAt?: number): { text: string; stale: boolean } {
-  if (!updatedAt || !Number.isFinite(updatedAt)) return { text: 'Live', stale: false };
-  const ageMs = Math.max(0, Date.now() - updatedAt);
-  if (ageMs < 90_000) return { text: 'Live', stale: false };
-  const mins = Math.max(1, Math.round(ageMs / 60_000));
-  return { text: `${mins}m`, stale: ageMs >= 180_000 };
-}
-
 function interpolateParticipant(
   p: BridgeMultiReplayParticipant,
   tMs: number,
@@ -188,6 +181,7 @@ export function createTeamOverlay(ctx: TeamOverlayContext): TeamOverlayControlle
 
   const sharedSphereGeo = new THREE.SphereGeometry(1, 16, 12);
   let teammatePins: DomPinNode[] = [];
+  let lastTeammates: BridgeTeammate[] = [];
   let replayCursors: ReplayCursorState[] = [];
   let replayPinNodes: DomPinNode[] = [];
   let activeReplay: BridgeMultiReplay | null = null;
@@ -438,8 +432,13 @@ export function createTeamOverlay(ctx: TeamOverlayContext): TeamOverlayControlle
     }
   }
 
-  return {
+  const ageTimer = window.setInterval(() => {
+    if (lastTeammates.length > 0) controller.setTeammates(lastTeammates);
+  }, TEAMMATE_AGE_REFRESH_MS);
+
+  const controller: TeamOverlayController = {
     setTeammates(list) {
+      lastTeammates = Array.isArray(list) ? list : [];
       clearGroup(teammateGroup);
       teammatePins = [];
       teammatesEl.replaceChildren();
@@ -453,7 +452,7 @@ export function createTeamOverlay(ctx: TeamOverlayContext): TeamOverlayControlle
         if (Math.abs(wx) > maxDist || Math.abs(wz) > maxDist) continue;
         const wy = surface(wx, wz) + 4.8;
         const color = tm.color || '#7c3aed';
-        const age = formatAgeLabel(tm.updatedAt);
+        const age = teammateAge(tm.updatedAt);
         const halo = makeScaledSphere(color, 13, 24, age.stale ? 0.16 : 0.3);
         halo.position.set(wx, wy, wz);
         const border = makeScaledSphere(0xffffff, 7.2, 25, 1);
@@ -580,6 +579,7 @@ export function createTeamOverlay(ctx: TeamOverlayContext): TeamOverlayControlle
       if (activeReliveCtx === ctx) {
         notifyActiveReliveCtx(null);
       }
+      window.clearInterval(ageTimer);
       stopAnim();
       clearGroup(teammateGroup);
       clearGroup(replayGroup);
@@ -591,4 +591,5 @@ export function createTeamOverlay(ctx: TeamOverlayContext): TeamOverlayControlle
       domLayer.remove();
     },
   };
+  return controller;
 }
