@@ -70,6 +70,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.skiresort3d.BuildConfig
 import app.skiresort3d.data.geo.GeoUtils
 import app.skiresort3d.data.geo.UserLocation
 import app.skiresort3d.data.model.UnitSystem
@@ -411,7 +412,7 @@ private fun TeamCard(team: TeamInfo, strings: AppStrings, t: TeamStrings, onShar
     }
     if (showQr) {
         val qr = remember(team.inviteCode) {
-            TeamQrHelper.generateQrBitmap(TeamRules.buildInviteLink(team.inviteCode), 512).asImageBitmap()
+            TeamQrHelper.generateQrBitmap(TeamRules.buildInviteLink(BuildConfig.TEAM_API_URL, team.inviteCode), 512).asImageBitmap()
         }
         AlertDialog(
             onDismissRequest = { showQr = false },

@@ -24,15 +24,23 @@ enum TrackAnalysisService {
         })
     }
 
+    private static func loadTrails(resortId: String, repository: PackRepository) -> ResortTrailIndex? {
+        repository.readPisteFile(resortId: resortId).flatMap { ResortTrailIndex.parse($0) }
+    }
+
+    /// Terrain and lines around a recording that still runs; nil when it is not in a known resort.
+    static func map(resortId known: String?, points: [TrackPoint], repository: PackRepository) -> LiveDayCounter.ResortMap? {
+        guard let id = known ?? resortId(for: points, resorts: repository.loadCatalog().resorts) else { return nil }
+        return (ResortDemGrid.load(resortId: id, repository: repository), loadTrails(resortId: id, repository: repository))
+    }
+
     static func compute(track: TrackRecord, points: [TrackPoint], repository: PackRepository) -> ComputedTrackStats {
         var track = track
         if track.resortId == nil {
             track.resortId = resortId(for: points, resorts: repository.loadCatalog().resorts)
         }
         let demGrid = track.resortId.flatMap { ResortDemGrid.load(resortId: $0, repository: repository) }
-        let trails = track.activityType == "ski"
-            ? track.resortId.flatMap { repository.readPisteFile(resortId: $0) }.flatMap { ResortTrailIndex.parse($0) }
-            : nil
+        let trails = track.activityType == "ski" ? track.resortId.flatMap { loadTrails(resortId: $0, repository: repository) } : nil
         return TrackStatsCalculator.compute(track: track, points: points, demGrid: demGrid, trails: trails)
     }
 }

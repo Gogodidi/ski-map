@@ -72,7 +72,10 @@ class TeamLogicTest {
 
     @Test
     fun qrMatrixEncodesInviteLinkCleanly() {
-        val link = TeamRules.buildInviteLink("DEMO26")
+        val link = TeamRules.buildInviteLink("https://example.org/api", "demo26")
+        assertEquals("https://example.org/api/join#DEMO26", link)
+        assertEquals("DEMO26", TeamRules.normalizeInviteCode(link))
+        assertEquals("skiresort3d://join/DEMO26", TeamRules.buildInviteLink("", "DEMO26"))
         val matrix = TeamQrHelper.encodeQrMatrix(link, 128)
         assertEquals(128 * 128, matrix.size)
         assertTrue(matrix.any { it })

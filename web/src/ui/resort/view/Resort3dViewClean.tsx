@@ -483,6 +483,7 @@ export function Resort3dViewClean({
   const [diningScope, setDiningScope] = useState<DiningScope>('ski');
   // Whether this resort has anywhere to have lunch on skis; some have only the town below
   const [skiLunch, setSkiLunch] = useState(false);
+  const [skiPlaces, setSkiPlaces] = useState<ResortPoi[]>([]);
   const [groundPick, setGroundPick] = useState<{ place: { lat: number; lon: number } | null; name: string } | null>(null);
   const [cameraMode, setCameraMode] = useState<CameraTargetMode>('whole');
 
@@ -703,7 +704,9 @@ export function Resort3dViewClean({
       if (cancelled) return;
       const dining = instance.addLodging?.(await loadDining(resortId ?? '')) ?? 0;
       if (cancelled) return;
-      setSkiLunch(instance.dining?.().some((poi) => isSkiLunch(poi.dining)) ?? false);
+      const eating = (instance.dining?.() ?? []).filter((poi) => poi.dining?.ski !== undefined);
+      setSkiPlaces(eating);
+      setSkiLunch(eating.some((poi) => isSkiLunch(poi.dining)));
       setPoiCounts((prev) => ({ ...prev, lodging: prev.lodging + extraLodging, dining }));
 
       setEntries(catalogEntries);
@@ -1842,6 +1845,8 @@ export function Resort3dViewClean({
           day={day}
           stay={myStay.stay}
           entries={entries}
+          places={skiPlaces}
+          locale={locale}
           regions={regionNames}
           legendOff={legendOff}
         />
@@ -2345,6 +2350,20 @@ export function Resort3dViewClean({
                 locale={locale}
                 poi={{ ...selectedPoi, dining: selectedPoi.dining }}
                 nearestLift={nearestLiftToPoi}
+                addToRoute={
+                  selectedPoi.dining.ski === undefined || isReplayMode || stayFlow === 'meet'
+                    ? undefined
+                    : {
+                        label: day.live && day.view !== 'edit' ? dayMessages.addToToday : dayMessages.addToRoute,
+                        onClick: () => {
+                          const { id, lat, lon } = selectedPoi;
+                          setSelectedPoi(null);
+                          setFromPoint(null);
+                          setToPoint(null);
+                          day.actions.addPlace({ id, lat, lon, name: poiTitle(selectedPoi, locale) ?? m.dining.title });
+                        },
+                      }
+                }
                 choose={stayFlow === 'meet' ? meetHere(selectedPoi) : undefined}
                 onClose={closePoi}
               />
