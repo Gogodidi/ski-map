@@ -99,7 +99,7 @@ struct MeetupState: Codable, Equatable {
     }
 
     /// Without those that are long over.
-    func current(_ now: Date = Date()) -> [Meetup] { shown.filter { $0.date.addingTimeInterval(3 * 3600) > now } }
+    func current(_ now: Date = Date()) -> [Meetup] { shown.filter { $0.date.addingTimeInterval(3600) > now } }
 
     func isWaiting(_ id: String) -> Bool {
         waiting.contains { $0.id == id && !($0.kind == .answer && $0.answer == nil) }

@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { officialStatusPages } from '../../src/data/officialStatus.ts';
+import { JAPAN_RESORTS } from '../../../server/src/conditionsJapan.js';
+import { SITES } from '../../../server/src/conditionsJapanSites.js';
+import { JAPAN_PAGES, LINK_ONLY_PAGES } from '../../src/data/japanStatusPages.ts';
+import { hasConditions, officialStatusPages } from '../../src/data/officialStatus.ts';
+import catalog from '../../src/data/resortsCatalog.json';
 import { readLayerChoices, rememberLayerChoice } from '../../src/ui/resort/view/layerPrefs.ts';
 
 describe('remembered map layers', () => {
@@ -37,6 +41,25 @@ describe('official page on what is open', () => {
     expect(side(45.553, 6.765)).toBe('Les Arcs');
     expect(side(45.56, 6.735)).toBe('La Plagne');
     expect(side(45.495, 6.77)).toBe('La Plagne');
-    expect(officialStatusPages('niseko-united')).toEqual([]);
+  });
+
+  it('in Japan starts with the resort of the map, and still links where we may not read the website', () => {
+    expect(officialStatusPages('hakuba-happo-one')[0].name).toBe('白馬八方尾根');
+    expect(hasConditions('naeba')).toBe(false);
+    expect(officialStatusPages('naeba').map((p) => p.name)).toEqual(['苗場スキー場', 'かぐらスキー場']);
+    expect(officialStatusPages('mt-fuji')).toEqual([]);
+    expect(officialStatusPages('constructor')).toEqual([]);
+  });
+
+  it('knows the same websites as the server', () => {
+    const ours = Object.entries(JAPAN_PAGES).map(([resort, pages]) => [resort, pages.map((p) => p.id)]);
+    expect(Object.fromEntries(ours)).toEqual(JAPAN_RESORTS);
+    for (const page of Object.values(JAPAN_PAGES).flat()) {
+      expect([page.name, page.url]).toEqual([SITES[page.id].name, SITES[page.id].url]);
+    }
+    const known = new Set(Object.values(catalog.resorts).map((r) => r.id));
+    for (const resort of [...Object.keys(JAPAN_PAGES), ...Object.keys(LINK_ONLY_PAGES)]) {
+      expect(known.has(resort), resort).toBe(true);
+    }
   });
 });

@@ -17,12 +17,12 @@ extension AppStrings {
     var garminStepsTitle: String { t("連接一次就好", "接続は最初の1回だけ", "Connect once") }
     var garminSteps: [String] {
         [
-            t("打開下面的 Garmin Connect 網頁並登入。", "下のGarmin Connectのページを開いてログインします。", "Open the Garmin Connect page below and sign in."),
-            t("建立個人 API 金鑰。金鑰會到期，期限選長一點就不用常換。", "個人用APIキーを作ります。キーには期限があるので、長めを選ぶと楽です。", "Create a personal API key. Keys run out, so choose a long period."),
-            t("金鑰只會顯示一次。複製後回到這裡貼上。", "キーは一度しか表示されません。コピーして、ここに貼り付けます。", "The key is shown only once. Copy it and paste it here."),
+            t("打開下面的 Garmin 網頁，用你平常的 Garmin Connect 帳號登入。", "下のGarminのページを開き、いつものGarmin Connectのアカウントでログインします。", "Open the Garmin page below and sign in with your usual Garmin Connect account."),
+            t("按「Create Key」（建立金鑰），同意條款，期限選最長的一年。金鑰是一長串字母和數字，讓 Ski Map 讀得到你的滑雪活動。", "「Create Key」（キーを作成）を押し、規約に同意して、期限は一番長い1年を選びます。キーは長い英数字で、Ski Mapがスキーの記録を読むために使います。", "Tap Create Key, accept the terms and choose the longest period, one year. The key is a long line of letters and numbers that lets Ski Map read your ski activities."),
+            t("馬上複製整串金鑰，因為 Garmin 只顯示一次。沒複製到的話，刪掉再建立一個。然後回到這裡貼上，按「連接」。", "キーは一度しか表示されないので、すぐに全体をコピーします。コピーし忘れたら、削除して作り直してください。ここに戻って貼り付け、「接続」を押します。", "Copy the whole key right away: Garmin shows it only once. If you missed it, delete it and create another. Then come back, paste it here and tap Connect."),
         ]
     }
-    var garminOpenPage: String { t("打開 Garmin Connect 網頁", "Garmin Connectのページを開く", "Open Garmin Connect") }
+    var garminOpenPage: String { t("打開 Garmin 網頁", "Garminのページを開く", "Open the Garmin page") }
     var garminKeyField: String { t("貼上金鑰", "キーを貼り付け", "Paste the key") }
     var garminKeyNote: String {
         t(
@@ -40,19 +40,15 @@ extension AppStrings {
         t("已經帶入的紀錄會留著。", "取り込んだ記録は残ります。", "The days already brought in stay.")
     }
     var garminRules: String {
-        t(
-            "會帶入這個雪季（9 月起）的滑雪和單板活動。同一段時間手機已經有紀錄的話，就不會再帶入手錶的。",
-            "今シーズン（9月から）のスキーとスノーボードを取り込みます。同じ時間の記録がスマホにある場合、ウォッチの記録は取り込みません。",
-            "Brings in skiing and snowboarding from this season, since September. When the phone recorded the same time, the watch's recording is left out, so nothing counts twice."
-        )
+        t("會帶入這個雪季（9 月起）的滑雪和單板活動。手機和手錶都記到的，同一趟只算一次；手機漏掉的，用手錶的補上。", "今シーズン（9月から）のスキーとスノーボードを取り込みます。スマホとウォッチの両方で記録した滑走は1本だけ数え、スマホで抜けた部分はウォッチの記録で補います。", "Brings in skiing and snowboarding from this season, since September. A run that both the phone and the watch recorded counts once, and the watch fills in what the phone missed.")
     }
 
     func garminResult(_ result: GarminConnect.Result) -> String {
         var lines: [String] = []
         if result.added > 0 { lines.append(String(format: t("帶入了 %d 筆紀錄。", "%d件を取り込みました。", "Brought in: %d."), result.added)) }
-        if result.alreadyRecorded > 0 {
-            lines.append(String(format: t("%d 筆手機已經有紀錄，沒有重複帶入。", "%d件はスマホに記録があるため取り込みませんでした。", "Already recorded by the phone: %d."), result.alreadyRecorded))
-        }
+        if result.filledIn > 0 { lines.append(String(format: t("%d 筆手機也有紀錄，用手錶補上了漏掉的部分。", "%d件はスマホにも記録があり、抜けていた部分をウォッチで補いました。", "Filled in from the watch where the phone missed something: %d."), result.filledIn)) }
+        if result.alreadyRecorded > 0 { lines.append(String(format: t("%d 筆手機都記到了，沒有重複帶入。", "%d件はスマホにすべて記録があるため、重複して取り込みませんでした。", "Already recorded by the phone, so not added again: %d."), result.alreadyRecorded)) }
+        if result.waiting > 0 { lines.append(String(format: t("%d 筆等手機這次的錄製結束後再比對。", "%d件はスマホの記録が終わってから確認します。", "Waiting until the phone stops recording: %d."), result.waiting)) }
         if result.unreadable > 0 {
             lines.append(String(format: t("%d 筆讀不出來。", "%d件は読み取れませんでした。", "Could not be read: %d."), result.unreadable))
         }
@@ -62,13 +58,13 @@ extension AppStrings {
     func garminProblem(_ problem: GarminProblem) -> String {
         switch problem {
         case .badKey:
-            return t("Garmin 不接受這個金鑰，可能貼錯或過期了。請建立新的金鑰再貼上。", "Garminがこのキーを受け付けません。貼り間違いか期限切れです。新しいキーを作って貼り付けてください。", "Garmin does not accept this key. It may be mistyped or expired. Create a new one and paste it.")
+            return t("Garmin 不接受這串金鑰。可能沒有複製完整，或已經到期。請到 Garmin 網頁刪掉舊的、建立新的，再貼到這裡。", "Garminがこのキーを受け付けません。全体をコピーできていないか、期限が切れています。Garminのページで古いキーを削除し、新しく作って貼り付けてください。", "Garmin does not accept this key. It may not have been copied whole, or it has run out. On the Garmin page, delete the old one, create a new one and paste it here.")
         case .tooManyRequests:
-            return t("Garmin 要我們晚一點再試。", "Garminの制限中です。少し待ってからお試しください。", "Garmin asks to try again later.")
+            return t("Garmin 暫時不讓我們讀取，請晚一點再試。", "Garminから一時的に読み取れません。しばらくしてからお試しください。", "Garmin does not let us read right now. Try again later.")
         case .offline:
             return t("連不上 Garmin，有網路時會再試。", "Garminに接続できません。通信できるときに再試行します。", "Cannot reach Garmin. It is tried again with a connection.")
         case .unexpected:
-            return t("Garmin 的回覆看不懂，請晚一點再試。", "Garminの応答を読み取れません。しばらくしてからお試しください。", "Garmin gave an unexpected answer. Try again later.")
+            return t("現在讀不到 Garmin 的資料。如果你連的是要登入的 Wi-Fi，請先登入，或晚一點再試。", "今はGarminのデータを読み取れません。ログインが必要なWi-Fiの場合は先にログインするか、しばらくしてからお試しください。", "Cannot read from Garmin right now. If your Wi-Fi needs a sign-in, do that first, or try again later.")
         }
     }
 }

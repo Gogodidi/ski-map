@@ -54,8 +54,6 @@ const SHORT_PX = 500;
 /** A small phone upright: filters and opening counts give way to the first results while typing. */
 const SMALL_PX = 700;
 const TYPING_TOP_PX = 4;
-/** Less than this coming back is a suggestion bar or a toolbar, not the keyboard. */
-const KEYBOARD_MIN_PX = 100;
 
 export interface MapDrawerProps {
   m: Resort3dMessages;
@@ -66,6 +64,8 @@ export interface MapDrawerProps {
   hidden: boolean;
   title: string;
   status?: string | null;
+  /** The status goes when the title leaves no room for all of it, instead of being cut. */
+  statusOptional?: boolean;
   tabs: Array<{ id: PanelTab; label: string }>;
   tab: PanelTab;
   onTab: (tab: PanelTab) => void;
@@ -107,25 +107,6 @@ function useTyping(pageId: string, containerHeight: number) {
     scroller.scrollTop += field.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 8;
   }, [field]);
 
-  // Android's Back closes the keyboard but leaves the field focused; the room coming back is the only sign
-  useEffect(() => {
-    const view = window.visualViewport;
-    if (!field || !view) return;
-    let width = view.width * view.scale;
-    let lowest = view.height * view.scale;
-    const onResize = () => {
-      const height = view.height * view.scale;
-      if (Math.abs(view.width * view.scale - width) > 1) {
-        width = view.width * view.scale;
-        lowest = height;
-      }
-      lowest = Math.min(lowest, height);
-      if (height - lowest > KEYBOARD_MIN_PX) field.blur();
-    };
-    view.addEventListener('resize', onResize);
-    return () => view.removeEventListener('resize', onResize);
-  }, [field]);
-
   return {
     typing,
     /** Room below, so that the last result can be scrolled up from behind the keyboard. */
@@ -154,6 +135,7 @@ export function MapDrawer({
   hidden,
   title,
   status,
+  statusOptional,
   tabs,
   tab,
   onTab,
@@ -202,6 +184,9 @@ export function MapDrawer({
     DRAWER_HEAD_PX + pageHeight + bottomPad,
     Math.max(260, containerHeight * (isSide ? 1 : PAGE_MAX_FRACTION)),
   );
+  // A phone on its side has too little room for a whole summary: it scrolls, and its buttons stay in view
+  const peekRoom = fullHeight - DRAWER_HEAD_PX - bottomPad;
+  const tight = isSide && peekHeight > peekRoom;
   const visible = page ? (typing ? fullHeight : pageVisible) : heights[sheet];
   const showFull = !page && (dragFull ?? sheet === 'expand');
   const showPeek = !page && !showFull && (sheet !== 'fold' || dragFull !== null);
@@ -339,7 +324,7 @@ export function MapDrawer({
             {page ? page.title : title}
           </h2>
           <HelpButton topic={helpTopic} more={helpTopic === 'map' ? mapHelp : undefined} />
-          {!page && status && <span className="md-status">{status}</span>}
+          {!page && status && <span className={cx('md-status', statusOptional && 'is-optional')}>{status}</span>}
           {page?.onReset && (
             <button type="button" className="md-text-btn" onClick={page.onReset}>
               {m.dock.reset}
@@ -378,7 +363,12 @@ export function MapDrawer({
         </div>
       )}
 
-      <div ref={peekRef} className="md-peek" hidden={!showPeek}>
+      <div
+        ref={peekRef}
+        className={cx('md-peek', tight && 'is-tight')}
+        style={tight ? { height: peekRoom } : undefined}
+        hidden={!showPeek}
+      >
         {peek}
       </div>
 
@@ -467,10 +457,14 @@ export function DrawerHome({
   const elevationM = forecast.geo?.elevations[forecast.elevation];
   const hasLift = lastLift.bases.length > 0;
   const minutes = lastLift.status.remainingMinutes;
-  const left =
-    minutes <= 0
-      ? m.lastLift.closedNow
-      : format(m.dock.left, {
+  const estimated = lastLift.closing?.kind === 'estimate';
+  const left = lastLift.status.stopped
+    ? m.lastLift.notRunning
+    : minutes <= 0
+      ? estimated
+        ? m.lastLift.closedMaybe
+        : m.lastLift.closedNow
+      : format(estimated ? m.dock.leftAbout : m.dock.left, {
           time:
             minutes >= 60
               ? `${Math.floor(minutes / 60)}h${String(minutes % 60).padStart(2, '0')}`
@@ -529,7 +523,7 @@ export function DrawerHome({
         </button>
         <button type="button" className="md-tile" disabled={!hasLift} onClick={onLastLift}>
           <b className="md-tile-value is-warn">
-            {hasLift ? formatMinutesHHmm(lastLift.config.closingMinutes) : '—'}
+            {hasLift ? formatMinutesHHmm(lastLift.closing.minutes) : '—'}
           </b>
           <span className={cx('md-tile-label', hasLift && 'is-warn')}>
             {hasLift ? left : m.dock.lastLift}

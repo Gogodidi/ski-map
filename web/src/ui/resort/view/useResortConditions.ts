@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   REFRESH_MS,
+  conditionsTimeZone,
   fetchConditions,
-  hasConditions,
   matchConditions,
   type ConditionSource,
   type RunCondition,
 } from '../../../data/resortConditions.ts';
 import { closedLines, type ClosedLines } from '../../../data/closedLines.ts';
+import { hasConditions } from '../../../data/officialStatus.ts';
 import type { CatalogEntry, Ski3dViewerHandle } from './resortViewTypes.ts';
 
 export interface ResortConditions {
@@ -78,11 +79,11 @@ export function useResortConditions(
   // Only the minute matters: matching again on every check would be wasted work
   const minute = Math.floor(now / 60_000);
   const result = useMemo<ResortConditions>(() => {
-    if (!active) return NONE;
+    if (!active || !resortId) return NONE;
     const at = minute * 60_000;
-    const byId = sources ? matchConditions(labels, sources, at) : {};
-    return { available: true, sources, byId, closed: closedLines(sources, byId, at) };
-  }, [active, labels, sources, minute]);
+    const byId = sources ? matchConditions(labels, sources, at, resortId) : {};
+    return { available: true, sources, byId, closed: closedLines(sources, byId, at, conditionsTimeZone(resortId)) };
+  }, [active, labels, sources, minute, resortId]);
 
   useEffect(() => {
     if (!result.available) viewer?.setRunStatus?.(null);

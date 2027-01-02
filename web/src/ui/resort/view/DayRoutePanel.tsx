@@ -28,6 +28,7 @@ import {
   type DayRouteController,
   type PlannedStops,
   type StopProblem,
+  type ClosedPiece,
 } from './useDayRoute.ts';
 import './dayRoute.css';
 
@@ -67,16 +68,21 @@ function Stats({ d, plan }: { d: DayRouteMessages; plan: PlannedStops | null }) 
   );
 }
 
-const listed = (ids: readonly string[], nameOf: NameOf): string =>
-  [...new Set(ids.map(nameOf).filter(Boolean))].slice(0, 4).join('、');
+const namedKind = (d: DayRouteMessages, kind: RouteStop['kind'] | ClosedPiece['kind'], name: string): string =>
+  name && kind === 'lift' ? fill(d.liftNamed, { name }) : name && kind === 'piste' ? fill(d.runNamed, { name }) : name;
+
+const joined = (names: readonly string[]): string => [...new Set(names.filter(Boolean))].slice(0, 4).join('、');
+
+const listed = (d: DayRouteMessages, pieces: readonly ClosedPiece[], nameOf: NameOf): string =>
+  joined(pieces.map(({ id, kind }) => namedKind(d, kind, nameOf(id))));
 
 /** `from` leaves out the ways already behind the rider, `stopsFrom` the stops that are shown elsewhere. */
 function ClosedNotice({ d, plan, nameOf, from = 0, stopsFrom = 0 }: { d: DayRouteMessages; plan: PlannedStops | null; nameOf: NameOf; from?: number; stopsFrom?: number }) {
   if (!plan) return null;
-  const stops = [...new Set(plan.stops.filter((_, i) => i >= stopsFrom && plan.problems[i] === 'closed').map((stop) => stop.name))];
-  const way = listed([...plan.closedOn.slice(from).flat(), ...plan.closedHome], nameOf);
+  const stops = joined(plan.stops.filter((_, i) => i >= stopsFrom && plan.problems[i] === 'closed').map((stop) => namedKind(d, stop.kind, stop.name)));
+  const way = listed(d, [...plan.closedOn.slice(from).flat(), ...plan.closedHome], nameOf);
   const lines = [
-    stops.length > 0 ? fill(d.closedStops, { names: stops.slice(0, 4).join('、') }) : null,
+    stops ? fill(d.closedStops, { names: stops }) : null,
     way ? fill(d.closedWay, { names: way }) : null,
   ].filter(Boolean);
   return lines.length > 0 ? (
@@ -326,7 +332,7 @@ function viaText(d: DayRouteMessages, plan: PlannedStops | null, index: number, 
   const names = [
     ...new Set(
       (plan?.chain.legs[index]?.connect ?? [])
-        .filter((step) => step.id && !plan?.closedOn[index]?.includes(step.id) && (step.kind === 'lift' || step.metres >= 80))
+        .filter((step) => step.id && !plan?.closedOn[index]?.some(({ id }) => id === step.id) && (step.kind === 'lift' || step.metres >= 80))
         .map((step) => nameOf(step.id!))
         .filter(Boolean),
     ),
@@ -417,7 +423,7 @@ function EditTab({ m, d, day, stay, entries, places, locale, regions, legendOff,
               index={i}
               problem={day.planned?.problems[i] ?? null}
               detail={viaText(d, day.planned, i, nameOf)}
-              closed={listed(day.planned?.closedOn[i] ?? [], nameOf)}
+              closed={listed(d, day.planned?.closedOn[i] ?? [], nameOf)}
               state={editing.cursor === i + 1 ? 'now' : undefined}
               onClick={() => setPicked(picked === i ? null : i)}
               trailing={
@@ -605,7 +611,7 @@ function RouteTabView({ d, day, nameOf }: NamedProps) {
             index={i}
             problem={day.planned?.problems[i] ?? null}
             detail={viaText(d, day.planned, i, nameOf)}
-            closed={listed(day.planned?.closedOn[i] ?? [], nameOf)}
+            closed={listed(d, day.planned?.closedOn[i] ?? [], nameOf)}
           />
         ))}
       </ol>
@@ -739,7 +745,7 @@ function LiveTab({ d, day, nameOf }: NamedProps) {
             index={i}
             problem={i >= base ? (plan?.problems[i - base] ?? null) : null}
             detail={i >= base ? viaText(d, plan, i - base, nameOf) : null}
-            closed={i >= Math.max(base, route.at) ? listed(plan?.closedOn[i - base] ?? [], nameOf) : undefined}
+            closed={i >= Math.max(base, route.at) ? listed(d, plan?.closedOn[i - base] ?? [], nameOf) : undefined}
             state={i < route.at ? 'done' : i === route.at ? 'now' : undefined}
             trailing={
               i === route.at ? null : (

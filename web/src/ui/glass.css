@@ -32,7 +32,9 @@
   html:not([data-glass='off']) .r3d-root .mc-btn:not(.is-active):not(:active),
   html:not([data-glass='off']) .r3d-root .gps-locate-btn:not(.is-active):not(:active),
   html:not([data-glass='off']) .r3d-root .mc-zoom,
-  html:not([data-glass='off']) .r3d-root .mc-legend-pill:not(:active) {
+  html:not([data-glass='off']) .r3d-root .mc-legend-pill:not(:active),
+  html:not([data-glass='off']) .r3d-root .ta-legend-pill,
+  html:not([data-glass='off']) .r3d-root .srp-mode-pill {
     background: var(--gs-glass-control);
     -webkit-backdrop-filter: blur(12px) saturate(1.8);
     backdrop-filter: blur(12px) saturate(1.8);
@@ -78,8 +80,43 @@
   html:not([data-glass='off']) .r3d-root .gps-locate-btn:not(.is-active):not(:active),
   html:not([data-glass='off']) .r3d-root .mc-zoom,
   html:not([data-glass='off']) .r3d-root .mc-legend-pill:not(:active),
+  html:not([data-glass='off']) .r3d-root .ta-legend-pill,
+  html:not([data-glass='off']) .r3d-root .srp-mode-pill,
   html:not([data-glass='off']) .r3d-root .mc-legend-card,
   html:not([data-glass='off']) .r3d-root .md-drawer:not(.is-full) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* The hiking planner. It has no dark colors, so neither does its glass. The bottom sheet
+ * stays solid: folded, it lies over the weather panel, whose text would show through. */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  html:not([data-glass='off'])
+    .planner-shell
+    .planner-ctrl-btn:not(.active, .is-watch-active, .planner-ctrl-sos, :active) {
+    border-color: rgba(8, 14, 22, 0.16);
+    background: rgba(255, 255, 255, 0.62);
+    -webkit-backdrop-filter: blur(12px) saturate(1.8);
+    backdrop-filter: blur(12px) saturate(1.8);
+  }
+
+  html:not([data-glass='off']) .planner-shell .planner-layer-popover,
+  html:not([data-glass='off']) .planner-shell .planner-popup-card {
+    border-color: rgba(8, 14, 22, 0.14);
+    background: rgba(255, 255, 255, 0.78);
+    -webkit-backdrop-filter: blur(24px) saturate(1.8);
+    backdrop-filter: blur(24px) saturate(1.8);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  html:not([data-glass='off'])
+    .planner-shell
+    .planner-ctrl-btn:not(.active, .is-watch-active, .planner-ctrl-sos, :active),
+  html:not([data-glass='off']) .planner-shell .planner-layer-popover,
+  html:not([data-glass='off']) .planner-shell .planner-popup-card {
+    background: #ffffff;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }

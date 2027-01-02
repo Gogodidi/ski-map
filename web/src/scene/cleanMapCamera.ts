@@ -42,6 +42,8 @@ interface TwoFingerGesture {
 
 const MIN_DIST = 80;
 const MAX_DIST = 18000;
+/** The column of buttons on the right of the map. */
+const BUTTONS_W = 64;
 const MIN_PITCH = 0.08;
 const MAX_PITCH = 1.48;
 const MIN_CLEARANCE = 28;
@@ -78,6 +80,9 @@ export class CleanMapCamera {
     elapsed: number;
     duration: number;
   } | null = null;
+
+  /** What `framePoints` is moving to. Any other move replaces the tween. */
+  private framed: { points: THREE.Vector3[]; tween: unknown } | null = null;
 
   private insets: CameraInsets = { left: 0, bottom: 0, top: 0, still: false };
   private readonly pointers = new Map<number, ActivePointer>();
@@ -204,8 +209,12 @@ export class CleanMapCamera {
   }
 
   setInsets(insets: CameraInsets): void {
+    const { left, top, bottom } = this.insets;
     this.insets = { ...insets };
     this.applyViewOffset();
+    // The panel that belongs to what is being shown opens a moment after it.
+    const moved = left !== insets.left || top !== insets.top || bottom !== insets.bottom;
+    if (moved && this.framed && this.tween === this.framed.tween) this.framePoints(this.framed.points);
   }
 
   applyViewOffset(): void {
@@ -319,6 +328,88 @@ export class CleanMapCamera {
       elapsed: 0,
       duration: Math.max(0.1, duration),
     };
+  }
+
+  /**
+   * Moves to where all of these places can be seen, as close as that allows. Turns the map only when that shows them
+   * much larger, as for days in two far apart valleys on a narrow screen.
+   */
+  framePoints(points: THREE.Vector3[], duration = 0.68): void {
+    if (points.length === 0) return;
+    const t = THREE.MathUtils.clamp(this.goal.t, 0.36, 0.85);
+    let best = this.fit(points, this.goal.a, t);
+    for (let i = 1; i < 12; i++) {
+      const turned = this.fit(points, this.goal.a + (i * Math.PI) / 6, t);
+      if (turned.r < best.r * (best.a === this.goal.a ? 0.6 : 1)) best = turned;
+    }
+    this.panVelX = 0;
+    this.panVelZ = 0;
+    this.tween = {
+      start: { ...this.cur },
+      end: {
+        ...best,
+        x: THREE.MathUtils.clamp(best.x, -this.panLimit, this.panLimit),
+        z: THREE.MathUtils.clamp(best.z, -this.panLimit, this.panLimit),
+        r: Math.min(best.r, MAX_DIST),
+      },
+      elapsed: 0,
+      duration,
+    };
+    this.framed = { points, tween: this.tween };
+  }
+
+  private fit(points: THREE.Vector3[], a: number, t: number): SphericalPose {
+    const right = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a));
+    const back = new THREE.Vector3(Math.sin(a) * Math.cos(t), Math.sin(t), Math.cos(a) * Math.cos(t));
+    const up = new THREE.Vector3().crossVectors(back, right);
+    const ahead = new THREE.Vector3(Math.sin(a), 0, Math.cos(a));
+    const middle = (axis: THREE.Vector3) => {
+      let low = Infinity;
+      let high = -Infinity;
+      for (const p of points) {
+        const along = p.dot(axis);
+        low = Math.min(low, along);
+        high = Math.max(high, along);
+      }
+      return (low + high) / 2;
+    };
+    const centre = new THREE.Vector3()
+      .addScaledVector(right, middle(right))
+      .addScaledVector(ahead, middle(ahead))
+      .setY(middle(this.upVec));
+
+    // What the panels leave free, measured from where the centre of the view is drawn.
+    const w = this.dom.clientWidth || 1;
+    const h = this.dom.clientHeight || 1;
+    const cx = w / 2 + this.insets.left * 0.35;
+    const cy = h / 2 - (this.insets.bottom - this.insets.top) * 0.35;
+    const perPixel = (Math.tan(THREE.MathUtils.degToRad(43 / 2)) / (h / 2)) * 0.88;
+    const room = (pixels: number) => Math.max(40, pixels) * perPixel;
+    const side = room(Math.min(w - BUTTONS_W - cx, cx - this.insets.left));
+    const above = room(cy - this.insets.top);
+    const below = room(h - this.insets.bottom - cy);
+
+    let r = 560;
+    const q = new THREE.Vector3();
+    for (let pass = 0; ; pass++) {
+      // How far back it takes for what lies to the sides, in the upper and in the lower half.
+      let beside = 0;
+      let upper = 0;
+      let lower = 0;
+      for (const p of points) {
+        q.subVectors(p, centre);
+        const nearer = q.dot(back);
+        const y = q.dot(up);
+        beside = Math.max(beside, nearer + Math.abs(q.dot(right)) / side);
+        if (y > 0) upper = Math.max(upper, nearer + y / above);
+        else lower = Math.max(lower, nearer - y / below);
+      }
+      r = Math.max(560, beside, upper, lower);
+      if (pass === 8) break;
+      // What is near looks larger, so the middle of the screen is not the middle of the places.
+      centre.addScaledVector(ahead, (lower - upper) * 0.15);
+    }
+    return { x: centre.x, y: centre.y, z: centre.z, r, a, t, fov: 43 };
   }
 
   zoomBy(factor: number): void {

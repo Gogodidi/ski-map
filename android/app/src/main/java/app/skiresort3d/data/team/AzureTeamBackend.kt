@@ -293,7 +293,7 @@ class AzureTeamBackend(
     override fun setSos(on: Boolean) {
         if (on && membership == null || _sos.value == on) return
         storage.sosUntilMs = if (on) clock() + SHARING_HOURS * 3_600_000L else 0L
-        _sosDelivery.value = SosDelivery.SENDING
+        _sosDelivery.value = if (on) SosDelivery.SENDING else SosDelivery.ENDING
         _sos.value = on
         updateSharing()
         publishMembers()
@@ -502,6 +502,8 @@ class AzureTeamBackend(
         snapshot.members.firstOrNull { it.id == snapshot.me }?.let { mine ->
             if (_sos.value && mine.sos) {
                 _sosDelivery.value = if (mine.location == null) SosDelivery.WITHOUT_POSITION else SosDelivery.DELIVERED
+            } else if (!_sos.value && !mine.sos && _sosDelivery.value == SosDelivery.ENDING) {
+                _sosDelivery.value = SosDelivery.ENDED
             }
         }
         synchronized(lock) {

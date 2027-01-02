@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -87,6 +86,7 @@ import app.skiresort3d.service.TeamLink
 import app.skiresort3d.ui.common.DoneKeyboardOptions
 import app.skiresort3d.ui.common.dismissKeyboardOnTouch
 import app.skiresort3d.ui.common.doneKeyboardActions
+import app.skiresort3d.ui.common.keepAboveKeyboard
 import app.skiresort3d.ui.common.keyboardField
 import app.skiresort3d.ui.help.HelpButton
 import app.skiresort3d.ui.i18n.AppStrings
@@ -98,8 +98,12 @@ import app.skiresort3d.ui.theme.AlpineMuted
 import app.skiresort3d.ui.theme.OfflineGreen
 import app.skiresort3d.ui.theme.OfflineGreenBg
 import app.skiresort3d.ui.theme.OnlineBlueBg
+import app.skiresort3d.ui.theme.listPadding
 import app.skiresort3d.ui.trips.TripStrings
 import kotlinx.coroutines.delay
+import java.util.Locale
+import java.util.Date
+import java.text.SimpleDateFormat
 
 private val DangerRed = Color(0xFFDC2626)
 
@@ -177,7 +181,7 @@ fun LiveTeamScreen(
         )
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 20.dp),
+            contentPadding = listPadding(horizontal = 14.dp, top = 4.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val team = uiState.team
@@ -241,8 +245,9 @@ fun LiveTeamScreen(
 }
 
 @Composable
-internal fun TeamPanel(content: @Composable ColumnScope.() -> Unit) {
+internal fun TeamPanel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Card(
+        modifier = modifier,
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         border = BorderStroke(1.dp, AlpineBorder),
@@ -337,7 +342,7 @@ private fun CreateCard(uiState: TeamUiState, strings: AppStrings, t: TeamStrings
     var typed by rememberSaveable { mutableStateOf<String?>(null) }
     val suggested = uiState.profile.name.ifBlank { null }?.let { t.defaultTeamName(it).take(32) }.orEmpty()
     val name = typed ?: suggested
-    TeamPanel {
+    TeamPanel(Modifier.keepAboveKeyboard()) {
         Text(strings.teamCreateBtn, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = AlpineInk)
         OutlinedTextField(
             value = name,
@@ -361,7 +366,7 @@ private fun CreateCard(uiState: TeamUiState, strings: AppStrings, t: TeamStrings
 @Composable
 private fun JoinCard(isBusy: Boolean, strings: AppStrings, onJoin: (String) -> Unit, onScan: () -> Unit) {
     var code by rememberSaveable { mutableStateOf("") }
-    TeamPanel {
+    TeamPanel(Modifier.keepAboveKeyboard()) {
         Text(strings.teamJoinBtn, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, color = AlpineInk)
         OutlinedTextField(
             value = code,
@@ -611,7 +616,14 @@ private fun MemberRow(
             Text(
                 text = listOfNotNull(
                     "SOS".takeIf { member.isSos },
-                    age,
+                    member.sosAt.takeIf { member.isSos && it > 0L }?.let { at ->
+                        t.sosSentAt(SimpleDateFormat("HH:mm", Locale.ROOT).format(Date(at)))
+                    },
+                    when {
+                        !member.isSos -> age
+                        location != null -> t.positionFrom(age)
+                        else -> t.noPositionYet
+                    },
                     t.nearby.takeIf { location?.isNearby == true },
                     distance,
                 ).joinToString(" · "),

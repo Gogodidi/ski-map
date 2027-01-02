@@ -62,7 +62,12 @@ data class DayDraft(
     val before: TripDay,
     val note: String = before.note,
     val route: TripRoute? = before.route,
+    /** Where I stay only that night. null is the usual place. */
+    val night: TripPlace? = null,
 )
+
+/** Beside the stays, which have a resort as their key. */
+private const val MAP_STAYS_READ = "map_stays_read"
 
 class TripsViewModel(application: Application) : AndroidViewModel(application) {
     private val team = TeamBackendFactory.create(application)
@@ -157,7 +162,8 @@ class TripsViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun saveDay(draft: DayDraft) = run {
-        store.saveDay(draft.tripId, draft.date.toString(), draft.before.copy(note = draft.note.trim(), route = draft.route))
+        val date = draft.date.toString()
+        store.saveDay(draft.tripId, date, draft.before, draft.before.copy(note = draft.note.trim(), route = draft.route), draft.night)
         dayDraft = null
     }
 
@@ -218,6 +224,16 @@ class TripsViewModel(application: Application) : AndroidViewModel(application) {
         stayPrefs.edit().putString(resortId, json.takeIf { place != null }).apply()
     }
 
+    /** The map tells its stays only once it is open. After an update, the ones from before are read here instead. */
+    fun takeOverMapStays() {
+        if (stayPrefs.getBoolean(MAP_STAYS_READ, false)) return
+        viewModelScope.launch {
+            val stays = readMapStays(getApplication()) ?: return@launch
+            stayPrefs.edit().putBoolean(MAP_STAYS_READ, true).apply()
+            stays.forEach { (resortId, json) -> if (resortId !in _ownStays.value) ownStayChanged(resortId, json) }
+        }
+    }
+
     private val addedDays = AddedDays.onDevice(application)
     /** What was filled in by hand, by [AddedDays.key]. */
     val added: StateFlow<Map<String, AddedDay>> = addedDays.days
@@ -267,7 +283,14 @@ class TripsViewModel(application: Application) : AndroidViewModel(application) {
     fun lodgingPicked(pick: LodgingPick, json: String) {
         // Without a trip the map has already saved it as this phone's own stay.
         val tripId = pick.tripId ?: return
-        parsePlace(json)?.let { saveLodging(tripId, it, pick.date) }
+        val place = parsePlace(json) ?: return
+        val draft = dayDraft
+        if (draft != null && draft.tripId == tripId && draft.date.toString() == pick.date) {
+            // Saved or dropped with the rest of that day.
+            dayDraft = draft.copy(night = place)
+        } else {
+            saveLodging(tripId, place, pick.date)
+        }
     }
 
     private suspend fun loadPhotos() {

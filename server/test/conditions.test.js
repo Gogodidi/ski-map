@@ -34,6 +34,8 @@ test('Les Arcs: tells open, later today and closed apart', () => {
     ],
   );
   assert.equal(parseLesArcs(html, paris('10:00'))[2].status, 'closed');
+  // The page still said "forecast" after the last ride
+  assert.deepEqual(['16:29', '16:41'].map((time) => parseLesArcs(html, paris(time))[1].status), ['soon', 'closed']);
 });
 
 const plagne = (states, count = states.length) => {
@@ -49,6 +51,7 @@ test('La Plagne: closed before the first hour is not known yet', () => {
   const at = (time) => parseLaPlagne(statics, dynamics, paris(time)).map((x) => x.status);
   assert.deepEqual(at('08:50'), ['open', 'open', 'unknown', 'soon', 'closed', 'unknown']);
   assert.deepEqual(at('11:00'), ['open', 'open', 'closed', 'soon', 'closed', 'unknown']);
+  assert.deepEqual(at('16:40'), ['open', 'open', 'closed', 'closed', 'closed', 'unknown']);
   assert.deepEqual(parseLaPlagne(statics, dynamics, paris('11:00'))[0], { kind: 'lift', name: 'COCHES', status: 'open' });
 });
 
@@ -105,7 +108,7 @@ test('La Plagne: without the weather page the data file still gives depth and ri
     fetcher: async (url) =>
       url.includes('weather') ? new Response('', { status: 503 }) : Response.json(url.includes('static') ? statics : dynamics),
   });
-  const { snow } = (await get()).sources[1];
+  const { snow } = (await get('paradiski')).sources[1];
   assert.deepEqual([snow.avalanche, snow.places[0].totalCm, snow.places[0].freshCm], [4, 50, null]);
 });
 
@@ -143,7 +146,7 @@ test('asks each website once, keeps the last good answer and its time when one f
       return Response.json(url.includes('static') ? statics : dynamics, { headers: { 'last-modified': new Date(now - 60_000).toUTCString() } });
     },
   });
-  const [first] = await Promise.all([get(), get(), get()]);
+  const [first] = await Promise.all([get('paradiski'), get('paradiski'), get('paradiski')]);
   assert.equal(calls, 5);
   assert.deepEqual(first.sources.map((s) => s.snow?.avalanche), [4, undefined]);
   assert.deepEqual(first.sources.map((s) => [s.id, s.items.length, now - s.at]), [['les-arcs', 30, 0], ['la-plagne', 31, 60_000]]);
@@ -151,7 +154,7 @@ test('asks each website once, keeps the last good answer and its time when one f
   broken = true;
   const read = now;
   now += 6 * 60_000;
-  const later = await get();
+  const later = await get('paradiski');
   assert.equal(calls, 10);
   // The lifts page broke, the snow page did not
   assert.equal(later.sources[0].snow.avalanche, 4);
@@ -162,5 +165,5 @@ test('asks each website once, keeps the last good answer and its time when one f
 
 test('answers without entries while a website has never been reached', async () => {
   const get = createConditions({ fetcher: async () => { throw new TypeError('fetch failed'); } });
-  assert.deepEqual((await get()).sources.map((s) => [s.at, s.items, s.snow]), [[null, [], null], [null, [], null]]);
+  assert.deepEqual((await get('paradiski')).sources.map((s) => [s.at, s.items, s.snow]), [[null, [], null], [null, [], null]]);
 });

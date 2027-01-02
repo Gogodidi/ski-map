@@ -1,7 +1,12 @@
 /**
- * Which lifts and runs of Les Arcs and La Plagne are open, and how the snow is, as their own websites say right now.
- * One copy for all phones, so each page of the two websites gets at most one request per CACHE_MS and instance.
+ * Which lifts and runs are open, and how the snow is, as the resorts' own websites say right now.
+ * This file reads Les Arcs and La Plagne; conditionsJapan.js reads the Japanese resorts.
+ * One copy for all phones, so each page of a website gets at most one request per CACHE_MS and instance,
+ * and only while someone looks at that resort.
  */
+import { clockText, decode, minutes } from './conditionsText.js';
+import { JAPAN_RESORTS, JAPAN_SOURCES } from './conditionsJapan.js';
+
 const CACHE_MS = 5 * 60 * 1000;
 /** After a failed request, wait this long before the next one. */
 const RETRY_MS = 60 * 1000;
@@ -13,25 +18,6 @@ const LES_ARCS = 'https://www.lesarcs.com/en/practical-guide-les-arcs/ski-resort
 const LES_ARCS_LIVE = 'https://www.lesarcs.com/en/live-les-arcs';
 const LA_PLAGNE_WEATHER = 'https://en.la-plagne.com/weather';
 const LA_PLAGNE = 'https://ouvertures.la-plagne.com';
-
-const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
-const decode = (text) =>
-  text
-    .replace(/&(?:#(\d+)|#x([\da-f]+)|(\w+));/gi, (all, dec, hex, name) => {
-      const code = dec ? Number(dec) : hex ? parseInt(hex, 16) : 0;
-      if (code) return code <= 0x10ffff ? String.fromCodePoint(code) : '';
-      return ENTITIES[name] ?? all;
-    })
-    .replace(/\s+/g, ' ')
-    .trim();
-
-/** "9:05" as minutes after midnight, or null. */
-function minutes(text) {
-  const [, h, m] = /^(\d{1,2}):(\d{2})$/.exec(text ?? '') ?? [];
-  return h === undefined ? null : Number(h) * 60 + Number(m);
-}
-const clockText = (value) =>
-  value === null ? null : `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
 
 function minutesInFrance(now) {
   const parts = new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now);
@@ -46,6 +32,9 @@ const item = (kind, name, color, status, from, to) => ({
   status,
   ...(from === null || to === null ? {} : { from: clockText(from), to: clockText(to) }),
 });
+
+/** Past the last ride of the day. Hours that run past midnight say nothing here. */
+const isOver = (from, to, time) => from !== null && to !== null && from < to && time >= to;
 
 /** The page marks each line with its state now, and with whether it is planned to open today. */
 export function parseLesArcs(html, now) {
@@ -65,6 +54,8 @@ export function parseLesArcs(html, now) {
     if (state === 'open') status = /partially/i.test(message) ? 'part' : 'open';
     else if (state === 'forecast' || state === 'delayed') status = 'soon';
     else if (state === 'closed') status = planned && from !== null && time < from ? 'soon' : 'closed';
+    // "Forecast" can stay on the page after the day has ended
+    if (status === 'soon' && isOver(from, to, time)) status = 'closed';
     items.push(item(type === 'lift' ? 'lift' : 'run', name, attr('trail-color'), status, from, to));
   }
   return items;
@@ -97,6 +88,7 @@ export function parseLaPlagne(statics, dynamics, now) {
       const [from = null, to = null] = (live_?.openings?.[0] ?? '').split(' - ').map(minutes);
       let status = PLAGNE_STATES[live_?.openingStatus] ?? 'unknown';
       if (live_?.openingStatus === 'CLOSED' && from !== null && time < from) status = 'unknown';
+      if (status === 'soon' && isOver(from, to, time)) status = 'closed';
       // Their GROOMED flag stays on for weeks; only the message says on which day. Few runs have one.
       const groomed = /^GROOMED\b.*\b(\d{2})\/(\d{2})\/(?:20)?(\d{2})$/.exec((live_?.message?.en_US ?? '').trim());
       items.push({
@@ -241,10 +233,14 @@ async function download(fetcher, url) {
   return { text, changed: Number.isFinite(changed) ? changed : null };
 }
 
-/** Each source reads its two parts on their own: a page that changes must not take the other part with it. */
+/**
+ * Each source reads its two parts on their own: a page that changes must not take the other part with it.
+ * A part that the website doesn't have is null. `min` is the fewest entries that can be right.
+ */
 const SOURCES = [
   {
     id: 'les-arcs',
+    min: 20,
     name: 'Les Arcs',
     url: LES_ARCS,
     read: (fetcher, now) => ({
@@ -254,6 +250,7 @@ const SOURCES = [
   },
   {
     id: 'la-plagne',
+    min: 20,
     name: 'La Plagne',
     url: 'https://en.la-plagne.com/discover/ski-area/piste-map',
     read(fetcher, now, log) {
@@ -277,7 +274,14 @@ const SOURCES = [
       };
     },
   },
+  ...JAPAN_SOURCES.map((source) => ({
+    ...source,
+    read: (fetcher, now, log) => source.read((url) => download(fetcher, url), now, log),
+  })),
 ];
+
+/** The maps of the app that have conditions, with the websites that speak for them. */
+export const RESORTS = { paradiski: ['les-arcs', 'la-plagne'], ...JAPAN_RESORTS };
 
 export function createConditions({ clock = Date.now, fetcher = fetch, log = () => {} } = {}) {
   const kept = new Map(SOURCES.map((s) => [s.id, { items: [], at: null, snow: null, nextTry: 0, job: null }]));
@@ -294,14 +298,14 @@ export function createConditions({ clock = Date.now, fetcher = fetch, log = () =
     const { lifts, snow } = source.read(fetcher, now, log);
     state.job = Promise.all([
       lifts
-        .then(({ items, at }) => {
+        ?.then(({ items, at }) => {
           // A page that was rebuilt reads as empty: that is a failure, not a resort without runs
-          if (items.length < 20) throw new Error(`only ${items.length} entries`);
+          if (items.length < source.min) throw new Error(`only ${items.length} entries`);
           Object.assign(state, { items, at });
         })
         .catch(failed('lifts')),
       snow
-        .then((next) => {
+        ?.then((next) => {
           state.snow = next;
         })
         .catch(failed('snow')),
@@ -311,12 +315,14 @@ export function createConditions({ clock = Date.now, fetcher = fetch, log = () =
     return state.job;
   };
 
-  /** The last good answer with its own time; the app decides when that is too old to show. */
-  return async () => {
-    await Promise.all(SOURCES.map(refresh));
+  /** The last good answer with its own time; the app decides when that is too old to show. Null for an unknown resort. */
+  return async (resortId) => {
+    if (!Object.hasOwn(RESORTS, resortId)) return null;
+    const sources = RESORTS[resortId].map((id) => SOURCES.find((s) => s.id === id));
+    await Promise.all(sources.map(refresh));
     return {
       now: clock(),
-      sources: SOURCES.map(({ id, name, url }) => {
+      sources: sources.map(({ id, name, url }) => {
         const { items, at, snow } = kept.get(id);
         return { id, name, url, at, items, snow };
       }),

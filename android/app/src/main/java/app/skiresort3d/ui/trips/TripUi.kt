@@ -49,6 +49,9 @@ internal fun datesLabel(start: LocalDate, end: LocalDate, localeCode: String): S
     return if (start == end) first else "$first – ${formatDate(end, "MMMd", localeCode)}"
 }
 
+/** In a longer line: each date stays whole, where Japanese and Chinese could break inside it. */
+internal fun String.datesWhole() = split(" – ").joinToString(" – ") { it.toList().joinToString("\u2060") }
+
 /** "42 days to go", "Day 3" or "Ended". */
 internal fun SavedTrip.status(today: LocalDate, t: TripStrings): String = when {
     isOver(today) -> t.over
@@ -61,7 +64,9 @@ internal data class DayRecord(val tracks: List<TrackEntity>) {
     val runs get() = tracks.sumOf { it.skiRunCount }
     val dropM get() = tracks.sumOf { it.skiVerticalDropM }
     val distanceM get() = tracks.sumOf { it.skiDescentDistanceM }
-    val maxSpeedKmh get() = tracks.maxOf { it.maxSpeedKmh }
+    /** Only from recordings with a run: the others may have been on a bus. */
+    val skied get() = tracks.filter { it.skiRunCount > 0 }
+    val maxSpeedKmh get() = skied.maxOfOrNull { it.maxSpeedKmh } ?: 0.0
 }
 
 internal fun recordsByDay(tracks: List<TrackEntity>, trip: SavedTrip, zone: ZoneId = ZoneId.systemDefault()): Map<LocalDate, DayRecord> =

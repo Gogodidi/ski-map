@@ -45,6 +45,10 @@ data class RopeStrings(
     val sosDelivered: String,
     val sosStalled: String,
     val sosEnd: String,
+    val sosEnding: String,
+    val sosEndingBody: String,
+    val sosEndedByMe: String,
+    val sosEndedByMeBody: String,
     val sosNotificationText: String,
     val forgottenTitle: String,
     val forgottenBody: String,
@@ -96,6 +100,10 @@ fun ropeStringsFor(localeCode: String): RopeStrings = when {
         sosDelivered = "SOS はサーバーに届きましたが、メンバーが見たとは限りません。電波があれば、アプリを開いている人と記録中の人には表示されます。アプリを閉じている人には、できる範囲で通知します。緊急のときは、すぐ電話で助けを呼んでください。",
         sosStalled = "Ski Map を開いて SOS を続けてください。今は位置を更新できません。",
         sosEnd = "無事です。SOS を取り消す",
+        sosEnding = "SOS を取り消しています",
+        sosEndingBody = "通信できない間は、つながってからメンバーに伝わります。",
+        sosEndedByMe = "SOS を取り消しました",
+        sosEndedByMeBody = "取り消しはサーバーに届きました。メンバーには、スマホがつながったときに伝わります。",
         sosNotificationText = "記録していなくても位置を共有します",
         forgottenTitle = "記録を自動で終了しました",
         forgottenBody = "同じ場所に2時間以上いたか、記録が12時間に達しました。記録は保存され、位置の共有も止まりました。",
@@ -145,6 +153,10 @@ fun ropeStringsFor(localeCode: String): RopeStrings = when {
         sosDelivered = "The SOS is on the server, but that does not mean your teammates have seen it. With a connection, they see it while the app is open or recording. If it is closed, we can only try to notify them. In an emergency, call for help right away.",
         sosStalled = "Open Ski Map to continue your SOS. Your location is not updated now.",
         sosEnd = "I'm OK, end SOS",
+        sosEnding = "Ending the SOS",
+        sosEndingBody = "Without a connection, your teammates only find out once your phone is back online.",
+        sosEndedByMe = "You ended the SOS",
+        sosEndedByMeBody = "The server knows that it is over. Your teammates see it when their phone is online.",
         sosNotificationText = "Your location is shared even without recording",
         forgottenTitle = "Recording ended automatically",
         forgottenBody = "You stayed in one place for over 2 hours, or recorded for 12. The recording is saved and your location is no longer shared.",
@@ -194,6 +206,10 @@ fun ropeStringsFor(localeCode: String): RopeStrings = when {
         sosDelivered = "SOS 已送到伺服器，但不保證隊友已經看到。隊友的手機有網路時，打開 App 或正在紀錄就看得到；App 關著時只能盡量通知。緊急時請直接打電話求救。",
         sosStalled = "請打開 Ski Map 繼續 SOS，現在沒有更新你的位置。",
         sosEnd = "我沒事了，取消 SOS",
+        sosEnding = "正在取消 SOS",
+        sosEndingBody = "沒有網路時，要等手機連上網路後，隊友才會知道。",
+        sosEndedByMe = "已取消 SOS",
+        sosEndedByMeBody = "伺服器已經收到取消。隊友的手機連上網路時就會看到。",
         sosNotificationText = "沒有在紀錄也會分享你的位置",
         forgottenTitle = "已自動結束紀錄",
         forgottenBody = "你在同一個地方超過 2 小時，或已紀錄 12 小時。紀錄已儲存，位置也不再分享。",
@@ -204,4 +220,6 @@ fun RopeStrings.sosProgress(delivery: SosDelivery): String = when (delivery) {
     SosDelivery.SENDING -> sosSending
     SosDelivery.WITHOUT_POSITION -> sosWithoutPosition
     SosDelivery.DELIVERED -> sosDelivered
+    SosDelivery.ENDING -> sosEndingBody
+    SosDelivery.ENDED -> sosEndedByMeBody
 }

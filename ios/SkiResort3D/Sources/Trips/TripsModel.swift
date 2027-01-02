@@ -26,6 +26,8 @@ struct TripDayDraft: Equatable {
     let before: TripDay
     let note: String
     let route: TripRoute?
+    /// Where I stay only that night. nil is the usual place.
+    var night: TripPlace?
 }
 
 struct TripInvitation: Identifiable, Equatable {
@@ -138,9 +140,16 @@ final class TripsModel: ObservableObject {
         run { try await self.store.change(id, name: name, dates: dates) }
     }
 
-    func saveDay(_ id: String, date: CalendarDay, day: TripDay, onDone: @escaping () -> Void) {
+    func saveDay(_ draft: TripDayDraft, onDone: @escaping () -> Void) {
         run {
-            try await self.store.saveDay(id, date: date, day: day)
+            // The night first: it can be sent twice, while the day would then count as changed by someone else.
+            if draft.night != self.store.trip(draft.tripId)?.me?.stays[draft.date.text] {
+                try await self.store.saveLodging(draft.tripId, place: draft.night, date: draft.date)
+            }
+            var day = draft.before
+            day.note = draft.note.trimmingCharacters(in: .whitespacesAndNewlines)
+            day.route = draft.route
+            if day != draft.before { try await self.store.saveDay(draft.tripId, date: draft.date, day: day) }
             onDone()
         }
     }
@@ -189,6 +198,13 @@ final class TripsModel: ObservableObject {
         storage.ownStays = try? JSONEncoder().encode(ownStays)
     }
 
+    /// The map tells its stays only once it is open. After an update, the ones from before are read here instead.
+    func takeOverMapStays(_ read: @MainActor () async -> [String: String]? = MapStayReader.read) async {
+        guard !storage.mapStaysRead, let stays = await read() else { return }
+        storage.mapStaysRead = true
+        for (resortId, json) in stays where ownStays[resortId] == nil { ownStayChanged(resortId: resortId, json: json) }
+    }
+
     func skiedChanged(resortId: String, json: String) {
         guard let day = AddedDay(json: json), let date = CalendarDay(day.date) else { return }
         added[AddedDay.key(resortId, date)] = day.stops.isEmpty ? nil : day
@@ -212,7 +228,12 @@ final class TripsModel: ObservableObject {
     func lodgingPicked(_ pick: LodgingPick, json: String) {
         // Without a trip the map has already saved it as this phone's own stay.
         guard let id = pick.tripId, let place = TripPlace(json: json) else { return }
-        saveLodging(id, place: place, date: pick.date)
+        if let date = pick.date, draft(id, date) != nil {
+            // Saved or dropped with the rest of that day.
+            dayDraft?.night = place
+        } else {
+            saveLodging(id, place: place, date: pick.date)
+        }
     }
 
     private func gone() {

@@ -470,7 +470,23 @@
   color: var(--gs-color-text2);
   font-size: 13px;
   font-weight: 500;
+  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Without room for the whole text it wraps to a second line, which is out of sight */
+.md-status.is-optional {
+  display: flex;
+  height: 18px;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  line-height: 18px;
+}
+
+.md-status.is-optional::before {
+  width: 1px;
+  height: 18px;
+  content: '';
 }
 
 .md-chevron,
@@ -521,6 +537,21 @@
 .md-page,
 .md-peek-pad {
   padding: 4px 16px 16px;
+}
+
+.md-peek.is-tight {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.md-peek.is-tight .r3d-action-row:last-child {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  margin-bottom: -14px;
+  padding: 6px 0 12px;
+  background: var(--gs-color-surface);
 }
 
 .md-full {

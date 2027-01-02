@@ -1,12 +1,15 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import * as THREE from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { closedLines } from '../../src/data/closedLines.ts';
+import { closedLines as closedLinesIn } from '../../src/data/closedLines.ts';
 import type { ConditionItem, ConditionSource, RunCondition } from '../../src/data/resortConditions.ts';
 import { MESSAGES } from '../../src/ui/locales.ts';
 import { MapLegend, type MapLegendProps } from '../../src/ui/resort/view/MapControls.tsx';
 import { readHideClosed, rememberHideClosed } from '../../src/ui/resort/view/legendPrefs.ts';
 import { graph } from './paradiski_fixture.ts';
+
+const closedLines = (...args: [Parameters<typeof closedLinesIn>[0], Parameters<typeof closedLinesIn>[1], number]) =>
+  closedLinesIn(...args, 'Europe/Paris');
 
 /** In France, in winter. */
 const at = (hour: number, minute = 0) => Date.UTC(2027, 0, 2, hour - 1, minute);
@@ -53,6 +56,14 @@ describe('closed runs and lifts', () => {
     expect(why([source('arcs', lifts(10, 10), at(11))])).toEqual(['unknown']);
     expect(why([source('arcs', lifts(10, 10), null)])).toEqual(['unknown']);
     expect(why(null)).toEqual(['none']);
+  });
+
+  it('goes by the clock of the resort', () => {
+    const noonInJapan = at(4);
+    expect(closedLinesIn([source('hakuba', lifts(10, 10), noonInJapan)], byId(['h', 'hakuba', 'closed']), noonInJapan, 'Asia/Tokyo')).toEqual({
+      ids: ['h'],
+      kept: [],
+    });
   });
 
   it('judges each ski area by itself', () => {

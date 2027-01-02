@@ -95,7 +95,7 @@ private fun Connected(state: GarminState, strings: GarminStrings, onSync: () -> 
     }
     Button(onClick = onSync, enabled = !state.isSyncing) { Text(if (state.isSyncing) strings.syncing else strings.syncNow) }
     state.problem?.let { Warning(strings.problem(it)) }
-    state.lastResult?.takeIf { state.problem == null || it.added > 0 }?.let { Note(strings.result(it)) }
+    state.lastResult?.takeIf { state.problem == null || it.added + it.filledIn > 0 }?.let { Note(strings.result(it)) }
 }
 
 @Composable
@@ -144,6 +144,8 @@ internal fun GarminStrings.problem(problem: GarminProblem): String = when (probl
 
 internal fun GarminStrings.result(result: GarminResult): String = listOfNotNull(
     result.added.takeIf { it > 0 }?.let(added),
+    result.filledIn.takeIf { it > 0 }?.let(filledIn),
     result.alreadyRecorded.takeIf { it > 0 }?.let(alreadyRecorded),
+    result.waiting.takeIf { it > 0 }?.let(waiting),
     result.unreadable.takeIf { it > 0 }?.let(unreadable),
 ).joinToString("\n").ifEmpty { nothingNew }

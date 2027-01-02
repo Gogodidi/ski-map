@@ -140,7 +140,7 @@ private struct TrackDetailContent: View {
             }
             Button(s.cancel, role: .cancel) {}
         }
-        .task(id: track.id) {
+        .task(id: [track.id, String(track.pointCount)]) {
             segments = await viewModel.fetchTrackSegments(trackId: track.id)
             points = await viewModel.fetchTrackPoints(trackId: track.id)
             hasNoPoints = points.count < 2

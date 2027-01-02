@@ -54,7 +54,7 @@ A member picks a place, a time and teammates. Only those people see it; each can
 - **Delivery:** a phone gets invitations with its next `sync`, so right away while it records or shows the team. A push message wakes it when the app is closed. `seen` tells the person who asked which version has reached each phone.
 - **Changes:** only the person who asked can change or cancel. A new time or place raises `rev` and keeps the answers.
 - **Reminders** are set on the phone itself and need no connection.
-- **When it ends:** three hours after the meeting time it is no longer sent, and the hourly clean-up deletes it.
+- **When it ends:** one hour after the meeting time it is no longer sent, and the hourly clean-up deletes it.
 
 | Call (under `/api`) | Does |
 |---|---|
@@ -91,11 +91,13 @@ During a safety watch a skier can send family a link. Without the app it shows, 
 
 ## What is open today
 
-`GET conditions/paradiski` says which lifts and runs of Les Arcs and La Plagne are open now, read from the two resorts' own websites. Each source also has `snow`: depth, fresh snow, avalanche level (1 to 5) and webcam links, with `null` for what the website does not say. `at` is when we read it; `statedAt` is the update time that the website shows, which is not when the snow was measured. A run has `groomedOn` when La Plagne says on which day it was groomed; few downhill runs do. No account and no key. It keeps one answer for 5 minutes, so the websites get few requests however many phones ask.
+`GET conditions/{resort}` says which lifts and runs are open now, read from the resort's own website. `paradiski` covers Les Arcs and La Plagne; the Japanese resorts go by the ids of the app's maps, such as `madarao`. A resort that we don't read is a 404. Each source also has `snow`: depth, fresh snow, avalanche level (1 to 5) and webcam links, with `null` for what the website does not say. `at` is when we read it; `statedAt` is the update time that the website shows, which is not when the snow was measured. A run has `groomedOn` when La Plagne says on which day it was groomed; few downhill runs do. No account and no key. It keeps one answer for 5 minutes, so the websites get few requests however many phones ask.
 
 - **Status:** `open`, `part` (partly), `soon` (planned for today, not open yet), `closed` or `unknown`. La Plagne does not say before opening time whether a closed line will open, so that is `unknown`.
 - **Age:** every source carries the time it was read (`at`). If a website fails or changes, the last good answer stays with its old time, and the app shows `unknown` once it is too old.
-- **Terms:** both websites reserve their content. If a resort asks to stop, remove its entry from `SOURCES` in `src/conditions.js` and deploy; the apps then show `unknown`.
+- **Japan:** `src/conditionsJapanSites.js` has one entry for each website: where its lists stand and how its names match the map's. `src/conditionsJapan.js` has the rules they share. A page that states another day than today says nothing about now, so its lifts are `unknown`; so is every "closed" before the first lift. Some sites only publish the snow, or only the lifts.
+- **Check:** `node check-conditions.mjs [resort …]` reads the live websites and prints what we make of them. Run it during the day in Japan: at night every page shows closed.
+- **Terms:** the websites reserve their content. Sapporo Teine and Kawaba forbid reuse in their terms, and are read because the app's owner decided so. The Prince Hotels resorts forbid it too and keep programs out, so the app only links to them. If a resort asks to stop, remove its entry from `SITES` (or `SOURCES` in `src/conditions.js`) and deploy; the apps then show `unknown`.
 
 ```bash
 node build-maps.mjs                      # maps of the family page, resort names of the invite page

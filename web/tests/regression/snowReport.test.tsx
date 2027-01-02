@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_TIME_ZONE, setActiveTimeZone } from '../../src/core/timeZone.ts';
 import type { ConditionSource } from '../../src/data/resortConditions.ts';
 import { isFreshlyGroomed, readSnow } from '../../src/data/snowReport.ts';
 import { I18nProvider } from '../../src/ui/i18n.tsx';
@@ -32,7 +33,28 @@ const show = (ui: React.ReactNode) =>
     </I18nProvider>,
   );
 
+beforeAll(() => setActiveTimeZone('Europe/Paris'));
+afterAll(() => setActiveTimeZone(DEFAULT_TIME_ZONE));
+
 describe('snow today', () => {
+  it('in Japan goes by the day there, and leaves out webcams that we have no page for', () => {
+    setActiveTimeZone('Asia/Tokyo');
+    // 07:00 in Japan is still the evening before in France
+    const now = Date.parse('2027-01-02T07:00:00+09:00');
+    const snow = { ...raw, at: now, statedAt: now - 3600_000, avalanche: null, webcams: [], webcamsUrl: null, places: [{ name: '山頂', totalCm: 95, freshCm: null }] };
+    const { rerender } = show(<SnowPanel now={now} sources={[source('斑尾', snow)]} />);
+    expect(screen.queryByText('攝影機')).toBeNull();
+    expect(screen.queryByText('不是今天的資料')).toBeNull();
+    expect(screen.getByText(/1\/2 07:00 讀取.*1\/2 06:00 更新/)).toBeVisible();
+    rerender(
+      <I18nProvider locale="zh-TW" messages={MESSAGES['zh-TW']}>
+        <SnowRow now={now} sources={[source('斑尾', snow)]} onOpen={() => {}} />
+      </I18nProvider>,
+    );
+    expect(screen.getByText('積雪 95 cm')).toBeVisible();
+    setActiveTimeZone('Europe/Paris');
+  });
+
   it('shows what each website says, with its time, and says so when it gives nothing', () => {
     const plagne = {
       ...raw,

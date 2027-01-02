@@ -1611,7 +1611,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
       const place = projection;
       const ground = sampler;
       if (!pisteGraph || !place || !ground) return;
-      const box = new THREE.Box3();
+      const shown: THREE.Vector3[] = [];
       pisteGraph.showSkied(
         lines.map(({ path, filled }) => ({
           filled,
@@ -1620,12 +1620,12 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
             // Skied somewhere else
             if (!ground.isInsideNear(x, z)) return [];
             const y = ground.sampleHeight(x, z);
-            box.expandByPoint(new THREE.Vector3(x, y, z));
+            shown.push(new THREE.Vector3(x, y, z));
             return [[x, y, z]];
           }),
         })),
       );
-      if (opts?.frame && !box.isEmpty()) mapCamera.frameBox(box, undefined, backToFitAll());
+      if (opts?.frame) mapCamera.framePoints(shown);
     },
 
     stepPaths(steps) {
