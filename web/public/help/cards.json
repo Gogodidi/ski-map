@@ -152,7 +152,8 @@
      "It keeps recording with the screen off. Leave the app in the background and do not swipe it away.",
      "Recording uses more battery. Settings has a battery saver, but it does not record turns."
     ]
-   }
+   },
+   "art": "recording"
   },
   "routes": {
    "zh-TW": {
@@ -238,7 +239,8 @@
      "Runs and lift rides are told apart automatically and can be wrong now and then.",
      "GPS is less accurate in trees and valleys, so take the top speed as a guide."
     ]
-   }
+   },
+   "art": "day"
   },
   "run": {
    "zh-TW": {
@@ -567,7 +569,8 @@
      "You draw the line yourself. The app does not check that you can ski it or that it is open.",
      "The time is an estimate without queues or breaks."
     ]
-   }
+   },
+   "art": "ski-plan"
   },
   "gps": {
    "zh-TW": {
@@ -653,7 +656,8 @@
      "What is open comes from the Les Arcs and La Plagne websites and needs a connection. Signs on the mountain come first.",
      "Colours show difficulty: green is easiest, then blue, red, and black is hardest."
     ]
-   }
+   },
+   "art": "map"
   },
   "layers": {
    "zh-TW": {
@@ -694,7 +698,8 @@
     "know": [
      "Turning something off only hides it. You can bring it back any time."
     ]
-   }
+   },
+   "art": "layers"
   },
   "analysis": {
    "zh-TW": {
@@ -912,7 +917,8 @@
      "Times are estimates without queues or breaks.",
      "Before you go, check that the runs and lifts on the way are open today."
     ]
-   }
+   },
+   "art": "route"
   },
   "pistes": {
    "zh-TW": {
@@ -950,7 +956,8 @@
      "Some runs have no name in the map data.",
      "What is open comes from the resort's website and needs a connection. Signs on the mountain come first."
     ]
-   }
+   },
+   "art": "pistes"
   },
   "lifts": {
    "zh-TW": {
