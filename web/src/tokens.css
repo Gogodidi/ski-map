@@ -96,3 +96,13 @@
     --gs-sheet-ms: 120ms;
   }
 }
+
+/* iOS zooms the whole page when a focused field's text is under 16px, and stays zoomed after the
+   keyboard closes. Only Safari and WKWebView on iOS know -webkit-touch-callout. */
+@supports (-webkit-touch-callout: none) {
+  input:not([type='checkbox'], [type='radio'], [type='range']),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
