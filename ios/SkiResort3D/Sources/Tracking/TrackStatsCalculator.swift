@@ -4,6 +4,8 @@ struct ComputedTrackStats {
     let updatedTrack: TrackRecord
     let filteredElevations: [Double?]
     let segments: [TrackSegment]
+    /// Whole runs and lift rides; nil for hikes.
+    var analysis: RideAnalysis? = nil
 }
 
 /// Pure Swift dual-mode (ski / hike) elevation filtering, segmentation, and statistics engine.
@@ -14,13 +16,13 @@ enum TrackStatsCalculator {
     private static let baroComplementaryWeight = 0.85
     private static let minSkiSegSec = 12.0
     private static let minHikeSegSec = 15.0
-    private static let minValidRunDropM = 15.0
-    private static let minValidRunDistM = 80.0
+    private static let maxLiftMps = 14.0
 
     static func compute(
         track: TrackRecord,
         points: [TrackPoint],
-        demGrid: ResortDemGrid? = nil
+        demGrid: ResortDemGrid? = nil,
+        trails: ResortTrailIndex? = nil
     ) -> ComputedTrackStats {
         guard !points.isEmpty else {
             var empty = track
@@ -81,6 +83,7 @@ enum TrackStatsCalculator {
             }
             instantSpeedMps[i] = min(max(rawSpd, 0), 50.0)
         }
+        instantSpeedMps = withoutSpikes(instantSpeedMps)
 
         for i in 0..<n {
             let tCurr = points[i].timestampMs
@@ -136,6 +139,8 @@ enum TrackStatsCalculator {
                 points: points,
                 filteredEles: filteredEles,
                 demUsed: demUsed,
+                trails: trails,
+                stepHDist: stepHDist,
                 step3dDist: step3dDist,
                 stepDtSec: stepDtSec,
                 instantSpeedMps: instantSpeedMps,
@@ -148,6 +153,17 @@ enum TrackStatsCalculator {
                 maxSpeedKmh: maxSpeedKmh
             )
         }
+    }
+
+    /// One GPS glitch must not become the top speed of the day: each value is the median of three.
+    private static func withoutSpikes(_ raw: [Double]) -> [Double] {
+        guard raw.count >= 3 else { return raw }
+        var out = raw
+        for i in 1..<(raw.count - 1) {
+            let (a, b, c) = (raw[i - 1], raw[i], raw[i + 1])
+            out[i] = max(min(a, b), min(max(a, b), c))
+        }
+        return out
     }
 
     private static func filterElevations(points: [TrackPoint], demGrid: ResortDemGrid?) -> ([Double?], Bool) {
@@ -273,6 +289,8 @@ enum TrackStatsCalculator {
         points: [TrackPoint],
         filteredEles: [Double?],
         demUsed: Bool,
+        trails: ResortTrailIndex?,
+        stepHDist: [Double],
         step3dDist: [Double],
         stepDtSec: [Double],
         instantSpeedMps: [Double],
@@ -290,7 +308,7 @@ enum TrackStatsCalculator {
             let v = windowVSpeed[i]
             if v < -0.4 && h >= 2.2 {
                 kinds[i] = "run"
-            } else if v > 0.35 && h >= 1.2 && h <= 8.5 {
+            } else if v > 0.35 && h >= 1.2 && h <= maxLiftMps {
                 kinds[i] = "lift"
             } else if h >= 0.6 {
                 kinds[i] = "walk"
@@ -299,65 +317,60 @@ enum TrackStatsCalculator {
             }
         }
 
-        let segments = buildSegments(
+        let liftMatches = trails?.matchLifts(points: points, eles: filteredEles) ?? []
+        for m in liftMatches {
+            for i in m.startIndex...m.endIndex { kinds[i] = "lift" }
+        }
+        let ranges = mergeRanges(points: points, kinds: kinds, minDurationSec: minSkiSegSec)
+        let analysis = RideAnalyzer.analyze(
+            points: points,
+            eles: filteredEles,
+            ranges: ranges,
+            stepM: step3dDist,
+            stepHorizontalM: stepHDist,
+            stepSec: stepDtSec,
+            speedMps: instantSpeedMps,
+            trails: trails,
+            liftMatches: liftMatches
+        )
+        let segments = describe(
             trackId: track.id,
             points: points,
             filteredEles: filteredEles,
-            kinds: kinds,
+            ranges: ranges,
             step3dDist: step3dDist,
             stepDtSec: stepDtSec,
-            instantSpeedMps: instantSpeedMps,
-            minDurationSec: minSkiSegSec
+            instantSpeedMps: instantSpeedMps
         )
 
-        var skiDescentDist = 0.0
-        var skiDrop = 0.0
-        var runCount = 0
-        var liftAscent = 0.0
         var walkAscent = 0.0
         var movingSec: Int64 = 0
-
-        for seg in segments {
-            let dur = max(0, (seg.endTimeMs - seg.startTimeMs) / 1000)
-            switch seg.kind {
-            case "run":
-                if -seg.eleDeltaM >= minValidRunDropM && seg.distanceM >= minValidRunDistM {
-                    runCount += 1
-                    skiDescentDist += seg.distanceM
-                    skiDrop += -seg.eleDeltaM
-                }
-                movingSec += dur
-            case "lift":
-                if seg.eleDeltaM > 0 { liftAscent += seg.eleDeltaM }
-                movingSec += dur
-            case "walk":
-                if seg.eleDeltaM > 0 { walkAscent += seg.eleDeltaM }
-                movingSec += dur
-            default:
-                break
-            }
+        for seg in segments where seg.kind != "idle" {
+            movingSec += max(0, (seg.endTimeMs - seg.startTimeMs) / 1000)
+            if seg.kind == "walk" && seg.eleDeltaM > 0 { walkAscent += seg.eleDeltaM }
         }
 
-        let runDurSec = segments.filter { $0.kind == "run" }
-            .reduce(Int64(0)) { $0 + max(0, ($1.endTimeMs - $1.startTimeMs) / 1000) }
-        let avgSpeedKmh = runDurSec > 0 ? (skiDescentDist / Double(runDurSec)) * 3.6 : 0
+        let runs = analysis.runs
+        let skiDescentDist = runs.reduce(0) { $0 + $1.distanceM }
+        let avgSpeedKmh = analysis.skiingSec > 0 ? (skiDescentDist / Double(analysis.skiingSec)) * 3.6 : 0
 
         var updated = track
         updated.pointCount = points.count
         updated.totalDistanceM = totalDistM
         updated.skiDescentDistanceM = skiDescentDist
-        updated.skiVerticalDropM = skiDrop
-        updated.skiRunCount = runCount
-        updated.liftAscentM = liftAscent
+        updated.skiVerticalDropM = runs.reduce(0) { $0 + $1.dropM }
+        updated.skiRunCount = runs.count
+        updated.liftAscentM = analysis.lifts.reduce(0) { $0 + $1.climbM }
         updated.walkAscentM = walkAscent
         updated.durationSec = totalDurationSec
         updated.movingSec = movingSec
-        updated.maxSpeedKmh = maxSpeedKmh
+        // The bus to the resort does not count once there are runs.
+        updated.maxSpeedKmh = analysis.fastest?.maxSpeedKmh ?? maxSpeedKmh
         updated.avgSpeedKmh = avgSpeedKmh
         updated.minEleM = minEle
         updated.maxEleM = maxEle
         updated.demCorrected = demUsed
-        return ComputedTrackStats(updatedTrack: updated, filteredElevations: filteredEles, segments: segments)
+        return ComputedTrackStats(updatedTrack: updated, filteredElevations: filteredEles, segments: segments, analysis: analysis)
     }
 
     private static func buildSegments(
@@ -370,6 +383,22 @@ enum TrackStatsCalculator {
         instantSpeedMps: [Double],
         minDurationSec: Double
     ) -> [TrackSegment] {
+        describe(
+            trackId: trackId,
+            points: points,
+            filteredEles: filteredEles,
+            ranges: mergeRanges(points: points, kinds: kinds, minDurationSec: minDurationSec),
+            step3dDist: step3dDist,
+            stepDtSec: stepDtSec,
+            instantSpeedMps: instantSpeedMps
+        )
+    }
+
+    private static func mergeRanges(
+        points: [TrackPoint],
+        kinds: [String],
+        minDurationSec: Double
+    ) -> [RideAnalyzer.Range] {
         guard !points.isEmpty else { return [] }
         var rawRanges: [(kind: String, start: Int, end: Int)] = []
         var segStart = 0
@@ -384,14 +413,22 @@ enum TrackStatsCalculator {
         }
         rawRanges.append((currentKind, segStart, points.count - 1))
 
-        // Absorb very short flicker segments into previous range
+        // Absorb very short flicker ranges into the previous one. What happens right after a lift
+        // belongs to the way down, not to the ride up, so that goes to the next range instead.
         var merged: [(kind: String, start: Int, end: Int)] = []
-        for range in rawRanges {
-            let dur = Double(points[range.end].timestampMs - points[range.start].timestampMs) / 1000.0
+        var pendingStart: Int?
+        for (n, range) in rawRanges.enumerated() {
+            let start = pendingStart ?? range.start
+            pendingStart = nil
+            let dur = Double(points[range.end].timestampMs - points[start].timestampMs) / 1000.0
             if dur < minDurationSec, let last = merged.last {
-                merged[merged.count - 1] = (last.kind, last.start, range.end)
+                if last.kind == "lift" && n < rawRanges.count - 1 {
+                    pendingStart = start
+                } else {
+                    merged[merged.count - 1] = (last.kind, last.start, range.end)
+                }
             } else {
-                merged.append(range)
+                merged.append((range.kind, start, range.end))
             }
         }
 
@@ -405,7 +442,19 @@ enum TrackStatsCalculator {
             }
         }
 
-        return coalesced.enumerated().map { idx, range in
+        return coalesced
+    }
+
+    private static func describe(
+        trackId: String,
+        points: [TrackPoint],
+        filteredEles: [Double?],
+        ranges: [RideAnalyzer.Range],
+        step3dDist: [Double],
+        stepDtSec: [Double],
+        instantSpeedMps: [Double]
+    ) -> [TrackSegment] {
+        ranges.enumerated().map { idx, range in
             var dist = 0.0
             var durSec = 0.0
             var maxSpdMps = 0.0

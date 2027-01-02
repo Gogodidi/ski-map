@@ -44,6 +44,8 @@ final class MainViewModel: ObservableObject {
     @Published var updatablePackIds: Set<String> = []
     @Published var pendingPackPrompt: ResortItem?
     @Published var activeResortSession: ActiveResortSession?
+    /// Runs and lifts of the ski day that is open in Records.
+    @Published private(set) var dayAnalysis: TrackDayAnalysis?
     @Published var savedTracks: [TrackRecord] = []
     @Published var savedRoutes: [RouteRecord] = []
     @Published var showSettings = false
@@ -600,9 +602,33 @@ final class MainViewModel: ObservableObject {
         await loadTracks()
     }
 
-    func launchReplay(track: TrackRecord) async {
-        let points = await database.fetchPoints(trackId: track.id)
-        let segments = await database.fetchSegments(trackId: track.id)
+    /// Splits a ski day into runs and lifts, and saves the corrected totals when they changed.
+    func analyzeDay(track: TrackRecord, points: [TrackPoint]) async {
+        if dayAnalysis?.trackId == track.id { return }
+        let repository = packRepository
+        let computed = await Task.detached(priority: .userInitiated) {
+            TrackAnalysisService.compute(track: track, points: points, repository: repository)
+        }.value
+        guard let analysis = computed.analysis else { return }
+        dayAnalysis = TrackDayAnalysis(
+            trackId: track.id, points: points, elevations: computed.filteredElevations, analysis: analysis
+        )
+        // Deleted while this ran: saving would bring the track back.
+        guard computed.updatedTrack != track, savedTracks.contains(where: { $0.id == track.id }) else { return }
+        await database.upsertTrack(computed.updatedTrack)
+        await database.replaceSegments(trackId: track.id, segments: computed.segments)
+        await loadTracks()
+    }
+
+    /// The whole recording, or only one run of it.
+    func launchReplay(trackId: String, run: RideLeg? = nil) async {
+        guard let track = savedTracks.first(where: { $0.id == trackId }) else { return }
+        var points = await database.fetchPoints(trackId: trackId)
+        var segments = await database.fetchSegments(trackId: trackId)
+        if let run {
+            points = points.filter { $0.timestampMs >= run.startTimeMs && $0.timestampMs <= run.endTimeMs }
+            segments = []
+        }
         guard !points.isEmpty else { return }
         let payload = ReplayTrackPayload.build(track: track, points: points, segments: segments)
 

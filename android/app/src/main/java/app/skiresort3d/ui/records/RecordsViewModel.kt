@@ -16,7 +16,10 @@ import app.skiresort3d.data.io.TrackFileImporter
 import app.skiresort3d.data.model.ResortItem
 import app.skiresort3d.data.repository.PackRepository
 import app.skiresort3d.data.repository.TrackRepository
+import app.skiresort3d.data.tracking.ComputedTrackStats
 import app.skiresort3d.data.tracking.ReplayJsonBuilder
+import app.skiresort3d.data.tracking.RideAnalysis
+import app.skiresort3d.data.tracking.RideLeg
 import app.skiresort3d.service.ActiveRecordingState
 import app.skiresort3d.service.RecordingController
 import app.skiresort3d.service.RecordingStatus
@@ -37,6 +40,10 @@ data class TrackDetailState(
     val track: TrackEntity,
     val points: List<TrackPointEntity>,
     val segments: List<TrackSegmentEntity>,
+    /** Runs and lifts of a ski day; null while it is worked out, and for hikes. */
+    val analysis: RideAnalysis? = null,
+    /** The run that is open on top of the day. */
+    val openRun: Int? = null,
 )
 
 sealed interface RecordsToastEvent {
@@ -126,10 +133,20 @@ class RecordsViewModel(application: Application) : AndroidViewModel(application)
         detailLoadJob?.cancel()
         detailLoadJob = viewModelScope.launch {
             val track = trackRepo.getTrack(trackId) ?: return@launch
-            val pts = trackRepo.getPoints(trackId)
-            val segs = trackRepo.getSegments(trackId)
-            _selectedDetail.value = TrackDetailState(track, pts, segs)
+            _selectedDetail.value = TrackDetailState(track, trackRepo.getPoints(trackId), trackRepo.getSegments(trackId))
+            // Recordings from older versions get their runs, names and corrected totals here too.
+            if (track.activityType == "ski") showAnalysis(trackRepo.recompute(trackId))
         }
+    }
+
+    private suspend fun showAnalysis(computed: ComputedTrackStats?) {
+        val id = computed?.updatedTrack?.id ?: return
+        val detail = TrackDetailState(computed.updatedTrack, trackRepo.getPoints(id), trackRepo.getSegments(id), computed.analysis)
+        if (_selectedDetail.value?.track?.id == id) _selectedDetail.value = detail
+    }
+
+    fun openRun(runNumber: Int?) {
+        _selectedDetail.value = _selectedDetail.value?.copy(openRun = runNumber)
     }
 
     fun closeTrackDetail() {
@@ -149,14 +166,7 @@ class RecordsViewModel(application: Application) : AndroidViewModel(application)
 
     fun switchActivityType(trackId: String, newType: String) {
         viewModelScope.launch {
-            val updated = trackRepo.recomputeAndSaveStats(trackId, activityTypeOverride = newType) ?: return@launch
-            if (_selectedDetail.value?.track?.id == trackId) {
-                val pts = trackRepo.getPoints(trackId)
-                val segs = trackRepo.getSegments(trackId)
-                if (_selectedDetail.value?.track?.id == trackId) {
-                    _selectedDetail.value = TrackDetailState(updated, pts, segs)
-                }
-            }
+            showAnalysis(trackRepo.recompute(trackId, activityTypeOverride = newType))
         }
     }
 
@@ -184,20 +194,23 @@ class RecordsViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun buildReplaySession(detail: TrackDetailState): ReplaySession? {
-        val json = ReplayJsonBuilder.buildJson(detail.track, detail.points, detail.segments) ?: return null
+    /** The whole day, or only [run]. */
+    fun buildReplaySession(detail: TrackDetailState, run: RideLeg? = null, runTitle: String? = null): ReplaySession? {
+        val points = if (run == null) detail.points else detail.points.subList(run.startIndex, run.endIndex + 1)
+        val segments = if (run == null) detail.segments else emptyList()
+        val json = ReplayJsonBuilder.buildJson(detail.track, points, segments) ?: return null
         val useThreeJs = detail.track.activityType == "ski" &&
             !detail.track.resortId.isNullOrBlank() &&
             packRepo.isPackBundled(detail.track.resortId)
         return ReplaySession(
-            trackId = detail.track.id,
-            title = detail.track.title,
+            trackId = if (run == null) detail.track.id else "${detail.track.id}#${run.runNumber}",
+            title = runTitle ?: detail.track.title,
             activityType = detail.track.activityType,
             resortId = detail.track.resortId,
             useThreeJs = useThreeJs,
             replayJson = json,
-            startTimeMs = detail.points.first().timestampMs,
-            endTimeMs = detail.points.last().timestampMs,
+            startTimeMs = points.first().timestampMs,
+            endTimeMs = points.last().timestampMs,
         )
     }
 

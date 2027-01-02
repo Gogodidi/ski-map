@@ -67,7 +67,11 @@ import app.skiresort3d.ui.navigation.RoutesToastEvent
 import app.skiresort3d.ui.records.RecordsScreen
 import app.skiresort3d.ui.records.RecordsToastEvent
 import app.skiresort3d.ui.records.RecordsViewModel
+import app.skiresort3d.data.tracking.RideLeg
+import app.skiresort3d.ui.i18n.rideStringsFor
+import app.skiresort3d.ui.records.RunDetailScreen
 import app.skiresort3d.ui.records.TrackDetailScreen
+import app.skiresort3d.ui.records.runPlace
 import app.skiresort3d.ui.resorts.ResortsListScreen
 import app.skiresort3d.data.safety.WatchLastLocation
 import app.skiresort3d.data.safety.WatchSessionRepository
@@ -594,6 +598,7 @@ fun SkiResortApp(
                     recordingIntervalSec = state.settings.recordingIntervalSec,
                     unitSystem = state.settings.unitSystem,
                     strings = strings,
+                    localeCode = localeCode,
                     onStartRecording = { mode ->
                         runWithLocationPermission {
                             recordsViewModel.startRecording(
@@ -713,29 +718,51 @@ fun SkiResortApp(
         }
 
         selectedDetail?.let { detail ->
+            val rides = rideStringsFor(localeCode)
+            // The 3D map opens on top, so closing the replay comes back to the same day or run.
+            val replay: (RideLeg?) -> Unit = { run ->
+                val runTitle = run?.let { "${rides.runName(it.runNumber)} · ${runPlace(it, rides)}" }
+                val session = recordsViewModel.buildReplaySession(detail, run, runTitle)
+                if (session != null) {
+                    if (session.useThreeJs && session.resortId != null) {
+                        openResort(session.resortId, "portal", session)
+                    } else {
+                        recordsViewModel.closeTrackDetail()
+                        exploreReplaySession = session
+                        activeTab = AppTab.EXPLORE
+                    }
+                }
+            }
             TrackDetailScreen(
                 detail = detail,
                 unitSystem = state.settings.unitSystem,
                 strings = strings,
+                rides = rides,
                 onBack = { recordsViewModel.closeTrackDetail() },
                 onRename = { name -> recordsViewModel.renameTrack(detail.track.id, name) },
                 onSwitchMode = { mode -> recordsViewModel.switchActivityType(detail.track.id, mode) },
                 onDelete = { recordsViewModel.deleteTrack(detail.track.id) },
                 onShareGpx = { recordsViewModel.exportTrackGpx(context, detail.track.id) },
-                onReplay3d = {
-                    val session = recordsViewModel.buildReplaySession(detail)
-                    if (session != null) {
-                        recordsViewModel.closeTrackDetail()
-                        if (session.useThreeJs && session.resortId != null) {
-                            openResort(session.resortId, "portal", session)
-                        } else {
-                            exploreReplaySession = session
-                            activeTab = AppTab.EXPLORE
-                        }
-                    }
-                },
+                onReplay3d = { replay(null) },
+                onOpenRun = { recordsViewModel.openRun(it) },
                 modifier = Modifier.fillMaxSize(),
             )
+            val analysis = detail.analysis
+            val run = analysis?.runs?.firstOrNull { it.runNumber == detail.openRun }
+            if (analysis != null && run != null) {
+                RunDetailScreen(
+                    run = run,
+                    analysis = analysis,
+                    points = detail.points,
+                    unitSystem = state.settings.unitSystem,
+                    strings = strings,
+                    rides = rides,
+                    onBack = { recordsViewModel.openRun(null) },
+                    onOpenRun = { recordsViewModel.openRun(it) },
+                    onReplay = { replay(run) },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
 
         activeResort?.let { overlay ->

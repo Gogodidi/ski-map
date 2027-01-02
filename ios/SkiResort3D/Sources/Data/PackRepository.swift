@@ -146,6 +146,12 @@ final class PackRepository {
         return nil
     }
 
+    /// Piste and lift lines; these ship with the app for every resort, unlike the 3D packs.
+    func readPisteFile(resortId: String) -> Data? {
+        guard PackDownloadManager.isValidResortId(resortId), let webRoot = webAssetsURL else { return nil }
+        return try? Data(contentsOf: webRoot.appendingPathComponent("pistes/\(resortId).json"))
+    }
+
     func totalDownloadedBytes() -> Int64 {
         let fm = FileManager.default
         guard let enumerator = fm.enumerator(

@@ -141,6 +141,21 @@ final class ResortDemGrid {
             return nil
         }
 
+        // Pack contract ski3d-pack-v1: terrain.heightmap and terrain.backdrop.
+        if let terrain = json["terrain"] as? [String: Any], let hm = terrain["heightmap"] as? [String: Any] {
+            func grid(_ section: [String: Any], urlKey: String) -> HeightGrid? {
+                guard let file = section[urlKey] as? String,
+                      let width = (section["width"] as? NSNumber)?.intValue,
+                      let radius = (section["radius"] as? NSNumber)?.doubleValue,
+                      let binData = repository.readPackAsset(resortId: resortId, relativePath: file) else { return nil }
+                let height = (section["height"] as? NSNumber)?.intValue ?? width
+                return parseUint16LittleEndian(data: binData, width: width, height: height, radiusMeters: radius)
+            }
+            guard let near = grid(hm, urlKey: "url") else { return nil }
+            let far = (terrain["backdrop"] as? [String: Any]).flatMap { grid($0, urlKey: "heightmapUrl") }
+            return ResortDemGrid(resortId: resortId, originLat: originLat, originLon: originLon, near: near, far: far)
+        }
+
         func loadGrid(key: String, file: String) -> HeightGrid? {
             guard let section = json[key] as? [String: Any],
                   let size = (section["size"] as? NSNumber)?.intValue ?? (section["width"] as? NSNumber)?.intValue,

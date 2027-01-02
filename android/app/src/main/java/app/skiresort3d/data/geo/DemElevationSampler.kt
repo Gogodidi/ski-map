@@ -3,6 +3,7 @@ package app.skiresort3d.data.geo
 import app.skiresort3d.data.model.ResortItem
 import app.skiresort3d.data.model.RouteWaypoint
 import app.skiresort3d.data.repository.PackRepository
+import app.skiresort3d.data.tracking.ResortTrailIndex
 import org.json.JSONObject
 import java.io.InputStream
 import java.nio.ByteBuffer
@@ -125,6 +126,23 @@ class ResortDemGrid(
 class DemElevationSampler(
     private val packRepository: PackRepository,
 ) {
+    @Volatile
+    private var cachedTrails: Pair<String, ResortTrailIndex?>? = null
+
+    /** Piste and lift lines of the resort, or null when the app has none for it. */
+    fun loadTrails(resortId: String): ResortTrailIndex? {
+        cachedTrails?.let { if (it.first == resortId) return it.second }
+        val parsed = packRepository.openPisteFile(resortId)
+            ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+            ?.let { ResortTrailIndex.parse(it) }
+        cachedTrails = resortId to parsed
+        return parsed
+    }
+
+    /** The resort a recording belongs to, judged by its middle point; the start may be in the valley. */
+    fun findResortId(lat: Double, lon: Double): String? =
+        findContainingResort(lat, lon, packRepository.loadCatalog().resorts)?.id
+
     private data class NearBoundsMeta(
         val originLat: Double,
         val originLon: Double,
@@ -282,6 +300,9 @@ class DemElevationSampler(
     companion object {
         const val RESORT_MATCH_RADIUS_KM = 4.5
 
+        /** Linked areas are far wider than one resort: Arc 2000 is 8 km from the middle of Paradiski. */
+        private val WIDE_RESORT_RADIUS_KM = mapOf("paradiski" to 13.0)
+
         fun findContainingResort(
             lat: Double,
             lon: Double,
@@ -289,7 +310,9 @@ class DemElevationSampler(
             radiusKm: Double = RESORT_MATCH_RADIUS_KM,
         ): ResortItem? {
             val nearest = GeoUtils.findNearestResorts(lat, lon, resorts, limit = 1).firstOrNull()
-            return if (nearest != null && nearest.distanceKm <= radiusKm) nearest.resort else null
+                ?: return null
+            val limit = maxOf(radiusKm, WIDE_RESORT_RADIUS_KM[nearest.resort.id] ?: 0.0)
+            return if (nearest.distanceKm <= limit) nearest.resort else null
         }
     }
 }
