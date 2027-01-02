@@ -87,6 +87,23 @@ data class TeamUiState(
     val isCaptain: Boolean get() = user != null && team?.captainUid == user.uid
 }
 
+internal fun mapTeamJson(team: TeamInfo, myUid: String?, avatars: Map<String, TeamAvatar>): String {
+    val members = JSONArray()
+    for (member in team.members) {
+        if (member.uid == myUid) continue
+        members.put(
+            JSONObject().apply {
+                put("id", member.uid)
+                put("name", member.displayName)
+                put("color", member.colorHex)
+                avatars[member.uid]?.forMap?.let { put("avatar", it) }
+                put("sos", member.isSos)
+            },
+        )
+    }
+    return JSONObject().put("name", team.name).put("members", members).toString()
+}
+
 class TeamViewModel(application: Application) : AndroidViewModel(application) {
     private val appContext = application.applicationContext
     private val backend: TeamBackend = TeamBackendFactory.create(appContext)
@@ -186,6 +203,15 @@ class TeamViewModel(application: Application) : AndroidViewModel(application) {
         }
         arr.toString()
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "[]")
+
+    /** Everyone else in the team for the list on the map, also without a position. `null` without a team. */
+    val teamJson: StateFlow<String> = combine(
+        backend.currentTeam,
+        backend.currentUser,
+        backend.avatars,
+    ) { team, user, avatars ->
+        team?.let { mapTeamJson(it, user?.uid, avatars) } ?: "null"
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "null")
 
     init {
         TeamLocationBridge.onPublish = bridgeOnPublish

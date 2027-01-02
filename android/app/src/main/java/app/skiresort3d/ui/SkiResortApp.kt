@@ -210,6 +210,7 @@ fun SkiResortApp(
 
     val teamUiState by teamViewModel.uiState.collectAsStateWithLifecycle()
     val teammatesJson by teamViewModel.teammatesJson.collectAsStateWithLifecycle()
+    val mapTeamJson by teamViewModel.teamJson.collectAsStateWithLifecycle()
     val pendingRouteUpdate by teamViewModel.pendingRouteUpdate.collectAsStateWithLifecycle()
     val teamToast by teamViewModel.toastMessage.collectAsStateWithLifecycle()
     val watchRepo = remember(context) { WatchSessionRepository.getInstance(context) }
@@ -313,6 +314,9 @@ fun SkiResortApp(
     // Push live teammates into BOTH pooled WebViews (Spec §6 cross-engine rendering)
     LaunchedEffect(teammatesJson) {
         webViewPool.setTeammates(teammatesJson)
+    }
+    LaunchedEffect(mapTeamJson) {
+        webViewPool.setTeam(mapTeamJson)
     }
 
     // Handle skiresort3d://join/<CODE> deep link (Spec §6)
@@ -1151,6 +1155,14 @@ fun SkiResortApp(
         }
 
         activeResort?.let { overlay ->
+            val leaveMap = {
+                navigationViewModel.closeSkiPlan()
+                webViewPool.setDrawMode(false)
+                webViewPool.clearSkiPlan()
+                lodgingPick = null
+                meetupFlow.choosingPlace = false
+                activeResort = null
+            }
             Resort3dScreen(
                 resortId = overlay.resortId,
                 from = overlay.from,
@@ -1276,15 +1288,12 @@ fun SkiResortApp(
                     if (json != null) tripsViewModel.skiedChanged(overlay.resortId, json) else activeResort = null
                 },
                 onOpenArPeaks = { showArPeakFinder = true },
-                onOpenSos = { showSosConfirm = true },
-                onBack = {
-                    navigationViewModel.closeSkiPlan()
-                    webViewPool.setDrawMode(false)
-                    webViewPool.clearSkiPlan()
-                    lodgingPick = null
-                    meetupFlow.choosingPlace = false
-                    activeResort = null
+                onOpenTeam = {
+                    leaveMap()
+                    activeTab = AppTab.TEAM
                 },
+                onOpenSos = { showSosConfirm = true },
+                onBack = leaveMap,
                 modifier = Modifier.fillMaxSize(),
             )
             // The 3D map covers the one below, and "saved" has to be seen or people save twice

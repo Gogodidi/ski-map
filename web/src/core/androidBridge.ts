@@ -22,6 +22,20 @@ export interface BridgeTeammate extends BridgeLocation {
   sos?: boolean;
 }
 
+/** Everyone else in the team, also those whose position nobody knows. Positions come with `setTeammates`. */
+export interface BridgeTeamMember {
+  id: string;
+  name: string;
+  color?: string;
+  avatar?: string;
+  sos?: boolean;
+}
+
+export interface BridgeTeam {
+  name: string;
+  members: BridgeTeamMember[];
+}
+
 export interface BridgeReplaySegment {
   n: number;
   kind: 'run' | 'lift';
@@ -90,6 +104,7 @@ export interface BridgeMultiReplay {
 export interface BridgeState {
   userLocation: BridgeLocation | null;
   teammates: BridgeTeammate[];
+  team: BridgeTeam | null;
   replayTrack: BridgeReplayTrack | null;
   multiReplay: BridgeMultiReplay | null;
   drawMode: boolean;
@@ -107,6 +122,8 @@ export interface SkiResortBridgeApi {
   openView: (view: 'portal' | 'explore' | 'resort', resortId?: string) => void;
   setUserLocation: (loc: BridgeLocation | null) => void;
   setTeammates: (list: BridgeTeammate[]) => void;
+  /** The team for the list on the map, without the person with this phone. Null without a team. */
+  setTeam: (team: BridgeTeam | null) => void;
   setReplayTrack: (track: BridgeReplayTrack | null) => void;
   setMultiReplay: (data: BridgeMultiReplay | null) => void;
   controlReplay: (cmd: BridgeReplayCommand) => void;
@@ -189,6 +206,8 @@ declare global {
       onOpenSos?: () => void;
       onBack?: () => void;
       onOpenAr?: () => void;
+      /** Leaves the map for the app's own team page. */
+      onOpenTeam?: () => void;
       /** The chosen place `{id,name,lat,lon}` as JSON, or an empty text when nothing was chosen. */
       onStayPicked?: (json: string) => void;
       /** The stay saved on this phone for a resort, sent when its map opens and after each change. */
@@ -212,6 +231,7 @@ declare global {
 const state: BridgeState = {
   userLocation: null,
   teammates: [],
+  team: null,
   replayTrack: null,
   multiReplay: null,
   drawMode: false,
@@ -240,6 +260,7 @@ function cloneState(): BridgeState {
   return {
     userLocation: state.userLocation ? { ...state.userLocation } : null,
     teammates: state.teammates.map((t) => ({ ...t })),
+    team: state.team,
     replayTrack: state.replayTrack,
     multiReplay: state.multiReplay,
     drawMode: state.drawMode,
@@ -334,6 +355,16 @@ export function ensureSkiResortBridge(): SkiResortBridgeApi {
     },
     setTeammates(list) {
       state.teammates = Array.isArray(list) ? list : [];
+      emit();
+    },
+    setTeam(team) {
+      state.team =
+        team && Array.isArray(team.members)
+          ? {
+              name: typeof team.name === 'string' ? team.name : '',
+              members: team.members.filter((t) => typeof t?.id === 'string' && typeof t.name === 'string'),
+            }
+          : null;
       emit();
     },
     setReplayTrack(track) {

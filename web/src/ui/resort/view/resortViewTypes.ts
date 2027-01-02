@@ -9,7 +9,7 @@ import type { ChainStop, RouteChain } from '../../../scene/routeChain.ts';
 
 export type PanelTab = 'snow' | 'forecast' | 'lastLift' | 'route' | 'pistes' | 'lifts' | 'plan' | 'day' | 'about';
 /** A panel that takes over the drawer until the person taps Done. */
-export type DrawerPage = 'layers' | 'analysis' | 'heatmap' | 'stay' | 'meet' | 'dining';
+export type DrawerPage = 'layers' | 'analysis' | 'heatmap' | 'stay' | 'meet' | 'dining' | 'team' | 'more';
 export type SheetSnap = 'fold' | 'summary' | 'expand';
 export type RouteFilter = 'any' | 'avoidAdvanced' | 'beginner';
 export type EndpointSide = 'from' | 'to';
@@ -287,6 +287,8 @@ export interface Ski3dViewerHandle {
   setUserLocation?: (loc: unknown) => void;
   focusUserLocation?: (loc?: { lat: number; lon: number }) => unknown;
   setTeammates?: (list: unknown[]) => void;
+  /** Whether teammates at this place are drawn: someone at another resort is not. */
+  isOnMap?: (place: { lat: number; lon: number }) => boolean;
   setMultiReplay?: (data: unknown) => void;
   controlMultiReplay?: (cmd: unknown) => void;
   setPlanInteractionMode?: (mode: 'browse' | 'tap' | 'draw') => void;

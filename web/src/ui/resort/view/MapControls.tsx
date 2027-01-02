@@ -37,6 +37,8 @@ interface MapButtonsProps {
   layersBadge: number;
   onLayers: () => void;
   onOverview: () => void;
+  /** The teammates' button, for someone in a team. */
+  team?: ReactNode;
   zoom: boolean;
   fullscreen?: { on: boolean; toggle: () => void };
 }
@@ -49,6 +51,7 @@ export function MapButtons({
   layersBadge,
   onLayers,
   onOverview,
+  team,
   zoom,
   fullscreen,
 }: MapButtonsProps) {
@@ -80,6 +83,7 @@ export function MapButtons({
       <button type="button" className="mc-btn" aria-label={m.tools.overview} onClick={onOverview}>
         <Scan size={24} aria-hidden />
       </button>
+      {team}
       {fullscreen && (
         <button
           type="button"

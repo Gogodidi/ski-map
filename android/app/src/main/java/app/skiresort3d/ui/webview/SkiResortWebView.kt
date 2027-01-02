@@ -32,6 +32,7 @@ class AndroidHostBridge(
     private val onOpenSos: () -> Unit = {},
     private val onBack: () -> Unit = {},
     private val onOpenAr: () -> Unit = {},
+    private val onOpenTeam: () -> Unit = {},
     private val onStayPicked: (String) -> Unit = {},
     private val onStayChanged: (String, String) -> Unit = { _, _ -> },
     private val onMeetupNew: () -> Unit = {},
@@ -125,6 +126,11 @@ class AndroidHostBridge(
         onOpenAr.invoke()
     }
 
+    @JavascriptInterface
+    fun onOpenTeam() {
+        onOpenTeam.invoke()
+    }
+
     /** The place to stay chosen after `pickStay`, as JSON; empty when nothing was chosen. */
     @JavascriptInterface
     fun onStayPicked(json: String) {
@@ -201,6 +207,7 @@ fun PooledSkiResortWebView(
     onOpenSos: () -> Unit = {},
     onBack: () -> Unit = {},
     onOpenAr: () -> Unit = {},
+    onOpenTeam: () -> Unit = {},
     onStayPicked: (String) -> Unit = {},
     onStayChanged: (String, String) -> Unit = { _, _ -> },
     meetups: MapMeetups = MapMeetups(),
@@ -219,6 +226,7 @@ fun PooledSkiResortWebView(
     val currentOpenSos by rememberUpdatedState(onOpenSos)
     val currentBack by rememberUpdatedState(onBack)
     val currentOpenAr by rememberUpdatedState(onOpenAr)
+    val currentOpenTeam by rememberUpdatedState(onOpenTeam)
     val currentStayPicked by rememberUpdatedState(onStayPicked)
     val currentStayChanged by rememberUpdatedState(onStayChanged)
     val currentSkied by rememberUpdatedState(onSkied)
@@ -237,6 +245,7 @@ fun PooledSkiResortWebView(
             onOpenSos = { currentOpenSos() },
             onBack = { currentBack() },
             onOpenAr = { currentOpenAr() },
+            onOpenTeam = { currentOpenTeam() },
             onStayPicked = { json -> currentStayPicked(json) },
             onStayChanged = { id, json -> currentStayChanged(id, json) },
             meetups = MapMeetups({ currentMeetups.onNew() }, { currentMeetups.onPicked(it) }, { currentMeetups.onTapped(it) }),

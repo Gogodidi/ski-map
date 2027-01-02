@@ -7,6 +7,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import { BedDouble, Binoculars, CalendarDays, Flame, Mountain, Users } from 'lucide-react';
 import { cx } from '../../cx.ts';
 import { useFormat, useLocale, useMessages } from '../../i18n.tsx';
 import {
@@ -83,6 +84,7 @@ import {
 } from './ResortPanels.tsx';
 import { MeetPlacePage, meetPlaceName } from './MeetPlacePage.tsx';
 import { DiningCard, DiningPage } from './DiningPanel.tsx';
+import { MapTeamButton, TeamPage, useTeamSummary } from './TeamPanel.tsx';
 import { GroundPickCard, nearestLiftTo, StayPage, useMyStay } from './StayPanel.tsx';
 import {
   ROUTE_FILTER_PARAM_MAP,
@@ -1382,6 +1384,7 @@ export function Resort3dViewClean({
   const effectiveResortId = resortId || slugs[0] || 'resort';
   const forecast = useResortForecast(effectiveResortId, packUrl);
   const myStay = useMyStay(effectiveResortId);
+  const team = useTeamSummary();
 
   const openTab = (next: PanelTab) => {
     setPage(null);
@@ -1902,6 +1905,9 @@ export function Resort3dViewClean({
     ? appHost?.onOpenSkiPlan && (() => callHost((host) => host.onOpenSkiPlan?.()))
     : () => openTab('plan');
 
+  const planMeetup = appHost?.onMeetupNew ? () => callHost((host) => host.onMeetupNew?.()) : undefined;
+  const openTeam = appHost?.onOpenTeam ? () => callHost((host) => host.onOpenTeam?.()) : undefined;
+
   const peek =
     status === 'failed' ? (
       <div className="md-peek-pad">{failedBox}</div>
@@ -1922,7 +1928,7 @@ export function Resort3dViewClean({
         ready={ready}
         forecast={forecast}
         lastLift={lastLift}
-        analysisActive={terrainAnalysis.activeCount > 0}
+        moreActive={terrainAnalysis.activeCount > 0}
         snow={conditions.available ? <SnowRow sources={conditions.sources ?? null} onOpen={() => openTab('snow')} /> : null}
         onForecast={() => openTab('forecast')}
         onLastLift={() => openTab('lastLift')}
@@ -1934,14 +1940,9 @@ export function Resort3dViewClean({
             if (day.routes.length === 0 && !day.live && !day.draft) day.actions.newRoute();
           },
         }}
-        onSkiPlan={openSkiPlan || undefined}
-        onAnalysis={() => setPage('analysis')}
-        onStay={() => openStay('own')}
-        onMeet={appHost?.onMeetupNew ? () => callHost((host) => host.onMeetupNew?.()) : undefined}
+        onMeet={planMeetup}
         onDining={poiCounts.dining > 0 ? openDining : undefined}
-        onAr={
-          appHost?.onOpenAr ? () => callHost((host) => host.onOpenAr?.()) : undefined
-        }
+        onMore={() => setPage('more')}
       />
     );
 
@@ -2009,6 +2010,7 @@ export function Resort3dViewClean({
                             seasonHeatmap.resortActivities.length > 0
                               ? String(seasonHeatmap.resortActivities.length)
                               : undefined,
+                          icon: <Flame size={20} aria-hidden />,
                           onClick: () => setPage('heatmap'),
                         },
                       ]
@@ -2027,6 +2029,109 @@ export function Resort3dViewClean({
             />
           ),
         }
+      : page === 'more'
+        ? {
+            id: page,
+            title: m.dock.more,
+            content: (
+              <LayersPage
+                m={m}
+                groups={[
+                  {
+                    title: m.dock.prepareGroup,
+                    rows: [
+                      ...(openSkiPlan
+                        ? [
+                            {
+                              kind: 'link' as const,
+                              id: 'plan',
+                              label: m.dock.skiPlan,
+                              icon: <CalendarDays size={20} aria-hidden />,
+                              onClick: () => {
+                                setPage(null);
+                                openSkiPlan();
+                              },
+                            },
+                          ]
+                        : []),
+                      ...(ready
+                        ? [
+                            {
+                              kind: 'link' as const,
+                              id: 'stay',
+                              label: m.stay.title,
+                              icon: <BedDouble size={20} aria-hidden />,
+                              detail: myStay.stay?.name,
+                              onClick: () => openStay('own'),
+                            },
+                          ]
+                        : []),
+                    ],
+                  },
+                  {
+                    title: m.dock.otherGroup,
+                    rows: [
+                      ...(openTeam && !team.inTeam
+                        ? [
+                            {
+                              kind: 'link' as const,
+                              id: 'team',
+                              label: m.team.title,
+                              icon: <Users size={20} aria-hidden />,
+                              onClick: () => setPage('team'),
+                            },
+                          ]
+                        : []),
+                      ...(ready
+                        ? [
+                            {
+                              kind: 'link' as const,
+                              id: 'analysis',
+                              label: m.dock.analysis,
+                              icon: <Mountain size={20} aria-hidden />,
+                              detail: terrainAnalysis.activeCount > 0 ? String(terrainAnalysis.activeCount) : undefined,
+                              onClick: () => setPage('analysis'),
+                            },
+                          ]
+                        : []),
+                      ...(appHost?.onOpenAr
+                        ? [
+                            {
+                              kind: 'link' as const,
+                              id: 'ar',
+                              label: m.dock.ar,
+                              icon: <Binoculars size={20} aria-hidden />,
+                              onClick: () => callHost((host) => host.onOpenAr?.()),
+                            },
+                          ]
+                        : []),
+                    ],
+                  },
+                ]}
+              />
+            ),
+          }
+      : page === 'team'
+        ? {
+            id: page,
+            title: m.team.title,
+            content: (
+              <TeamPage
+                m={m}
+                onShow={(mate) => {
+                  if (viewer?.isOnMap && !viewer.isOnMap(mate)) {
+                    showToast(format(m.team.offMap, { name: mate.name }));
+                    return;
+                  }
+                  setPage(null);
+                  setSheet('fold');
+                  viewer?.focusPlace?.({ lat: mate.lat, lon: mate.lon });
+                }}
+                onMeet={planMeetup}
+                onOpenTeam={openTeam}
+              />
+            ),
+          }
       : page === 'analysis'
         ? {
             id: page,
@@ -2191,8 +2296,11 @@ export function Resort3dViewClean({
   // Too little room between the top and the drawer: the zoom keys go first, then the legend row
   const columnTop = Math.max(safeArea.top + (showSos ? 82 : 16), hostChrome.top + 8);
   const columnSpace = height - bottomEdge - 10 - 48 - 8 - columnTop;
-  const showZoom = short || height === 0 || columnSpace >= (embedded ? 336 : 392);
-  const showLegendRow = short || height === 0 || columnSpace >= 224;
+  const teamKey = team.inTeam && !isReplayMode;
+  const teamPx = teamKey ? 56 : 0;
+  // On its side the phone has the zoom keys below the column, in the corner
+  const showZoom = height === 0 || (short ? height >= 360 + teamPx : columnSpace >= (embedded ? 336 : 392) + teamPx);
+  const showLegendRow = short || height === 0 || columnSpace >= 224 + teamPx;
   const showMapTools = ready && !flightState && !groundPick && !thumbCapture && Boolean(viewer);
   const cardOpen = Boolean(selectedSpot || selectedPoi);
 
@@ -2318,6 +2426,16 @@ export function Resort3dViewClean({
             layersBadge={layersBadge}
             zoom={showZoom}
             onLayers={() => setPage(page === 'layers' ? null : 'layers')}
+            team={
+              teamKey && (
+                <MapTeamButton
+                  m={m}
+                  summary={team}
+                  open={page === 'team'}
+                  onClick={() => setPage(page === 'team' ? null : 'team')}
+                />
+              )
+            }
             onOverview={() => {
               setSelectedEntry(null);
               setActiveStepIndex(null);

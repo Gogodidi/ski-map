@@ -164,6 +164,12 @@
   font-weight: 700;
 }
 
+.mc-badge.is-sos {
+  background: var(--gs-color-sos);
+  color: var(--gs-color-on-sos);
+  font-size: 11px;
+}
+
 .mc-compass {
   flex-direction: column;
   gap: 1px;
@@ -577,12 +583,16 @@
 .md-tiles,
 .md-tools {
   display: grid;
-  /* Six tools do not fit a phone with readable labels: then the row scrolls and the last one peeks in */
-  grid-auto-columns: minmax(62px, 1fr);
+  /* Five tools at most: with more, the names no longer fit a phone. The rest is behind "More" */
+  grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
   gap: 8px;
   overflow-x: auto;
   scrollbar-width: none;
+}
+
+.md-tools {
+  gap: 6px;
 }
 
 .md-tools::-webkit-scrollbar {
@@ -641,7 +651,7 @@
   height: 60px;
   align-items: center;
   gap: 4px;
-  padding: 0 4px;
+  padding: 0 2px;
   background: none;
   box-shadow: inset 0 0 0 1px var(--gs-color-border);
   color: var(--gs-color-text);
@@ -651,22 +661,15 @@
   white-space: nowrap;
 }
 
+/* Longer words than in Chinese, and five of them have to fit side by side */
+.md-tool:is(:lang(ja), :lang(en)) {
+  font-size: 12px;
+}
+
 .md-tool span {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-/* More than five side by side would cut off their names */
-.md-tools.is-many {
-  grid-auto-flow: row;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.md-tools.is-many .md-tool {
-  height: 44px;
-  flex-direction: row;
-  gap: 6px;
 }
 
 .md-tool.is-active {
@@ -746,7 +749,11 @@
 }
 
 .md-row-detail {
+  overflow: hidden;
+  min-width: 0;
   margin-left: auto;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--gs-color-text2);
   font-size: 15px;
   font-variant-numeric: tabular-nums;
@@ -1153,6 +1160,83 @@
 
 .st-row > span {
   max-width: 100%;
+}
+
+/* ---------- Teammates ---------- */
+
+.tm-row {
+  height: 60px;
+  gap: 12px;
+}
+
+div.tm-row {
+  cursor: default;
+}
+
+div.tm-row:active {
+  background: none;
+}
+
+.tm-avatar {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  place-items: center;
+}
+
+.tm-avatar > * {
+  width: 36px !important;
+  height: 36px !important;
+  margin: 0 !important;
+  font-size: 20px !important;
+}
+
+.tm-avatar.is-letter {
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.tm-text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.tm-text > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tm-text b {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.tm-text span {
+  color: var(--gs-color-text2);
+  font-size: 14px;
+  line-height: 19px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tm-row.is-away .tm-avatar {
+  opacity: 0.5;
+}
+
+.tm-row.is-sos .tm-text span {
+  color: var(--gs-color-danger);
+  font-weight: 700;
+}
+
+.tm-go {
+  flex-shrink: 0;
+  color: var(--gs-color-accent);
 }
 
 .st-pick-anchor {

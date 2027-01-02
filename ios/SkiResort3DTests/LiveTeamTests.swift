@@ -116,6 +116,17 @@ final class LiveTeamTests: XCTestCase {
         XCTAssertEqual(pins[0].updatedAt, Int64(clock.timeIntervalSince1970 * 1000) - 60_000)
     }
 
+    func testTheMapListsTeammatesWhoShareNothing() async {
+        let team = makeBackend()
+        XCTAssertNil(team.buildBridgeTeam())
+        await team.createRoom(name: "")
+        await team.syncOnce()
+        let listed = team.buildBridgeTeam()
+        XCTAssertNotNil(listed)
+        XCTAssertEqual(listed?.members.map(\.id), team.members.filter { $0.id != team.myId }.map(\.id))
+        XCTAssertFalse(listed?.members.contains { $0.id == team.myId } ?? true)
+    }
+
     func testStoppingDeletesThePositionEvenWhenOfflineAtFirst() async {
         let team = makeBackend()
         await team.createRoom(name: "")

@@ -399,7 +399,7 @@
     "how": [
      "一個人建立隊伍，把 6 碼邀請碼或 QR Code 給其他人。",
      "按「開始紀錄」後，大家才看得到你。暫停或結束就停止分享。",
-     "在 3D 地圖上找隊友的頭像。"
+     "在雪場地圖右邊按團隊按鈕，看每個人在哪裡、離你多遠。點名字，地圖就會移過去。"
     ],
     "know": [
      "加入隊伍本身不會分享位置。不想分享時，可以關掉「紀錄時分享我的位置」。",
@@ -414,7 +414,7 @@
     "how": [
      "1人がチームを作り、6文字の招待コードかQRコードをほかの人に渡します。",
      "記録を始めると、みんなからあなたが見えます。一時停止や終了で共有も止まります。",
-     "3Dマップで仲間のアイコンを探します。"
+     "ゲレンデの地図の右側にあるチームボタンで、仲間の居場所と距離が分かります。名前をタップすると地図がそこへ移ります。"
     ],
     "know": [
      "チームに入るだけでは位置は共有されません。共有したくないときは「記録中に位置を共有」をオフにします。",
@@ -429,7 +429,7 @@
     "how": [
      "One person creates a team and gives the others the 6-character code or QR code.",
      "Your friends see you once you start recording. Pausing or stopping ends it.",
-     "Look for your friends' pictures on the 3D map."
+     "On the resort map, the team button on the right lists where everyone is and how far away. Tap a name to move the map there."
     ],
     "know": [
      "Joining a team does not share your position. You can also turn off sharing while you record.",

@@ -28,7 +28,7 @@ final class WebChromeBridgeV2Tests: XCTestCase, WKNavigationDelegate {
         context.evaluateScript("var window = {};")
         context.evaluateScript(WebViewBridgeHandler.androidHostShimScript)
         XCTAssertNil(exception)
-        for name in ["onBack", "onOpenAr", "onChromeReady", "onStayPicked", "onStayChanged", "onOpenSos", "onOpenSkiPlan"] {
+        for name in ["onBack", "onOpenAr", "onOpenTeam", "onChromeReady", "onStayPicked", "onStayChanged", "onOpenSos", "onOpenSkiPlan"] {
             XCTAssertEqual(context.evaluateScript("typeof window.AndroidHost.\(name)")?.toString(), "function", name)
         }
         // Without webkit.messageHandlers the calls must not throw.

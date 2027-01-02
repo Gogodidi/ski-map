@@ -7,15 +7,11 @@ import {
   type RefObject,
 } from 'react';
 import {
-  BedDouble,
-  Binoculars,
-  CalendarDays,
   ChevronDown,
   ChevronUp,
   Flag,
-  Flame,
+  Ellipsis,
   ListOrdered,
-  Mountain,
   Route,
   Utensils,
 } from 'lucide-react';
@@ -39,8 +35,8 @@ const TAB_HELP: Partial<Record<PanelTab, string>> = {
   day: 'my-route',
 };
 /** Help card of a page that has another name than its card. */
-const PAGE_HELP: Partial<Record<DrawerPage, string>> = { meet: 'meetup' };
-const MAP_HELP = [...Object.values(TAB_HELP), 'stay', 'dining', 'layers', 'analysis', 'heatmap'];
+const PAGE_HELP: Partial<Record<DrawerPage, string>> = { meet: 'meetup', more: 'map' };
+const MAP_HELP = [...Object.values(TAB_HELP), 'team', 'meetup', 'stay', 'dining', 'layers', 'analysis', 'heatmap'];
 
 /** Height of the title row: what stays visible when the drawer is folded. */
 export const DRAWER_HEAD_PX = 50;
@@ -418,7 +414,8 @@ export interface DrawerHomeProps {
   ready: boolean;
   forecast: ResortForecastController;
   lastLift: LastLiftController;
-  analysisActive: boolean;
+  /** Something behind "More" changes how the map looks. */
+  moreActive: boolean;
   /** Today's snow in one row, for resorts that publish it. */
   snow?: ReactNode;
   onForecast: () => void;
@@ -426,12 +423,10 @@ export interface DrawerHomeProps {
   onRoute: () => void;
   /** The rider's own routes. */
   ownRoutes?: { label: string; onClick: () => void };
-  onSkiPlan?: () => void;
-  onAnalysis: () => void;
-  onStay?: () => void;
   onMeet?: () => void;
   onDining?: () => void;
-  onAr?: () => void;
+  /** What is set up once or seldom needed. */
+  onMore: () => void;
 }
 
 /** Whole degrees and whole centimetres: these are read at a glance, with gloves on. */
@@ -449,18 +444,15 @@ export function DrawerHome({
   ready,
   forecast,
   lastLift,
-  analysisActive,
+  moreActive,
   snow,
   onForecast,
   onLastLift,
   onRoute,
   ownRoutes,
-  onSkiPlan,
-  onAnalysis,
-  onStay,
   onMeet,
   onDining,
-  onAr,
+  onMore,
 }: DrawerHomeProps) {
   const format = useFormat();
   const data = forecast.forecast;
@@ -487,18 +479,8 @@ export function DrawerHome({
       needsMap: true,
     },
     onMeet && { id: 'meet', label: m.meet.tool, Icon: Flag, onClick: onMeet, needsMap: true },
-    onSkiPlan && { id: 'plan', label: m.dock.skiPlan, Icon: CalendarDays, onClick: onSkiPlan },
-    {
-      id: 'analysis',
-      label: m.dock.analysis,
-      Icon: Mountain,
-      onClick: onAnalysis,
-      active: analysisActive,
-      needsMap: true,
-    },
-    onStay && { id: 'stay', label: m.stay.tool, Icon: BedDouble, onClick: onStay, needsMap: true },
-    onDining && { id: 'dining', label: m.dining.title, Icon: Utensils, onClick: onDining, needsMap: true },
-    onAr && { id: 'ar', label: m.dock.ar, Icon: Binoculars, onClick: onAr },
+    onDining && { id: 'dining', label: m.dining.tool, Icon: Utensils, onClick: onDining, needsMap: true },
+    { id: 'more', label: m.dock.more, Icon: Ellipsis, onClick: onMore, active: moreActive },
   ].filter(Boolean) as Array<{
     id: string;
     label: string;
@@ -538,7 +520,7 @@ export function DrawerHome({
         </button>
       </div>
       {snow}
-      <div className={cx('md-tools', tools.length > 5 && 'is-many')} role="group" aria-label={m.dock.tools}>
+      <div className="md-tools" role="group" aria-label={m.dock.tools}>
         {tools.map((tool) => (
           <button
             key={tool.id}
@@ -563,7 +545,7 @@ export interface LayersPageProps {
     title: string;
     rows: Array<
       | { kind: 'switch'; id: string; label: string; on: boolean; onChange: (on: boolean) => void }
-      | { kind: 'link'; id: string; label: string; detail?: string; onClick: () => void }
+      | { kind: 'link'; id: string; label: string; icon?: ReactNode; detail?: string; onClick: () => void }
     >;
   }>;
 }
@@ -592,7 +574,7 @@ export function LayersPage({ groups }: LayersPageProps) {
                   </button>
                 ) : (
                   <button key={row.id} type="button" className="md-row" onClick={row.onClick}>
-                    {row.id === 'heatmap' && <Flame size={20} aria-hidden />}
+                    {row.icon}
                     <span>{row.label}</span>
                     {row.detail && <span className="md-row-detail">{row.detail}</span>}
                     <ChevronDown size={20} aria-hidden className="md-row-go" />
