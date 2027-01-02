@@ -61,6 +61,7 @@ import app.skiresort3d.ui.common.DoneKeyboardOptions
 import app.skiresort3d.ui.common.FormDialog
 import app.skiresort3d.ui.common.dismissKeyboardOnTouch
 import app.skiresort3d.ui.common.doneKeyboardActions
+import app.skiresort3d.ui.common.keepAboveKeyboard
 import app.skiresort3d.ui.common.keyboardField
 import app.skiresort3d.ui.help.HelpButton
 import app.skiresort3d.ui.i18n.AppStrings
@@ -343,7 +344,7 @@ fun TrackDetailScreen(
                 value = renameText,
                 onValueChange = { renameText = it },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth().keyboardField(),
+                modifier = Modifier.fillMaxWidth().keepAboveKeyboard().keyboardField(),
                 keyboardOptions = DoneKeyboardOptions,
                 keyboardActions = doneKeyboardActions(),
             )
