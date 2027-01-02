@@ -127,6 +127,13 @@ fun BleSafetyRopeCard(
                         lineHeight = 15.sp,
                         color = AlpineMuted,
                     )
+                    Text(
+                        text = strings.ropeIphoneHint,
+                        fontSize = 13.sp,
+                        lineHeight = 15.sp,
+                        color = AlpineMuted,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
                 }
             }
 
