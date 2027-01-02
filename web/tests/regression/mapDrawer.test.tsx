@@ -87,6 +87,23 @@ describe('map drawer', () => {
     vi.useRealTimers();
   });
 
+  it('keeps the field above the keyboard on a phone on its side', () => {
+    const page = { id: 'stay', title: 'My stay', content: <input type="search" aria-label="Search" /> };
+    const side = { layout: 'side', sideTop: 68, safeTop: 0, safeBottom: 21, page: page as never } as const;
+    const { unmount } = wrap(drawer('expand', { ...side, containerHeight: 402 }));
+    const card = screen.getByRole('region', { name: 'My stay' });
+    expect(card.style.top).toBe('68px');
+    fireEvent.focus(screen.getByLabelText('Search'));
+    expect(card).toHaveClass('is-bare');
+    expect(card.style.top).toBe('4px');
+    expect(card.style.height).toBe(`${402 - 4 - 21}px`);
+    unmount();
+    // A tablet has the room, so its card stays where it is
+    wrap(drawer('expand', { ...side, containerHeight: 820 }));
+    fireEvent.focus(screen.getByLabelText('Search'));
+    expect(screen.getByRole('region', { name: 'My stay' }).style.top).toBe('68px');
+  });
+
   it('shows the tiles half open and the tabs fully open', () => {
     const { rerender } = wrap(drawer('summary'));
     expect(screen.getByText('tiles')).toBeVisible();
