@@ -138,22 +138,6 @@ extension AppStrings {
     }
     var watchStopConfirm: String { t("結束平安回報？", "下山報告を終了しますか？", "End safe return?") }
 
-    var watchIntroTitle: String { t("這是做什麼用的？", "下山報告とは？", "What is this for?") }
-    /// What it does and does not do. [graceMinutes]: how long after the planned return family's page calls it overdue.
-    func watchIntro(graceMinutes: Int) -> [String] {
-        [
-            t("出發滑雪前，先設定預計收工時間，平安下山後再回到這裡結束。時間到了還沒結束，這支 iPhone 會提醒你。",
-              "滑り始める前に下山予定を設定し、無事に下山したらここで終了します。時間になっても終了していないと、このiPhoneがあなたに知らせます。",
-              "Before you ski, set when you plan to be back. Once you are down safely, come back here and end it. If you have not ended it by then, this iPhone reminds you."),
-            t("傳連結給家人的話，他們打開網頁就能看到你最後的位置和預計收工時間。超過 \(graceMinutes) 分鐘還沒回報，網頁會標示逾時，但不會主動通知他們，請先和家人說好什麼時候要看。",
-              "家族にリンクを送ると、最後の位置と下山予定をウェブページで見られます。予定を\(graceMinutes)分過ぎても報告がないとページに表示されますが、家族に通知は届きません。いつ確認してもらうか、先に決めておいてください。",
-              "If you send family a link, they can open a page with your last position and planned return. If you are more than \(graceMinutes) minutes late, the page says so, but it does not alert them. Agree beforehand when they should look."),
-            t("它不會自動報警，也不會通知雪場救援。需要救援時，請自己打電話。",
-              "警察やスキー場の救助に自動で連絡することはありません。救助が必要なときは、自分で電話してください。",
-              "It never calls the police or ski patrol for you. If you need rescue, call them yourself."),
-        ]
-    }
-
     // MARK: family.*
 
     var familyStart: String { t("開始，並傳連結給家人", "開始して家族にリンクを送る", "Start and send family a link") }

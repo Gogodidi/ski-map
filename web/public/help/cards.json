@@ -960,6 +960,94 @@
      "What is open comes from the resort's website and needs a connection. Signs on the mountain come first."
     ]
    }
+  },
+  "safe-return-ios": {
+   "zh-TW": {
+    "title": "平安回報",
+    "what": "設定幾點要回來，時間到了提醒你，也能讓家人看到你最後的位置。",
+    "how": [
+     "出發滑雪前，設定預計收工時間。",
+     "想讓家人看得到，就傳連結給他們；他們打開網頁，就能看到你最後的位置和預計收工時間。",
+     "平安下山後，回到這裡結束。"
+    ],
+    "know": [
+     "時間到了還沒結束，這支 iPhone 會提醒你。",
+     "超過 30 分鐘還沒回報，網頁會標示逾時，但不會主動通知家人，請先說好什麼時候要看。",
+     "它不會自動報警，也不會通知雪場救援。需要救援時，請自己打電話。"
+    ]
+   },
+   "ja": {
+    "title": "下山報告",
+    "what": "戻る時刻を決めておくと、時間になったら知らせます。家族に最後の位置を見てもらうこともできます。",
+    "how": [
+     "滑り始める前に、下山予定を設定します。",
+     "家族に見てもらうときは、リンクを送ります。ウェブページで最後の位置と下山予定を見られます。",
+     "無事に下山したら、ここで終了します。"
+    ],
+    "know": [
+     "時間になっても終了していないと、このiPhoneがあなたに知らせます。",
+     "予定を30分過ぎても報告がないとページに表示されますが、家族に通知は届きません。いつ確認してもらうか、先に決めておいてください。",
+     "警察やスキー場の救助に自動で連絡することはありません。救助が必要なときは、自分で電話してください。"
+    ]
+   },
+   "en": {
+    "title": "Safe return",
+    "what": "Set when you will be back and get a reminder when it is time. Family can also see your last position.",
+    "how": [
+     "Before you ski, set when you plan to be back.",
+     "If family should see it, send them the link. They can open a page with your last position and planned return.",
+     "Once you are down safely, come back here and end it."
+    ],
+    "know": [
+     "If you have not ended it by then, this iPhone reminds you.",
+     "If you are more than 30 minutes late, the page says so, but it does not alert your family. Agree beforehand when they should look.",
+     "It never calls the police or ski patrol for you. If you need rescue, call them yourself."
+    ]
+   }
+  },
+  "safe-return-android": {
+   "zh-TW": {
+    "title": "平安回報",
+    "what": "設定幾點要回來，時間到了提醒你，也能讓家人看到你最後的位置。",
+    "how": [
+     "出發滑雪前，設定預計收工時間。",
+     "想讓家人看得到，就傳連結給他們；他們打開網頁，就能看到你最後的位置和預計收工時間。",
+     "平安下山後，回到這裡回報。"
+    ],
+    "know": [
+     "預計時間前 15 分鐘和時間到時，這支手機會提醒你。",
+     "過了緩衝時間還沒回報，網頁會標示逾時，但不會主動通知家人，請先說好什麼時候要看。",
+     "它不會自動報警，也不會通知雪場救援。需要救援時，請自己打電話。"
+    ]
+   },
+   "ja": {
+    "title": "下山報告",
+    "what": "戻る時刻を決めておくと、時間になったら知らせます。家族に最後の位置を見てもらうこともできます。",
+    "how": [
+     "滑り始める前に、下山予定を設定します。",
+     "家族に見てもらうときは、リンクを送ります。ウェブページで最後の位置と下山予定を見られます。",
+     "無事に下山したら、ここで報告します。"
+    ],
+    "know": [
+     "予定の15分前と予定の時刻に、このスマートフォンがあなたに知らせます。",
+     "猶予時間を過ぎても報告がないとページに表示されますが、家族に通知は届きません。いつ確認してもらうか、先に決めておいてください。",
+     "警察やスキー場の救助に自動で連絡することはありません。救助が必要なときは、自分で電話してください。"
+    ]
+   },
+   "en": {
+    "title": "Safe return",
+    "what": "Set when you will be back and get a reminder when it is time. Family can also see your last position.",
+    "how": [
+     "Before you ski, set when you plan to be back.",
+     "If family should see it, send them the link. They can open a page with your last position and planned return.",
+     "Once you are down safely, come back here and say so."
+    ],
+    "know": [
+     "This phone reminds you 15 minutes before that time, and again when it comes.",
+     "If you are later than the buffer you chose, the page says so, but it does not alert your family. Agree beforehand when they should look.",
+     "It never calls the police or ski patrol for you. If you need rescue, call them yourself."
+    ]
+   }
   }
  }
 }

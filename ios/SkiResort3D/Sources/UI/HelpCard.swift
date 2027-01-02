@@ -63,6 +63,8 @@ struct HelpButton: View {
     let strings: AppStrings
     /// False in toolbars and list headers, which cut off touches outside the button's own room.
     var compact = true
+    /// Settings key for a card that also opens by itself, the first time only.
+    var opensOnceKey: String?
     @State private var isOpen = false
 
     var body: some View {
@@ -82,6 +84,13 @@ struct HelpButton: View {
             // 48 pt to touch, but it takes only the room of its icon next to the title
             .padding(compact ? -GS.Space.s12 : 0)
             .accessibilityLabel(Text(labels.open.replacingOccurrences(of: "{title}", with: card.title)))
+            .task {
+                guard let opensOnceKey, !UserDefaults.standard.bool(forKey: opensOnceKey) else { return }
+                // The screen that holds the button may still be sliding in, and then iOS drops a second sheet
+                guard (try? await Task.sleep(nanoseconds: 700_000_000)) != nil else { return }
+                UserDefaults.standard.set(true, forKey: opensOnceKey)
+                isOpen = true
+            }
             .sheet(isPresented: $isOpen) {
                 HelpCardView(topic: topic, card: card, labels: labels, library: library)
             }

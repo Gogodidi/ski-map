@@ -3,7 +3,7 @@ import XCTest
 
 final class HelpCardTests: XCTestCase {
     private let topics = [
-        "resorts", "recording", "routes", "day", "run", "sos", "ar", "team", "rope-ios", "ski-plan", "gps",
+        "safe-return-ios", "resorts", "recording", "routes", "day", "run", "sos", "ar", "team", "rope-ios", "ski-plan", "gps",
     ]
 
     func testEveryButtonHasACardInEveryLanguage() throws {
@@ -16,5 +16,8 @@ final class HelpCardTests: XCTestCase {
         }
         XCTAssertNil(library.card("no-such-feature", languageCode: "en"))
         XCTAssertEqual(library.card("sos", languageCode: "zh-TW")?.title, "SOS 求救")
+        // The card names the time after which family's page says "overdue"
+        let safeReturn = try XCTUnwrap(library.card("safe-return-ios", languageCode: "en"))
+        XCTAssertTrue(safeReturn.know.contains { $0.contains("\(FamilyWatchSharing.graceMinutes) minutes") })
     }
 }

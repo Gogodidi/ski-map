@@ -24,6 +24,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -107,12 +108,28 @@ object HelpCards {
     }.getOrNull()
 }
 
-/** The small "?" next to a feature's title. Opens the card that explains the feature. */
+/**
+ * The small "?" next to a feature's title. Opens the card that explains the feature.
+ * [openOnceIn]: preferences file of a card that also opens by itself, the first time only.
+ */
 @Composable
-fun HelpButton(topic: String, localeCode: String, modifier: Modifier = Modifier, tint: Color = AlpineMuted) {
+fun HelpButton(
+    topic: String,
+    localeCode: String,
+    modifier: Modifier = Modifier,
+    tint: Color = AlpineMuted,
+    openOnceIn: String? = null,
+) {
     val context = LocalContext.current
     val card = remember(topic, localeCode) { HelpCards.load(context, topic, localeCode) } ?: return
     var open by rememberSaveable(topic) { mutableStateOf(false) }
+    LaunchedEffect(openOnceIn) {
+        val prefs = openOnceIn?.let { context.getSharedPreferences(it, Context.MODE_PRIVATE) } ?: return@LaunchedEffect
+        if (!prefs.getBoolean("seen", false)) {
+            prefs.edit().putBoolean("seen", true).apply()
+            open = true
+        }
+    }
     IconButton(onClick = { open = true }, modifier = modifier.size(48.dp)) {
         Icon(Icons.AutoMirrored.Rounded.HelpOutline, contentDescription = card.openLabel, tint = tint, modifier = Modifier.size(20.dp))
     }
