@@ -2,6 +2,9 @@ package app.skiresort3d.ui.trips
 
 import android.app.Application
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.skiresort3d.BuildConfig
@@ -45,6 +48,16 @@ sealed interface TripMessage {
 }
 
 data class TripInvitation(val code: String, val invite: TripInvite)
+
+/** A day being edited. It outlives the dialog, which closes while the person chooses on the map where to stay. */
+data class DayDraft(
+    val tripId: String,
+    val date: LocalDate,
+    /** What was there when the person began: the service turns the change away if it is newer by then. */
+    val before: TripDay,
+    val note: String = before.note,
+    val route: TripRoute? = before.route,
+)
 
 class TripsViewModel(application: Application) : AndroidViewModel(application) {
     private val team = TeamBackendFactory.create(application)
@@ -125,9 +138,17 @@ class TripsViewModel(application: Application) : AndroidViewModel(application) {
 
     fun change(id: String, name: String, trip: TripSnapshot.Trip) = run { store.change(id, name, trip) }
 
-    fun saveDay(id: String, date: String, day: TripDay, onDone: () -> Unit) = run {
-        store.saveDay(id, date, day)
-        onDone()
+    /** Compose state and not a flow: a text field loses letters when its text comes back late. */
+    var dayDraft by mutableStateOf<DayDraft?>(null)
+        private set
+
+    fun editDay(draft: DayDraft?) {
+        dayDraft = draft
+    }
+
+    fun saveDay(draft: DayDraft) = run {
+        store.saveDay(draft.tripId, draft.date.toString(), draft.before.copy(note = draft.note.trim(), route = draft.route))
+        dayDraft = null
     }
 
     fun saveLodging(id: String, place: TripPlace?, date: String?) = run { store.saveLodging(id, place, date) }

@@ -267,9 +267,10 @@ struct TripDayForm: View {
         self.date = date
         self.onLodging = onLodging
         let day = trip.day(date)
-        _before = State(initialValue: day)
-        _note = State(initialValue: day.note)
-        _route = State(initialValue: day.route)
+        let draft = model.draft(trip.id, date)
+        _before = State(initialValue: draft?.before ?? day)
+        _note = State(initialValue: draft?.note ?? day.note)
+        _route = State(initialValue: draft == nil ? day.route : draft?.route)
     }
 
     var body: some View {
@@ -311,7 +312,11 @@ struct TripDayForm: View {
     private func lodgingSection(strings s: AppStrings) -> some View {
         Section(s.tripTonight) {
             Text(trip.me?.stay(on: date)?.name ?? s.tripNoLodging)
-            Button(s.tripOtherLodgingTonight) { onLodging(LodgingPick(tripId: trip.id, resortId: trip.resortId, date: date)) }
+            Button(s.tripOtherLodgingTonight) {
+                // Choosing closes this form. It comes back with this once the map has closed.
+                model.dayDraft = TripDayDraft(tripId: trip.id, date: date, before: before, note: note, route: route)
+                onLodging(LodgingPick(tripId: trip.id, resortId: trip.resortId, date: date))
+            }
             if trip.me?.stays[date.text] != nil {
                 Button(s.tripSameLodging) { model.saveLodging(trip.id, place: nil, date: date) }
             }

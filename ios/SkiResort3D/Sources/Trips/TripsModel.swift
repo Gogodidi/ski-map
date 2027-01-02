@@ -18,6 +18,16 @@ struct LodgingPick: Equatable {
     var mapOpened = false
 }
 
+/// A day as it was being edited when the person went to the map to choose where to stay.
+struct TripDayDraft: Equatable {
+    let tripId: String
+    let date: CalendarDay
+    /// What was there when the person began.
+    let before: TripDay
+    let note: String
+    let route: TripRoute?
+}
+
 struct TripInvitation: Identifiable, Equatable {
     let code: String
     let invite: TripInvite
@@ -38,6 +48,11 @@ final class TripsModel: ObservableObject {
     @Published private(set) var ownStays: [String: TripPlace] = [:]
     /// Runs filled in by hand, by `AddedDay.key`.
     @Published private(set) var added: [String: AddedDay] = [:]
+
+    /// Kept until the day is saved or closed.
+    var dayDraft: TripDayDraft?
+    /// The map has closed, and the day can be edited further.
+    @Published var returnsToDay = false
 
     private let team: LiveTeamBackend
     private let photoApi: TeamApi
@@ -150,6 +165,14 @@ final class TripsModel: ObservableObject {
     /// What was filled in on these days of a trip.
     func filledIn(_ trip: SavedTrip, on dates: [CalendarDay]) -> [AddedDay] {
         dates.compactMap { added[AddedDay.key(trip.resortId, $0)] }
+    }
+
+    func draft(_ tripId: String, _ date: CalendarDay) -> TripDayDraft? {
+        dayDraft.flatMap { $0.tripId == tripId && $0.date == date ? $0 : nil }
+    }
+
+    func mapClosed() {
+        if dayDraft != nil { returnsToDay = true }
     }
 
     func lodgingPicked(_ pick: LodgingPick, json: String) {
