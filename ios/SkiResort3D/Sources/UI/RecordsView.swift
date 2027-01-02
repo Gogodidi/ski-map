@@ -23,6 +23,7 @@ struct RecordsView: View {
                 Section {
                     RecordingSectionCard(
                         locationManager: viewModel.locationManager,
+                        team: viewModel.teamBackend,
                         selectedActivity: $selectedActivity,
                         strings: s,
                         units: units,
@@ -41,7 +42,7 @@ struct RecordsView: View {
                             routeRow(route, strings: s, units: units)
                         }
                     } header: {
-                        sectionHeader(s.savedRoutes)
+                        sectionHeader(s.savedRoutes, help: "routes")
                     }
                 }
 
@@ -162,12 +163,15 @@ struct RecordsView: View {
         }
     }
 
-    private func sectionHeader(_ title: String) -> some View {
-        Text(title)
-            .font(GS.Font.title3)
-            .foregroundColor(GS.Color.text)
-            .textCase(nil)
-            .accessibilityAddTraits(.isHeader)
+    private func sectionHeader(_ title: String, help topic: String? = nil) -> some View {
+        HStack(spacing: 0) {
+            Text(title)
+                .font(GS.Font.title3)
+                .foregroundColor(GS.Color.text)
+                .accessibilityAddTraits(.isHeader)
+            if let topic { HelpButton(topic: topic, strings: viewModel.strings, compact: false) }
+        }
+        .textCase(nil)
     }
 
     /// "5 趟 · 落差 2493 m · 最快 65.2 km/h" across the ski recordings of one day.
@@ -300,6 +304,7 @@ struct RecordsView: View {
 /// so the elapsed time and live numbers would otherwise not tick.
 private struct RecordingSectionCard: View {
     @ObservedObject var locationManager: LocationRecordingManager
+    @ObservedObject var team: LiveTeamBackend
     @Binding var selectedActivity: RecordingActivityType
     let strings: AppStrings
     let units: UnitSystem
@@ -343,13 +348,16 @@ private struct RecordingSectionCard: View {
     private var startCard: some View {
         let s = strings
         return VStack(alignment: .leading, spacing: GS.Space.s12) {
-            ActivitySegmented(
-                selection: $selectedActivity,
-                options: [
-                    (.ski, s.skiMode, "figure.skiing.downhill"),
-                    (.hike, s.hikeMode, "figure.hiking"),
-                ]
-            )
+            HStack(spacing: GS.Space.s12) {
+                ActivitySegmented(
+                    selection: $selectedActivity,
+                    options: [
+                        (.ski, s.skiMode, "figure.skiing.downhill"),
+                        (.hike, s.hikeMode, "figure.hiking"),
+                    ]
+                )
+                HelpButton(topic: "recording", strings: s)
+            }
 
             Button(action: onStart) {
                 Label(s.startRecording, systemImage: "record.circle.fill")
@@ -377,6 +385,13 @@ private struct RecordingSectionCard: View {
                 Text(activity)
                     .font(GS.Font.subhead)
                     .foregroundColor(GS.Color.text2)
+            }
+
+            if let room = team.activeRoom, team.isSharing {
+                Label(strings.teamRecordingShares(room.name.isEmpty ? room.inviteCode : room.name), systemImage: "person.2.fill")
+                    .font(GS.Font.footnote)
+                    .foregroundColor(GS.Color.text2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             if landscape {
@@ -439,7 +454,19 @@ private struct RecordingSectionCard: View {
             (s.recordsSpeedNow, UnitFormatter.formatSpeed(locationManager.liveSpeedKmh, units: units)),
             (s.recordsElevationNow, locationManager.liveElevationM.map { UnitFormatter.formatElevation($0, units: units) }),
         ]
-        return ViewThatFits(in: .horizontal) {
+        // The same two numbers as on the lock screen.
+        let skied: [(String, String?)] = [
+            (s.liveRuns, String(locationManager.liveTotals.runs)),
+            (s.rideDrop, UnitFormatter.formatElevation(locationManager.liveTotals.dropM, units: units)),
+        ]
+        return VStack(spacing: GS.Space.s8) {
+            if locationManager.activeTrack?.activityType != "hike" { tileRow(skied) }
+            tileRow(tiles)
+        }
+    }
+
+    private func tileRow(_ tiles: [(String, String?)]) -> some View {
+        ViewThatFits(in: .horizontal) {
             HStack(spacing: GS.Space.s8) { LiveTiles(tiles: tiles) }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: GS.Space.s8), GridItem(.flexible())], spacing: GS.Space.s8) {
                 LiveTiles(tiles: tiles)

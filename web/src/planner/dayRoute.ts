@@ -1,14 +1,16 @@
 import type { RouteChain } from '../scene/routeChain.ts';
 import type { RouteStep } from '../ui/resort/view/resortViewTypes.ts';
 
-/** One chosen lift or run. A run keeps all its pieces, so it survives small changes to the map. */
+/** One chosen lift, run or place to eat. A run keeps all its pieces, so it survives small changes to the map. */
 export interface RouteStop {
-  kind: 'piste' | 'lift';
+  kind: 'piste' | 'lift' | 'place';
   name: string;
   level: number;
   ids: string[];
   /** The piece that was tapped: where on the run the rider wants to be. */
   at?: string;
+  /** Where a place is. Its id is the only one in `ids`. */
+  place?: { lat: number; lon: number };
 }
 
 /** Where a day begins or ends, such as the place someone stays. */
@@ -69,9 +71,14 @@ const isNumber = (value: unknown): value is number =>
 
 function readStop(raw: unknown): RouteStop | null {
   const s = raw as Partial<RouteStop> | null;
-  if (!s || (s.kind !== 'piste' && s.kind !== 'lift') || !Array.isArray(s.ids)) return null;
+  if (!s || !Array.isArray(s.ids)) return null;
   const ids = s.ids.filter(isText);
   if (ids.length === 0) return null;
+  if (s.kind === 'place') {
+    const place = readPlace(s.place);
+    return place && placeStop({ id: ids[0], name: isText(s.name) ? s.name : '', lat: place.lat, lon: place.lon });
+  }
+  if (s.kind !== 'piste' && s.kind !== 'lift') return null;
   return {
     kind: s.kind,
     name: isText(s.name) ? s.name : '',
@@ -81,7 +88,7 @@ function readStop(raw: unknown): RouteStop | null {
   };
 }
 
-const readStops = (raw: unknown): RouteStop[] =>
+export const readStops = (raw: unknown): RouteStop[] =>
   Array.isArray(raw)
     ? raw.map(readStop).filter((stop): stop is RouteStop => stop !== null).slice(0, MAX_STOPS)
     : [];
@@ -304,6 +311,14 @@ export function stopFromId(id: string, catalog: StopCatalog): RouteStop | null {
   };
 }
 
+export const placeStop = ({ id, name, lat, lon }: RoutePlace & { id: string }): RouteStop => ({
+  kind: 'place',
+  name,
+  level: 0,
+  ids: [id],
+  place: { lat, lon },
+});
+
 /** A few pieces are enough to find a run again, and keep a route small enough to send. */
 export function slimStop(stop: RouteStop): RouteStop {
   return stop.ids.length > 4
@@ -318,6 +333,7 @@ const plainName = (name: string) => name.normalize('NFKC').toLowerCase().trim();
  * them is left, the longest run or lift with the same name takes its place.
  */
 export function matchStop(stop: RouteStop, catalog: StopCatalog): RouteStop | null {
+  if (stop.kind === 'place') return stop;
   const known = (stop.at && catalog.groupOf.has(stop.at) ? stop.at : null) ??
     stop.ids.find((id) => catalog.groupOf.has(id));
   if (known) {

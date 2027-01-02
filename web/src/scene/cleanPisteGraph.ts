@@ -170,6 +170,8 @@ const LEVEL_HEX: Record<number, number> = {
 const RIDE_DOWN_PENALTY_S = 900;
 const LIFT_HEX = 0x1f2329;
 const ROUTE_HEX = 0x1d6fd8;
+/** Where someone skied: a pink no run colour uses. */
+const SKIED_HEX = 0xd61f8f;
 const FLOWN_HEX = 0xa9d1fb;
 const WALK_HEX = 0xf19a24;
 
@@ -1015,6 +1017,12 @@ interface RouteNetwork {
 }
 
 const ROUTE_NETWORK_CACHE_SIZE = 4;
+/** How far a place to stop at may be from a run that passes it, and from a junction or lift station. */
+const PLACE_RUN_M = 160;
+const PLACE_NODE_M = 200;
+
+const pathLength = (pts: ReadonlyArray<readonly [number, number, number]>): number =>
+  pts.reduce((sum, [x, , z], i) => (i === 0 ? 0 : sum + Math.hypot(x - pts[i - 1][0], z - pts[i - 1][2])), 0);
 
 export class CleanPisteGraph {
   readonly root = new THREE.Group();
@@ -1026,6 +1034,8 @@ export class CleanPisteGraph {
   private readonly liftOverviewGroup = new THREE.Group();
   private readonly liftDetailGroup = new THREE.Group();
   private readonly overlayGroup = new THREE.Group();
+  private readonly skiedGroup = new THREE.Group();
+  private readonly skiedDisposables: Array<{ dispose(): void }> = [];
 
   private readonly edges = new Map<string, InternalEdge>();
   private readonly routeNetworks = new Map<string, RouteNetwork>();
@@ -1108,6 +1118,7 @@ export class CleanPisteGraph {
       this.pistesGroup,
       this.liftsGroup,
       this.overlayGroup,
+      this.skiedGroup,
     );
 
     this.build(pisteMap);
@@ -1921,7 +1932,7 @@ export class CleanPisteGraph {
       this.liftSurfaceMat.uniforms.uOpacity.value = surfaceAlpha;
       this.liftSurfaceMat.transparent = surfaceAlpha < 0.999;
     }
-    for (const obj of this.overlayGroup.children) {
+    for (const obj of [...this.overlayGroup.children, ...this.skiedGroup.children]) {
       if (obj instanceof THREE.Mesh && obj.material instanceof THREE.ShaderMaterial) {
         if (obj.material.uniforms.uViewport) {
           obj.material.uniforms.uViewport.value.set(width, height);
@@ -2091,6 +2102,40 @@ export class CleanPisteGraph {
     );
     for (const child of toRemove) {
       this.overlayGroup.remove(child);
+    }
+  }
+
+  /** Where someone skied: whole lines as recorded, broken lines for what they filled in themselves. */
+  showSkied(lines: ReadonlyArray<{ pts: Array<[number, number, number]>; filled: boolean }>): void {
+    for (const d of this.skiedDisposables) d.dispose();
+    this.skiedDisposables.length = 0;
+    this.skiedGroup.clear();
+    for (const filled of [false, true]) {
+      const polys = lines
+        .filter((line) => line.filled === filled && line.pts.length > 1)
+        .map((line) => ({ pts: line.pts, yOffset: 6 }));
+      if (polys.length === 0) continue;
+      const geo = buildSdfSegmentGeometry(polys, filled);
+      this.skiedDisposables.push(geo);
+      for (const pass of [0, 1, 2] as const) {
+        const mat = createSdfMaterial({
+          color: SKIED_HEX,
+          haloColor: 0xffffff,
+          widthMode: 2,
+          widthScale: 1.25,
+          haloPx: 1.4,
+          opacity: 0.96,
+          dashed: filled,
+          depthTest: false,
+          edgePass: pass,
+          stencilBit: filled ? 128 : 64,
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.frustumCulled = false;
+        mesh.renderOrder = (filled ? 17.5 : 17) + pass * 0.1;
+        this.skiedGroup.add(mesh);
+        this.skiedDisposables.push(mat);
+      }
     }
   }
 
@@ -3036,20 +3081,94 @@ export class CleanPisteGraph {
   ): RouteChain {
     const ids = new Set(stops.flatMap((stop) => stop.ids));
     const plan = (filter: string): RouteChain => {
-      const network = this.routeNetwork(filter, ids, [], false);
+      const base = this.routeNetwork(filter, ids, [], false);
+      const { network, nodes } = this.withPlaces(base, stops);
       const start = !opts?.from
         ? undefined
         : opts.onFoot
           ? this.nodesAround(network, opts.from)
           : this.nodesAhead(network, opts.from);
       const goal = opts?.to ? this.nodesAround(network, opts.to) : undefined;
-      return chainStops(network.adj, stops, start, goal);
+      return chainStops(
+        network.adj,
+        stops.map((stop, i) => (stop.place ? { ids: [], node: nodes[i] } : stop)),
+        start,
+        goal,
+      );
     };
     const gaps = (chain: RouteChain) => chain.legs.filter((leg) => leg.gap).length;
     const chain = plan('any');
     if (this.off.size === 0 || gaps(chain) === 0) return chain;
     const freer = plan('all');
     return gaps(freer) < gaps(chain) ? { ...freer, usesOff: true } : chain;
+  }
+
+  /**
+   * The network with the places to stop at on it. A run that passes one gets a junction there, so
+   * the rider gets off beside it and carries on down the same run.
+   */
+  private withPlaces(
+    base: RouteNetwork,
+    stops: readonly ChainStop[],
+  ): { network: RouteNetwork; nodes: Array<number | undefined> } {
+    if (!stops.some((stop) => stop.place)) return { network: base, nodes: [] };
+    const nodeCoords = [...base.nodeCoords];
+    const adj = new Map([...base.adj].map(([node, arcs]) => [node, [...arcs]]));
+    const join = (place: { lat: number; lon: number }): number | undefined => {
+      const [x, z] = this.projection.latLonToWorld(place.lat, place.lon);
+      const y = this.sampler.sampleHeight(x, z);
+      const found = nodeCoords.push([x, y, z]) - 1;
+      const walk = (node: number) => {
+        const [nx, ny, nz] = nodeCoords[node];
+        const metres = Math.hypot(nx - x, nz - z);
+        const arc = { cost: metres / 0.9 + Math.abs(ny - y) * 6 + 30, step: { kind: 'walk', metres, ski: false } as const, dropM: 0 };
+        adj.set(node, [...(adj.get(node) ?? []), { ...arc, to: found }]);
+        adj.set(found, [...(adj.get(found) ?? []), { ...arc, to: node }]);
+      };
+      for (const [from, arcs] of [...adj]) {
+        for (const arc of arcs) {
+          const edge = arc.step.kind === 'piste' && arc.step.id ? this.edges.get(arc.step.id) : undefined;
+          if (!edge) continue;
+          const [first, last] = (arc.step.range as [number, number] | undefined) ?? [0, edge.points3D.length - 1];
+          const near = nearestOnLine(edge.points3D.slice(first, last + 1), x, z);
+          if (near.distance > PLACE_RUN_M) continue;
+          let at = first;
+          for (let k = first; k <= last; k += 1) {
+            const [px, , pz] = edge.points3D[k];
+            const [bx, , bz] = edge.points3D[at];
+            if (Math.hypot(px - x, pz - z) < Math.hypot(bx - x, bz - z)) at = k;
+          }
+          if (at === first || at === last) continue;
+          const junction = nodeCoords.push([...edge.points3D[at]]) - 1;
+          const share = pathLength(edge.points3D.slice(first, at + 1)) / Math.max(1e-4, pathLength(edge.points3D.slice(first, last + 1)));
+          const part = (to: number, of: number, range: [number, number]): GraphArc => ({
+            ...arc,
+            to,
+            cost: arc.cost * of,
+            step: { ...arc.step, metres: arc.step.metres * of, range },
+            dropM: arc.dropM * of,
+          });
+          adj.get(from)!.push(part(junction, share, [first, at]));
+          adj.set(junction, [part(arc.to, 1 - share, [at, last])]);
+          walk(junction);
+        }
+      }
+      for (let node = 0; node < base.nodeCoords.length; node += 1) {
+        const [nx, , nz] = nodeCoords[node];
+        if (Math.hypot(nx - x, nz - z) <= PLACE_NODE_M) walk(node);
+      }
+      return adj.has(found) ? found : undefined;
+    };
+
+    // The same place twice in a day is one place
+    const known = new Map<string, number | undefined>();
+    const nodes = stops.map(({ place }) => {
+      if (!place) return undefined;
+      const key = `${place.lat},${place.lon}`;
+      if (!known.has(key)) known.set(key, join(place));
+      return known.get(key);
+    });
+    return { network: { ...base, nodeCoords, adj }, nodes };
   }
 
   /** The junctions a rider can get to without climbing, with the seconds it takes. */
@@ -3526,6 +3645,7 @@ export class CleanPisteGraph {
     this.flightActive = false;
     this.clearFlightGroup();
     this.clearOverlayMeshes();
+    this.showSkied([]);
     for (const d of this.disposables) d.dispose();
     this.disposables.length = 0;
     const disposePinGroup = (pin: THREE.Group) => {

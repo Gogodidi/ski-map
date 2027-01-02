@@ -695,6 +695,24 @@ export interface Resort3dMessages {
     lodgingNote: string;
     lodgingNoteOverture: string;
   };
+  meet: {
+    tool: string;
+    title: string;
+    intro: string;
+    pickOnMap: string;
+    search: string;
+    count: string;
+    countMore: string;
+    none: string;
+    tapHint: string;
+    moveHint: string;
+    namePlaceholder: string;
+    unnamed: string;
+    save: string;
+    chooseHere: string;
+    bottom: string;
+    top: string;
+  };
   dining: {
     title: string;
     all: string;
@@ -1144,7 +1162,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         done: '完成',
         reset: '重設',
         temperature: '氣溫',
-        newSnow: '24 小時新雪',
+        newSnow: '24h 預報新雪',
         left: '剩 {{time}}',
         offlineReady: '離線可用',
         forecastCached: '預報快取 {{time}}',
@@ -1298,6 +1316,24 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         parkingNote: '位置與資料來自 OpenStreetMap，收費與開放時間以現場為準。',
         lodgingNote: '位置與資料來自 OpenStreetMap。',
         lodgingNoteOverture: '位置與資料來自 Overture Maps，可能有誤差。',
+      },
+      meet: {
+        tool: '集合',
+        title: '選集合地點',
+        intro: '選好地點後，再決定時間和要約的隊友。',
+        pickOnMap: '在地圖上點位置',
+        search: '搜尋纜車、住宿或餐廳',
+        count: '{{count}} 個地點',
+        countMore: '{{count}} 個地點，先列出 {{shown}} 個，可以用搜尋縮小範圍',
+        none: '找不到這個名稱，可以改在地圖上點位置',
+        tapHint: '放大地圖，點一下要集合的位置',
+        moveHint: '再點一次可以改位置',
+        namePlaceholder: '地點名稱（可不填）',
+        unnamed: '地圖上標的位置',
+        save: '用這個地點',
+        chooseHere: '在這裡集合',
+        bottom: '{{lift}}下站',
+        top: '{{lift}}上站',
       },
       dining: {
         title: '餐廳',
@@ -2047,7 +2083,7 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         done: '完了',
         reset: 'リセット',
         temperature: '気温',
-        newSnow: '24時間新雪',
+        newSnow: '24h予報降雪',
         left: '残り {{time}}',
         offlineReady: 'オフライン可',
         forecastCached: '予報 {{time}} 保存分',
@@ -2201,6 +2237,24 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         parkingNote: '位置と情報は OpenStreetMap より。料金・営業時間は現地でご確認ください。',
         lodgingNote: '位置と情報は OpenStreetMap より。',
         lodgingNoteOverture: '位置と情報は Overture Maps より。ずれている場合があります。',
+      },
+      meet: {
+        tool: '集合',
+        title: '集合場所を選ぶ',
+        intro: '場所を選んだあと、時間と誘う仲間を決めます。',
+        pickOnMap: '地図で場所を選ぶ',
+        search: 'リフト・宿・レストランを検索',
+        count: '{{count}} か所',
+        countMore: '{{count}} か所のうち {{shown}} か所を表示。検索で絞り込めます',
+        none: '見つかりません。地図で場所を選べます',
+        tapHint: '地図を拡大して集合する場所をタップ',
+        moveHint: 'もう一度タップすると場所を変えられます',
+        namePlaceholder: '場所の名前（省略可）',
+        unnamed: '地図の目印の場所',
+        save: 'この場所にする',
+        chooseHere: 'ここに集合',
+        bottom: '{{lift}}乗り場',
+        top: '{{lift}}降り場',
       },
       dining: {
         title: 'レストラン',
@@ -3104,6 +3158,24 @@ export const MESSAGES: Record<SupportedLocale, LocaleMessages> = {
         parkingNote: 'Location and info from OpenStreetMap. Check on-site for fees and hours.',
         lodgingNote: 'Location and info from OpenStreetMap.',
         lodgingNoteOverture: 'Location and info from Overture Maps. It can be slightly off.',
+      },
+      meet: {
+        tool: 'Meet up',
+        title: 'Where to meet',
+        intro: 'After the place, you choose the time and which teammates to ask.',
+        pickOnMap: 'Pick a spot on the map',
+        search: 'Search lifts, lodging or restaurants',
+        count: '{{count}} places',
+        countMore: '{{count}} places, showing {{shown}}. Search to narrow it down',
+        none: 'Nothing with that name. You can pick a spot on the map instead',
+        tapHint: 'Zoom in and tap where to meet',
+        moveHint: 'Tap again to move it',
+        namePlaceholder: 'Name of the place (optional)',
+        unnamed: 'Spot marked on the map',
+        save: 'Use this place',
+        chooseHere: 'Meet here',
+        bottom: '{{lift}}, bottom station',
+        top: '{{lift}}, top station',
       },
       dining: {
         title: 'Restaurants',

@@ -12,6 +12,7 @@ import {
   CalendarDays,
   ChevronDown,
   ChevronUp,
+  Flag,
   Flame,
   ListOrdered,
   Mountain,
@@ -24,7 +25,22 @@ import type { Resort3dMessages } from '../../locales.ts';
 import { formatUpdatedTime, type ResortForecastController } from '../../ResortForecast.tsx';
 import { formatMinutesHHmm } from '../../../planner/lastLift.ts';
 import type { LastLiftController } from '../LastLiftPanel.tsx';
+import { HelpButton } from '../../help/HelpCard.tsx';
 import type { DrawerPage, PanelTab, SheetSnap } from './resortViewTypes.ts';
+
+/** Help card of each tab; the others explain the map as a whole. */
+const TAB_HELP: Partial<Record<PanelTab, string>> = {
+  snow: 'snow',
+  forecast: 'forecast',
+  lastLift: 'last-lift',
+  route: 'route',
+  pistes: 'pistes',
+  lifts: 'lifts',
+  day: 'my-route',
+};
+/** Help card of a page that has another name than its card. */
+const PAGE_HELP: Partial<Record<DrawerPage, string>> = { meet: 'meetup' };
+const MAP_HELP = [...Object.values(TAB_HELP), 'stay', 'dining', 'layers', 'analysis', 'heatmap'];
 
 /** Height of the title row: what stays visible when the drawer is folded. */
 export const DRAWER_HEAD_PX = 50;
@@ -182,6 +198,10 @@ export function MapDrawer({
 
   const canDrag = !isSide && !page;
   const expanded = Boolean(page) || sheet !== 'fold';
+  const helpTopic = (page && (PAGE_HELP[page.id] ?? page.id)) ?? (sheet === 'expand' ? TAB_HELP[tab] : undefined) ?? 'map';
+
+  // Not every resort publishes its snow
+  const mapHelp = MAP_HELP.filter((id) => id !== 'snow' || tabs.some((item) => item.id === 'snow'));
 
   return (
     <section
@@ -243,6 +263,7 @@ export function MapDrawer({
           <h2 ref={titleRef} tabIndex={-1} className="md-title">
             {page ? page.title : title}
           </h2>
+          <HelpButton topic={helpTopic} more={helpTopic === 'map' ? mapHelp : undefined} />
           {!page && status && <span className="md-status">{status}</span>}
           {page?.onReset && (
             <button type="button" className="md-text-btn" onClick={page.onReset}>
@@ -321,6 +342,8 @@ export interface DrawerHomeProps {
   forecast: ResortForecastController;
   lastLift: LastLiftController;
   analysisActive: boolean;
+  /** Today's snow in one row, for resorts that publish it. */
+  snow?: ReactNode;
   onForecast: () => void;
   onLastLift: () => void;
   onRoute: () => void;
@@ -329,6 +352,7 @@ export interface DrawerHomeProps {
   onSkiPlan?: () => void;
   onAnalysis: () => void;
   onStay?: () => void;
+  onMeet?: () => void;
   onDining?: () => void;
   onAr?: () => void;
 }
@@ -349,6 +373,7 @@ export function DrawerHome({
   forecast,
   lastLift,
   analysisActive,
+  snow,
   onForecast,
   onLastLift,
   onRoute,
@@ -356,6 +381,7 @@ export function DrawerHome({
   onSkiPlan,
   onAnalysis,
   onStay,
+  onMeet,
   onDining,
   onAr,
 }: DrawerHomeProps) {
@@ -383,6 +409,7 @@ export function DrawerHome({
       onClick: ownRoutes.onClick,
       needsMap: true,
     },
+    onMeet && { id: 'meet', label: m.meet.tool, Icon: Flag, onClick: onMeet, needsMap: true },
     onSkiPlan && { id: 'plan', label: m.dock.skiPlan, Icon: CalendarDays, onClick: onSkiPlan },
     {
       id: 'analysis',
@@ -433,6 +460,7 @@ export function DrawerHome({
           <span className="sr-only">{m.dock.lastLift}</span>
         </button>
       </div>
+      {snow}
       <div className={cx('md-tools', tools.length > 5 && 'is-many')} role="group" aria-label={m.dock.tools}>
         {tools.map((tool) => (
           <button

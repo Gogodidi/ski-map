@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { HelpButton } from '../help/HelpCard.tsx';
 
 export type ExploreLeftTab = 'plan' | 'heatmap';
 export type ExploreMobileSheet = 'fold' | 'summary' | 'expand';
@@ -86,6 +87,7 @@ export function ExploreLeftPanel({
     bodyRef.current?.scrollTo({ top: 0 });
   }, [tab]);
 
+  const help = <HelpButton topic={tab === 'heatmap' ? 'heatmap' : 'explore'} />;
   const tabBar = (
     <div
       role="tablist"
@@ -123,6 +125,7 @@ export function ExploreLeftPanel({
         title={title}
         foldLabel={foldLabel}
         unfoldLabel={unfoldLabel}
+        help={help}
         tabs={tabBar}
         footer={footer}
       >
@@ -140,6 +143,7 @@ export function ExploreLeftPanel({
     >
       <div className="planner-left-head">
         <h1 className="planner-left-title">{title}</h1>
+        {help}
         <button
           type="button"
           aria-label={foldLabel}
@@ -168,6 +172,7 @@ interface ExploreMobileSheetViewProps {
   title: string;
   foldLabel: string;
   unfoldLabel: string;
+  help: ReactNode;
   tabs: ReactNode;
   footer?: ReactNode;
   children: ReactNode;
@@ -181,6 +186,7 @@ function ExploreMobileSheetView({
   title,
   foldLabel,
   unfoldLabel,
+  help,
   tabs,
   footer,
   children,
@@ -348,6 +354,7 @@ function ExploreMobileSheetView({
         {!isFolded && (
           <div className="planner-mobile-sheet-head">
             <h1 className="planner-left-title is-mobile">{title}</h1>
+            {help}
           </div>
         )}
         {!isFolded && <div className="planner-mobile-sheet-tabs">{tabs}</div>}

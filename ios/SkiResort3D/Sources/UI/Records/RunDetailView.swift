@@ -93,6 +93,8 @@ struct RunDetailView: View {
                     .foregroundColor(GS.Color.text2)
                 if !marks.isEmpty { RideMarks(marks: marks) }
             }
+            Spacer(minLength: 0)
+            HelpButton(topic: "run", strings: s)
         }
     }
 

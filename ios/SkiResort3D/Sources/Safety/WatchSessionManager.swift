@@ -10,15 +10,49 @@ struct WatchSession: Codable, Equatable {
 }
 
 /// iOS keeps notifications silent while the app is on screen, unless the app asks for them.
-final class ForegroundNotifications: NSObject, UNUserNotificationCenterDelegate {
+final class ForegroundNotifications: NSObject, UNUserNotificationCenterDelegate, ObservableObject {
     static let shared = ForegroundNotifications()
+
+    /// The service says that something about the team has changed.
+    var onTeamPush: () async -> Void = {}
+    /// A button on an invitation: the meeting point and whether it was a yes.
+    var onMeetupAnswer: (String, Bool) async -> Void = { _, _ in }
+    /// A notification about a meeting point was tapped. Kept until a screen can show it.
+    @Published var openedMeetup: String?
 
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
+        // The open app fetches the news and shows them itself.
+        if notification.request.content.userInfo["type"] as? String == "team_sync" {
+            completionHandler([])
+            Task { await onTeamPush() }
+            return
+        }
         completionHandler([.banner, .list, .sound])
+    }
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        let action = response.actionIdentifier
+        guard let id = response.notification.request.content.userInfo[MeetupNotices.idKey] as? String else {
+            completionHandler()
+            return
+        }
+        Task { @MainActor in
+            if action == MeetupNotices.acceptAction || action == MeetupNotices.declineAction {
+                await onMeetupAnswer(id, action == MeetupNotices.acceptAction)
+            } else if action == UNNotificationDefaultActionIdentifier {
+                openedMeetup = id
+                await onTeamPush()
+            }
+            completionHandler()
+        }
     }
 }
 

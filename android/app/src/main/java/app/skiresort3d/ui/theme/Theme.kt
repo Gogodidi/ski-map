@@ -36,6 +36,11 @@ private val LightAlpineColors = lightColorScheme(
     surfaceVariant = Color(0xFFEEF1F5),
     onSurfaceVariant = AlpineMuted,
     outline = AlpineBorder,
+    // Dialogs, menus and the calendar; the defaults are purple.
+    surfaceContainerLow = AlpineSurface,
+    surfaceContainer = AlpineSurface,
+    surfaceContainerHigh = AlpineSurface,
+    surfaceContainerHighest = Color(0xFFEEF1F5),
 )
 
 @Composable

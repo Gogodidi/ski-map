@@ -11,7 +11,7 @@ plugins {
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
 } else {
-    logger.lifecycle("[SkiResort3D] app/google-services.json not found — building in Offline/Demo Team mode. See FIREBASE_SETUP.md and app/google-services.json.example to connect your own Firebase project.")
+    logger.lifecycle("[SkiResort3D] app/google-services.json not found: this build gets NO push messages (meeting invitations arrive only while the app is open or recording). See server/README.md.")
 }
 
 val packBundle: String = (project.findProperty("packBundle") as? String)?.trim()?.lowercase()

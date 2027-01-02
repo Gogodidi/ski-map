@@ -78,3 +78,34 @@ describe('routes over Paradiski', () => {
     expect(groupOf('Aiguille Rouge').length).toBeGreaterThan(0);
   });
 });
+
+describe('lunch on the way', () => {
+  // Beside Le Forperet, Plagne Montalbert, and beside the run down from Roche de Mio
+  const places = { forperet: { lat: 45.52618, lon: 6.63285 }, valley: { lat: 45.5546, lon: 6.64079 } };
+  const gentil = { ids: [lift('TKE - Gentil')] };
+
+  it('goes to the restaurant and carries on from it', () => {
+    const chain = graph.planChain([gentil, { ids: [], place: places.forperet }, gentil])!;
+    expect(chain.legs.map((leg) => [leg.gap, leg.missing])).toEqual([[false, undefined], [false, undefined], [false, undefined]]);
+    expect(chain.legs[1].ride).toEqual([]);
+    expect(chain.legs[1].connect.length).toBeGreaterThan(0);
+    // The way there ends beside the restaurant, and the way on starts in the same spot
+    const ends = (i: number) => graph.stepPaths(chain.legs[i].connect.filter((s) => s.kind !== 'walk'));
+    const arrive = ends(1).at(-1)!.at(-1)!;
+    const metres = Math.hypot((arrive[0] - places.forperet.lat) * 110950, (arrive[1] - places.forperet.lon) * 78000);
+    expect(metres).toBeLessThan(160);
+  });
+
+  it('says so when skis do not get there', () => {
+    const chain = graph.planChain([gentil, { ids: [], place: places.valley }, gentil])!;
+    expect(chain.legs[1].missing).toBe(true);
+    expect(chain.legs[2].gap).toBe(false);
+  });
+
+  it('leaves routes without a restaurant as they were', () => {
+    const stops = ['Transarc I', 'Vanoise Express 1'].map((name) => ({ ids: [lift(name)] }));
+    const before = graph.planChain(stops);
+    graph.planChain([...stops, { ids: [], place: places.forperet }]);
+    expect(graph.planChain(stops)).toEqual(before);
+  });
+});

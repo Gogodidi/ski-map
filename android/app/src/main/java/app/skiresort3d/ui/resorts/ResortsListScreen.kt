@@ -87,6 +87,7 @@ import app.skiresort3d.ui.common.DoneKeyboardOptions
 import app.skiresort3d.ui.common.dismissKeyboardOnTouch
 import app.skiresort3d.ui.common.doneKeyboardActions
 import app.skiresort3d.ui.common.keyboardField
+import app.skiresort3d.ui.help.HelpButton
 import app.skiresort3d.ui.i18n.AppStrings
 import app.skiresort3d.ui.theme.AlpineBlue
 import app.skiresort3d.ui.theme.AlpineBorder
@@ -101,8 +102,8 @@ import coil.compose.AsyncImage
 import java.util.Locale
 import kotlin.math.roundToInt
 
-/** The resort this build was made for: shown first, as a large card. */
-private const val TRIP_RESORT_ID = "paradiski"
+/** The resort this build was made for: shown first, as a large card, until there is a trip. */
+private const val DEFAULT_TRIP_RESORT_ID = "paradiski"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -121,6 +122,8 @@ fun ResortsListScreen(
     onRequestSortLocation: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The resort of the next trip. */
+    tripResortId: String? = null,
 ) {
     val isSearching = state.searchQuery.trim().isNotEmpty()
     val sortMode = state.settings.resortSort
@@ -149,13 +152,17 @@ fun ResortsListScreen(
                 titleContentColor = AlpineInk,
             ),
             title = {
-                Text(
-                    text = strings.tabResorts,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = strings.tabResorts,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 24.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    HelpButton("resorts", strings.localeCode)
+                }
             },
             actions = {
                 IconButton(
@@ -293,7 +300,7 @@ fun ResortsListScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 val trip = if (isSearching) null else state.filteredGroups.firstNotNullOfOrNull { group ->
-                    group.resorts.firstOrNull { it.id == TRIP_RESORT_ID }
+                    group.resorts.firstOrNull { it.id == (tripResortId ?: DEFAULT_TRIP_RESORT_ID) }
                 }
                 if (trip != null) {
                     item(key = "trip") {

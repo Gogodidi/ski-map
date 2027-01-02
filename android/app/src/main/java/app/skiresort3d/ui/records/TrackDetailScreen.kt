@@ -61,6 +61,7 @@ import app.skiresort3d.ui.common.DoneKeyboardOptions
 import app.skiresort3d.ui.common.dismissKeyboardOnTouch
 import app.skiresort3d.ui.common.doneKeyboardActions
 import app.skiresort3d.ui.common.keyboardField
+import app.skiresort3d.ui.help.HelpButton
 import app.skiresort3d.ui.i18n.AppStrings
 import app.skiresort3d.ui.i18n.RideStrings
 import app.skiresort3d.ui.theme.AlpineBlue
@@ -237,6 +238,7 @@ fun TrackDetailScreen(
                     item(key = "runs_header") {
                         Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(rides.runsTitle, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = AlpineInk)
+                            HelpButton("day", strings.localeCode)
                             Spacer(Modifier.weight(1f))
                             Text(
                                 "${rides.skiTime} ${formatDuration(analysis.skiingSec)} · ${rides.liftTime} ${formatDuration(analysis.liftSec)}",

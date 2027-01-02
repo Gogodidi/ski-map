@@ -13,6 +13,12 @@ struct ActionPresentations: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .modifier(MeetupPresentations(
+                flow: viewModel.meetupFlow,
+                center: viewModel.teamBackend.meetups,
+                backend: viewModel.teamBackend,
+                isFront: isFront
+            ))
             .sheet(item: pendingPack) { resort in
                 PackDownloadSheet(resort: resort)
                     .environmentObject(viewModel)

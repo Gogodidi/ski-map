@@ -14,6 +14,8 @@ export interface ResortConditions {
   available: boolean;
   /** By run or lift id. */
   byId: Readonly<Record<string, RunCondition>>;
+  /** As the resorts' websites gave it, with snow; null until the first answer. */
+  sources?: readonly ConditionSource[] | null;
 }
 
 const NONE: ResortConditions = { available: false, byId: {} };
@@ -76,7 +78,7 @@ export function useResortConditions(
   const result = useMemo<ResortConditions>(
     () =>
       active
-        ? { available: true, byId: sources ? matchConditions(labels, sources, minute * 60_000) : {} }
+        ? { available: true, sources, byId: sources ? matchConditions(labels, sources, minute * 60_000) : {} }
         : NONE,
     [active, labels, sources, minute],
   );

@@ -30,12 +30,18 @@ class DayRouteRepository private constructor(context: Context) {
     var json: String? = prefs.getString(KEY, null)
         private set
 
+    private val _text = MutableStateFlow(json)
+
+    /** The page's own text, for who wants to read more of it than [live]. */
+    val text: StateFlow<String?> = _text.asStateFlow()
+
     private val _live = MutableStateFlow(json?.let(::readLiveDayRoute))
     val live: StateFlow<LiveDayRoute?> = _live.asStateFlow()
 
     fun save(newJson: String) {
         if (!isDayRouteStore(newJson)) return
         json = newJson
+        _text.value = newJson
         prefs.edit().putString(KEY, newJson).apply()
         _live.value = readLiveDayRoute(newJson)
     }

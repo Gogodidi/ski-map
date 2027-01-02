@@ -10,6 +10,8 @@ import android.graphics.Paint
 import android.media.ExifInterface
 import android.net.Uri
 import android.util.Base64
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import java.io.ByteArrayOutputStream
 
 /** What the person shows to teammates. Stays on this phone until they create or join a team. */
@@ -110,6 +112,13 @@ interface TeamStorage {
 
     /** My last position may be on the service and must be deleted once sharing is off. */
     var positionSent: Boolean
+
+    /** The person's own switch: off means that recording shares nothing. */
+    var sharesWhileRecording: Boolean
+
+    /** My call for help ends by itself at this time. 0 without one. */
+    var sosUntilMs: Long
+    var rope: TeamRope?
 }
 
 /** App-private and left out of backups (see backup_rules.xml), so another phone never acts as this one. */
@@ -152,4 +161,16 @@ class DeviceTeamStorage(context: Context) : TeamStorage {
     override var positionSent: Boolean
         get() = prefs.getBoolean("positionSent", false)
         set(value) = prefs.edit().putBoolean("positionSent", value).apply()
+
+    override var sharesWhileRecording: Boolean
+        get() = prefs.getBoolean("sharesWhileRecording", true)
+        set(value) = prefs.edit().putBoolean("sharesWhileRecording", value).apply()
+
+    override var sosUntilMs: Long
+        get() = prefs.getLong("sosUntil", 0L)
+        set(value) = prefs.edit().putLong("sosUntil", value).apply()
+
+    override var rope: TeamRope?
+        get() = prefs.getString("rope", null)?.let { runCatching { Json.decodeFromString<TeamRope>(it) }.getOrNull() }
+        set(value) = prefs.edit().putString("rope", value?.let { Json.encodeToString(it) }).apply()
 }

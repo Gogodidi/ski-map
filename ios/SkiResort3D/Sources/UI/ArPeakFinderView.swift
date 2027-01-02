@@ -17,7 +17,7 @@ struct ArPeakFinderView: View {
         let lang = viewModel.settingsStore.settings.language.resolvedCode
         let units = viewModel.settingsStore.settings.unitSystem
         let fallbackResort = viewModel.activeResortSession?.resort
-            ?? viewModel.catalog.resorts.first { $0.id == TripConfig.currentTripResortId }
+            ?? viewModel.catalog.resorts.first { $0.id == viewModel.tripResortId }
             ?? viewModel.catalog.resorts.first
         let loc = observedLocation ?? viewModel.locationManager.userLocation
         let obsLat = loc?.lat ?? fallbackResort?.lat ?? 42.862
@@ -154,6 +154,7 @@ struct ArPeakFinderView: View {
                         Text(s.arCalibrate)
                             .font(GS.Font.subhead)
                             .foregroundColor(GS.Color.text)
+                        HelpButton(topic: "ar", strings: s)
                         Spacer(minLength: GS.Space.s8)
                         Text(String(format: "%+.0f\u{00B0}", manualAzimuthOffset))
                             .font(GS.Font.headline.monospacedDigit())

@@ -1,6 +1,6 @@
 /**
- * Which lifts and runs of Les Arcs and La Plagne are open, as their own websites say right now.
- * One copy for all phones, so the two websites get at most one request each per CACHE_MS and instance.
+ * Which lifts and runs of Les Arcs and La Plagne are open, and how the snow is, as their own websites say right now.
+ * One copy for all phones, so each page of the two websites gets at most one request per CACHE_MS and instance.
  */
 const CACHE_MS = 5 * 60 * 1000;
 /** After a failed request, wait this long before the next one. */
@@ -10,6 +10,7 @@ const MAX_BYTES = 4 * 1024 * 1024;
 const TIME_ZONE = 'Europe/Paris';
 
 const LES_ARCS = 'https://www.lesarcs.com/en/practical-guide-les-arcs/ski-resorts-and-ski-lifts';
+const LES_ARCS_LIVE = 'https://www.lesarcs.com/en/live-les-arcs';
 const LA_PLAGNE = 'https://ouvertures.la-plagne.com';
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
@@ -95,10 +96,101 @@ export function parseLaPlagne(statics, dynamics, now) {
       const [from = null, to = null] = (live_?.openings?.[0] ?? '').split(' - ').map(minutes);
       let status = PLAGNE_STATES[live_?.openingStatus] ?? 'unknown';
       if (live_?.openingStatus === 'CLOSED' && from !== null && time < from) status = 'unknown';
-      items.push(item(isLift ? 'lift' : 'run', name, String(x.trailLevel ?? '').toLowerCase(), status, from, to));
+      // Their GROOMED flag stays on for weeks; only the message says on which day. Few runs have one.
+      const groomed = /^GROOMED\b.*\b(\d{2})\/(\d{2})\/(?:20)?(\d{2})$/.exec((live_?.message?.en_US ?? '').trim());
+      items.push({
+        ...item(isLift ? 'lift' : 'run', name, String(x.trailLevel ?? '').toLowerCase(), status, from, to),
+        ...(groomed ? { groomedOn: `20${groomed[3]}-${groomed[1]}-${groomed[2]}` } : {}),
+      });
     }
   }
   return items;
+}
+
+/** Centimetres as a whole number, or null for anything that is not a plausible depth. */
+function depth(value) {
+  const cm = typeof value === 'number' ? value : Number(/^(\d+)\s*cm$/.exec(value ?? '')?.[1] ?? NaN);
+  return Number.isInteger(cm) && cm >= 0 && cm < 2000 ? cm : null;
+}
+
+/** A clock time in France as ms. */
+function franceTime(year, month, day, hour, minute) {
+  const wanted = Date.UTC(year, month - 1, day, hour, minute);
+  // France is one hour ahead of UTC in winter and two in summer
+  for (const ahead of [1, 2]) {
+    const at = wanted - ahead * 3600_000;
+    if (minutesInFrance(at) === hour * 60 + minute) return at;
+  }
+  return null;
+}
+
+/**
+ * The snow tile of the live page. The page shows when it was updated, but the snow can change after that
+ * (on 2 January 2027 fresh snow went from 55 to 35 cm under the same 3h05), so that time only tells the day.
+ * What the page leaves out or words in a new way is null, never a guess.
+ */
+export function parseLesArcsSnow(html, at) {
+  const tile = /live_tile--snow"(.*?)<\/ul>/s.exec(html)?.[1];
+  if (!tile) throw new Error('no snow tile');
+  const values = new Map(
+    [...tile.matchAll(/column-label">([^<]*)<\/span>(?:\s*<svg.*?<\/svg>)?\s*<strong[^>]*>(.*?)<\/strong>/gs)].map((m) => [
+      decode(m[1]).toLowerCase(),
+      decode(m[2]),
+    ]),
+  );
+  const totalCm = depth(values.get('total depth'));
+  const avalanche = Number(/^([1-5])\s*\/\s*5$/.exec(values.get('avalanche risk') ?? '')?.[1] ?? 0) || null;
+  if (totalCm === null && avalanche === null) throw new Error('empty snow tile');
+  const [, day, month, year] = (/^(\d{2})\/(\d{2})\/(\d{2})$/.exec(values.get('last snowfall') ?? '') ?? []).map(Number);
+  const updated = /Updated on (\d{2})\/(\d{2})\/(\d{2}) à (\d{1,2})h(\d{2})/.exec(html)?.slice(1).map(Number);
+  const webcams = new Map();
+  for (const [, path, name] of html.matchAll(/<a href="(\/[a-z]{2}\/(?:web|live)cams\/[\w-]+)" class="slider--webcams-link">(.*?)<\/a>/gs)) {
+    webcams.set(path, { name: decode(name.replace(/<[^>]*>/g, ' ')), url: `https://www.lesarcs.com${path}` });
+  }
+  return {
+    url: LES_ARCS_LIVE,
+    at,
+    statedAt: updated ? franceTime(2000 + updated[2], updated[1], updated[0], updated[3], updated[4]) : null,
+    avalanche,
+    places: [
+      {
+        name: decode(/Snow cover in ([^<]*)/.exec(tile)?.[1] ?? 'Les Arcs'),
+        totalCm,
+        freshCm: depth(values.get('fresh snow depth')),
+        ...(year ? { lastSnow: `20${String(year).padStart(2, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}` } : {}),
+      },
+    ],
+    webcams: [...webcams.values()].filter((cam) => cam.name),
+    webcamsUrl: 'https://www.lesarcs.com/en/livecams-and-webcams',
+  };
+}
+
+/** The European danger scale in words; a word that is not on it stays unknown. */
+const AVALANCHE_LEVELS = { LOW: 1, MODERATE: 2, CONSIDERABLE: 3, HIGH: 4, VERY_HIGH: 5 };
+
+/** The file does not say when the snow was measured, so the app gets the time it was read instead. */
+export function parseLaPlagneSnow(dynamics, at) {
+  const weather = new Map((dynamics.weather ?? []).map((w) => [w.id, w]));
+  const places = [];
+  let avalanche = null;
+  for (const x of dynamics.snow) {
+    const level = AVALANCHE_LEVELS[x.avalanche] ?? null;
+    if (level !== null) avalanche = Math.max(avalanche ?? 0, level);
+    const { name, altitude } = weather.get(x.id) ?? {};
+    const totalCm = depth(x.snowTotal);
+    if (!name || totalCm === null) continue;
+    places.push({ name: decode(String(name)), ...(altitude > 0 ? { altitude } : {}), totalCm, freshCm: null });
+  }
+  if (places.length === 0 && avalanche === null) throw new Error('no snow entries');
+  return {
+    url: 'https://en.la-plagne.com/weather',
+    at,
+    statedAt: null,
+    avalanche,
+    places: places.sort((a, b) => (b.altitude ?? 0) - (a.altitude ?? 0)),
+    webcams: [],
+    webcamsUrl: 'https://en.la-plagne.com/discover/ski-area/webcams',
+  };
 }
 
 async function download(fetcher, url) {
@@ -113,54 +205,68 @@ async function download(fetcher, url) {
   return { text, changed: Number.isFinite(changed) ? changed : null };
 }
 
+/** Each source reads its two parts on their own: a page that changes must not take the other part with it. */
 const SOURCES = [
   {
     id: 'les-arcs',
     name: 'Les Arcs',
     url: LES_ARCS,
-    async read(fetcher, now) {
-      const { text } = await download(fetcher, LES_ARCS);
-      return { items: parseLesArcs(text, now), at: now };
-    },
+    read: (fetcher, now) => ({
+      lifts: download(fetcher, LES_ARCS).then(({ text }) => ({ items: parseLesArcs(text, now), at: now })),
+      snow: download(fetcher, LES_ARCS_LIVE).then(({ text }) => parseLesArcsSnow(text, now)),
+    }),
   },
   {
     id: 'la-plagne',
     name: 'La Plagne',
     url: 'https://en.la-plagne.com/discover/ski-area/piste-map',
-    async read(fetcher, now) {
-      const [statics, dynamics] = await Promise.all([
-        download(fetcher, `${LA_PLAGNE}/datas_statics.json`),
-        download(fetcher, `${LA_PLAGNE}/datas_dynamics.json`),
-      ]);
-      // The file is rewritten all the time. When that stops, its age is what counts.
-      const at = Math.min(now, dynamics.changed ?? now);
-      return { items: parseLaPlagne(JSON.parse(statics.text), JSON.parse(dynamics.text), now), at };
+    read(fetcher, now) {
+      const statics = download(fetcher, `${LA_PLAGNE}/datas_statics.json`);
+      const dynamics = download(fetcher, `${LA_PLAGNE}/datas_dynamics.json`).then(({ text, changed }) => ({
+        data: JSON.parse(text),
+        // The file is rewritten all the time. When that stops, its age is what counts.
+        at: Math.min(now, changed ?? now),
+      }));
+      return {
+        lifts: Promise.all([statics, dynamics]).then(([{ text }, { data, at }]) => ({
+          items: parseLaPlagne(JSON.parse(text), data, now),
+          at,
+        })),
+        snow: dynamics.then(({ data, at }) => parseLaPlagneSnow(data, at)),
+      };
     },
   },
 ];
 
 export function createConditions({ clock = Date.now, fetcher = fetch, log = () => {} } = {}) {
-  const kept = new Map(SOURCES.map((s) => [s.id, { items: [], at: null, nextTry: 0, job: null }]));
+  const kept = new Map(SOURCES.map((s) => [s.id, { items: [], at: null, snow: null, nextTry: 0, job: null }]));
 
   const refresh = (source) => {
     const state = kept.get(source.id);
     const now = clock();
     if (now < state.nextTry) return state.job;
     state.nextTry = now + CACHE_MS;
-    state.job = source
-      .read(fetcher, now)
-      .then(({ items, at }) => {
-        // A page that was rebuilt reads as empty: that is a failure, not a resort without runs
-        if (items.length < 20) throw new Error(`only ${items.length} entries`);
-        Object.assign(state, { items, at });
-      })
-      .catch((e) => {
-        state.nextTry = now + RETRY_MS;
-        log(`${source.id}: ${e?.name} ${e?.message}`);
-      })
-      .finally(() => {
-        state.job = null;
-      });
+    const failed = (part) => (e) => {
+      state.nextTry = now + RETRY_MS;
+      log(`conditions: ${source.id} ${part}: ${e?.name} ${e?.message}`);
+    };
+    const { lifts, snow } = source.read(fetcher, now);
+    state.job = Promise.all([
+      lifts
+        .then(({ items, at }) => {
+          // A page that was rebuilt reads as empty: that is a failure, not a resort without runs
+          if (items.length < 20) throw new Error(`only ${items.length} entries`);
+          Object.assign(state, { items, at });
+        })
+        .catch(failed('lifts')),
+      snow
+        .then((next) => {
+          state.snow = next;
+        })
+        .catch(failed('snow')),
+    ]).finally(() => {
+      state.job = null;
+    });
     return state.job;
   };
 
@@ -170,8 +276,8 @@ export function createConditions({ clock = Date.now, fetcher = fetch, log = () =
     return {
       now: clock(),
       sources: SOURCES.map(({ id, name, url }) => {
-        const { items, at } = kept.get(id);
-        return { id, name, url, at, items };
+        const { items, at, snow } = kept.get(id);
+        return { id, name, url, at, items, snow };
       }),
     };
   };

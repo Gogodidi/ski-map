@@ -4,11 +4,12 @@ import type { RunLabel } from '../../../scene/runLabels.ts';
 import type { DiningInfo, DiningScope, MealType } from '../../../data/dining.ts';
 import type { RunStatus } from '../../../data/resortConditions.ts';
 import type { Resort3dMessages } from '../../locales.ts';
+import type { MeetupFlag } from '../../../planner/meetups.ts';
 import type { ChainStop, RouteChain } from '../../../scene/routeChain.ts';
 
-export type PanelTab = 'forecast' | 'lastLift' | 'route' | 'pistes' | 'lifts' | 'plan' | 'day' | 'about';
+export type PanelTab = 'snow' | 'forecast' | 'lastLift' | 'route' | 'pistes' | 'lifts' | 'plan' | 'day' | 'about';
 /** A panel that takes over the drawer until the person taps Done. */
-export type DrawerPage = 'layers' | 'analysis' | 'heatmap' | 'stay' | 'dining';
+export type DrawerPage = 'layers' | 'analysis' | 'heatmap' | 'stay' | 'meet' | 'dining';
 export type SheetSnap = 'fold' | 'summary' | 'expand';
 export type RouteFilter = 'any' | 'avoidAdvanced' | 'beginner';
 export type EndpointSide = 'from' | 'to';
@@ -229,6 +230,8 @@ export interface Ski3dViewerHandle {
   setMealFilter?: (type: MealType | null, scope: DiningScope) => void;
   /** Pins that always show: where this person and their friends stay. */
   setStays?: (stays: Array<{ id: string; lat: number; lon: number; label: string; mine: boolean }>) => void;
+  /** Flags of meeting points. A tap on one is sent as 'meetupSelected'. */
+  setMeetups?: (flags: MeetupFlag[]) => void;
   /** While on, a tap on the ground gives its place as 'groundPicked' and selects nothing else. */
   setGroundPick?: (on: boolean) => void;
   /** Moves the camera close to a place, without touching the dot of the phone's own position. */
@@ -246,6 +249,8 @@ export interface Ski3dViewerHandle {
     stops: readonly ChainStop[],
     opts?: { from?: LatLon | null; onFoot?: boolean; to?: LatLon | null },
   ) => RouteChain;
+  /** Where someone skied, drawn on the ground until an empty list takes it away. */
+  setSkied?: (lines: SkiedLine[], opts?: { frame?: boolean }) => void;
   stepPaths?: (steps: RouteStep[]) => Array<Array<[number, number]>>;
   flyPlan: (opts: { speed: number }) => void;
   controlFlight: (opts: { action: 'toggle' | 'stop' }) => void;
@@ -369,6 +374,12 @@ export const SKI3D_LOCALE_MAP: Record<string, string> = {
 export function getLevelKey(level: number): string {
   if (level === BLUE_LEVEL) return 'blue';
   return LEVEL_KEYS[level] ?? 'unknown';
+}
+
+export interface SkiedLine {
+  path: Array<[number, number]>;
+  /** Added by hand, not recorded by the phone. */
+  filled: boolean;
 }
 
 export function formatLength(metres: number): string {

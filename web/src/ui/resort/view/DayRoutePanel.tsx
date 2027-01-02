@@ -11,16 +11,18 @@ import {
 } from 'lucide-react';
 import { cx } from '../../cx.ts';
 import { formatTemplate } from '../../i18n.tsx';
-import type { Resort3dMessages } from '../../locales.ts';
+import type { Resort3dMessages, SupportedLocale } from '../../locales.ts';
 import { type DayRoute, type RoutePlace, type RouteStop } from '../../../planner/dayRoute.ts';
 import type { DayRouteMessages } from './dayRouteMessages.ts';
-import { EntryMark, PanelFooterPortal, SearchInput } from './ResortPanels.tsx';
+import { EntryMark, PanelFooterPortal, poiTitle, SearchInput } from './ResortPanels.tsx';
 import {
   filterCatalogEntries,
   legendKeyOf,
   useEntryFormatter,
   type CatalogEntry,
+  type ResortPoi,
 } from './resortViewTypes.ts';
+import { searchLodging } from './StayPanel.tsx';
 import {
   roughLength,
   type DayRouteController,
@@ -298,11 +300,14 @@ function viaText(d: DayRouteMessages, plan: PlannedStops | null, index: number, 
 interface TabProps extends PanelProps {
   m: Resort3dMessages;
   entries: CatalogEntry[];
+  /** Places to eat that can be reached on skis. */
+  places: readonly ResortPoi[];
+  locale: SupportedLocale;
   regions: string[];
   legendOff: readonly string[];
 }
 
-function EditTab({ m, d, day, stay, entries, regions, legendOff, nameOf }: TabProps & { nameOf: (id: string) => string }) {
+function EditTab({ m, d, day, stay, entries, places, locale, regions, legendOff, nameOf }: TabProps & { nameOf: (id: string) => string }) {
   const editing = day.editing!;
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<number | null>(null);
@@ -314,6 +319,7 @@ function EditTab({ m, d, day, stay, entries, regions, legendOff, nameOf }: TabPr
         .filter((entry, i, all) => all.findIndex((e) => e.kind === entry.kind && e.name === entry.name) === i)
         .slice(0, 12)
     : [];
+  const eat = query.trim() ? searchLodging(places, query).slice(0, 6) : [];
 
   return (
     <div className="dr-tab">
@@ -436,7 +442,7 @@ function EditTab({ m, d, day, stay, entries, regions, legendOff, nameOf }: TabPr
         </ol>
       )}
       <SearchInput value={query} onChange={setQuery} placeholder={d.search} />
-      {found.length > 0 ? (
+      {found.length + eat.length > 0 ? (
         <ul className="r3d-entry-list">
           {found.map((entry) => (
             <li key={entry.id}>
@@ -452,6 +458,28 @@ function EditTab({ m, d, day, stay, entries, regions, legendOff, nameOf }: TabPr
                 <span className="r3d-entry-text">
                   <span className="r3d-entry-title">{name(entry)}</span>
                   <span className="r3d-entry-detail">{describe(entry, true)}</span>
+                </span>
+                <Plus size={20} aria-hidden />
+              </button>
+            </li>
+          ))}
+          {eat.map((poi) => (
+            <li key={poi.id}>
+              <button
+                type="button"
+                className="r3d-entry-row"
+                onClick={() => {
+                  const title = poiTitle(poi, locale) ?? m.dining.title;
+                  day.actions.addPlace({ id: poi.id, name: title, lat: poi.lat, lon: poi.lon }, true);
+                  setQuery('');
+                }}
+              >
+                <EntryMark entry={{ kind: 'place', level: 0 }} />
+                <span className="r3d-entry-text">
+                  <span className="r3d-entry-title">{poiTitle(poi, locale)}</span>
+                  <span className="r3d-entry-detail">
+                    {poi.dining?.types.map((type) => m.dining.meal[type]).join(m.dining.mealJoin) || m.dining.title}
+                  </span>
                 </span>
                 <Plus size={20} aria-hidden />
               </button>

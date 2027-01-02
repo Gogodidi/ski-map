@@ -123,7 +123,7 @@ interface PoiPinItem {
 interface StayPinItem {
   id: string;
   mine: boolean;
-  el: HTMLDivElement;
+  el: HTMLElement;
   worldPos: THREE.Vector3;
   width: number;
 }
@@ -145,6 +145,9 @@ const MEAL_SVG =
 
 const HOUSE_SVG =
   '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 2.5 11h2.7v9.5h5.3v-6h3v6h5.3V11h2.7z"/></svg>';
+
+const FLAG_SVG =
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 2.5h2V4h12l-3 4.5 3 4.5H7v8.5H5z"/></svg>';
 
 const nameIcon = (body: string) =>
   `<svg class="ski3d-name-icon" width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">${body}</svg>`;
@@ -355,6 +358,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
   let runStatuses: Readonly<Record<string, RunStatus>> | null = null;
   let poiPins: PoiPinItem[] = [];
   let stayPins: StayPinItem[] = [];
+  let meetPins: StayPinItem[] = [];
   let groundPick = false;
   let nearRadiusM = 4096;
   let nameLocale = 'zh-TW';
@@ -496,6 +500,13 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
       flight.lastEmitPlaying = flight.playing;
       emit('flight', { t: clamped, index: stepIndex, playing: flight.playing });
     }
+  };
+
+  /** A tall, narrow view needs more distance before all of a box fits across it. */
+  const backToFitAll = (): number => {
+    const wide = renderer.domElement.clientWidth || 1;
+    const high = (renderer.domElement.clientHeight || 1) - currentInsets.top - currentInsets.bottom;
+    return Math.max(1, Math.min(1.6, (0.95 * high) / (wide - currentInsets.left)));
   };
 
   const endFlight = () => {
@@ -754,7 +765,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
       }
     }
 
-    for (const item of stayPins) {
+    for (const item of [...stayPins, ...meetPins]) {
       const screen = projectToScreen(item.worldPos, w, h);
       if (!screen) {
         hidden.push(item.el);
@@ -1445,6 +1456,35 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
       }
     },
 
+    setMeetups(flags) {
+      for (const item of meetPins) item.el.remove();
+      meetPins = [];
+      if (!projection || !sampler) return;
+      for (const { id, lat, lon, label: full } of flags) {
+        const [x, z] = projection.latLonToWorld(lat, lon);
+        const label = full.length > 24 ? `${full.slice(0, 23)}…` : full;
+        const el = document.createElement('button');
+        el.type = 'button';
+        el.className = 'ski3d-pin-stay is-meetup';
+        el.innerHTML = `${FLAG_SVG}<span></span>`;
+        const text = el.querySelector('span');
+        if (text) text.textContent = label;
+        el.setAttribute('aria-label', full);
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          emit('meetupSelected', { id });
+        });
+        labelLayer.appendChild(el);
+        meetPins.push({
+          id,
+          mine: true,
+          el,
+          worldPos: new THREE.Vector3(x, sampler.sampleHeight(x, z) + 8, z),
+          width: estimateLabelWidth(label, 13, 40),
+        });
+      }
+    },
+
     setGroundPick(on) {
       groundPick = on;
       labelLayer.classList.toggle('is-picking', on);
@@ -1522,10 +1562,7 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
         opts?.picking ? { dimFactor: 0.62 } : undefined,
       );
       if (box && !opts?.still) {
-        const wide = renderer.domElement.clientWidth || 1;
-        const high = (renderer.domElement.clientHeight || 1) - currentInsets.top - currentInsets.bottom;
-        const back = opts?.whole ? Math.max(1, Math.min(1.6, (0.95 * high) / (wide - currentInsets.left))) : 1;
-        mapCamera.frameBox(box, undefined, back);
+        mapCamera.frameBox(box, undefined, opts?.whole ? backToFitAll() : 1);
       }
     },
 
@@ -1561,6 +1598,27 @@ export function createCleanViewer(container: HTMLElement): Ski3dViewerHandle {
       return pisteGraph
         ? pisteGraph.planChain(stops, opts)
         : { legs: [], distanceM: 0, dropM: 0, liftCount: 0, durationS: 0, tail: null, next: [] };
+    },
+
+    setSkied(lines, opts) {
+      const place = projection;
+      const ground = sampler;
+      if (!pisteGraph || !place || !ground) return;
+      const box = new THREE.Box3();
+      pisteGraph.showSkied(
+        lines.map(({ path, filled }) => ({
+          filled,
+          pts: path.flatMap(([lat, lon]): Array<[number, number, number]> => {
+            const [x, z] = place.latLonToWorld(lat, lon);
+            // Skied somewhere else
+            if (!ground.isInsideNear(x, z)) return [];
+            const y = ground.sampleHeight(x, z);
+            box.expandByPoint(new THREE.Vector3(x, y, z));
+            return [[x, y, z]];
+          }),
+        })),
+      );
+      if (opts?.frame && !box.isEmpty()) mapCamera.frameBox(box, undefined, backToFitAll());
     },
 
     stepPaths(steps) {

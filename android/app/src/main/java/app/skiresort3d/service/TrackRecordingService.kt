@@ -32,8 +32,12 @@ import app.skiresort3d.data.db.TrackPointEntity
 import app.skiresort3d.data.geo.DemElevationSampler
 import app.skiresort3d.data.geo.GeoUtils
 import app.skiresort3d.data.geo.UserLocation
+import app.skiresort3d.data.model.AppSettings
 import app.skiresort3d.data.repository.PackRepository
+import app.skiresort3d.data.repository.SettingsRepository
 import app.skiresort3d.data.repository.TrackRepository
+import app.skiresort3d.data.tracking.LiveDayCounter
+import app.skiresort3d.data.tracking.LiveDayTotals
 import app.skiresort3d.data.tracking.MotionLog
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationCallback
@@ -72,6 +76,7 @@ class TrackRecordingService : Service(), SensorEventListener {
 
     private var motion: MotionRecorder? = null
     private var timerJob: Job? = null
+    @Volatile private var forgotten: ForgottenRecording? = null
     @Volatile private var activeTrackId: String? = null
     @Volatile private var isStarting: Boolean = false
     @Volatile private var isStopping: Boolean = false
@@ -85,6 +90,10 @@ class TrackRecordingService : Service(), SensorEventListener {
     @Volatile private var baseElapsedSec: Long = 0L
     @Volatile private var segmentStartRealtimeMs: Long = 0L
     @Volatile private var pointCount: Int = 0
+    @Volatile private var settings = AppSettings()
+
+    /** Null for a hike. Used only under [dbMutex]. */
+    private var counter: LiveDayCounter? = null
 
     private val locationCallback = object : LocationCallback() {
         override fun onLocationResult(result: LocationResult) {
@@ -103,6 +112,12 @@ class TrackRecordingService : Service(), SensorEventListener {
         trackRepository = TrackRepository(db.trackDao(), DemElevationSampler(packRepo))
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
         createNotificationChannel()
+        serviceScope.launch {
+            SettingsRepository(this@TrackRecordingService).settingsFlow.collect {
+                settings = it
+                withContext(Dispatchers.Main) { if (activeTrackId != null) updateNotification() }
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -161,7 +176,7 @@ class TrackRecordingService : Service(), SensorEventListener {
         isStopping = false
         isStarting = true
 
-        val notif = buildNotification(0L, 0.0, paused = false)
+        val notif = buildNotification(ActiveRecordingState(activityType = activityType))
         val startedForeground = runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 ServiceCompat.startForeground(
@@ -183,7 +198,9 @@ class TrackRecordingService : Service(), SensorEventListener {
 
         serviceScope.launch {
             val nowMs = System.currentTimeMillis()
+            var totals = LiveDayTotals()
             val trackId = dbMutex.withLock {
+                counter = null
                 if (!resumeTrackId.isNullOrBlank()) {
                     val existing = trackRepository.getTrack(resumeTrackId)
                     if (existing != null) {
@@ -195,6 +212,8 @@ class TrackRecordingService : Service(), SensorEventListener {
                         activeElapsedSec = maxOf(existing.durationSec, resumedSec)
                         nextPointIsBreak = pts.isNotEmpty()
                         lastSavedLocation = null
+                        counter = counterFor(existing.activityType, existing.resortId)
+                        runCatching { counter?.addAll(pts) }.getOrNull()?.let { totals = it }
                         existing.id
                     } else {
                         createNewTrack(activityType, resortId, locationLabel, nowMs)
@@ -206,9 +225,10 @@ class TrackRecordingService : Service(), SensorEventListener {
                     lastSavedLocation = null
                     nextPointIsBreak = false
                     createNewTrack(activityType, resortId, locationLabel, nowMs)
-                }
+                }.also { if (counter == null) counter = counterFor(activeActivityType, resortId) }
             }
             activeTrackId = trackId
+            forgotten = ForgottenRecording(SystemClock.elapsedRealtime())
             baseElapsedSec = activeElapsedSec
             segmentStartRealtimeMs = SystemClock.elapsedRealtime()
             isStarting = false
@@ -225,6 +245,8 @@ class TrackRecordingService : Service(), SensorEventListener {
                     startedAtMs = nowMs,
                     elapsedSec = activeElapsedSec,
                     distanceM = accumulatedDistM,
+                    runCount = totals.runs,
+                    dropM = totals.dropM,
                     pointCount = pointCount,
                 )
             }
@@ -232,7 +254,7 @@ class TrackRecordingService : Service(), SensorEventListener {
             withContext(Dispatchers.Main) {
                 if (!isStopping) {
                     acquireWakeLock()
-                    updateNotification(paused = false)
+                    updateNotification()
                     registerBarometer()
                     startMotion()
                     requestUpdates()
@@ -241,6 +263,9 @@ class TrackRecordingService : Service(), SensorEventListener {
             }
         }
     }
+
+    private fun counterFor(activityType: String, resortId: String?): LiveDayCounter? =
+        if (activityType == "ski") LiveDayCounter { trackRepository.resortMap(resortId, it) } else null
 
     private fun computeResumedProgress(pts: List<TrackPointEntity>): Pair<Double, Long> {
         if (pts.size < 2) return 0.0 to 0L
@@ -286,6 +311,7 @@ class TrackRecordingService : Service(), SensorEventListener {
         if (isPaused || activeTrackId == null) return
         val elapsed = currentElapsedSec()
         isPaused = true
+        forgotten?.paused(true, SystemClock.elapsedRealtime())
         baseElapsedSec = elapsed
         activeElapsedSec = elapsed
         segmentStartRealtimeMs = 0L
@@ -303,12 +329,21 @@ class TrackRecordingService : Service(), SensorEventListener {
                 currentSpeedKmh = 0.0,
             )
         }
-        updateNotification(paused = true)
+        updateNotification()
+        // Everything skied up to the pause, not only up to the last count.
+        serviceScope.launch { dbMutex.withLock { runCatching { counter?.count() }.getOrNull() }?.let(::show) }
+    }
+
+    private fun show(totals: LiveDayTotals) {
+        if (activeTrackId == null || isStopping) return
+        RecordingController.update { it.copy(runCount = totals.runs, dropM = totals.dropM) }
+        updateNotification()
     }
 
     private fun resumeRecording() {
         if (!isPaused || activeTrackId == null) return
         isPaused = false
+        forgotten?.paused(false, SystemClock.elapsedRealtime())
         segmentStartRealtimeMs = SystemClock.elapsedRealtime()
         acquireWakeLock()
         if (hasLocationPermission()) {
@@ -317,7 +352,7 @@ class TrackRecordingService : Service(), SensorEventListener {
             requestUpdates()
         }
         RecordingController.update { it.copy(status = RecordingStatus.RECORDING) }
-        updateNotification(paused = false)
+        updateNotification()
     }
 
     private fun stopAndFinalize() {
@@ -350,6 +385,7 @@ class TrackRecordingService : Service(), SensorEventListener {
 
     private fun handleNewLocation(loc: Location) {
         val trackId = activeTrackId ?: return
+        forgotten?.moved(loc.latitude, loc.longitude, SystemClock.elapsedRealtime())
         val prev = lastSavedLocation
         val stepM = if (prev != null && !nextPointIsBreak) {
             GeoUtils.haversineDistanceKm(prev.latitude, prev.longitude, loc.latitude, loc.longitude) * 1000.0
@@ -380,9 +416,12 @@ class TrackRecordingService : Service(), SensorEventListener {
         )
 
         serviceScope.launch {
-            dbMutex.withLock {
+            val totals = dbMutex.withLock {
                 trackRepository.insertPoint(pt)
+                // A broken map file must not end the recording.
+                runCatching { counter?.add(pt) }.getOrNull()
             }
+            totals?.let(::show)
         }
 
         val userLoc = UserLocation(
@@ -391,7 +430,8 @@ class TrackRecordingService : Service(), SensorEventListener {
             ele = ele,
             heading = if (loc.hasBearing()) loc.bearing else null,
             accuracy = if (loc.hasAccuracy()) loc.accuracy else null,
-            timestampMs = pt.timestampMs,
+            // By this phone's clock, like every age computed from it. The track keeps the satellites' time.
+            timestampMs = System.currentTimeMillis() - (SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos) / 1_000_000L,
         )
 
         RecordingController.update {
@@ -477,13 +517,19 @@ class TrackRecordingService : Service(), SensorEventListener {
             var lastNotifSec = -1L
             while (true) {
                 delay(1000L)
+                if (!isStopping && forgotten?.isOver(SystemClock.elapsedRealtime()) == true) {
+                    val s = TeamLink.strings
+                    TeamLink.notify(this@TrackRecordingService, "forgotten", s.forgottenTitle, s.forgottenBody)
+                    withContext(Dispatchers.Main) { stopAndFinalize() }
+                    return@launch
+                }
                 if (!isPaused && !isStopping && activeTrackId != null) {
                     val elapsed = currentElapsedSec()
                     activeElapsedSec = elapsed
                     RecordingController.update { it.copy(elapsedSec = elapsed) }
-                    if (elapsed != lastNotifSec && elapsed % 3L == 0L) {
+                    if (elapsed != lastNotifSec && elapsed % NOTIF_INTERVAL_SEC == 0L) {
                         lastNotifSec = elapsed
-                        updateNotification(paused = false)
+                        updateNotification()
                     }
                     val renewedAt = lastWakeLockRenewMs
                     if (renewedAt > 0L &&
@@ -518,12 +564,14 @@ class TrackRecordingService : Service(), SensorEventListener {
         }
     }
 
-    private fun updateNotification(paused: Boolean) {
+    private fun updateNotification() {
         val nm = getSystemService(NotificationManager::class.java) ?: return
-        nm.notify(NOTIF_ID, buildNotification(activeElapsedSec, accumulatedDistM, paused))
+        nm.notify(NOTIF_ID, buildNotification(RecordingController.state.value))
     }
 
-    private fun buildNotification(elapsedSec: Long, distanceM: Double, paused: Boolean): Notification {
+    private fun buildNotification(state: ActiveRecordingState): Notification {
+        val paused = state.status == RecordingStatus.PAUSED
+        val notice = RecordingNotice.of(state, paused, settings)
         val openIntent = PendingIntent.getActivity(
             this,
             0,
@@ -534,7 +582,6 @@ class TrackRecordingService : Service(), SensorEventListener {
         )
 
         val toggleAction = if (paused) ACTION_RESUME else ACTION_PAUSE
-        val toggleLabel = if (paused) "Resume" else "Pause"
         val togglePending = PendingIntent.getService(
             this,
             1,
@@ -548,24 +595,21 @@ class TrackRecordingService : Service(), SensorEventListener {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val modeTitle = if (activeActivityType == "ski") "Ski Recording" else "Hike Recording"
-        val statusText = if (paused) "Paused" else String.format(
-            Locale.US,
-            "%02d:%02d · %.2f km",
-            elapsedSec / 60,
-            elapsedSec % 60,
-            distanceM / 1000.0,
-        )
-
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.brand_logo)
-            .setContentTitle(modeTitle)
-            .setContentText(statusText)
+            .setContentTitle(notice.title)
+            .setContentText(notice.text)
+            // The phone itself keeps the time, so nothing has to wake up for every second.
+            .setWhen(System.currentTimeMillis() - state.elapsedSec * 1000L)
+            .setUsesChronometer(!paused)
+            .setShowWhen(!paused)
+            // Nothing in it says where someone is, so the lock screen may show all of it.
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(openIntent)
-            .addAction(0, toggleLabel, togglePending)
-            .addAction(0, "Stop", stopPending)
+            .addAction(0, notice.toggle, togglePending)
+            .addAction(0, notice.stop, stopPending)
             .build()
     }
 
@@ -586,6 +630,7 @@ class TrackRecordingService : Service(), SensorEventListener {
     companion object {
         private const val CHANNEL_ID = "ski3d_track_recording"
         private const val NOTIF_ID = 3001
+        private const val NOTIF_INTERVAL_SEC = 15L
         private const val WAKE_LOCK_TAG = "app.skiresort3d:TrackRecordingWakeLock"
         private const val WAKE_LOCK_TIMEOUT_MS = 12L * 60L * 60L * 1000L
         private const val WAKE_LOCK_RENEW_INTERVAL_MS = 6L * 60L * 60L * 1000L

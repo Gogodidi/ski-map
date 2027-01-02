@@ -7,7 +7,7 @@ struct SosSheet: View {
     var body: some View {
         // Observe the location manager directly so the "no location" line and the message
         // refresh as soon as a fix arrives (MainViewModel does not forward its changes).
-        SosSheetContent(locationManager: viewModel.locationManager, family: viewModel.familyWatch)
+        SosSheetContent(locationManager: viewModel.locationManager, family: viewModel.familyWatch, team: viewModel.teamBackend)
     }
 }
 
@@ -15,6 +15,8 @@ private struct SosSheetContent: View {
     @EnvironmentObject private var viewModel: MainViewModel
     @ObservedObject var locationManager: LocationRecordingManager
     @ObservedObject var family: FamilyWatchSharing
+    @ObservedObject var team: LiveTeamBackend
+    @State private var confirmTeamSos = false
     @Environment(\.dismiss) private var dismiss
     @AccessibilityFocusState private var firstContactFocused: Bool
     @State private var copied = false
@@ -128,6 +130,27 @@ private struct SosSheetContent: View {
                         .gsCard(cornerRadius: GS.Radius.lg)
                     }
 
+                    if team.isSos {
+                        Text(s.teamSosProgress(team.sosDelivery))
+                            .font(GS.Font.footnote)
+                            .foregroundColor(GS.Color.danger)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if team.activeRoom != nil {
+                        Button {
+                            if team.isSos { viewModel.setTeamSos(false) } else { confirmTeamSos = true }
+                        } label: {
+                            Label(team.isSos ? s.teamSosEnd : s.teamSosSend, systemImage: "person.2.wave.2")
+                        }
+                        .buttonStyle(.gsSecondary)
+                        .alert(s.teamSosSend, isPresented: $confirmTeamSos) {
+                            Button(s.teamSosButton, role: .destructive) { viewModel.setTeamSos(true) }
+                            Button(s.cancel, role: .cancel) {}
+                        } message: {
+                            Text(s.teamSosConfirm)
+                        }
+                    }
+
                     if family.link != nil {
                         Button {
                             family.setSos(true)
@@ -171,6 +194,9 @@ private struct SosSheetContent: View {
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(.isHeader)
+                }
+                ToolbarItem(placement: .navigationBarLeading) {
+                    HelpButton(topic: "sos", strings: s, compact: false)
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button(s.close) { dismiss() }

@@ -29,7 +29,7 @@ struct ResortsListView: View {
         let layout = ResortListLayout.build(
             catalog: catalog,
             searchText: searchText,
-            tripResortId: TripConfig.currentTripResortId,
+            tripResortId: viewModel.tripResortId,
             nearest: nearest.map { (id: $0.resort.id, distanceKm: $0.distanceKm) },
             sort: sort
         )
@@ -85,6 +85,9 @@ struct ResortsListView: View {
 
     @ToolbarContentBuilder
     private func toolbarItems(strings s: AppStrings) -> some ToolbarContent {
+        ToolbarItem(placement: .navigationBarLeading) {
+            HelpButton(topic: "resorts", strings: s, compact: false)
+        }
         ToolbarItem(placement: .navigationBarTrailing) {
             sortMenu(strings: s)
         }
