@@ -25,6 +25,9 @@ import app.skiresort3d.ui.trips.RankBy
 import app.skiresort3d.ui.trips.RankOver
 import app.skiresort3d.data.trips.savedRoutes
 import app.skiresort3d.data.trips.toJson
+import app.skiresort3d.ui.trips.datesWhole
+import app.skiresort3d.ui.trips.mapStays
+import app.skiresort3d.ui.trips.parsePlace
 import app.skiresort3d.ui.trips.recordsByDay
 import app.skiresort3d.ui.trips.scoresOf
 import app.skiresort3d.ui.trips.standings
@@ -188,6 +191,22 @@ class TripStoreTest {
         val saved = store.trip(id)!!.day(LocalDate.parse("2027-02-14"))
         store.saveDay(id, "2027-02-14", saved, saved, null)
         assertEquals(sent, api.calls.size)
+    }
+
+    @Test
+    fun staysOnlyTheMapKnewAreUnderstood() {
+        // As evaluateJavascript hands over an object whose values are texts.
+        val told = """{"paradiski":"{\"id\":\"9\",\"name\":\"Yama\",\"lat\":45.57,\"lon\":6.82}"}"""
+        assertEquals("Yama", parsePlace(mapStays(told)!!["paradiski"])?.name)
+        assertEquals(emptyMap<String, String>(), mapStays("{}"))
+        assertNull("the page could not read its storage", mapStays("null"))
+    }
+
+    @Test
+    fun aDateIsNotBrokenInside() {
+        val whole = "1月31日 – 2月4日".datesWhole()
+        assertEquals("1月31日 – 2月4日", whole.replace("\u2060", ""))
+        whole.split(" – ").forEach { date -> assertEquals(date.replace("\u2060", "").length * 2 - 1, date.length) }
     }
 
     @Test

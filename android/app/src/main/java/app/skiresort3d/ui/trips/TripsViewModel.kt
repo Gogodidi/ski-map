@@ -66,6 +66,9 @@ data class DayDraft(
     val night: TripPlace? = null,
 )
 
+/** Beside the stays, which have a resort as their key. */
+private const val MAP_STAYS_READ = "map_stays_read"
+
 class TripsViewModel(application: Application) : AndroidViewModel(application) {
     private val team = TeamBackendFactory.create(application)
     private val photoApi = TeamApiClient(BuildConfig.TEAM_API_URL)
@@ -219,6 +222,16 @@ class TripsViewModel(application: Application) : AndroidViewModel(application) {
         if (_ownStays.value[resortId] == place) return
         _ownStays.update { if (place == null) it - resortId else it + (resortId to place) }
         stayPrefs.edit().putString(resortId, json.takeIf { place != null }).apply()
+    }
+
+    /** The map tells its stays only once it is open. After an update, the ones from before are read here instead. */
+    fun takeOverMapStays() {
+        if (stayPrefs.getBoolean(MAP_STAYS_READ, false)) return
+        viewModelScope.launch {
+            val stays = readMapStays(getApplication()) ?: return@launch
+            stayPrefs.edit().putBoolean(MAP_STAYS_READ, true).apply()
+            stays.forEach { (resortId, json) -> if (resortId !in _ownStays.value) ownStayChanged(resortId, json) }
+        }
     }
 
     private val addedDays = AddedDays.onDevice(application)
