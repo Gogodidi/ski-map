@@ -19,7 +19,25 @@ Azure Functions (Flex Consumption, Node) and one Azure Table. No Firebase, no ac
 | `DELETE teams/{code}/me` | Leave |
 | `POST teams/{code}/captain`, `DELETE teams/{code}/members/{id}`, `DELETE teams/{code}` | Captain: hand over, remove, disband |
 
+## Page for family
+
+During a safety watch a skier can send family a link. Without the app it shows, on a map, the skier's last position, how old it is, the planned return, and whether they are overdue or asked for help.
+
+- **The link:** `/api/family#<key>`. The phone makes the key itself (128 random bits). It comes after `#`, so browsers never send it in an address; the page passes it on in a header. The table holds only its hash. Whoever has the link can look, nothing else: sending and ending need a second secret that stays on the phone.
+- **What is kept:** the name, note, planned return, battery level and *last* position. No route. An older position never replaces a newer one.
+- **When it ends:** the position is deleted at once when the skier ends the watch or stops sharing, or as soon as the phone has a connection again. Otherwise the link stops 24 hours after the planned return, because the last position helps a search, and the hourly clean-up deletes the row. After "back safely" the page says just that, for 24 hours.
+- **Never shown as live:** the page always gives the age of the position, and draws it hollow and grey after 10 minutes.
+- **Maps:** the page uses only its own files. `build-maps.mjs` makes them from `web/`; `deploy.sh` and `npm run dev` need them in `family/maps`.
+
+| Call (under `/api`) | Does |
+|---|---|
+| `GET family`, `GET family/…` | The page and its files |
+| `PUT watch/{id}` | Phone: send the whole state; also creates the watch |
+| `POST watch/{id}/end` | Phone: delete the position and stop the link |
+| `GET watch` | Page: what family sees |
+
 ```bash
+node build-maps.mjs                      # maps of the family page
 npm ci && npm test                       # against Azurite
 npx azurite-table --inMemoryPersistence & npm run dev   # local API on port 7071
 ./deploy.sh --create                     # first time

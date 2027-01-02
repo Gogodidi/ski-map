@@ -81,6 +81,7 @@ final class MainViewModel: ObservableObject {
     let locationManager: LocationRecordingManager
     let webViewPool: WebViewPool
     let watchSessionManager: WatchSessionManager
+    let familyWatch: FamilyWatchSharing
     let bleSafetyRope: BleSafetyRopeManager
     let teamBackend: LiveTeamBackend
     let reliveExportBridge = ReliveExportBridge()
@@ -97,7 +98,8 @@ final class MainViewModel: ObservableObject {
         resortSortStore: ResortSortStore? = nil,
         packRepository: PackRepository = .shared,
         database: SkiResortDatabase = .shared,
-        teamBackend: LiveTeamBackend? = nil
+        teamBackend: LiveTeamBackend? = nil,
+        familyWatch: FamilyWatchSharing? = nil
     ) {
         // First, before this launch writes anything: an existing manifest means the app ran before.
         self.wasUpdated = WhatsNewHistory.recordLaunch(
@@ -115,6 +117,7 @@ final class MainViewModel: ObservableObject {
         self.locationManager = LocationRecordingManager(database: database, packRepository: packRepository)
         self.webViewPool = WebViewPool()
         self.watchSessionManager = WatchSessionManager()
+        self.familyWatch = familyWatch ?? FamilyWatchSharing()
         self.bleSafetyRope = BleSafetyRopeManager()
         self.teamBackend = teamBackend ?? LiveTeamBackend()
         self.catalog = packRepository.loadCatalog()
@@ -134,7 +137,24 @@ final class MainViewModel: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] session in
                 self?.webViewPool.pushWatchActive(session != nil)
+                self?.familyWatch.follow(session)
                 self?.objectWillChange.send()
+            }
+            .store(in: &cancellables)
+
+        self.familyWatch.$link
+            .map { $0 != nil }
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] sharing in self?.locationManager.setFamilySharing(sharing) }
+            .store(in: &cancellables)
+
+        // Family must not wait for positions that iOS will never give.
+        Publishers.CombineLatest(self.locationManager.$authorizationStatus, self.familyWatch.$link)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] status, link in
+                guard link != nil, status == .denied || status == .restricted else { return }
+                self?.familyWatch.stopWithoutLocation()
             }
             .store(in: &cancellables)
 
@@ -168,6 +188,7 @@ final class MainViewModel: ObservableObject {
                 self.bleSafetyRope.updateLocation(loc)
                 if let loc {
                     self.teamBackend.updateMyLocation(loc, at: self.locationManager.userLocationAt)
+                    self.familyWatch.updateLocation(loc, at: self.locationManager.userLocationAt)
                     if self.navigationState.isActive {
                         let next = NavigationEngine.update(state: self.navigationState, location: loc)
                         self.navigationState = next

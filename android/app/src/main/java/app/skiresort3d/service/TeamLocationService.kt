@@ -25,7 +25,7 @@ import app.skiresort3d.R
 import app.skiresort3d.data.safety.WatchLastLocation
 import app.skiresort3d.data.safety.WatchSessionRepository
 import app.skiresort3d.data.team.LiveMemberLocation
-import app.skiresort3d.ui.safety.readDeviceBatteryPct
+import app.skiresort3d.ui.safety.familyStringsFor
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
@@ -92,6 +92,8 @@ class TeamLocationService : Service() {
     private val wakeLockGuard = Any()
     private var wakeLock: PowerManager.WakeLock? = null
     private var autoStopJob: Job? = null
+    private var watchJob: Job? = null
+    private var forTeam = false
     private var intervalSec: Int = 5
     private var autoStopMinutes: Int = 0
     private var teamName: String = "Team"
@@ -104,39 +106,37 @@ class TeamLocationService : Service() {
         override fun onLocationResult(result: LocationResult) {
             if (isStopping) return
             val loc = result.lastLocation ?: return
-            val nowMs = measuredAt(loc)
-            val watchRepo = WatchSessionRepository.getInstance(applicationContext)
-            if (watchRepo.activeSession.value?.isActive == true) {
-                val watchLoc = WatchLastLocation(
-                    lat = loc.latitude,
-                    lon = loc.longitude,
-                    ele = if (loc.hasAltitude()) loc.altitude else null,
-                    speedMps = if (loc.hasSpeed()) loc.speed else null,
-                    headingDeg = if (loc.hasBearing()) loc.bearing else null,
-                    batteryPct = readDeviceBatteryPct(applicationContext),
-                    updatedAtMs = nowMs,
-                )
-                serviceScope.launch(Dispatchers.IO) {
-                    watchRepo.updateLocation(watchLoc)
-                }
-            }
-            val id = TeamLocationBridge.identityProvider?.invoke() ?: return
-            val memberLoc = LiveMemberLocation(
-                uid = id.first,
-                displayName = id.second,
-                colorHex = id.third,
-                lat = loc.latitude,
-                lon = loc.longitude,
-                ele = if (loc.hasAltitude()) loc.altitude else null,
-                headingDeg = if (loc.hasBearing()) loc.bearing else null,
-                speedMps = if (loc.hasSpeed()) loc.speed else null,
-                updatedAtMs = nowMs,
+            publish(loc)
+        }
+    }
+
+    /** To the team and to family, each only if that is on. */
+    private fun publish(loc: Location) {
+        val at = measuredAt(loc)
+        val ele = if (loc.hasAltitude()) loc.altitude else null
+        if (watch.isSharing) {
+            watch.updateLocation(
+                WatchLastLocation(loc.latitude, loc.longitude, ele, if (loc.hasAccuracy()) loc.accuracy else null, at),
             )
-            serviceScope.launch {
-                publishMutex.withLock {
-                    if (isStopping) return@withLock
-                    TeamLocationBridge.onPublish?.invoke(memberLoc)
-                }
+            serviceScope.launch { watch.sync() }
+        }
+        val id = TeamLocationBridge.identityProvider?.invoke() ?: return
+        val memberLoc = LiveMemberLocation(
+            uid = id.first,
+            displayName = id.second,
+            colorHex = id.third,
+            lat = loc.latitude,
+            lon = loc.longitude,
+            ele = ele,
+            headingDeg = if (loc.hasBearing()) loc.bearing else null,
+            speedMps = if (loc.hasSpeed()) loc.speed else null,
+            // The last known fix can be hours old.
+            updatedAtMs = at,
+        )
+        serviceScope.launch {
+            publishMutex.withLock {
+                if (isStopping) return@withLock
+                TeamLocationBridge.onPublish?.invoke(memberLoc)
             }
         }
     }
@@ -150,6 +150,7 @@ class TeamLocationService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> {
+                forTeam = true
                 intervalSec = intent.getIntExtra(EXTRA_INTERVAL_SEC, 5).coerceIn(3, 30)
                 autoStopMinutes = intent.getIntExtra(EXTRA_AUTO_STOP_MIN, 0).coerceAtLeast(0)
                 teamName = intent.getStringExtra(EXTRA_TEAM_NAME) ?: "Team"
@@ -159,9 +160,24 @@ class TeamLocationService : Service() {
                 createNotificationChannel()
                 startSharing()
             }
-            ACTION_STOP -> stopSharingAndSelf()
+            // Also the button in the notification. It stops what the notification names: the team first.
+            ACTION_STOP -> if (forTeam && watch.isSharing) {
+                serviceScope.launch { runCatching { TeamLocationBridge.onClear?.invoke() } }
+                continueForWatch()
+            } else {
+                if (watch.isSharing) {
+                    watch.dropLink()
+                    CoroutineScope(Dispatchers.IO).launch { watch.finishEndings() }
+                }
+                stopSharingAndSelf()
+            }
             ACTION_TEAM_STOPPED -> if (!isStopping) {
-                if (watchActive()) continueForWatch() else stopSharingAndSelf()
+                if (watch.isSharing) continueForWatch() else stopSharingAndSelf()
+            }
+            ACTION_WATCH -> when {
+                forTeam && !isStopping && TeamLocationBridge.state.value.isSharing -> keepWatchInStep()
+                watch.isSharing -> continueForWatch()
+                else -> stopSharingAndSelf()
             }
         }
         return START_NOT_STICKY
@@ -170,31 +186,39 @@ class TeamLocationService : Service() {
     private fun measuredAt(loc: Location): Long =
         System.currentTimeMillis() - (SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos) / 1_000_000L
 
-    private fun watchActive() =
-        WatchSessionRepository.getInstance(applicationContext).run { isFirebaseAvailable && activeSession.value?.isActive == true }
+    private val watch by lazy { WatchSessionRepository.getInstance(applicationContext) }
 
-    /** The team no longer gets positions, but a safety watch still needs them. */
+    /** Only family follows, not the team, so a slower pace will do. */
     private fun continueForWatch() {
-        intervalSec = 15
+        forTeam = false
+        intervalSec = 30
         autoStopMinutes = 0
-        teamName = "Watch"
-        notice = null
+        notice = familyStringsFor(watch.activeSession.value?.localeCode.orEmpty()).notice
+        createNotificationChannel()
         startSharing()
+    }
+
+    /**
+     * Keeps sending also when no new position comes in, so that family can tell a lost GPS from a lost
+     * phone, and ends the service once the link no longer works.
+     */
+    private fun keepWatchInStep() {
+        watchJob?.cancel()
+        if (!watch.isSharing) return
+        watchJob = serviceScope.launch {
+            while (watch.isSharing) {
+                watch.sync()
+                delay(WatchSessionRepository.RETRY_MS)
+            }
+            withContext(Dispatchers.Main) { if (!forTeam && !isStopping) stopSharingAndSelf() }
+        }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    private fun hasLocationPermission(): Boolean {
-        val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) ==
-            PackageManager.PERMISSION_GRANTED
-        val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) ==
-            PackageManager.PERMISSION_GRANTED
-        return fine || coarse
-    }
-
     @SuppressLint("MissingPermission")
     private fun startSharing() {
-        if (!hasLocationPermission()) {
+        if (!hasPermission(this)) {
             TeamLocationBridge.setState(TeamSharingState(isSharing = false))
             stopSelf()
             return
@@ -236,35 +260,16 @@ class TeamLocationService : Service() {
             fusedClient.requestLocationUpdates(req, locationCallback, Looper.getMainLooper())
             // Seed immediately from lastLocation for snappy emulator/device feedback
             fusedClient.lastLocation.addOnSuccessListener { loc ->
-                if (isStopping || loc == null) return@addOnSuccessListener
-                val id = TeamLocationBridge.identityProvider?.invoke() ?: return@addOnSuccessListener
-                serviceScope.launch {
-                    publishMutex.withLock {
-                        if (isStopping) return@withLock
-                        TeamLocationBridge.onPublish?.invoke(
-                            LiveMemberLocation(
-                                uid = id.first,
-                                displayName = id.second,
-                                colorHex = id.third,
-                                lat = loc.latitude,
-                                lon = loc.longitude,
-                                ele = if (loc.hasAltitude()) loc.altitude else null,
-                                headingDeg = if (loc.hasBearing()) loc.bearing else null,
-                                speedMps = if (loc.hasSpeed()) loc.speed else null,
-                                // The last known fix can be hours old.
-                                updatedAtMs = measuredAt(loc),
-                            ),
-                        )
-                    }
-                }
+                if (!isStopping && loc != null) publish(loc)
             }
         }
+        keepWatchInStep()
         autoStopJob?.cancel()
         if (autoStopMinutes > 0) {
             autoStopJob = serviceScope.launch(Dispatchers.Default) {
                 delay(autoStopMinutes * 60_000L)
                 withContext(Dispatchers.Main) {
-                    if (watchActive()) {
+                    if (watch.isSharing) {
                         serviceScope.launch { runCatching { TeamLocationBridge.onClear?.invoke() } }
                         continueForWatch()
                     } else {
@@ -279,6 +284,7 @@ class TeamLocationService : Service() {
         val stopGen = sessionGeneration
         isStopping = true
         autoStopJob?.cancel()
+        watchJob?.cancel()
         runCatching { fusedClient.removeLocationUpdates(locationCallback) }
         TeamLocationBridge.setState(TeamSharingState(isSharing = false))
         serviceScope.launch {
@@ -391,10 +397,25 @@ class TeamLocationService : Service() {
         private const val ACTION_START = "app.skiresort3d.TEAM_LOC_START"
         private const val ACTION_STOP = "app.skiresort3d.TEAM_LOC_STOP"
         private const val ACTION_TEAM_STOPPED = "app.skiresort3d.TEAM_LOC_TEAM_STOPPED"
+        private const val ACTION_WATCH = "app.skiresort3d.TEAM_LOC_WATCH"
         private const val EXTRA_NOTICE = "notice"
         private const val EXTRA_INTERVAL_SEC = "interval_sec"
         private const val EXTRA_AUTO_STOP_MIN = "auto_stop_min"
         private const val EXTRA_TEAM_NAME = "team_name"
+
+        private fun hasPermission(context: Context) =
+            listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION).any {
+                ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+            }
+
+        /** Call when a watch starts or stops being shared with family. @return false when sharing could not start. */
+        fun watchChanged(context: Context): Boolean {
+            val sharing = WatchSessionRepository.getInstance(context).isSharing
+            val intent = Intent(context, TeamLocationService::class.java).apply { action = ACTION_WATCH }
+            if (sharing) return hasPermission(context) && runCatching { context.startForegroundService(intent) }.isSuccess
+            if (TeamLocationBridge.state.value.isSharing) runCatching { context.startService(intent) }
+            return true
+        }
 
         /** @return false when sharing could not start. */
         fun start(
@@ -404,11 +425,7 @@ class TeamLocationService : Service() {
             autoStopMinutes: Int,
             notice: SharingNotice? = null,
         ): Boolean {
-            val hasFine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
-                PackageManager.PERMISSION_GRANTED
-            val hasCoarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
-                PackageManager.PERMISSION_GRANTED
-            if (!hasFine && !hasCoarse) {
+            if (!hasPermission(context)) {
                 TeamLocationBridge.setState(TeamSharingState(isSharing = false))
                 return false
             }

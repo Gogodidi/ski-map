@@ -45,7 +45,11 @@ final class WatchSessionManager: ObservableObject {
             id: current.id,
             label: current.label,
             startedAt: current.startedAt,
-            deadline: current.deadline.addingTimeInterval(TimeInterval(minutes * 60))
+            // From now when it is overdue, or the watch would still be overdue afterwards. At most a day ahead.
+            deadline: min(
+                max(current.deadline, Date()).addingTimeInterval(TimeInterval(minutes * 60)),
+                Date().addingTimeInterval(24 * 3600 - 60)
+            )
         )
         activeSession = updated
         save(updated)

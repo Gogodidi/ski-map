@@ -91,6 +91,7 @@ class WatchReminderReceiver : BroadcastReceiver() {
                     try {
                         withTimeoutOrNull(8_000L) {
                             repo.extendExpectedReturn(60)
+                            repo.sync()
                         }
                         dismissNotification(appCtx)
                     } finally {
@@ -100,11 +101,13 @@ class WatchReminderReceiver : BroadcastReceiver() {
             }
 
             ACTION_SAFE_RETURN -> {
+                repo.end(safe = true)
+                TeamLocationService.watchChanged(appCtx)
                 val pendingResult = goAsync()
                 CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
                     try {
                         withTimeoutOrNull(8_000L) {
-                            repo.markSafeReturned()
+                            repo.finishEndings()
                         }
                         dismissNotification(appCtx)
                     } finally {

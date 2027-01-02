@@ -36,6 +36,7 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
     private var recordingTimer: Timer?
     private var seqCounter = 0
     private var isTeamSharing = false
+    private var isFamilySharing = false
 
     init(database: SkiResortDatabase = .shared, packRepository: PackRepository = .shared) {
         self.database = database
@@ -81,8 +82,15 @@ final class LocationRecordingManager: NSObject, ObservableObject, CLLocationMana
         updateBackgroundUse(recording: recordingState != .idle)
     }
 
+    /// The same while family can follow a safety watch.
+    func setFamilySharing(_ on: Bool) {
+        isFamilySharing = on
+        if on { requestLocationPermission() }
+        updateBackgroundUse(recording: recordingState != .idle)
+    }
+
     private func updateBackgroundUse(recording: Bool) {
-        let needed = recording || isTeamSharing
+        let needed = recording || isTeamSharing || isFamilySharing
         locationManager.allowsBackgroundLocationUpdates = needed
         locationManager.showsBackgroundLocationIndicator = needed
     }

@@ -22,25 +22,15 @@ data class SafetyStrings(
     // Phase B: Web 3D Watch Session
     val watchBtnLabel: String,
     val watchActivePill: String,
-    val watchSheetTitle: String,
-    val watchSheetSubtitle: String,
     val watchSkierNameLabel: String,
     val watchReturnTimeLabel: String,
     val watchBufferLabel: String,
     val watchNoteLabel: String,
     val watchNotePlaceholder: String,
-    val watchStartBtn: String,
-    val watchShareLinkBtn: String,
     val watchCopyLinkBtn: String,
     val watchCopiedToast: String,
-    val watchQrHint: String,
     val watchSafeReturnBtn: String,
-    val watchDeleteBtn: String,
-    val watchStatusActive: String,
     val watchStatusSos: String,
-    val watchOfflineHint: String,
-    val watchStartedToast: String,
-    val watchSafeReturnedToast: String,
     // Phase C: Offline BLE Safety Rope
     val ropeTitle: String,
     val ropeSubtitle: String,
@@ -297,25 +287,15 @@ data class AppStrings(
     val sosConfirmOpenBtn: String get() = safety.sosConfirmOpenBtn
     val watchBtnLabel: String get() = safety.watchBtnLabel
     val watchActivePill: String get() = safety.watchActivePill
-    val watchSheetTitle: String get() = safety.watchSheetTitle
-    val watchSheetSubtitle: String get() = safety.watchSheetSubtitle
     val watchSkierNameLabel: String get() = safety.watchSkierNameLabel
     val watchReturnTimeLabel: String get() = safety.watchReturnTimeLabel
     val watchBufferLabel: String get() = safety.watchBufferLabel
     val watchNoteLabel: String get() = safety.watchNoteLabel
     val watchNotePlaceholder: String get() = safety.watchNotePlaceholder
-    val watchStartBtn: String get() = safety.watchStartBtn
-    val watchShareLinkBtn: String get() = safety.watchShareLinkBtn
     val watchCopyLinkBtn: String get() = safety.watchCopyLinkBtn
     val watchCopiedToast: String get() = safety.watchCopiedToast
-    val watchQrHint: String get() = safety.watchQrHint
     val watchSafeReturnBtn: String get() = safety.watchSafeReturnBtn
-    val watchDeleteBtn: String get() = safety.watchDeleteBtn
-    val watchStatusActive: String get() = safety.watchStatusActive
     val watchStatusSos: String get() = safety.watchStatusSos
-    val watchOfflineHint: String get() = safety.watchOfflineHint
-    val watchStartedToast: String get() = safety.watchStartedToast
-    val watchSafeReturnedToast: String get() = safety.watchSafeReturnedToast
     val ropeTitle: String get() = safety.ropeTitle
     val ropeSubtitle: String get() = safety.ropeSubtitle
     val ropeStartCaptainBtn: String get() = safety.ropeStartCaptainBtn
@@ -562,32 +542,22 @@ private val ZhTwStrings = AppStrings(
     sosCallBtn = { phone -> "撥打 $phone" },
     sosSmsBtn = "簡訊回報座標",
     sosShareBtn = "分享到 LINE / 其他",
-    sosMarkWatchBtn = "同時將「網頁留守頁」標記為 SOS 警示",
-    sosWatchMarkedToast = "已通知網頁留守頁切換為 SOS 警示",
+    sosMarkWatchBtn = "同時在家人的網頁標示你在求助",
+    sosWatchMarkedToast = "連上網路後，家人的網頁會顯示你在求助",
     sosConfirmTitle = "開啟緊急 SOS 介面？",
     sosConfirmBody = "確認後將顯示目前離線 GPS 座標、雪道救援與當地緊急電話的撥號入口（不會自動撥出電話）。",
     sosConfirmOpenBtn = "開啟 SOS",
     watchBtnLabel = "留守",
     watchActivePill = "留守中",
-    watchSheetTitle = "Web 3D 網頁留守頁",
-    watchSheetSubtitle = "家人免裝 App，點連結即可在 3D 雪場看即時位置；通訊中斷時保留最後位置。",
     watchSkierNameLabel = "滑雪者稱呼",
     watchReturnTimeLabel = "預計收工時間",
     watchBufferLabel = "逾時緩衝",
     watchNoteLabel = "行程備註（請勿填寫電話）",
     watchNotePlaceholder = "例：今天滑花園與 Annupuri 區域",
-    watchStartBtn = "建立留守連結並開始追蹤",
-    watchShareLinkBtn = "分享連結給家人 / LINE",
     watchCopyLinkBtn = "複製連結",
     watchCopiedToast = "已複製留守連結",
-    watchQrHint = "掃碼即可免登入開啟 3D 雪場即時留守頁",
     watchSafeReturnBtn = "我已平安下山（結束留守）",
-    watchDeleteBtn = "刪除連結",
-    watchStatusActive = "留守追蹤中",
     watchStatusSos = "SOS 警示中",
-    watchOfflineHint = "山區無訊號時自動暫存座標，恢復連線後補傳；網頁會保留最後已知位置。",
-    watchStartedToast = "已建立 Web 3D 留守頁",
-    watchSafeReturnedToast = "已標記為平安下山，留守頁已結束",
     ropeTitle = "離線數位安全繩 (BLE)",
     ropeSubtitle = "免行動網路！透過藍牙廣播接力串連前後隊友，落後斷線自動震動與音效提醒。",
     ropeStartCaptainBtn = "開啟安全繩",
@@ -835,32 +805,22 @@ private val JaStrings = AppStrings(
     sosCallBtn = { phone -> "$phone に発信" },
     sosSmsBtn = "SMS で座標送信",
     sosShareBtn = "LINE 等で共有",
-    sosMarkWatchBtn = "見守りページを SOS 警告に切替",
-    sosWatchMarkedToast = "見守りページを SOS 状態にしました",
+    sosMarkWatchBtn = "家族のページにもSOSを表示する",
+    sosWatchMarkedToast = "電波が届くと、家族のページにSOSが表示されます",
     sosConfirmTitle = "緊急 SOS 画面を開きますか？",
     sosConfirmBody = "現在地のオフライン GPS 座標、スキー場パトロールと現地の緊急番号の発信画面を表示します（自動発信はしません）。",
     sosConfirmOpenBtn = "SOS を開く",
     watchBtnLabel = "見守り",
     watchActivePill = "見守り中",
-    watchSheetTitle = "Web 3D 見守りページ",
-    watchSheetSubtitle = "家族はアプリ不要で 3D スキー場上の現在地を確認。圏外時は最終位置を表示します。",
     watchSkierNameLabel = "滑走者名",
     watchReturnTimeLabel = "下山予定時刻",
     watchBufferLabel = "猶予時間",
     watchNoteLabel = "行程メモ（電話番号は記入しないでください）",
     watchNotePlaceholder = "例：花園・アンヌプリ周辺を滑走予定",
-    watchStartBtn = "見守りリンクを作成して開始",
-    watchShareLinkBtn = "家族 / LINE にリンクを共有",
     watchCopyLinkBtn = "リンクをコピー",
     watchCopiedToast = "リンクをコピーしました",
-    watchQrHint = "QR コードをスキャンするとログイン不要で 3D 見守り画面が開きます",
     watchSafeReturnBtn = "無事に下山しました（終了）",
-    watchDeleteBtn = "リンクを削除",
-    watchStatusActive = "見守り追跡中",
     watchStatusSos = "SOS 警告中",
-    watchOfflineHint = "圏外時は座標を保持し復帰後に送信。Web 側には最終位置が表示されます。",
-    watchStartedToast = "Web 3D 見守りページを作成しました",
-    watchSafeReturnedToast = "無事下山を記録し、見守りを終了しました",
     ropeTitle = "オフライン安全ロープ (BLE)",
     ropeSubtitle = "圏外でも利用可能！BLE リレーで前後の仲間を繋ぎ、切断時に振動と音で通知します。",
     ropeStartCaptainBtn = "リーダーとして開始",
@@ -1108,32 +1068,22 @@ private val EnStrings = AppStrings(
     sosCallBtn = { phone -> "Dial $phone" },
     sosSmsBtn = "Send via SMS",
     sosShareBtn = "Share (LINE / App)",
-    sosMarkWatchBtn = "Also flag Web Watch Page as SOS",
-    sosWatchMarkedToast = "Web Watch Page flagged as SOS",
+    sosMarkWatchBtn = "Also show on family's page that you need help",
+    sosWatchMarkedToast = "Family's page shows it once this phone has a connection",
     sosConfirmTitle = "Open Emergency SOS?",
     sosConfirmBody = "Shows your offline GPS coordinates, and dialer shortcuts for ski patrol and the local emergency number (no automatic calls).",
     sosConfirmOpenBtn = "Open SOS",
     watchBtnLabel = "Watch",
     watchActivePill = "Watching",
-    watchSheetTitle = "Web 3D Watch Page",
-    watchSheetSubtitle = "Family views your live pin on the 3D resort with no app required. If offline, the last known position stays visible.",
     watchSkierNameLabel = "Skier Name",
     watchReturnTimeLabel = "Expected Return",
     watchBufferLabel = "Buffer",
     watchNoteLabel = "Plan Note (no phone numbers)",
     watchNotePlaceholder = "e.g., Skiing Hanazono & Annupuri today",
-    watchStartBtn = "Create Watch Link & Start",
-    watchShareLinkBtn = "Share Link (LINE / SMS)",
     watchCopyLinkBtn = "Copy Link",
     watchCopiedToast = "Watch link copied",
-    watchQrHint = "Scan to open the live 3D resort watch page with no sign-in",
     watchSafeReturnBtn = "I'm Safely Back (End Watch)",
-    watchDeleteBtn = "Delete Link",
-    watchStatusActive = "Live Watch Active",
     watchStatusSos = "SOS Alert Active",
-    watchOfflineHint = "Coordinates queue offline and upload when signal returns; web keeps showing the last known spot.",
-    watchStartedToast = "Web 3D watch link created",
-    watchSafeReturnedToast = "Marked safely returned; watch ended",
     ropeTitle = "Offline BLE Safety Rope",
     ropeSubtitle = "Zero cell signal required. Links front/back teammates via BLE relay and vibrates if someone drops behind.",
     ropeStartCaptainBtn = "Start as Captain",
