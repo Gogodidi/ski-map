@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import SkiResort3D
 
@@ -64,6 +65,42 @@ final class AvatarLibraryTests: XCTestCase {
         XCTAssertTrue(launch().profileSetupOpen)
         storage.profile = TeamProfile(name: "Eric", emoji: "🦊")
         XCTAssertFalse(launch().profileSetupOpen)
+    }
+
+    func testASearchStartsAtTheTopAndKeepsTheKeyboard() async throws {
+        let strings = AppStrings(code: "en")
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(
+            rootView: ProfileSetupView(profile: TeamProfile(), strings: strings) { _ in }
+        )
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        func views<V: UIView>(_ type: V.Type, in view: UIView) -> [V] {
+            view.subviews.flatMap { [$0 as? V].compactMap { $0 } + views(type, in: $0) }
+        }
+        func list() -> UIScrollView? {
+            views(UIScrollView.self, in: window).first { $0.contentSize.height > $0.bounds.height + 200 }
+        }
+        func searchField() -> UITextField? {
+            views(UITextField.self, in: window).first { $0.placeholder == strings.avatarSearch }
+        }
+        for _ in 0..<50 where list() == nil || searchField() == nil { try await Task.sleep(nanoseconds: 100_000_000) }
+
+        // One letter has many results, so the list stays long enough to keep an old position
+        try XCTUnwrap(list()).setContentOffset(CGPoint(x: 0, y: 200), animated: false)
+        let field = try XCTUnwrap(searchField())
+        XCTAssertTrue(field.becomeFirstResponder())
+        field.insertText("f")
+        try await Task.sleep(nanoseconds: 1_500_000_000)
+        let results = try XCTUnwrap(list())
+        XCTAssertEqual(results.contentOffset.y, -results.adjustedContentInset.top, accuracy: 1)
+        XCTAssertEqual(searchField()?.isFirstResponder, true)
+
+        field.deleteBackward()
+        try await Task.sleep(nanoseconds: 1_000_000_000)
+        XCTAssertEqual(searchField()?.text, "")
+        XCTAssertEqual(searchField()?.isFirstResponder, true)
     }
 }
 
