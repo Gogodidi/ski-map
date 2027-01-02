@@ -130,6 +130,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.dr-notice p {
+  margin: 0;
+}
+
 .dr-notice {
   padding: 8px 12px;
   border-radius: var(--gs-radius-sm);

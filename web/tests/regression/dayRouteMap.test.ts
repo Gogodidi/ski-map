@@ -63,6 +63,26 @@ describe('routes over Paradiski', () => {
     expect(chain.legs[1].gap).toBe(false);
   });
 
+  it('goes around what is closed, and through it only when there is no other way', () => {
+    const stops = [{ ids: [lift('Transarc I')] }, { ids: [lift('Roche de Mio 1')] }];
+    const used = (closed?: ReadonlySet<string>) => {
+      const chain = graph.planChain(stops, { closed })!;
+      expect(chain.legs[1].gap).toBe(false);
+      return { chain, ids: chain.legs[1].connect.flatMap((s) => s.id ?? []) };
+    };
+    const first = used();
+    const pistes = first.ids.filter((id) => graph.getEdge(id)!.kind === 'piste' && graph.getEdge(id)!.length > 300);
+    const avoided = pistes.filter((id) => !used(new Set([id])).ids.includes(id));
+    expect(avoided.length).toBeGreaterThan(0);
+
+    // The only lifts between the two valleys
+    const bridge = new Set(['Vanoise Express 1', 'Vanoise Express 2'].map(lift));
+    const through = used(bridge);
+    expect(through.ids.some((id) => bridge.has(id))).toBe(true);
+    // Time is told as it is, without what was added to keep off closed lifts
+    expect(through.chain.durationS).toBeLessThan(first.chain.durationS * 1.5);
+  });
+
   it('starts and ends the day where the person stays', () => {
     // In the village, a short walk from Transarc
     const stay = { lat: 45.5727, lon: 6.7776 };

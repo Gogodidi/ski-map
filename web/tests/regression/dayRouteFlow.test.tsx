@@ -142,7 +142,7 @@ it('finds a restaurant by name while putting a route together', () => {
     day = useDayRoute(options);
     return (
       <I18nProvider locale="en" messages={MESSAGES.en}>
-        <DayRouteTab m={MESSAGES.en.resort3d} d={options.m} day={day} entries={[]} places={[place]} locale="en" regions={[]} legendOff={[]} />
+        <DayRouteTab m={MESSAGES.en.resort3d} d={options.m} day={day} nameOf={() => ''} entries={[]} places={[place]} locale="en" regions={[]} legendOff={[]} />
       </I18nProvider>
     );
   }
@@ -151,6 +151,52 @@ it('finds a restaurant by name while putting a route together', () => {
   fireEvent.change(screen.getByPlaceholderText(options.m.search), { target: { value: 'forperet' } });
   fireEvent.click(screen.getByRole('button', { name: /Le Forperet/ }));
   expect(day!.editing?.stops).toMatchObject([{ kind: 'place', name: 'Le Forperet' }]);
+});
+
+it('names a closed lift it could not avoid, but not once the day is over', () => {
+  const source = { id: 'les-arcs', name: 'Les Arcs', url: 'https://example.com', at: 0 };
+  const bridge = ['Vanoise Express 1', 'Vanoise Express 2'].map(lift);
+  let over = false;
+  let day: ReturnType<typeof useDayRoute>;
+  function Panel() {
+    const conditions = Object.fromEntries(bridge.map((id) => [id, { status: 'closed' as const, source, over }]));
+    day = useDayRoute({ ...options, conditions });
+    return (
+      <I18nProvider>
+        <DayRouteTab
+          m={MESSAGES.en.resort3d}
+          d={options.m}
+          day={day}
+          nameOf={(id) => graph.getEdge(id)?.name ?? ''}
+          entries={[]}
+          places={[]}
+          locale="en"
+          regions={[]}
+          legendOff={[]}
+        />
+      </I18nProvider>
+    );
+  }
+  const { rerender } = render(<Panel />);
+  act(() => day.actions.newRoute());
+  for (const name of ['Transarc I', 'Roche de Mio 1']) act(() => void day.actions.addId(lift(name)));
+  expect(screen.getByText(/Via Vanoise Express \d \(closed today\)/)).toBeTruthy();
+  expect(screen.getByRole('status').textContent).toMatch(/Can’t avoid Vanoise Express/);
+
+  // In the evening everything is closed, and the route is for tomorrow
+  over = true;
+  rerender(<Panel />);
+  expect(screen.queryByText(/closed today/)).toBeNull();
+
+  // Out skiing, a lift that has shut for the day is no way home
+  act(() => day.actions.save());
+  act(() => day.actions.start(day.opened!));
+  expect(screen.getByRole('status').textContent).toMatch(/Can’t avoid Vanoise Express/);
+
+  // A chosen stop that is closed is named before the rider gets there
+  act(() => day.actions.change());
+  act(() => void day.actions.addId(bridge[0]));
+  expect(screen.getByRole('status').textContent).toMatch(/Vanoise Express 1: closed today/);
 });
 
 it('says which stop is closed, the one being skied or the next one', () => {
@@ -163,7 +209,7 @@ it('says which stop is closed, the one being skied or the next one', () => {
   const live = day().live!;
   const lines = (problems: Array<'closed' | null>, leg = 0) => {
     const at = { ...live, route: { ...live.route, at: leg }, progress: { ...live.progress, leg }, plan: { ...live.plan!, problems } };
-    const { container, unmount } = render(<LiveNow d={options.m} day={{ ...day(), live: at } as never} />);
+    const { container, unmount } = render(<LiveNow d={options.m} nameOf={() => ''} day={{ ...day(), live: at } as never} />);
     const text = [container.querySelector('.dr-now em')?.textContent, container.querySelector('.dr-next em')?.textContent];
     unmount();
     return text;

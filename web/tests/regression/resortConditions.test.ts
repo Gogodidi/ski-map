@@ -52,6 +52,18 @@ describe('resort conditions', () => {
     expect([at(ARCS), at(PLAGNE)]).toEqual(['open', 'closed']);
   });
 
+  it('tells a lift that has shut for the day from one that did not open', () => {
+    // NOW is 11:00 in France
+    const closed = (name: string, to: string) => ({ ...run(name, 'blue', 'closed'), from: '09:00', to });
+    const found = matchConditions(
+      [label('Early', 1.5), label('Late', 1.5)],
+      [source('les-arcs', [closed('Early', '10:30'), closed('Late', '16:20')])],
+      NOW,
+    );
+    expect(found['Early-1.5'].over).toBe(true);
+    expect(found['Late-1.5'].over).toBeUndefined();
+  });
+
   it('does not give a run the status of its neighbour in another colour', () => {
     const sources = [source('les-arcs', [run('Aigle', 'red', 'open')])];
     expect(statusOf([label('Aigle', 2), label('Aigle', 3)], sources)).toEqual({

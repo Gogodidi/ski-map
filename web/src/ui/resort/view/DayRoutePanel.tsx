@@ -31,11 +31,18 @@ import {
 } from './useDayRoute.ts';
 import './dayRoute.css';
 
+type NameOf = (id: string) => string;
+
 interface PanelProps {
   d: DayRouteMessages;
   day: DayRouteController;
   /** Where the person stays, when they have said so. */
   stay?: RoutePlace | null;
+}
+
+interface NamedProps extends PanelProps {
+  /** The name of a run or lift on the map. */
+  nameOf: NameOf;
 }
 
 const fill = formatTemplate;
@@ -60,7 +67,28 @@ function Stats({ d, plan }: { d: DayRouteMessages; plan: PlannedStops | null }) 
   );
 }
 
-function Notice({ d, plan }: { d: DayRouteMessages; plan: PlannedStops | null }) {
+const listed = (ids: readonly string[], nameOf: NameOf): string =>
+  [...new Set(ids.map(nameOf).filter(Boolean))].slice(0, 4).join('、');
+
+/** `from` leaves out the ways already behind the rider, `stopsFrom` the stops that are shown elsewhere. */
+function ClosedNotice({ d, plan, nameOf, from = 0, stopsFrom = 0 }: { d: DayRouteMessages; plan: PlannedStops | null; nameOf: NameOf; from?: number; stopsFrom?: number }) {
+  if (!plan) return null;
+  const stops = [...new Set(plan.stops.filter((_, i) => i >= stopsFrom && plan.problems[i] === 'closed').map((stop) => stop.name))];
+  const way = listed([...plan.closedOn.slice(from).flat(), ...plan.closedHome], nameOf);
+  const lines = [
+    stops.length > 0 ? fill(d.closedStops, { names: stops.slice(0, 4).join('、') }) : null,
+    way ? fill(d.closedWay, { names: way }) : null,
+  ].filter(Boolean);
+  return lines.length > 0 ? (
+    <div role="status" className="dr-notice">
+      {lines.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
+    </div>
+  ) : null;
+}
+
+function Notice({ d, plan, nameOf }: { d: DayRouteMessages; plan: PlannedStops | null; nameOf: NameOf }) {
   const broken = plan?.problems.filter((p) => p === 'gap' || p === 'missing').length ?? 0;
   const text =
     broken > 0
@@ -70,11 +98,16 @@ function Notice({ d, plan }: { d: DayRouteMessages; plan: PlannedStops | null })
         : plan?.chain.usesOff
           ? d.usesOff
           : null;
-  return text ? (
-    <p role="status" className="dr-notice">
-      {text}
-    </p>
-  ) : null;
+  return (
+    <>
+      {text && (
+        <p role="status" className="dr-notice">
+          {text}
+        </p>
+      )}
+      <ClosedNotice d={d} plan={plan} nameOf={nameOf} />
+    </>
+  );
 }
 
 const problemText = (d: DayRouteMessages, problem: StopProblem): string | null =>
@@ -209,7 +242,7 @@ function EditButtons({ d, day }: PanelProps) {
   );
 }
 
-function EditPeek({ d, day }: PanelProps) {
+function EditPeek({ d, day, nameOf }: NamedProps) {
   const editing = day.editing!;
   const before = editing.stops[editing.cursor - 1];
   const inserting = editing.stops.length > 0 && editing.cursor < editing.stops.length;
@@ -227,7 +260,7 @@ function EditPeek({ d, day }: PanelProps) {
           {before ? fill(d.insertAfter, { name: day.stopName(before) }) : d.insertFirst}
         </p>
       )}
-      <Notice d={d} plan={day.planned} />
+      <Notice d={d} plan={day.planned} nameOf={nameOf} />
       <Suggestions d={d} day={day} />
       <Stats d={d} plan={day.planned} />
       <EditButtons d={d} day={day} />
@@ -242,6 +275,7 @@ function StopRow({
   index,
   problem,
   detail,
+  closed,
   state,
   trailing,
   onClick,
@@ -252,6 +286,8 @@ function StopRow({
   index: number;
   problem: StopProblem;
   detail?: string | null;
+  /** What is closed on the way to this stop. */
+  closed?: string;
   state?: 'done' | 'now';
   trailing?: ReactNode;
   onClick?: () => void;
@@ -267,6 +303,7 @@ function StopRow({
             {problemText(d, problem) ?? detail}
           </span>
         )}
+        {closed && <span className="r3d-entry-detail is-problem">{fill(d.closedVia, { names: closed })}</span>}
       </span>
     </>
   );
@@ -289,7 +326,7 @@ function viaText(d: DayRouteMessages, plan: PlannedStops | null, index: number, 
   const names = [
     ...new Set(
       (plan?.chain.legs[index]?.connect ?? [])
-        .filter((step) => step.id && (step.kind === 'lift' || step.metres >= 80))
+        .filter((step) => step.id && !plan?.closedOn[index]?.includes(step.id) && (step.kind === 'lift' || step.metres >= 80))
         .map((step) => nameOf(step.id!))
         .filter(Boolean),
     ),
@@ -297,7 +334,7 @@ function viaText(d: DayRouteMessages, plan: PlannedStops | null, index: number, 
   return names.length > 0 ? fill(d.via, { names: names.slice(0, 4).join('、') }) : null;
 }
 
-interface TabProps extends PanelProps {
+interface TabProps extends NamedProps {
   m: Resort3dMessages;
   entries: CatalogEntry[];
   /** Places to eat that can be reached on skis. */
@@ -307,7 +344,7 @@ interface TabProps extends PanelProps {
   legendOff: readonly string[];
 }
 
-function EditTab({ m, d, day, stay, entries, places, locale, regions, legendOff, nameOf }: TabProps & { nameOf: (id: string) => string }) {
+function EditTab({ m, d, day, stay, entries, places, locale, regions, legendOff, nameOf }: TabProps) {
   const editing = day.editing!;
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<number | null>(null);
@@ -340,7 +377,7 @@ function EditTab({ m, d, day, stay, entries, places, locale, regions, legendOff,
         />
       )}
       <Stats d={d} plan={day.planned} />
-      <Notice d={d} plan={day.planned} />
+      <Notice d={d} plan={day.planned} nameOf={nameOf} />
       {stay && (
         <div className="dr-ends">
           {!day.editsLive && (
@@ -380,6 +417,7 @@ function EditTab({ m, d, day, stay, entries, places, locale, regions, legendOff,
               index={i}
               problem={day.planned?.problems[i] ?? null}
               detail={viaText(d, day.planned, i, nameOf)}
+              closed={listed(day.planned?.closedOn[i] ?? [], nameOf)}
               state={editing.cursor === i + 1 ? 'now' : undefined}
               onClick={() => setPicked(picked === i ? null : i)}
               trailing={
@@ -525,7 +563,7 @@ function RouteButtons({ d, day, onStart }: PanelProps & { onStart: (route: DayRo
   );
 }
 
-function RoutePeek({ d, day }: PanelProps) {
+function RoutePeek({ d, day, nameOf }: NamedProps) {
   const [askBox, setAsk] = useAsk(d);
   const start = useStart(d, day, setAsk);
   return (
@@ -537,13 +575,13 @@ function RoutePeek({ d, day }: PanelProps) {
         </button>
       </div>
       <Stats d={d} plan={day.planned} />
-      <Notice d={d} plan={day.planned} />
+      <Notice d={d} plan={day.planned} nameOf={nameOf} />
       {askBox || <RouteButtons d={d} day={day} onStart={start} />}
     </div>
   );
 }
 
-function RouteTabView({ d, day, nameOf }: PanelProps & { nameOf: (id: string) => string }) {
+function RouteTabView({ d, day, nameOf }: NamedProps) {
   const [askBox, setAsk] = useAsk(d);
   const start = useStart(d, day, setAsk);
   const route = day.opened!;
@@ -556,7 +594,7 @@ function RouteTabView({ d, day, nameOf }: PanelProps & { nameOf: (id: string) =>
         </button>
       </div>
       <Stats d={d} plan={day.planned} />
-      <Notice d={d} plan={day.planned} />
+      <Notice d={d} plan={day.planned} nameOf={nameOf} />
       <ol className="dr-list">
         {(day.planned?.stops ?? route.stops).map((stop, i) => (
           <StopRow
@@ -567,6 +605,7 @@ function RouteTabView({ d, day, nameOf }: PanelProps & { nameOf: (id: string) =>
             index={i}
             problem={day.planned?.problems[i] ?? null}
             detail={viaText(d, day.planned, i, nameOf)}
+            closed={listed(day.planned?.closedOn[i] ?? [], nameOf)}
           />
         ))}
       </ol>
@@ -592,7 +631,7 @@ function RouteTabView({ d, day, nameOf }: PanelProps & { nameOf: (id: string) =>
 
 // ---------- While skiing ----------
 
-export function LiveNow({ d, day }: PanelProps) {
+export function LiveNow({ d, day, nameOf }: NamedProps) {
   const live = day.live!;
   const { route, progress, plan, base, connecting } = live;
   const stop = plan?.stops[progress.leg] ?? route.stops[route.at];
@@ -632,6 +671,7 @@ export function LiveNow({ d, day }: PanelProps) {
           {next && nextProblem && <em>{problemText(d, nextProblem)}</em>}
         </p>
       )}
+      {!progress.finished && <ClosedNotice d={d} plan={plan} nameOf={nameOf} from={progress.leg} stopsFrom={progress.leg + 2} />}
       {progress.off !== null && !progress.finished && (
         <div role="alert" className="dr-off">
           <span>{fill(d.off, { d: roughLength(progress.off) })}</span>
@@ -672,7 +712,7 @@ function LiveButtons({ d, day }: PanelProps) {
   );
 }
 
-function LiveTab({ d, day, nameOf }: PanelProps & { nameOf: (id: string) => string }) {
+function LiveTab({ d, day, nameOf }: NamedProps) {
   const [askBox, setAsk] = useAsk(d);
   const live = day.live!;
   const { route, base, plan } = live;
@@ -688,7 +728,7 @@ function LiveTab({ d, day, nameOf }: PanelProps & { nameOf: (id: string) => stri
           {d.end}
         </button>
       </div>
-      <LiveNow d={d} day={day} />
+      <LiveNow d={d} day={day} nameOf={nameOf} />
       <ol className="dr-list">
         {route.stops.map((stop, i) => (
           <StopRow
@@ -699,6 +739,7 @@ function LiveTab({ d, day, nameOf }: PanelProps & { nameOf: (id: string) => stri
             index={i}
             problem={i >= base ? (plan?.problems[i - base] ?? null) : null}
             detail={i >= base ? viaText(d, plan, i - base, nameOf) : null}
+            closed={i >= Math.max(base, route.at) ? listed(plan?.closedOn[i - base] ?? [], nameOf) : undefined}
             state={i < route.at ? 'done' : i === route.at ? 'now' : undefined}
             trailing={
               i === route.at ? null : (
@@ -775,14 +816,14 @@ function ListTab({ d, day }: PanelProps) {
 }
 
 /** Half-open drawer. Null when this tool has nothing to show there. */
-export function dayRoutePeek(props: PanelProps): ReactNode {
+export function dayRoutePeek(props: NamedProps): ReactNode {
   const { day, d } = props;
   if (day.view === 'edit') return <EditPeek {...props} />;
   if (day.view === 'route') return <RoutePeek {...props} />;
   if (day.view === 'live') {
     return (
       <div className="dr-peek">
-        <LiveNow d={d} day={day} />
+        <LiveNow {...props} />
         <LiveButtons d={d} day={day} />
       </div>
     );
@@ -791,11 +832,9 @@ export function dayRoutePeek(props: PanelProps): ReactNode {
 }
 
 export function DayRouteTab(props: TabProps) {
-  const { day, entries } = props;
-  const names = new Map(entries.map((entry) => [entry.id, entry.name]));
-  const nameOf = (id: string) => names.get(id) ?? '';
-  if (day.view === 'edit') return <EditTab {...props} nameOf={nameOf} />;
-  if (day.view === 'route') return <RouteTabView {...props} nameOf={nameOf} />;
-  if (day.view === 'live') return <LiveTab {...props} nameOf={nameOf} />;
+  const { day } = props;
+  if (day.view === 'edit') return <EditTab {...props} />;
+  if (day.view === 'route') return <RouteTabView {...props} />;
+  if (day.view === 'live') return <LiveTab {...props} />;
   return <ListTab {...props} />;
 }
