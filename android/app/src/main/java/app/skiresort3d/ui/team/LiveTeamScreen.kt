@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -98,6 +97,7 @@ import app.skiresort3d.ui.theme.AlpineMuted
 import app.skiresort3d.ui.theme.OfflineGreen
 import app.skiresort3d.ui.theme.OfflineGreenBg
 import app.skiresort3d.ui.theme.OnlineBlueBg
+import app.skiresort3d.ui.theme.listPadding
 import app.skiresort3d.ui.trips.TripStrings
 import kotlinx.coroutines.delay
 
@@ -177,7 +177,7 @@ fun LiveTeamScreen(
         )
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 20.dp),
+            contentPadding = listPadding(horizontal = 14.dp, top = 4.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             val team = uiState.team

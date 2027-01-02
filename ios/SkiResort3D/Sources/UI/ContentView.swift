@@ -3,6 +3,7 @@ import UIKit
 
 struct ContentView: View {
     @EnvironmentObject private var viewModel: MainViewModel
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var lastDownloadStatuses: [String: PackDownloadStatus] = [:]
 
     init() {
@@ -72,6 +73,7 @@ struct ContentView: View {
             announceDownloadEvents(old: lastDownloadStatuses, new: newStatuses)
             lastDownloadStatuses = newStatuses
         }
+        .onChange(of: reduceTransparency) { viewModel.webViewPool.pushGlass(reduceTransparency: $0) }
         .onAppear {
             lastDownloadStatuses = viewModel.downloadStatuses
             viewModel.onAppear()
@@ -245,9 +247,8 @@ private struct RecordingBannerView: View {
             .padding(.horizontal, GS.Space.s16)
             .padding(.vertical, GS.Space.s8)
             .frame(maxWidth: .infinity, minHeight: GS.Size.tapMin, alignment: .leading)
-            .background(shape.fill(isRecording ? GS.Color.record : GS.Color.surface))
-            .overlay(shape.strokeBorder(isRecording ? Color.clear : GS.Color.warning, lineWidth: 1.5))
             .contentShape(shape)
+            .modifier(RecordingBannerSurface(isRecording: isRecording))
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .ignore)
@@ -297,6 +298,23 @@ private struct RecordingBannerView: View {
         calendar.locale = Locale(identifier: languageCode == "zh-TW" ? "zh-Hant-TW" : languageCode)
         formatter.calendar = calendar
         return formatter.string(from: TimeInterval(max(0, seconds))) ?? UnitFormatter.formatDuration(seconds)
+    }
+}
+
+/// Solid red while recording, so it can't be missed; glass with a warning ring while paused.
+private struct RecordingBannerSurface: ViewModifier {
+    let isRecording: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: GS.Radius.md, style: .continuous)
+        if isRecording {
+            content.background(shape.fill(GS.Color.record))
+        } else {
+            content
+                .gsOverlaySurface(cornerRadius: GS.Radius.md)
+                .overlay(shape.strokeBorder(GS.Color.warning, lineWidth: 1.5))
+        }
     }
 }
 

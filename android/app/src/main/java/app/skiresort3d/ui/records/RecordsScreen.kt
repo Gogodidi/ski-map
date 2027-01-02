@@ -84,6 +84,7 @@ import app.skiresort3d.ui.theme.BcOrangeBg
 import app.skiresort3d.ui.theme.OfflineGreen
 import app.skiresort3d.ui.theme.OfflineGreenBg
 import app.skiresort3d.ui.theme.OnlineBlueBg
+import app.skiresort3d.ui.theme.listPadding
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -203,7 +204,7 @@ fun RecordsScreen(
         if (subTab == 0) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                contentPadding = listPadding(horizontal = 14.dp, top = 8.dp, bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (unfinishedTrack != null && activeRecording.status == RecordingStatus.IDLE) {
@@ -338,7 +339,7 @@ fun RecordsScreen(
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                contentPadding = listPadding(horizontal = 14.dp, top = 8.dp, bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (routes.isEmpty()) {

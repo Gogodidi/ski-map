@@ -6,6 +6,7 @@ import * as maplibregl from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import '../planner.css';
+import './glass.css';
 import { registerContourProtocol } from '../planner/contourTiles.ts';
 import { registerSkiPistesProtocol } from '../planner/skiPistesTiles.ts';
 import {
