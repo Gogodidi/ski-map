@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,8 +21,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Button
@@ -39,7 +36,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -50,7 +46,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,6 +56,7 @@ import app.skiresort3d.ui.common.DoneKeyboardOptions
 import app.skiresort3d.ui.common.dismissKeyboardOnTouch
 import app.skiresort3d.ui.common.doneKeyboardActions
 import app.skiresort3d.ui.common.keyboardField
+import app.skiresort3d.ui.help.HelpButton
 import app.skiresort3d.ui.i18n.AppStrings
 import app.skiresort3d.ui.theme.AlpineBlue
 import app.skiresort3d.ui.theme.AlpineInk
@@ -162,12 +158,12 @@ fun WatchSessionSheet(
                         color = AlpineInk,
                     )
                 }
+                HelpButton("safe-return-android", strings.localeCode, openOnceIn = "watch_intro")
             }
 
             if (family.safeUntold) Hint(familyStrings.safeUntold) else if (family.removing) Hint(familyStrings.removing)
 
             if (activeSession == null) {
-                Intro(familyStrings, canShare)
                 // Setup form (30-second flow)
                 if (!resortName.isNullOrBlank()) {
                     Surface(
@@ -477,40 +473,6 @@ private fun FamilyLinkPanel(
 @Composable
 private fun SectionTitle(text: String) =
     Text(text = text, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = AlpineInk)
-
-/** What this is for: open the first time, and one tap away after that. */
-@Composable
-private fun Intro(strings: FamilyStrings, canShare: Boolean) {
-    val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences("watch_intro", Context.MODE_PRIVATE) }
-    var open by remember { mutableStateOf(!prefs.getBoolean("seen", false)) }
-    LaunchedEffect(Unit) { prefs.edit().putBoolean("seen", true).apply() }
-    Surface(color = Color(0xFFF1F5F9), shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
-        Column {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(role = Role.Button) { open = !open }
-                    .heightIn(min = 48.dp)
-                    .padding(horizontal = 12.dp),
-            ) {
-                Text(strings.introTitle, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = AlpineInk, modifier = Modifier.weight(1f))
-                Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, contentDescription = null, tint = AlpineMuted)
-            }
-            if (open) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
-                ) {
-                    Text(strings.introAlone, fontSize = 14.sp, lineHeight = 20.sp, color = AlpineInk)
-                    if (canShare) Text(strings.introFamily, fontSize = 14.sp, lineHeight = 20.sp, color = AlpineInk)
-                    Text(strings.introLimits, fontSize = 14.sp, lineHeight = 20.sp, color = AlpineInk)
-                }
-            }
-        }
-    }
-}
 
 @Composable
 private fun Hint(text: String) = Text(text = text, fontSize = 13.sp, lineHeight = 18.sp, color = AlpineMuted)

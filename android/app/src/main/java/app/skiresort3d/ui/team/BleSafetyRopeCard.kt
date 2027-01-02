@@ -49,6 +49,7 @@ import app.skiresort3d.data.team.TeamInfo
 import app.skiresort3d.service.BleSafetyRopeBridge
 import app.skiresort3d.service.BleSafetyRopeService
 import app.skiresort3d.service.TeamLink
+import app.skiresort3d.ui.help.HelpButton
 import app.skiresort3d.ui.i18n.AppStrings
 import app.skiresort3d.ui.safety.SosRed
 import app.skiresort3d.ui.theme.AlpineBlue
@@ -94,6 +95,7 @@ fun BleSafetyRopeCard(
                     modifier = Modifier.size(20.dp),
                 )
                 Text(s.title, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = AlpineInk, modifier = Modifier.weight(1f))
+                HelpButton("rope-android", strings.localeCode)
                 Text(
                     text = if (!rope.isActive) s.off else if (rope.bluetoothOff) s.bluetoothOff else s.searching,
                     fontSize = 13.sp,

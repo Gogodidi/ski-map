@@ -371,10 +371,13 @@ struct MeetupCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: GS.Space.s12) {
-            Label(strings.meetTitle, systemImage: "flag.fill")
-                .font(GS.Font.title3)
-                .foregroundColor(GS.Color.text)
-                .accessibilityAddTraits(.isHeader)
+            HStack(spacing: GS.Space.s8) {
+                Label(strings.meetTitle, systemImage: "flag.fill")
+                    .font(GS.Font.title3)
+                    .foregroundColor(GS.Color.text)
+                    .accessibilityAddTraits(.isHeader)
+                HelpButton(topic: "meetup", strings: strings)
+            }
             MeetupNote(text: isAlone ? strings.meetNeedPeople : strings.meetIntro)
             TimelineView(.periodic(from: .now, by: 30)) { timeline in
                 list(now: timeline.date)

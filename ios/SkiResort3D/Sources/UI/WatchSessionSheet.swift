@@ -21,8 +21,6 @@ private struct WatchSessionContent: View {
     @State private var durationMinutes = 120
     @State private var confirmStop = false
     @State private var nameText = ""
-    @AppStorage("watchIntroSeen") private var introSeen = false
-    @State private var showsIntro = false
 
     var body: some View {
         let s = viewModel.strings
@@ -86,8 +84,6 @@ private struct WatchSessionContent: View {
                         makeLinkSection(strings: s)
                     }
                 } else {
-                    introSection(strings: s)
-
                     Section {
                         TextField(s.watchLabel, text: $labelText)
                             .font(GS.Font.body)
@@ -140,6 +136,9 @@ private struct WatchSessionContent: View {
             .navigationTitle(s.watchTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    HelpButton(topic: "safe-return-ios", strings: s, compact: false, opensOnceKey: "watchIntroSeen")
+                }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button(s.close) { dismiss() }
                         .frame(minWidth: GS.Size.tapMin, minHeight: GS.Size.tapMin)
@@ -166,11 +165,6 @@ private struct WatchSessionContent: View {
         .presentationDetents([.medium, .large])
         .task { await watch.checkReminder(strings: s) }
         .onAppear {
-            // Open the first time, and one tap away after that.
-            if !introSeen {
-                showsIntro = true
-                introSeen = true
-            }
             // Localized default name; only once, so a name the user cleared stays cleared.
             if !didSeedLabel {
                 didSeedLabel = true
@@ -192,25 +186,6 @@ private struct WatchSessionContent: View {
         watch.startSession(label: labelText, durationMinutes: durationMinutes, strings: s)
         // At once, without waiting for the view model to pass it on: a link needs a running watch.
         family.follow(watch.activeSession)
-    }
-
-    private func introSection(strings s: AppStrings) -> some View {
-        Section {
-            DisclosureGroup(isExpanded: $showsIntro) {
-                ForEach(s.watchIntro(graceMinutes: FamilyWatchSharing.graceMinutes), id: \.self) { text in
-                    Text(text)
-                        .font(GS.Font.subhead)
-                        .foregroundColor(GS.Color.text2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            } label: {
-                Label(s.watchIntroTitle, systemImage: "questionmark.circle")
-                    .font(GS.Font.body)
-                    .foregroundColor(GS.Color.text)
-                    .frame(minHeight: GS.Size.tapMin)
-            }
-            .listRowBackground(GS.Color.surface)
-        }
     }
 
     private func nameField(strings s: AppStrings) -> some View {

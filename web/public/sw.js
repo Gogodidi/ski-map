@@ -1,7 +1,7 @@
 // Offline support for the single-resort build. The page fills the cache (see src/core/offline.ts);
 // this worker only answers from it.
 const CACHE = 'ski3d-offline-v1';
-const STATIC = /^\/(assets|packs|pistes|resorts|brand)\//;
+const STATIC = /^\/(assets|packs|pistes|resorts|brand|help)\//;
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));

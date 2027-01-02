@@ -994,7 +994,7 @@ fun SkiResortApp(
                     onDisbandTeam = { teamViewModel.disbandTeam(context) },
                     onMessage = teamViewModel::showMessage,
                     modifier = formMod,
-                    meetups = { MeetupCard(meetupState, teamUiState, meetupStrings, meetupActions) },
+                    meetups = { MeetupCard(meetupState, teamUiState, meetupStrings, strings.localeCode, meetupActions) },
                 ) else TeamScreen(
                     uiState = teamUiState,
                     userLocation = liveLoc,

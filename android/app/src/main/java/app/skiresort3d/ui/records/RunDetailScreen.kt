@@ -48,6 +48,7 @@ import app.skiresort3d.data.model.UnitSystem
 import app.skiresort3d.data.tracking.RideAnalysis
 import app.skiresort3d.data.tracking.RideLeg
 import app.skiresort3d.data.tracking.RunTurns
+import app.skiresort3d.ui.help.HelpButton
 import app.skiresort3d.ui.i18n.AppStrings
 import app.skiresort3d.ui.i18n.RideStrings
 import app.skiresort3d.ui.theme.AlpineBlue
@@ -101,12 +102,13 @@ fun RunDetailScreen(
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     RunBadge(run, size = 40)
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(runPlace(run, rides), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = AlpineInk)
                         Text("${clockTime(run.startTimeMs)}–${clockTime(run.endTimeMs)}", fontSize = 13.sp, color = AlpineMuted)
                         val marks = runMarks(run, analysis, rides)
                         if (marks.isNotEmpty()) MarkRow(marks)
                     }
+                    HelpButton("run", strings.localeCode)
                 }
                 Button(
                     onClick = onReplay,
