@@ -176,6 +176,7 @@ fun SettingsSheet(
             GarminSettings(
                 state = garmin,
                 strings = garminStringsFor(settings.resolvedLocaleCode()),
+                localeCode = settings.resolvedLocaleCode(),
                 onConnect = onConnectGarmin,
                 onSync = onSyncGarmin,
                 onDisconnect = onDisconnectGarmin,

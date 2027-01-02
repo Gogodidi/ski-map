@@ -3,6 +3,7 @@ package app.skiresort3d.ui.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
@@ -33,6 +34,7 @@ import app.skiresort3d.data.garmin.GarminResult
 import app.skiresort3d.data.garmin.GarminState
 import app.skiresort3d.ui.common.doneKeyboardActions
 import app.skiresort3d.ui.common.keyboardField
+import app.skiresort3d.ui.help.HelpButton
 import app.skiresort3d.ui.theme.AlpineInk
 import app.skiresort3d.ui.theme.AlpineMuted
 import java.text.DateFormat
@@ -43,6 +45,7 @@ import java.util.Date
 fun GarminSettings(
     state: GarminState,
     strings: GarminStrings,
+    localeCode: String,
     onConnect: (String) -> Unit,
     onSync: () -> Unit,
     onDisconnect: () -> Unit,
@@ -53,10 +56,11 @@ fun GarminSettings(
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(strings.title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = AlpineInk, modifier = Modifier.weight(1f))
+            Text(strings.title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = AlpineInk)
+            HelpButton("garmin", localeCode)
+            Spacer(Modifier.weight(1f))
             TextButton(onClick = { open = !open }) {
                 Text(
                     when {

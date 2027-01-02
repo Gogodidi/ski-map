@@ -45,7 +45,10 @@ struct SettingsView: View {
                         GarminRow(garmin: viewModel.garmin, strings: s)
                     }
                 } header: {
-                    SettingsSectionHeader(title: s.garminSection)
+                    HStack(spacing: 0) {
+                        SettingsSectionHeader(title: s.garminSection)
+                        HelpButton(topic: "garmin", strings: s, compact: false)
+                    }
                 }
                 .listRowBackground(GS.Color.surface)
 

@@ -80,11 +80,16 @@ private final class FakeImporter: GarminImporting, @unchecked Sendable {
     }
 }
 
+/// The simulator's Keychain keeps nothing for an app that is not signed, as in the checks on GitHub.
+private final class MemoryKey: GarminKeyStorage {
+    var data: Data?
+}
+
 @MainActor
 final class GarminTests: XCTestCase {
     private let api = FakeGarmin()
     private let importer = FakeImporter()
-    private let keychain = KeychainItem(service: "com.ericlin.skimap.tests.garmin", account: UUID().uuidString)
+    private let keychain = MemoryKey()
     private let defaults = UserDefaults(suiteName: "garmin-\(UUID().uuidString)")!
 
     private func connect() -> GarminConnect {

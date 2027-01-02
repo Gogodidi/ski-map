@@ -1345,6 +1345,51 @@
     ]
    },
    "art": "ski-plan"
+  },
+  "garmin": {
+   "zh-TW": {
+    "title": "Garmin 手錶",
+    "what": "用 Garmin 手錶記錄的滑雪日，會自動出現在「紀錄」裡，滑雪時不用拿出手機。",
+    "how": [
+     "在 Garmin Connect 網頁建立個人 API 金鑰，貼到 Ski Map。只要做一次。",
+     "滑雪時在手錶開始滑雪或單板活動，結束後儲存，並同步到 Garmin Connect。",
+     "打開 Ski Map，那天的趟數、落差、速度和路線重播就會出現。"
+    ],
+    "know": [
+     "金鑰會到期。到期後這裡會顯示需要新的金鑰，重新建立再貼上就好。",
+     "同一段時間手機也有記錄時，只留手機的那份。",
+     "隊友看得到的位置來自手機。只用手錶記錄時，不會分享你的位置。"
+    ]
+   },
+   "ja": {
+    "title": "Garminウォッチ",
+    "what": "Garminウォッチで記録したスキーの日が、自動で「記録」に入ります。滑るときにスマホを出す必要はありません。",
+    "how": [
+     "Garmin Connectのページで個人用APIキーを作り、Ski Mapに貼り付けます。最初の1回だけです。",
+     "滑るときはウォッチでスキーかスノーボードのアクティビティを始め、終わったら保存してGarmin Connectに同期します。",
+     "Ski Mapを開くと、その日の本数、標高差、速度、ルート再生が表示されます。"
+    ],
+    "know": [
+     "キーには期限があります。切れるとここに表示されるので、新しく作って貼り付けてください。",
+     "同じ時間にスマホでも記録していた場合は、スマホの記録だけを残します。",
+     "仲間に見える位置はスマホから送られます。ウォッチだけで記録しているときは共有されません。"
+    ]
+   },
+   "en": {
+    "title": "Garmin watch",
+    "what": "Ski days recorded on your Garmin watch show up in your records by themselves. Your phone can stay in your pocket.",
+    "how": [
+     "Create a personal API key on the Garmin Connect website and paste it into Ski Map. You do this once.",
+     "Start a ski or snowboard activity on the watch. Save it when you finish, and sync to Garmin Connect.",
+     "Open Ski Map to see that day's runs, drop, speed and replay."
+    ],
+    "know": [
+     "Keys run out. When yours does, it says so here. Create a new one and paste it.",
+     "If the phone recorded the same time, only the phone's recording is kept.",
+     "Teammates see the position of your phone. Recording only on the watch does not share where you are."
+    ]
+   },
+   "art": "day"
   }
  }
 }

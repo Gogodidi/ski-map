@@ -162,6 +162,12 @@ struct GarminImporter: GarminImporting {
     }
 }
 
+protocol GarminKeyStorage {
+    var data: Data? { get nonmutating set }
+}
+
+extension KeychainItem: GarminKeyStorage {}
+
 /// Brings the ski days that a Garmin watch recorded into the records, by way of the person's own Garmin Connect account.
 @MainActor
 final class GarminConnect: ObservableObject {
@@ -186,7 +192,7 @@ final class GarminConnect: ObservableObject {
     private let api: GarminApi
     private let importer: GarminImporting
     private let defaults: UserDefaults
-    private let keychain: KeychainItem
+    private let keychain: GarminKeyStorage
     private let now: () -> Date
     private var token: String?
     private var lastTry: Date?
@@ -195,7 +201,7 @@ final class GarminConnect: ObservableObject {
         api: GarminApi = GarminApiClient(),
         importer: GarminImporting,
         defaults: UserDefaults = .standard,
-        keychain: KeychainItem = KeychainItem(service: "com.ericlin.skimap.garmin", account: "key"),
+        keychain: GarminKeyStorage = KeychainItem(service: "com.ericlin.skimap.garmin", account: "key"),
         now: @escaping () -> Date = Date.init
     ) {
         self.api = api
@@ -227,6 +233,7 @@ final class GarminConnect: ObservableObject {
             guard key.allSatisfy({ $0.isASCII && !$0.isWhitespace }) else { throw GarminProblem.badKey }
             token = try await api.token(key: key)
             keychain.data = Data(key.utf8)
+            guard keychain.data != nil else { throw GarminProblem.unexpected }
             defaults.set(true, forKey: "garmin.v1.connected")
             isConnected = true
             isSyncing = false
