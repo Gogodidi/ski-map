@@ -136,6 +136,8 @@ fun TripsTab(
     var inviting by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf(false) }
 
+    LaunchedEffect(Unit) { viewModel.takeOverMapStays() }
+
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
