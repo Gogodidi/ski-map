@@ -11,6 +11,20 @@ const YMD = String.raw`(?<y>20\d\d)[./年-](?<m>\d{1,2})[./月-](?<d>\d{1,2})日
 const HM = String.raw`(?<h>\d{1,2})[:時](?<min>\d\d)?`;
 const after = (words, gap = '[^\\d]{0,20}') => new RegExp(`${words}${gap}${YMD}(?:[^\\d]{1,6}${HM})?`);
 
+const SHIGA = 'https://www.shigakogen-ski.or.jp/lift/index.php';
+/** One page for all 18 ski areas of Shiga Kogen; two maps of the app share it. */
+const SHIGA_LIFTS = {
+  row: /class="live-no">[^<]*<\/span>(?<name>[^<]*)<.*?class="lift-jo">(?<state>[^<]*)</gs,
+  // △ stands for waiting for the weather, getting ready and lifts without fixed days
+  words: { standby: 'soon' },
+  date: /最終更新:(?<y>\d{4})\/(?<m>\d\d)\/(?<d>\d\d)/,
+};
+const shigaSnow = (...areas) => ({
+  url: SHIGA,
+  date: SHIGA_LIFTS.date,
+  places: areas.map((name) => ({ name, at: new RegExp(`${name}スキー場 [A-Z -]+ 最終更新:\\S+ 天気.{0,60}?積雪 ?snowfall (?<total>\\d+)cm`) })),
+});
+
 const HAKUBA = 'https://www.hakubavalley.com/weather/detail_';
 /** One site has the same page for each of the ten resorts of Hakuba. It lists lifts, not runs. */
 const hakuba = (slug, name, resorts, place, alias = {}) => ({
@@ -935,6 +949,81 @@ export const SITES = {
       url: 'https://www.kawaba.co.jp/gelande/',
       date: after('更新時間', ' '),
       places: [{ name: '川場', at: /積雪 (?<total>\d+) CM/ }],
+    },
+  },
+
+  shiga: {
+    name: '志賀高原',
+    url: SHIGA,
+    resorts: ['shiga-kogen'],
+    lifts: {
+      ...SHIGA_LIFTS,
+      part: [/サンバレースキー場\s*<span/, /熊の湯スキー場\s*<span/],
+      alias: {
+        '東館山ゴンドラ': '東館山ゴンドラリフト',
+        'ブナ平ゴンドラ': 'ブナ平ゴンドラリフト',
+        '西館山第2トリプル': '西館第2トリプル',
+        '焼額山第1ゴンドラ': '焼額山第1ゴンドラリフト',
+        '焼額山第2ゴンドラ': '第2ゴンドラリフト',
+        '焼額山第2高速': '第2高速リフト',
+        '焼額山第3高速': '第3高速リフト',
+        '焼額山第4ロマンス': '第4ロマンスリフト',
+        '奥志賀高原ゴンドラ': '奥志賀ゴンドラ',
+        '奥志賀高原第1ペア': '第1ペア',
+        '奥志賀高原第2高速ペア': '第2高速ペア',
+        '奥志賀高原第3高速ペア': '第3高速ペア',
+        '奥志賀高原第4ペア': '第４ペア',
+      },
+    },
+    snow: shigaSnow('一の瀬ファミリー', '焼額山', '奥志賀高原', '高天ヶ原マンモス', '丸池'),
+  },
+
+  'shiga-yokoteyama': {
+    name: '志賀高原 横手山・熊の湯',
+    url: SHIGA,
+    resorts: ['shiga-yokoteyama'],
+    lifts: {
+      ...SHIGA_LIFTS,
+      part: [/熊の湯スキー場\s*<span/],
+      alias: {
+        // The map has one name for both lines: with one of them closed it shows as partly open
+        '横手山第1スカイA線': '横手山第1スカイリフトA,B線',
+        '横手山第1スカイB線': '横手山第1スカイリフトA,B線',
+        '横手山第2スカイ': '横手山第2スカイリフト',
+        '横手山第3スカイ': '横手山第3スカイリフト',
+        '渋峠第1ロマンス': '渋峠第1ロマンスリフト',
+        '熊の湯第2ペアA線': '熊の湯第2ペアA',
+        '熊の湯第2ペアB線': '熊の湯第2ペアB',
+      },
+    },
+    snow: shigaSnow('熊の湯', '横手山', '渋峠'),
+  },
+
+  iwappara: {
+    name: '岩原スキー場',
+    url: 'https://www.iwa-ppara.com/gelandecond/',
+    resorts: ['iwappara'],
+    // A new post every evening for the next day
+    follow(html, day) {
+      for (const [, link, title] of html.matchAll(/<a href="(https:\/\/iwa-ppara\.com\/gelandecond\/[^"]+)"[^>]*>.*?<h2[^>]*>(.*?)<\/h2>/gs)) {
+        const [, y, m, d] = /(\d{4})年\s*(\d{1,2})月\s*(\d{1,2})日の営業/.exec(title) ?? [];
+        if (y && day === `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`) return link;
+      }
+      return null;
+    },
+    lifts: {
+      part: [/リフト運行状況/, /アトラクション/],
+      // Hours, or 運休 in their place
+      read(html, { withoutTags }) {
+        return [...html.matchAll(/<td>(.*?)<\/td>\s*<td[^>]*>(.*?)<\/td>/gs)].map((m) => {
+          const hours = withoutTags(m[2]);
+          return { name: withoutTags(m[1]), state: /\d:\d\d/.test(hours) ? 'open' : hours, hours, note: '' };
+        });
+      },
+    },
+    snow: {
+      url: 'https://www.iwa-ppara.com/gelandecond/',
+      places: [{ name: '岩原', at: /積雪 気温 (?<total>\d+) ?cm/ }],
     },
   },
 };

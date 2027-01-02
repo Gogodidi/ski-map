@@ -47,6 +47,9 @@ const SITES: Record<string, [name: string, url: string]> = {
   marunuma: ['丸沼高原スキー場', 'https://www.marunuma.jp/winter/status/'],
   teine: ['サッポロテイネ', 'https://sapporo-teine.com/snow/gelande-report'],
   kawaba: ['川場スキー場', 'https://www.kawaba.co.jp/gelande/'],
+  shiga: ['志賀高原', 'https://www.shigakogen-ski.or.jp/lift/index.php'],
+  'shiga-yokoteyama': ['志賀高原 横手山・熊の湯', 'https://www.shigakogen-ski.or.jp/lift/index.php'],
+  iwappara: ['岩原スキー場', 'https://www.iwa-ppara.com/gelandecond/'],
 };
 
 const sites = (...ids: string[]): OfficialStatusPage[] => ids.map((id) => ({ id, name: SITES[id][0], url: SITES[id][1] }));
@@ -89,6 +92,9 @@ export const JAPAN_PAGES: Record<string, OfficialStatusPage[]> = {
   'marunuma-kogen': sites('marunuma'),
   'sapporo-teine': sites('teine'),
   kawaba: sites('kawaba'),
+  'shiga-kogen': sites('shiga'),
+  'shiga-yokoteyama': sites('shiga-yokoteyama'),
+  iwappara: sites('iwappara'),
 };
 
 const PRINCE = 'https://www.princehotels.co.jp/ski';
@@ -104,9 +110,6 @@ export const LINK_ONLY_PAGES: Record<string, OfficialStatusPage[]> = {
   'karuizawa-prince': [link('karuizawa', '軽井沢プリンスホテルスキー場', `${PRINCE}/karuizawa/winter/`)],
   shizukuishi: [link('shizukuishi', '雫石スキー場', `${PRINCE}/shizukuishi/winter/`)],
   'muikamachi-hakkaisan': [link('hakkaisan', '六日町八海山スキー場', `${PRINCE}/hakkaisan/winter/`)],
-  'shiga-kogen': [link('shiga', '志賀高原', 'https://shigakogen-ski.or.jp/lift/')],
-  'shiga-yokoteyama': [link('shiga', '志賀高原', 'https://shigakogen-ski.or.jp/lift/')],
-  iwappara: [link('iwappara', '岩原スキー場', 'https://www.iwa-ppara.com/gelandecond/')],
   'naspa-ski-garden': [link('naspa', 'NASPAスキーガーデン', 'https://www.naspa.co.jp/ski/')],
   'geto-kogen': [link('geto', '夏油高原スキー場', 'https://www.getokogen.com/')],
   'aomori-spring': [link('aomori', '青森スプリング・スキーリゾート', 'https://www.aomorispring.com/ski')],

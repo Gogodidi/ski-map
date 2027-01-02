@@ -189,7 +189,18 @@ function source(id, site) {
       const pages = new Map();
       // One page often has everything: ask for it once
       const page = (address) => {
-        if (!pages.has(address)) pages.set(address, download(address).then(({ text }) => withoutCode(text)));
+        if (!pages.has(address)) {
+          const get = (at) => download(at).then(({ text }) => withoutCode(text));
+          pages.set(
+            address,
+            get(address).then((html) => {
+              if (!site.follow) return html;
+              const today = site.follow(html, new Date(now + AHEAD_MS).toISOString().slice(0, 10));
+              if (!today) throw new Error('nothing for today');
+              return get(today);
+            }),
+          );
+        }
         return pages.get(address);
       };
       const lists = [
