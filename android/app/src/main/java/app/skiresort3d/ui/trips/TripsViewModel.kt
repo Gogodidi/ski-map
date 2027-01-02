@@ -2,6 +2,9 @@ package app.skiresort3d.ui.trips
 
 import android.app.Application
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.skiresort3d.BuildConfig
@@ -50,6 +53,18 @@ sealed interface TripMessage {
 }
 
 data class TripInvitation(val code: String, val invite: TripInvite)
+
+/** A day being edited. It outlives the dialog, which closes while the person chooses on the map where to stay. */
+data class DayDraft(
+    val tripId: String,
+    val date: LocalDate,
+    /** What was there when the person began: the service turns the change away if it is newer by then. */
+    val before: TripDay,
+    val note: String = before.note,
+    val route: TripRoute? = before.route,
+    /** Where I stay only that night. null is the usual place. */
+    val night: TripPlace? = null,
+)
 
 class TripsViewModel(application: Application) : AndroidViewModel(application) {
     private val team = TeamBackendFactory.create(application)
@@ -135,9 +150,18 @@ class TripsViewModel(application: Application) : AndroidViewModel(application) {
 
     fun change(id: String, name: String, trip: TripSnapshot.Trip) = run { store.change(id, name, trip) }
 
-    fun saveDay(id: String, date: String, day: TripDay, onDone: () -> Unit) = run {
-        store.saveDay(id, date, day)
-        onDone()
+    /** Compose state and not a flow: a text field loses letters when its text comes back late. */
+    var dayDraft by mutableStateOf<DayDraft?>(null)
+        private set
+
+    fun editDay(draft: DayDraft?) {
+        dayDraft = draft
+    }
+
+    fun saveDay(draft: DayDraft) = run {
+        val date = draft.date.toString()
+        store.saveDay(draft.tripId, date, draft.before, draft.before.copy(note = draft.note.trim(), route = draft.route), draft.night)
+        dayDraft = null
     }
 
     fun saveLodging(id: String, place: TripPlace?, date: String?) = run { store.saveLodging(id, place, date) }
@@ -246,7 +270,14 @@ class TripsViewModel(application: Application) : AndroidViewModel(application) {
     fun lodgingPicked(pick: LodgingPick, json: String) {
         // Without a trip the map has already saved it as this phone's own stay.
         val tripId = pick.tripId ?: return
-        parsePlace(json)?.let { saveLodging(tripId, it, pick.date) }
+        val place = parsePlace(json) ?: return
+        val draft = dayDraft
+        if (draft != null && draft.tripId == tripId && draft.date.toString() == pick.date) {
+            // Saved or dropped with the rest of that day.
+            dayDraft = draft.copy(night = place)
+        } else {
+            saveLodging(tripId, place, pick.date)
+        }
     }
 
     private suspend fun loadPhotos() {

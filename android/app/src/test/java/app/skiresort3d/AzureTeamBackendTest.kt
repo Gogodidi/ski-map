@@ -37,6 +37,7 @@ class AzureTeamBackendTest {
         override var positionSent = false
         override var sharesWhileRecording = true
         override var sosUntilMs = 0L
+        override var toldCalls = emptyMap<String, Long>()
         override var rope: TeamRope? = null
     }
 
@@ -48,6 +49,7 @@ class AzureTeamBackendTest {
         var mySos = false
         var boSos = false
         var boSaidAt = 0L
+        var boSosAt = 0L
         var stops = 3
         var boPhoto = "v1"
         var refuseProfile = false
@@ -66,7 +68,7 @@ class AzureTeamBackendTest {
             team = TeamSnapshot.Team("TEAM22", "ABC234", "Crew", "ann", rope = "00ff"),
             members = listOf(
                 TeamSnapshot.Member("ann", "Ann", "#0284c7", "🦊", "", mine, slot = 0, sos = mySos),
-                TeamSnapshot.Member("bo", "Bo", "#7c3aed", "", boPhoto, bo, slot = 1, sos = boSos, saidAt = boSaidAt),
+                TeamSnapshot.Member("bo", "Bo", "#7c3aed", "", boPhoto, bo, slot = 1, sos = boSos, sosAt = boSosAt, saidAt = boSaidAt),
             ),
         )
 
@@ -335,8 +337,13 @@ class AzureTeamBackendTest {
         b.syncOnce()
         assertEquals(SosDelivery.DELIVERED, b.sosDelivery.value)
         b.setSos(false)
+        api.fail = TeamProblem.OFFLINE
+        b.syncOnce()
+        assertEquals(SosDelivery.ENDING, b.sosDelivery.value)
+        api.fail = null
         b.syncOnce()
         assertEquals("delete", api.calls[api.calls.size - 2])
+        assertEquals(SosDelivery.ENDED, b.sosDelivery.value)
     }
 
     @Test
@@ -376,6 +383,60 @@ class AzureTeamBackendTest {
         // Someone this phone has not heard of yet.
         b.setNearby(mapOf(9 to NearbyReport(now, isSos = true, null)))
         assertEquals("#9", calls.last())
+    }
+
+    @Test
+    fun eachCallForHelpIsToldOnceAlsoWhenTheAppWasClosedInBetween() = runTest {
+        val said = mutableListOf<String>()
+        fun start() = backend().also { b ->
+            b.onTeammateSos = { said += "SOS ${it.displayName}" }
+            b.onTeammateSosEnded = { said += "over ${it.displayName}" }
+        }
+        start().createTeam("Crew")
+        api.boSos = true
+        api.boSosAt = 5
+        start().syncOnce()
+        start().apply { syncOnce(); syncOnce() }
+        assertEquals(listOf("SOS Bo"), said)
+        // It ended and began again while this phone was away.
+        api.boSosAt = 9
+        start().syncOnce()
+        assertEquals(listOf("SOS Bo", "SOS Bo"), said)
+        // Bluetooth alone never says that it is over, and before the service has answered nothing is known.
+        api.boSos = false
+        api.boSosAt = 0
+        val b = start()
+        b.setNearby(emptyMap())
+        api.fail = TeamProblem.OFFLINE
+        b.syncOnce()
+        assertEquals(2, said.size)
+        api.fail = null
+        b.syncOnce()
+        b.syncOnce()
+        start().syncOnce()
+        assertEquals(listOf("SOS Bo", "SOS Bo", "over Bo"), said)
+    }
+
+    @Test
+    fun aPushedCallForHelpIsToldWhenTheServiceCannotBeAsked() = runTest {
+        val said = mutableListOf<String>()
+        backend().createTeam("Crew")
+        val b = backend()
+        b.onTeammateSos = { said += it.displayName }
+        api.fail = TeamProblem.OFFLINE
+        b.syncOnce()
+        b.heardCall("bo", 5)
+        b.heardCall("bo", 5)
+        b.heardCall("ann", 5)
+        assertEquals(listOf("Bo"), said)
+        assertTrue(b.currentTeam.value!!.members.single { it.uid == "bo" }.isSos)
+        api.fail = null
+        api.boSos = true
+        api.boSosAt = 5
+        b.syncOnce()
+        assertEquals(listOf("Bo"), said)
+        b.heardCall("new", 7)
+        assertEquals(listOf("Bo", ""), said)
     }
 
     @Test

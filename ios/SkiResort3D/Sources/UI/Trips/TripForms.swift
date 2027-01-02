@@ -179,7 +179,7 @@ struct TripInvitationView: View {
 
     var body: some View {
         let s = viewModel.strings
-        TripSheetFrame(title: s.tripInviteTitle, action: s.tripJoinBtn, onAction: onJoin) {
+        TripSheetFrame(title: s.tripJoinTrip, action: s.tripJoinBtn, onAction: onJoin) {
             if let trip = invitation.invite.trip {
                 let resort = viewModel.resort(trip.resort)
                 Section {
@@ -266,6 +266,8 @@ struct TripDayForm: View {
     @State private var before: TripDay
     @State private var note: String
     @State private var route: TripRoute?
+    /// Where I stay only that night. nil is the usual place.
+    @State private var night: TripPlace?
 
     init(model: TripsModel, trip: SavedTrip, date: CalendarDay, onLodging: @escaping (LodgingPick) -> Void) {
         self.model = model
@@ -273,9 +275,11 @@ struct TripDayForm: View {
         self.date = date
         self.onLodging = onLodging
         let day = trip.day(date)
-        _before = State(initialValue: day)
-        _note = State(initialValue: day.note)
-        _route = State(initialValue: day.route)
+        let draft = model.draft(trip.id, date)
+        _before = State(initialValue: draft?.before ?? day)
+        _note = State(initialValue: draft?.note ?? day.note)
+        _route = State(initialValue: draft == nil ? day.route : draft?.route)
+        _night = State(initialValue: draft == nil ? trip.me?.stays[date.text] : draft?.night)
     }
 
     var body: some View {
@@ -316,19 +320,22 @@ struct TripDayForm: View {
 
     private func lodgingSection(strings s: AppStrings) -> some View {
         Section(s.tripTonight) {
-            Text(trip.me?.stay(on: date)?.name ?? s.tripNoLodging)
-            Button(s.tripOtherLodgingTonight) { onLodging(LodgingPick(tripId: trip.id, resortId: trip.resortId, date: date)) }
-            if trip.me?.stays[date.text] != nil {
-                Button(s.tripSameLodging) { model.saveLodging(trip.id, place: nil, date: date) }
+            Text((night ?? trip.me?.stay)?.name ?? s.tripNoLodging)
+            Button(s.tripOtherLodgingTonight) {
+                // Choosing closes this form. It comes back with this once the map has closed.
+                model.dayDraft = draft
+                onLodging(LodgingPick(tripId: trip.id, resortId: trip.resortId, date: date))
             }
+            if night != nil { Button(s.tripSameLodging) { night = nil } }
         }
         .disabled(model.isBusy)
     }
 
+    private var draft: TripDayDraft {
+        TripDayDraft(tripId: trip.id, date: date, before: before, note: note, route: route, night: night)
+    }
+
     private func save() {
-        var day = before
-        day.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
-        day.route = route
-        model.saveDay(trip.id, date: date, day: day) { dismiss() }
+        model.saveDay(draft) { dismiss() }
     }
 }

@@ -120,8 +120,8 @@ test('an invitation reaches closed apps, without saying where', async () => {
   assert.equal(ios[0].body.aps.category, 'meetup_invite', 'the app puts the answer buttons on it');
   const { headers } = ios[0];
   assert.deepEqual([headers['apns-topic'], headers['apns-push-type'], headers['apns-priority'], headers['apns-collapse-id']], ['app.test', 'alert', '10', ID(1)]);
-  assert.equal(Number(headers['apns-expiration']), now / 1000 + 5 * 3600);
-  assert.deepEqual(fcm, [{ token: `android:${'c'.repeat(40)}`, data: { type: 'team_sync' }, android: { priority: 'HIGH', ttl: '18000s' } }]);
+  assert.equal(Number(headers['apns-expiration']), now / 1000 + 3 * 3600);
+  assert.deepEqual(fcm, [{ token: `android:${'c'.repeat(40)}`, data: { type: 'team_sync' }, android: { priority: 'HIGH', ttl: '10800s' } }]);
   assert.ok(!JSON.stringify([fcm, ios]).includes('Transarc'));
   assert.ok(!made.text.includes(PHONE('b')), 'a phone\'s address is never shown to others');
 
@@ -149,6 +149,51 @@ test('answers, changes and cancelling reach those they concern', async () => {
   await call('POST', `${url}/answer`, c.token, { rev: 2, answer: 'no' });
   await call('DELETE', url, a.token);
   assert.equal(fcm.length, 1, 'who said no is left alone');
+});
+
+test('a call for help reaches closed apps, once when it begins and once when it ends', async () => {
+  const { path, people: [a, b, , d] } = await team();
+  const sync = (p, body) => call('POST', `${path}/sync`, p.token, { share: 0, ...body });
+  await sync(a, { sos: false });
+  await sync(a, {});
+  assert.equal(ios.length + fcm.length, 0);
+  const first = await sync(a, { sos: true });
+  const { sosAt } = first.json.members.find((m) => m.id === a.me);
+  assert.equal(sosAt, now);
+  assert.deepEqual(ios.map((m) => m.body), [{
+    aps: {
+      alert: { title: 'SOS from 小安', body: '10/02, 09:00. Open Ski Map to see where. Call or go to them, and call rescue if needed.' },
+      sound: 'default',
+      'content-available': 1,
+    },
+    type: 'team_sync', sos: a.me, call: String(now),
+  }], 'the caller hears nothing');
+  assert.deepEqual([ios[0].headers['apns-collapse-id'], Number(ios[0].headers['apns-expiration'])], [`sos-${a.me}`, now / 1000 + 24 * 3600]);
+  assert.deepEqual(fcm.map((m) => m.data), [{ type: 'team_sync', sos: a.me, call: String(now) }]);
+  assert.ok(!JSON.stringify(fcm).includes('小安'));
+  // Repeated with every sync, with or without a position.
+  await sync(a, { sos: true, location: { lat: 45.5, lon: 6.8, ageMs: 0 } });
+  await Promise.all([sync(a, { sos: true }), sync(a, { sos: true })]);
+  assert.equal(ios.length + fcm.length, 2);
+  assert.equal((await sync(d, {})).json.members.find((m) => m.id === a.me).sosAt, now, 'it is still the same call');
+
+  // Ended by switching sharing off, as the apps do, and said only once.
+  await call('DELETE', `${path}/me/location`, a.token);
+  await call('DELETE', `${path}/me/location`, a.token);
+  assert.deepEqual([ios.length, fcm.length, ios[1].body.aps.alert.title, fcm[1].data.call], [2, 2, '小安 ended the SOS', `${now}-end`]);
+  // A call while the recording goes on ends with a sync.
+  await call('POST', `${path}/sync`, b.token, { share: 0, sos: true });
+  await call('POST', `${path}/sync`, b.token, { share: 0, sos: false });
+  assert.deepEqual(ios.slice(2).map((m) => m.body.aps.alert.title), ['Bea 發出 SOS', 'Bea 取消了 SOS']);
+});
+
+test('a call for help that does not get through is tried once more', async () => {
+  const { path, people: [a] } = await team();
+  let tries = 0;
+  apnsAnswer = () => ((tries += 1) === 1 ? [503, { reason: 'ServiceUnavailable' }] : [200]);
+  fcmAnswer = () => Response.json({ error: { status: 'UNAVAILABLE' } }, { status: 503 });
+  assert.equal((await call('POST', `${path}/sync`, a.token, { share: 0, sos: true })).status, 200);
+  assert.deepEqual([tries, fcm.length], [2, 2]);
 });
 
 test('a phone that is gone is forgotten; other failures change nothing', async () => {

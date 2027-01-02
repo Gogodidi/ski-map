@@ -43,6 +43,8 @@ struct TeamMember: Identifiable, Equatable {
     var slot: Int?
     /// The member calls the team for help.
     var isSos = false
+    /// When that call began, as the service numbers it. nil when only Bluetooth has said so.
+    var sosAt: Int64?
 }
 
 struct TeamRoom: Equatable {
@@ -95,6 +97,9 @@ enum SosDelivery: Equatable {
     case sending
     case withoutPosition
     case delivered
+    /// Taken back here, but the service may not know it yet.
+    case ending
+    case ended
 }
 
 /// A place where a member of a ski trip stays. `mine` marks the one of the person with this phone.

@@ -397,7 +397,7 @@ private struct TeamSharingCard: View {
     private func memberRow(_ member: TeamMember, now: Date, strings s: AppStrings) -> some View {
         let isMe = member.id == backend.myId
         let name = isMe ? s.teamYou(member.name) : member.name
-        let detail = (member.isSos ? "SOS · " : "") + memberDetail(member, isMe: isMe, now: now, strings: s)
+        let detail = memberDetail(member, isMe: isMe, now: now, strings: s)
         let spokenName = member.isLeader ? name + s.t("，", "、", ", ") + s.teamLeaderTag : name
 
         return HStack(spacing: GS.Space.s12) {
@@ -460,10 +460,16 @@ private struct TeamSharingCard: View {
     }
 
     private func memberDetail(_ member: TeamMember, isMe: Bool, now: Date, strings s: AppStrings) -> String {
-        guard let position = member.position else { return isMe && backend.isSharing ? s.teamLocating : s.teamNotSharing }
+        let called = ["SOS", member.sosAt.map { s.teamSosSentAt(MeetupTime.clock(Date(timeIntervalSince1970: Double($0) / 1000))) }]
+        let sos = member.isSos ? called.compactMap { $0 }.joined(separator: " · ") + " · " : ""
+        guard let position = member.position else {
+            if member.isSos { return sos + s.teamNoPositionYet }
+            return isMe && backend.isSharing ? s.teamLocating : s.teamNotSharing
+        }
         let minutes = Int((now.timeIntervalSince1970 * 1000 - Double(position.updatedAtMs)) / 60_000)
         let time = minutes < 2 ? s.teamPositionNow : s.teamPositionMinutesAgo(minutes)
-        let age = position.isNearby ? time + " · " + s.teamPositionNearby : time
+        let shown = member.isSos ? sos + s.teamPositionFrom(time) : time
+        let age = position.isNearby ? shown + " · " + s.teamPositionNearby : shown
         guard !isMe, let mine = viewModel.locationManager.userLocation else { return age }
         let meters = GeoUtils.haversineDistanceMeters(lat1: mine.lat, lon1: mine.lon, lat2: position.lat, lon2: position.lon)
         return age + " · " + UnitFormatter.formatDistance(meters, units: viewModel.settingsStore.settings.unitSystem)

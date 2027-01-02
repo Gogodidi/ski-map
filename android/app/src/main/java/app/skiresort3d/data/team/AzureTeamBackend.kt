@@ -47,6 +47,9 @@ class AzureTeamBackend(
     /** A teammate started to call for help. */
     @Volatile var onTeammateSos: ((TeamMember) -> Unit)? = null
 
+    /** The service says that a teammate's call for help has ended. */
+    @Volatile var onTeammateSosEnded: ((TeamMember) -> Unit)? = null
+
     /** Held for the short changes of what is shared and shown, never while waiting for the service. */
     private val lock = Any()
     private var reported: List<TeamMember> = emptyList()
@@ -55,7 +58,9 @@ class AzureTeamBackend(
     /** When each member last shared, called or stopped, as far as the service knows. On this phone's clock. */
     private var saidAtMs: Map<String, Long> = emptyMap()
     private var nearby: Map<Int, NearbyReport> = emptyMap()
-    private var callingForHelp: Set<String> = emptySet()
+
+    /** Who calls for help, and when each call began. 0 while only Bluetooth has said so. */
+    private var callingForHelp: Map<String, Long> = storage.toldCalls
 
     /** null until the service has answered once since the app started. */
     private var shareNumber: Int? = null
@@ -288,7 +293,7 @@ class AzureTeamBackend(
     override fun setSos(on: Boolean) {
         if (on && membership == null || _sos.value == on) return
         storage.sosUntilMs = if (on) clock() + SHARING_HOURS * 3_600_000L else 0L
-        _sosDelivery.value = SosDelivery.SENDING
+        _sosDelivery.value = if (on) SosDelivery.SENDING else SosDelivery.ENDING
         _sos.value = on
         updateSharing()
         publishMembers()
@@ -346,7 +351,7 @@ class AzureTeamBackend(
     }
 
     private fun publishMembers() {
-        val new = synchronized(lock) {
+        val (new, ended) = synchronized(lock) {
             val me = membership?.memberId ?: return
             val oldest = clock() - NEARBY_AGE_MS
             val byId = reportedLocations.associateBy { it.uid }
@@ -376,7 +381,7 @@ class AzureTeamBackend(
                     }
                 }
                 location?.let { locations += it.copy(isSos = sos) }
-                member.copy(isSos = sos)
+                member.copy(isSos = sos, sosAt = if (sos && member.isSos) member.sosAt else 0L)
             }
             _liveLocations.value = locations
             _currentTeam.value = _currentTeam.value?.copy(members = members)
@@ -384,11 +389,32 @@ class AzureTeamBackend(
             val unknown = nearby.filter { (slot, report) -> report.isSos && report.heardAtMs > oldest && reported.none { it.slot == slot } }
                 .map { (slot, _) -> TeamMember("slot-$slot", "#$slot", "", slot = slot, isSos = true) }
             val calling = members.filter { it.isSos && it.uid != me } + unknown
-            val started = calling.filter { it.uid !in callingForHelp }
-            callingForHelp = calling.map { it.uid }.toSet()
-            started
+            val before = callingForHelp
+            val started = calling.filter { it.uid !in before || (it.sosAt > 0L && before.getValue(it.uid) > 0L && it.sosAt != before[it.uid]) }
+            // What was known when the app was closed counts until the service has answered.
+            val kept = if (shareNumber == null) before else emptyMap()
+            callingForHelp = kept + calling.associate { it.uid to it.sosAt }
+            // Only on the service's word. That Bluetooth hears nothing any more does not mean that they are fine.
+            val over = if (shareNumber == null) emptyList() else {
+                reported.filter { !it.isSos && it.uid !in callingForHelp && (before[it.uid] ?: 0L) > 0L }
+            }
+            val told = callingForHelp.filterValues { it > 0L }
+            if (told != storage.toldCalls) storage.toldCalls = told
+            started to over
         }
         new.forEach { onTeammateSos?.invoke(it) }
+        ended.forEach { onTeammateSosEnded?.invoke(it) }
+    }
+
+    /** A push message says that a teammate calls for help, and the service could not be asked about it. */
+    fun heardCall(memberId: String, sosAt: Long) {
+        synchronized(lock) {
+            if (membership == null || memberId == membership?.memberId) return
+            val known = reported.firstOrNull { it.uid == memberId } ?: TeamMember(memberId, "", "")
+            reported = reported.filterNot { it.uid == memberId } + known.copy(isSos = true, sosAt = sosAt)
+            saidAtMs = saidAtMs + (memberId to clock())
+        }
+        publishMembers()
     }
 
     private fun saveRope(snapshot: TeamSnapshot) {
@@ -476,11 +502,13 @@ class AzureTeamBackend(
         snapshot.members.firstOrNull { it.id == snapshot.me }?.let { mine ->
             if (_sos.value && mine.sos) {
                 _sosDelivery.value = if (mine.location == null) SosDelivery.WITHOUT_POSITION else SosDelivery.DELIVERED
+            } else if (!_sos.value && !mine.sos && _sosDelivery.value == SosDelivery.ENDING) {
+                _sosDelivery.value = SosDelivery.ENDED
             }
         }
         synchronized(lock) {
             reported = snapshot.members.map {
-                TeamMember(it.id, it.name, it.color, isCaptain = it.id == captain, slot = it.slot, isSos = it.sos)
+                TeamMember(it.id, it.name, it.color, isCaptain = it.id == captain, slot = it.slot, isSos = it.sos, sosAt = it.sosAt)
             }
             saidAtMs = snapshot.members.associate {
                 // An older service does not say it. Then the position is the last thing known.
@@ -545,7 +573,8 @@ class AzureTeamBackend(
             reportedLocations = emptyList()
             saidAtMs = emptyMap()
             nearby = emptyMap()
-            callingForHelp = emptySet()
+            callingForHelp = emptyMap()
+            storage.toldCalls = emptyMap()
         }
         setPositionSent(false)
         profileChanged = false

@@ -43,7 +43,7 @@ struct ContentView: View {
                 .tag(MainTab.team)
         }
         .modifier(GlassTabTint())
-        .fullScreenCover(item: $viewModel.activeResortSession) { session in
+        .fullScreenCover(item: $viewModel.activeResortSession, onDismiss: viewModel.trips.mapClosed) { session in
             Resort3DView(session: session)
                 .modifier(ActionPresentations(isFront: true))
                 .environmentObject(viewModel)

@@ -39,7 +39,7 @@ function show(code, invite, resorts) {
     on !== 'computer' && el('ol', {}, ...[on === 'iphone' ? t.s1i : t.s1, t.back, t.tap].map((textContent) => el('li', { textContent }))),
   );
   if (open && on === 'iphone') {
-    // An iPhone does not tell whether the app opened. If this page is still in front, it probably did not.
+    // An iPhone does not tell whether the app is there. This page also stays in front while Safari asks whether to open it.
     open.onclick = () => setTimeout(() => {
       if (document.hidden) return;
       title.textContent = t.noApp;

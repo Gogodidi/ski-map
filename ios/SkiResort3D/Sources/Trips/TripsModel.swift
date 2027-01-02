@@ -18,6 +18,18 @@ struct LodgingPick: Equatable {
     var mapOpened = false
 }
 
+/// A day as it was being edited when the person went to the map to choose where to stay.
+struct TripDayDraft: Equatable {
+    let tripId: String
+    let date: CalendarDay
+    /// What was there when the person began.
+    let before: TripDay
+    let note: String
+    let route: TripRoute?
+    /// Where I stay only that night. nil is the usual place.
+    var night: TripPlace?
+}
+
 struct TripInvitation: Identifiable, Equatable {
     let code: String
     let invite: TripInvite
@@ -42,6 +54,11 @@ final class TripsModel: ObservableObject {
 
     /// Recordings on this phone. nil until they are read, so that nothing is taken for a day without skiing.
     private var tracks: [TrackRecord]?
+
+    /// Kept until the day is saved or closed.
+    var dayDraft: TripDayDraft?
+    /// The map has closed, and the day can be edited further.
+    @Published var returnsToDay = false
 
     private let team: LiveTeamBackend
     private let photoApi: TeamApi
@@ -123,9 +140,16 @@ final class TripsModel: ObservableObject {
         run { try await self.store.change(id, name: name, dates: dates) }
     }
 
-    func saveDay(_ id: String, date: CalendarDay, day: TripDay, onDone: @escaping () -> Void) {
+    func saveDay(_ draft: TripDayDraft, onDone: @escaping () -> Void) {
         run {
-            try await self.store.saveDay(id, date: date, day: day)
+            // The night first: it can be sent twice, while the day would then count as changed by someone else.
+            if draft.night != self.store.trip(draft.tripId)?.me?.stays[draft.date.text] {
+                try await self.store.saveLodging(draft.tripId, place: draft.night, date: draft.date)
+            }
+            var day = draft.before
+            day.note = draft.note.trimmingCharacters(in: .whitespacesAndNewlines)
+            day.route = draft.route
+            if day != draft.before { try await self.store.saveDay(draft.tripId, date: draft.date, day: day) }
             onDone()
         }
     }
@@ -186,10 +210,23 @@ final class TripsModel: ObservableObject {
         dates.compactMap { added[AddedDay.key(trip.resortId, $0)] }
     }
 
+    func draft(_ tripId: String, _ date: CalendarDay) -> TripDayDraft? {
+        dayDraft.flatMap { $0.tripId == tripId && $0.date == date ? $0 : nil }
+    }
+
+    func mapClosed() {
+        if dayDraft != nil { returnsToDay = true }
+    }
+
     func lodgingPicked(_ pick: LodgingPick, json: String) {
         // Without a trip the map has already saved it as this phone's own stay.
         guard let id = pick.tripId, let place = TripPlace(json: json) else { return }
-        saveLodging(id, place: place, date: pick.date)
+        if let date = pick.date, draft(id, date) != nil {
+            // Saved or dropped with the rest of that day.
+            dayDraft?.night = place
+        } else {
+            saveLodging(id, place: place, date: pick.date)
+        }
     }
 
     private func gone() {

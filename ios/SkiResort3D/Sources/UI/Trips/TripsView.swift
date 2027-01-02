@@ -28,6 +28,7 @@ struct TripsView: View {
     @State private var sheet: TripSheet?
     /// Runs once the open sheet has closed: two can't be on screen at once.
     @State private var next: (() -> Void)?
+    @State private var dayIsOpen = false
 
     var body: some View {
         NavigationStack(path: $model.path) {
@@ -41,6 +42,17 @@ struct TripsView: View {
                 .environmentObject(viewModel)
         }
         .modifier(TripProblemAlert(model: model, strings: viewModel.strings, isFront: sheet == nil && viewModel.selectedTab == .trips))
+        .onChange(of: sheet) { if case .day = $0 { dayIsOpen = true } }
+        .onChange(of: model.returnsToDay) { _ in returnToDay() }
+        // A message on the page keeps the day from opening until it is read.
+        .onChange(of: model.problem) { _ in returnToDay() }
+        .onChange(of: viewModel.pendingPackPrompt == nil) { closed in
+            guard closed else { return }
+            // The download question came instead of the map. It is still closing.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                if viewModel.activeResortSession == nil { model.mapClosed() }
+            }
+        }
         .onChange(of: model.invitation) { showInvitation($0) }
         .onAppear { showInvitation(model.invitation) }
         .task(id: scenePhase) {
@@ -113,9 +125,19 @@ struct TripsView: View {
 
     private func sheetClosed() {
         if model.invitation != nil, next == nil { model.invitation = nil }
+        // Saved or cancelled, and not on the way to the map.
+        if dayIsOpen, next == nil { model.dayDraft = nil }
+        dayIsOpen = false
         let action = next
         next = nil
         action?()
+    }
+
+    private func returnToDay() {
+        guard model.returnsToDay, model.problem == nil else { return }
+        model.returnsToDay = false
+        guard sheet == nil, model.invitation == nil, let draft = model.dayDraft, model.trip(draft.tripId) != nil else { return }
+        sheet = .day(draft.tripId, draft.date)
     }
 
     private func showInvitation(_ invitation: TripInvitation?) {

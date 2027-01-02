@@ -351,6 +351,47 @@ final class TripStoreTests: XCTestCase {
         XCTAssertTrue(model.trips.isEmpty, "looking does not join")
     }
 
+    func testADayBeingEditedOutlivesTheMap() throws {
+        let team = LiveTeamBackend(api: TeamApiClient(), storage: NoTeamStorage(), runsLoop: false)
+        let model = TripsModel(team: team, api: api, storage: storage)
+        let day = try XCTUnwrap(CalendarDay("2027-02-14")), other = try XCTUnwrap(CalendarDay("2027-02-15"))
+        model.mapClosed()
+        XCTAssertFalse(model.returnsToDay, "nothing was being edited")
+        model.dayDraft = TripDayDraft(tripId: "t", date: day, before: TripDay(rev: 3), note: "Meet 9am", route: nil)
+        model.mapClosed()
+        XCTAssertTrue(model.returnsToDay)
+        XCTAssertEqual(model.draft("t", day)?.note, "Meet 9am")
+        XCTAssertEqual(model.draft("t", day)?.before.rev, 3)
+        XCTAssertNil(model.draft("t", other))
+        XCTAssertNil(model.draft("u", day))
+    }
+
+    func testANightChosenWhileEditingADayIsSavedWithTheDay() async throws {
+        let id = try await store().join(code: "ABC234")
+        let team = LiveTeamBackend(api: TeamApiClient(), storage: NoTeamStorage(), runsLoop: false)
+        let model = TripsModel(team: team, api: api, storage: storage)
+        let pick = LodgingPick(tripId: id, resortId: "paradiski", date: second)
+        let json = #"{"id":"2","name":"Chalet B","lat":45.55,"lon":6.77}"#
+        let before = api.calls.count
+
+        model.dayDraft = TripDayDraft(tripId: id, date: second, before: TripDay(), note: "", route: nil)
+        model.lodgingPicked(pick, json: json)
+        XCTAssertEqual(model.draft(id, second)?.night?.name, "Chalet B")
+        XCTAssertFalse(model.isBusy)
+        XCTAssertEqual(api.calls.count, before, "cancelling must leave nothing behind")
+
+        model.saveDay(try XCTUnwrap(model.dayDraft)) {}
+        while model.isBusy { await Task.yield() }
+        XCTAssertEqual(api.stays["2027-02-14"]?.name, "Chalet B")
+        XCTAssertTrue(api.days.isEmpty, "the day itself was not changed")
+
+        // Back to the usual place, together with a note.
+        model.saveDay(TripDayDraft(tripId: id, date: second, before: TripDay(), note: "Meet 9am ", route: nil)) {}
+        while model.isBusy { await Task.yield() }
+        XCTAssertTrue(api.stays.isEmpty)
+        XCTAssertEqual(api.days["2027-02-14"]?.note, "Meet 9am")
+    }
+
     func testATripBecomesTheTeamWithoutSharingAnything() async throws {
         let id = try await store().join(code: "ABC234")
         let trip = try XCTUnwrap(store().trip(id))
@@ -374,6 +415,7 @@ private final class NoTeamStorage: TeamStorage {
     var mustDeletePosition = false
     var sharesWhileRecording = true
     var sosUntil: Date?
+    var toldCalls: [String: Int64] = [:]
     var rope: TeamRope?
 }
 

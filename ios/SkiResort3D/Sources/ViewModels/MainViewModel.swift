@@ -227,11 +227,6 @@ final class MainViewModel: ObservableObject {
                 self.teamBackend.setNearby(self.bleSafetyRope.reports)
             }
             .store(in: &cancellables)
-        self.teamBackend.onTeammateSos = { [weak self] member in
-            guard let self, let slot = member.slot else { return }
-            self.bleSafetyRope.teammateCallsForHelp(slot: slot, strings: self.strings)
-        }
-
         Publishers.CombineLatest(self.teamBackend.$members, self.teamBackend.$photos)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
@@ -272,6 +267,16 @@ final class MainViewModel: ObservableObject {
             .sink { [weak self] id in
                 self?.meetupFlow.openId = id
                 ForegroundNotifications.shared.openedMeetup = nil
+            }
+            .store(in: &cancellables)
+
+        ForegroundNotifications.shared.$openedTeam
+            .filter { $0 }
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.activeResortSession = nil
+                self?.selectedTab = .team
+                ForegroundNotifications.shared.openedTeam = false
             }
             .store(in: &cancellables)
 

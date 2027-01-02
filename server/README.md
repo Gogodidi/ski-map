@@ -23,7 +23,7 @@ Azure Functions (Flex Consumption, Node) and one Azure Table. No accounts. Push 
 
 Each answer carries `team.rope`, a random key that only members get, and a number (`slot`, 0 to 31) for each member. The apps use them to recognise each other without a signal. The key is not the invite code: every Bluetooth packet contains part of its hash, and from that a 6-character code could be worked out. It changes together with the invite code when someone is removed. Teams from before get a key with their next sync. Packets are not encrypted, so someone within Bluetooth range can read the position in them.
 
-A sync can carry `sos`, with or without a position: that member calls the team for help. Each member has `saidAt`, when they last shared, called or stopped. The apps ignore what Bluetooth heard from them before that.
+A sync can carry `sos`, with or without a position: that member calls the team for help. Each member has `saidAt`, when they last shared, called or stopped. The apps ignore what Bluetooth heard from them before that. `sosAt` is when the present call began, so a phone alerts once for each call. Push messages go to everyone else in the team when a call begins and when it ends, but not with each position. They can fail or be switched off, so the apps never promise that a teammate has seen it.
 
 ## Ski trips
 
@@ -54,7 +54,7 @@ A member picks a place, a time and teammates. Only those people see it; each can
 - **Delivery:** a phone gets invitations with its next `sync`, so right away while it records or shows the team. A push message wakes it when the app is closed. `seen` tells the person who asked which version has reached each phone.
 - **Changes:** only the person who asked can change or cancel. A new time or place raises `rev` and keeps the answers.
 - **Reminders** are set on the phone itself and need no connection.
-- **When it ends:** three hours after the meeting time it is no longer sent, and the hourly clean-up deletes it.
+- **When it ends:** one hour after the meeting time it is no longer sent, and the hourly clean-up deletes it.
 
 | Call (under `/api`) | Does |
 |---|---|
@@ -67,7 +67,7 @@ Every team answer carries `meetups`. Older apps ignore it.
 
 ### Push messages
 
-- **What Google and Apple see:** Android gets only "ask the service", and writes the notification itself. An iPhone notification holds the name of the person and the time, never the place.
+- **What Google and Apple see:** Android gets only "ask the service", and writes the notification itself; for a call for help also the member's random id. An iPhone notification holds the name of the person and the time, never the place.
 - **Keys:** `./set-push-keys.sh <folder>` stores them in the Function's settings. Without them everything else works; `PUT me/push` then answers `push: false`, and the app says that invitations arrive when it is open.
 - **A phone's push address** is kept with its member and deleted with it, never shown to others, and forgotten when Google or Apple say it is gone.
 - Apple's key is for Production, which is what TestFlight and App Store versions use. Builds put on a phone by Xcode get no push.
