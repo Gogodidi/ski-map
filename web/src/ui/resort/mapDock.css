@@ -1227,7 +1227,7 @@
   transition: none;
 }
 
-.is-bare :is(.md-head, .md-tabs, .r3d-filter-row) {
+.is-bare :is(.md-head, .md-tabs, .r3d-filter-row, .r3d-status-links) {
   display: none;
 }
 
