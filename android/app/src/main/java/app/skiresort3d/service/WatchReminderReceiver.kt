@@ -188,7 +188,7 @@ class WatchReminderReceiver : BroadcastReceiver() {
         )
 
         val notif = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(
                 WatchSessionUtils.minutesUntil(session.expectedReturnAtMs, System.currentTimeMillis())
                     .let { if (it > 0) strings.soon(it) else strings.due },
