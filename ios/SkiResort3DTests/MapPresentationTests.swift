@@ -1,4 +1,5 @@
 import SwiftUI
+import WebKit
 import XCTest
 @testable import SkiResort3D
 
@@ -26,7 +27,7 @@ final class MapPresentationTests: XCTestCase {
         let window = UIWindow(windowScene: scene)
         window.rootViewController = UIHostingController(rootView: ContentView().environmentObject(viewModel))
         window.makeKeyAndVisible()
-        defer { window.isHidden = true }
+        defer { close(window) }
 
         try await Task.sleep(nanoseconds: 1_000_000_000)
         if openMap {
@@ -35,6 +36,28 @@ final class MapPresentationTests: XCTestCase {
         }
         trigger(viewModel)
         try await waitForDepth(openMap ? 2 : 1, in: window)
+    }
+
+    /// The 3D maps would keep drawing behind the other tests. On GitHub's Macs, without a graphics card, two of them
+    /// slow WebKit down so much that a test with an empty page waited more than three minutes.
+    private func close(_ window: UIWindow) {
+        var top = window.rootViewController
+        while let screen = top {
+            emptyWebViews(in: screen.view)
+            top = screen.presentedViewController
+        }
+        window.rootViewController?.dismiss(animated: false)
+        window.isHidden = true
+        window.rootViewController = nil
+    }
+
+    private func emptyWebViews(in view: UIView) {
+        if let web = view as? WKWebView {
+            web.navigationDelegate = nil
+            web.stopLoading()
+            web.loadHTMLString("", baseURL: nil)
+        }
+        view.subviews.forEach(emptyWebViews)
     }
 
     private func waitForDepth(_ expected: Int, in window: UIWindow) async throws {
