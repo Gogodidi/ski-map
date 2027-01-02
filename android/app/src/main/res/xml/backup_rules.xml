@@ -5,6 +5,7 @@
     <exclude domain="sharedpref" path="team_v1.xml" />
     <exclude domain="sharedpref" path="team_meetups_v1.xml" />
     <exclude domain="sharedpref" path="trips_v1.xml" />
+    <exclude domain="sharedpref" path="garmin_v1.xml" />
     <exclude domain="sharedpref" path="own_stays.xml" />
     <exclude domain="sharedpref" path="ski_resort_watch_session.xml" />
 </full-backup-content>
