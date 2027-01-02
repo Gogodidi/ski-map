@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Copy one version's notes and art from android/ into the iOS "What's New" resources.
+"""Copy one release's notes and art from android/ into the iOS "What's New" resources.
 
-Usage: python3 scripts/sync_whats_new.py 1.2.0      (needs Pillow)
-Older versions are removed: the app only shows the version it is.
+Usage: python3 scripts/sync_whats_new.py 1.4.0-10      (needs Pillow)
+The argument is version-build. Older releases are removed: the app only shows the one it is.
 """
 import shutil
 import sys
@@ -17,10 +17,10 @@ TARGET = REPO / "ios/SkiResort3D/Resources/WhatsNew"
 def main() -> None:
     if len(sys.argv) != 2:
         sys.exit(__doc__)
-    version = sys.argv[1]
-    notes = REPO / f"android/release-notes/{version}.json"
+    release = sys.argv[1]
+    notes = REPO / f"android/release-notes/{release}.json"
     art = {
-        f"{version}-art{suffix}.jpg": REPO / f"android/release-cards/{version}-art{suffix}.png"
+        f"{release}-art{suffix}.jpg": REPO / f"android/release-cards/{release}-art{suffix}.png"
         for suffix in ("", "-dark")
     }
     missing = [str(p.relative_to(REPO)) for p in (notes, *art.values()) if not p.is_file()]

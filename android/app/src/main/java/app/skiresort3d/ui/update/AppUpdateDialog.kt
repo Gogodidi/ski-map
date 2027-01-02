@@ -103,7 +103,7 @@ fun AppUpdateDialog(
         onDismissRequest = { if (!isBusy) onDismiss() },
         title = {
             Text(
-                text = strings.updateAvailableTitle(remote.versionName),
+                text = strings.updateAvailableTitle(remote.label),
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
                 color = AlpineInk,
@@ -112,7 +112,7 @@ fun AppUpdateDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = strings.updateVersionTransition(currentVersionName, remote.versionName, sizeLabel),
+                    text = strings.updateVersionTransition(currentVersionName, remote.label, sizeLabel),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = AlpineBlue,

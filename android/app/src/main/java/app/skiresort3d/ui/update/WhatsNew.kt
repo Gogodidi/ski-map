@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.skiresort3d.BuildConfig
+import app.skiresort3d.data.repository.versionLabel
 import app.skiresort3d.ui.theme.AlpineBlue
 import app.skiresort3d.ui.theme.AlpineIce
 import app.skiresort3d.ui.theme.AlpineInk
@@ -127,7 +128,7 @@ fun WhatsNewSheet(localeCode: String, onDismiss: () -> Unit) {
                 art?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = frame) }
                     ?: Column(frame) {}
                 Text(
-                    text = "${s.version} ${BuildConfig.VERSION_NAME}",
+                    text = "${s.version} ${versionLabel(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)}",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = AlpineBlue,

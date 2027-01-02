@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { ensureSkiResortBridge, registerBridgeHandlers } from '../../src/core/androidBridge.ts';
 import { getResortShortName } from '../../src/data/resortMetadata.ts';
@@ -54,6 +54,56 @@ const drawer = (sheet: SheetSnap, extra: Partial<Parameters<typeof MapDrawer>[0]
 );
 
 describe('map drawer', () => {
+  it('still opens when the phone breaks off the drag halfway', () => {
+    const onSheet = vi.fn();
+    wrap(drawer('summary', { onSheet }));
+    const head = screen.getByRole('region').querySelector('.md-head') as HTMLElement;
+    head.setPointerCapture = () => {};
+    const at = (clientY: number) => ({ pointerId: 1, clientY });
+    fireEvent.pointerDown(head, at(700));
+    fireEvent.pointerMove(head, at(600));
+    fireEvent.pointerMove(head, at(200));
+    fireEvent.pointerCancel(head, at(0));
+    expect(onSheet).toHaveBeenCalledWith('expand');
+  });
+
+  it('opens fully while typing in a page, so the keyboard does not cover the field', () => {
+    vi.useFakeTimers();
+    const onRest = vi.fn();
+    const page = { id: 'stay', title: 'My stay', content: <input type="search" aria-label="Search" /> };
+    wrap(drawer('summary', { page: page as never, onRest }));
+    const sheet = screen.getByRole('region', { name: 'My stay' });
+    const resting = sheet.style.transform;
+    const rests = onRest.mock.calls.length;
+    expect(resting).not.toBe('translateY(0px)');
+    fireEvent.focus(screen.getByLabelText('Search'));
+    expect(sheet.style.transform).toBe('translateY(0px)');
+    // The map behind must not move for it
+    expect(onRest).toHaveBeenCalledTimes(rests);
+    fireEvent.blur(screen.getByLabelText('Search'));
+    expect(sheet.style.transform).toBe('translateY(0px)');
+    act(() => void vi.advanceTimersByTime(400));
+    expect(sheet.style.transform).toBe(resting);
+    vi.useRealTimers();
+  });
+
+  it('keeps the field above the keyboard on a phone on its side', () => {
+    const page = { id: 'stay', title: 'My stay', content: <input type="search" aria-label="Search" /> };
+    const side = { layout: 'side', sideTop: 68, safeTop: 0, safeBottom: 21, page: page as never } as const;
+    const { unmount } = wrap(drawer('expand', { ...side, containerHeight: 402 }));
+    const card = screen.getByRole('region', { name: 'My stay' });
+    expect(card.style.top).toBe('68px');
+    fireEvent.focus(screen.getByLabelText('Search'));
+    expect(card).toHaveClass('is-bare');
+    expect(card.style.top).toBe('4px');
+    expect(card.style.height).toBe(`${402 - 4 - 21}px`);
+    unmount();
+    // A tablet has the room, so its card stays where it is
+    wrap(drawer('expand', { ...side, containerHeight: 820 }));
+    fireEvent.focus(screen.getByLabelText('Search'));
+    expect(screen.getByRole('region', { name: 'My stay' }).style.top).toBe('68px');
+  });
+
   it('shows the tiles half open and the tabs fully open', () => {
     const { rerender } = wrap(drawer('summary'));
     expect(screen.getByText('tiles')).toBeVisible();

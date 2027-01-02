@@ -34,7 +34,7 @@ class AppUpdateWorker(context: Context, params: WorkerParameters) : CoroutineWor
         val apk = manager.downloadApk(remote) {}.getOrElse { return retryOrWait(it) }
         if (!manager.canRequestPackageInstalls()) {
             state.needsAttentionVersion = remote.versionCode
-            UpdateNotifications.showReady(context, remote.versionName)
+            UpdateNotifications.showReady(context, remote.label)
             return Result.success()
         }
         if (isInUse(context, state)) return Result.retry()
