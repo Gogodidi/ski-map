@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.skiresort3d.data.model.ResortItem
+import app.skiresort3d.data.repository.PackDownloadFailure
 import app.skiresort3d.data.repository.PackDownloadStatus
 import app.skiresort3d.ui.theme.AlpineBlue
 import app.skiresort3d.ui.theme.AlpineMuted
@@ -118,7 +119,7 @@ fun PackDownloadDialog(
 
                     is PackDownloadStatus.Error -> {
                         Text(
-                            text = downloadStatus.message,
+                            text = packFailureText(downloadStatus.reason, localeCode),
                             fontSize = 12.sp,
                             color = Color(0xFFDC2626),
                         )
@@ -163,6 +164,34 @@ fun PackDownloadDialog(
             }
         },
     )
+}
+
+internal fun packFailureText(reason: PackDownloadFailure, localeCode: String): String = when (reason) {
+    PackDownloadFailure.NO_CONNECTION -> when (localeCode) {
+        "ja" -> "接続できませんでした。電波の良い場所でもう一度お試しください。"
+        "en" -> "No connection. Try again where the signal is better."
+        else -> "連不上網路。請到收訊較好的地方再試一次。"
+    }
+    PackDownloadFailure.NOT_AVAILABLE -> when (localeCode) {
+        "ja" -> "このスキー場のマップは現在ダウンロードできません。しばらくしてからお試しください。"
+        "en" -> "The map for this resort can't be downloaded right now. Try again later."
+        else -> "這個雪場的地圖目前無法下載，請稍後再試。"
+    }
+    PackDownloadFailure.DAMAGED -> when (localeCode) {
+        "ja" -> "ダウンロードしたマップが正しくなかったため、保存しませんでした。もう一度お試しください。"
+        "en" -> "The downloaded map wasn't complete, so it wasn't saved. Try again."
+        else -> "下載的地圖不完整，所以沒有儲存。請再試一次。"
+    }
+    PackDownloadFailure.NO_SPACE -> when (localeCode) {
+        "ja" -> "端末の空き容量が足りません。空きを作ってからお試しください。"
+        "en" -> "Your phone is out of space. Free some up, then try again."
+        else -> "手機空間不足。請先清出空間，再試一次。"
+    }
+    PackDownloadFailure.OTHER -> when (localeCode) {
+        "ja" -> "マップをダウンロードできませんでした。もう一度お試しください。"
+        "en" -> "The map couldn't be downloaded. Try again."
+        else -> "地圖下載失敗，請再試一次。"
+    }
 }
 
 private fun formatBytesMb(bytes: Long): String {
