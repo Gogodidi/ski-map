@@ -347,3 +347,46 @@ test('a team holds 20 people, also when they join at once, and guessing codes is
   const guesses = await Promise.all(Array.from({ length: 100 }, () => join('ZZZZZ2', { name: 'x' })));
   assert.equal(guesses.filter((r) => r.status === 404).length, 20, 'also when they are sent all at once');
 });
+
+test('everyone in a team gets the same Bluetooth key and a number of their own', async () => {
+  now += 11 * 60 * 1000; // The test before used up the tries.
+  const a = await create();
+  const id = a.team.id;
+  const sync = async (who, body = {}) => (await call('POST', `teams/${id}/sync`, { token: who.token, body })).json;
+  const people = [a, ...(await Promise.all(['B', 'C', 'D', 'E'].map(async (name) => (await join(a.team.code, { name })).json)))];
+  for (const p of people) await sync(p);
+  const seen = await sync(a);
+  assert.equal(seen.members.length, 5);
+  assert.match(seen.team.rope, /^[0-9a-f]{32}$/);
+  assert.equal(new Set(seen.members.map((m) => m.slot)).size, 5);
+
+  const kicked = (await call('DELETE', `teams/${id}/members/${people[1].me}`, { token: a.token })).json;
+  assert.notEqual(kicked.team.rope, seen.team.rope);
+  // The number of someone who just left is not given to the next person.
+  const free = seen.members.find((m) => m.id === people[1].me).slot;
+  const next = (await join(kicked.team.code, { name: 'F' })).json;
+  assert.notEqual(next.members.find((m) => m.id === next.me).slot, free);
+});
+
+test('a team from before Bluetooth pairing is prepared by the next sync, which keeps the position', async () => {
+  const a = await create();
+  const id = a.team.id;
+  for (const rowKey of ['a_team', `b_${a.me}`]) {
+    const { rope, slot, etag, timestamp, ...row } = await dev.store.get(id, rowKey);
+    await dev.store.put(Object.fromEntries(Object.entries(row).filter(([k]) => !k.startsWith('odata.'))));
+  }
+  const seen = (await call('POST', `teams/${id}/sync`, { token: a.token, body: { location: SPOT, share: 0 } })).json;
+  assert.match(seen.team.rope, /^[0-9a-f]{32}$/);
+  assert.ok(Number.isInteger(seen.members[0].slot));
+  assert.equal(seen.members[0].location.lat, SPOT.lat);
+});
+
+test('a call for help goes with the position and ends with it', async () => {
+  const a = await create();
+  const sync = async (body) => (await call('POST', `teams/${a.team.id}/sync`, { token: a.token, body })).json.members[0].location;
+  assert.equal((await sync({ location: { ...SPOT, sos: true } })).sos, true);
+  assert.equal((await sync({ location: { ...SPOT, ageMs: 0 } })).sos, false);
+  await sync({ location: { ...SPOT, ageMs: 0, sos: true } });
+  await call('DELETE', `teams/${a.team.id}/me/location`, { token: a.token });
+  assert.equal(await sync({}), null);
+});
