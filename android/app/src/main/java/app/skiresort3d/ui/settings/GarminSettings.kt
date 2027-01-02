@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -30,6 +31,8 @@ import app.skiresort3d.data.garmin.GarminConnect
 import app.skiresort3d.data.garmin.GarminProblem
 import app.skiresort3d.data.garmin.GarminResult
 import app.skiresort3d.data.garmin.GarminState
+import app.skiresort3d.ui.common.doneKeyboardActions
+import app.skiresort3d.ui.common.keyboardField
 import app.skiresort3d.ui.theme.AlpineInk
 import app.skiresort3d.ui.theme.AlpineMuted
 import java.text.DateFormat
@@ -109,8 +112,9 @@ private fun KeyForm(state: GarminState, strings: GarminStrings, onConnect: (Stri
         label = { Text(strings.keyField) },
         singleLine = true,
         visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
-        modifier = Modifier.fillMaxWidth(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done),
+        keyboardActions = doneKeyboardActions(),
+        modifier = Modifier.fillMaxWidth().keyboardField(),
     )
     Button(
         onClick = { onConnect(key) },
