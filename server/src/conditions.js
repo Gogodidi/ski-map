@@ -156,7 +156,7 @@ export function createConditions({ clock = Date.now, fetcher = fetch, log = () =
       })
       .catch((e) => {
         state.nextTry = now + RETRY_MS;
-        log(`${source.id}: ${e?.name} ${e?.message}`);
+        log(`conditions: ${source.id}: ${e?.name} ${e?.message}`);
       })
       .finally(() => {
         state.job = null;

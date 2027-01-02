@@ -26,17 +26,21 @@ struct TeamView: View {
                         roomNameInput: $roomNameInput,
                         joinCodeInput: $joinCodeInput,
                         onCreate: { viewModel.createTeam(name: roomNameInput) },
-                        onJoin: { viewModel.joinTeam(code: joinCodeInput) },
+                        onJoin: { viewModel.useInviteCode(joinCodeInput, agreed: true) },
                         onScan: { showQrScanner = true },
                         onShowQr: { showQrShare = true },
                         onEditProfile: { viewModel.showTeamProfile = true },
                         onLeave: { confirmLeave = true }
                     )
-                    BleSafetyRopeCard(
-                        manager: viewModel.bleSafetyRope,
-                        units: viewModel.settingsStore.settings.unitSystem,
-                        strings: s
-                    )
+                    if viewModel.teamBackend.activeRoom != nil {
+                        MeetupCard(center: viewModel.teamBackend.meetups, backend: viewModel.teamBackend, strings: s)
+                        BleSafetyRopeCard(
+                            manager: viewModel.bleSafetyRope,
+                            team: viewModel.teamBackend,
+                            units: viewModel.settingsStore.settings.unitSystem,
+                            strings: s
+                        )
+                    }
                 }
                 .padding(.horizontal, GS.Space.s16)
                 .padding(.vertical, GS.Space.s8)
@@ -64,7 +68,7 @@ struct TeamView: View {
                     showInvalidQrAlert = true
                 } else if let code = scannedCode {
                     scannedCode = nil
-                    viewModel.joinTeam(code: code)
+                    viewModel.useInviteCode(code, agreed: true)
                 }
             }) {
                 QrScannerSheet { scanned in
@@ -83,17 +87,20 @@ struct TeamView: View {
             .sheet(isPresented: $viewModel.showTeamProfile, onDismiss: viewModel.teamProfileClosed) {
                 TeamProfileSheet(backend: viewModel.teamBackend, strings: s)
             }
+            .modifier(TripProblemAlert(model: viewModel.trips, strings: s, isFront: viewModel.selectedTab == .team))
             .modifier(TeamAlerts(backend: viewModel.teamBackend, strings: s))
             .alert(s.teamQrInvalid, isPresented: $showInvalidQrAlert) {
                 Button(s.confirm, role: .cancel) {}
             }
             .confirmationDialog(
-                s.teamLeaveConfirm(viewModel.teamBackend.activeRoom?.name ?? ""),
+                viewModel.teamIsTrip ? s.tripStopUsingConfirm : s.teamLeaveConfirm(viewModel.teamBackend.activeRoom?.name ?? ""),
                 isPresented: $confirmLeave,
                 titleVisibility: .visible
             ) {
-                Button(s.teamLeaveTeam, role: .destructive) {
-                    viewModel.leaveTeam()
+                if viewModel.teamIsTrip {
+                    Button(s.tripStopUsing, role: .destructive) { viewModel.stopUsingTripAsTeam() }
+                } else {
+                    Button(s.teamLeaveTeam, role: .destructive) { viewModel.leaveTeam() }
                 }
                 Button(s.cancel, role: .cancel) {}
             }
@@ -297,15 +304,16 @@ private struct TeamSharingCard: View {
         .padding(GS.Space.s12)
         .background(RoundedRectangle(cornerRadius: GS.Radius.md, style: .continuous).fill(GS.Color.sunken))
 
-        Toggle(isOn: Binding(get: { backend.isSharing }, set: { viewModel.setTeamSharing($0) })) {
+        if backend.isSos {
+            TeamSosNotice(strings: s, delivery: backend.sosDelivery) { viewModel.setTeamSos(false) }
+        }
+
+        Toggle(isOn: Binding(get: { backend.sharesWhileRecording }, set: { backend.setSharesWhileRecording($0) })) {
             VStack(alignment: .leading, spacing: GS.Space.s2) {
                 Text(s.teamShareMine)
                     .font(GS.Font.headline)
                     .foregroundColor(GS.Color.text)
-                Text(
-                    backend.isSharing ? s.teamShareMineOn(LiveTeamBackend.sharingHours)
-                        : backend.isRemovingPosition ? s.teamShareMineRemoving : s.teamShareMineOff
-                )
+                Text(sharingDetail(strings: s))
                     .font(GS.Font.footnote)
                     .foregroundColor(GS.Color.text2)
             }
@@ -313,6 +321,13 @@ private struct TeamSharingCard: View {
         }
         .tint(GS.Color.accent)
         .frame(minHeight: GS.Size.tapMin)
+
+        if backend.recording == .idle && backend.sharesWhileRecording {
+            Button { viewModel.startRecording(activityType: .ski) } label: {
+                Label(s.startRecording, systemImage: "record.circle.fill")
+            }
+            .buttonStyle(.gsSecondary)
+        }
 
         if backend.connection == .offline {
             Text(s.teamOfflineHint)
@@ -333,12 +348,27 @@ private struct TeamSharingCard: View {
             }
         }
 
+        if viewModel.teamIsTrip {
+            Text(s.tripTripTeamNote)
+                .font(GS.Font.footnote)
+                .foregroundColor(GS.Color.text2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+
         Button(action: onLeave) {
-            Label(s.teamLeaveTeam, systemImage: "rectangle.portrait.and.arrow.right")
+            Label(viewModel.teamIsTrip ? s.tripStopUsing : s.teamLeaveTeam, systemImage: "rectangle.portrait.and.arrow.right")
                 .foregroundColor(GS.Color.danger)
         }
         .buttonStyle(.gsSecondary)
         .disabled(backend.isBusy)
+    }
+
+    private func sharingDetail(strings s: AppStrings) -> String {
+        if backend.isSos { return s.teamShareSos }
+        if backend.isSharing { return s.teamShareMineOn }
+        if backend.isRemovingPosition { return s.teamShareMineRemoving }
+        if !backend.sharesWhileRecording { return s.teamShareMineOff }
+        return backend.recording == .paused ? s.teamShareMinePaused : s.teamShareMineWaiting
     }
 
     private func inviteCode(room: TeamRoom, strings s: AppStrings) -> some View {
@@ -365,7 +395,7 @@ private struct TeamSharingCard: View {
     private func memberRow(_ member: TeamMember, now: Date, strings s: AppStrings) -> some View {
         let isMe = member.id == backend.myId
         let name = isMe ? s.teamYou(member.name) : member.name
-        let detail = memberDetail(member, isMe: isMe, now: now, strings: s)
+        let detail = (member.isSos ? "SOS · " : "") + memberDetail(member, isMe: isMe, now: now, strings: s)
         let spokenName = member.isLeader ? name + s.t("，", "、", ", ") + s.teamLeaderTag : name
 
         return HStack(spacing: GS.Space.s12) {
@@ -383,7 +413,7 @@ private struct TeamSharingCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                     Text(detail)
                         .font(GS.Font.subhead.monospacedDigit())
-                        .foregroundColor(GS.Color.text2)
+                        .foregroundColor(member.isSos ? GS.Color.danger : GS.Color.text2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: GS.Space.s8)
@@ -430,7 +460,8 @@ private struct TeamSharingCard: View {
     private func memberDetail(_ member: TeamMember, isMe: Bool, now: Date, strings s: AppStrings) -> String {
         guard let position = member.position else { return isMe && backend.isSharing ? s.teamLocating : s.teamNotSharing }
         let minutes = Int((now.timeIntervalSince1970 * 1000 - Double(position.updatedAtMs)) / 60_000)
-        let age = minutes < 2 ? s.teamPositionNow : s.teamPositionMinutesAgo(minutes)
+        let time = minutes < 2 ? s.teamPositionNow : s.teamPositionMinutesAgo(minutes)
+        let age = position.isNearby ? time + " · " + s.teamPositionNearby : time
         guard !isMe, let mine = viewModel.locationManager.userLocation else { return age }
         let meters = GeoUtils.haversineDistanceMeters(lat1: mine.lat, lon1: mine.lon, lat2: position.lat, lon2: position.lon)
         return age + " · " + UnitFormatter.formatDistance(meters, units: viewModel.settingsStore.settings.unitSystem)
@@ -518,6 +549,31 @@ private struct TeamTextField: View {
     }
 }
 
+/// While I call for help, and only with this ends the call.
+private struct TeamSosNotice: View {
+    let strings: AppStrings
+    let delivery: SosDelivery
+    let onEnd: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: GS.Space.s8) {
+            Label(strings.teamSosOn, systemImage: "sos.circle.fill")
+                .font(GS.Font.headline)
+                .foregroundColor(GS.Color.danger)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(strings.teamSosProgress(delivery))
+                .font(GS.Font.footnote)
+                .foregroundColor(GS.Color.text)
+                .fixedSize(horizontal: false, vertical: true)
+            Button(strings.teamSosEnd, action: onEnd)
+                .buttonStyle(.gsSecondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(GS.Space.s12)
+        .background(RoundedRectangle(cornerRadius: GS.Radius.md, style: .continuous).fill(GS.Color.sunken))
+    }
+}
+
 // MARK: QR share sheet (QS1–QS5)
 
 private struct QrShareSheet: View {
@@ -572,7 +628,7 @@ private struct QrShareSheet: View {
 
 // MARK: Alerts
 
-/// What went wrong, an invite link waiting for a yes, and missing location permission.
+/// What went wrong, and an invite link waiting for a yes.
 private struct TeamAlerts: ViewModifier {
     @EnvironmentObject private var viewModel: MainViewModel
     @ObservedObject var backend: LiveTeamBackend
@@ -599,12 +655,6 @@ private struct TeamAlerts: ViewModifier {
                 Button(s.cancel, role: .cancel) {}
             } message: { _ in
                 Text(s.teamInviteBody)
-            }
-            .alert(s.teamLocationDenied, isPresented: $viewModel.showLocationDenied) {
-                Button(s.teamOpenSettings) {
-                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
-                }
-                Button(s.cancel, role: .cancel) {}
             }
     }
 }

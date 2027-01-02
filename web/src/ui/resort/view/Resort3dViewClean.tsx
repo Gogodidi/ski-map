@@ -19,6 +19,12 @@ import { ensureSkiResortBridge, registerBridgeHandlers } from '../../../core/and
 import { isSkiLunch, loadDining, type DiningScope, type MealType } from '../../../data/dining.ts';
 import { loadExtraLodging } from '../../../data/lodging.ts';
 import { buildMapNames, loadMapPlaces } from '../../../data/mapPlaces.ts';
+import {
+  meetPlaces,
+  nearestMeetPlace,
+  readMeetupFlags,
+  subscribeMeetupFlags,
+} from '../../../planner/meetups.ts';
 import { newCustomStayId, saveMyStay, STAY_NAME_MAX, type Stay } from '../../../planner/myStay.ts';
 import { isBackcountryResort } from '../../../data/resortMetadata.ts';
 import { getResortShortName } from '../../../data/resortMetadata.ts';
@@ -43,6 +49,9 @@ import { DayRouteTab, dayRoutePeek } from './DayRoutePanel.tsx';
 import { dayRouteMessages } from './dayRouteMessages.ts';
 import { readLegendOff, rememberLegendOff } from './legendPrefs.ts';
 import { useDayRoute } from './useDayRoute.ts';
+import { SkiedPeek } from './SkiedPeek.tsx';
+import { skiedMessages } from './skiedMessages.ts';
+import { useSkied } from './useSkied.ts';
 import { FlightHud } from './FlightHud.tsx';
 import {
   MapBackButton,
@@ -70,6 +79,7 @@ import {
   routeFilterLabel,
   SpotCard,
 } from './ResortPanels.tsx';
+import { MeetPlacePage, meetPlaceName } from './MeetPlacePage.tsx';
 import { DiningCard, DiningPage } from './DiningPanel.tsx';
 import { GroundPickCard, nearestLiftTo, StayPage, useMyStay } from './StayPanel.tsx';
 import {
@@ -465,8 +475,8 @@ export function Resort3dViewClean({
   const [selectedPoi, setSelectedPoi] = useState<ResortPoi | null>(null);
   const [poiCounts, setPoiCounts] = useState({ parking: 0, lodging: 0, dining: 0 });
   const [selectedEntry, setSelectedEntry] = useState<CatalogEntry | null>(null);
-  /** Choosing where to stay: for this phone, or because the app asked for a place, or both. */
-  const [stayFlow, setStayFlow] = useState<'own' | 'app' | 'appAndOwn' | null>(null);
+  /** Choosing a place: where to stay for this phone, because the app asked for one, or both; or where to meet. */
+  const [stayFlow, setStayFlow] = useState<'own' | 'app' | 'appAndOwn' | 'meet' | null>(null);
   /** Looking for a place to eat: a closed card leads back to the list. */
   const [diningFlow, setDiningFlow] = useState(false);
   const [mealFilter, setMealFilter] = useState<MealType | null>(null);
@@ -1062,8 +1072,31 @@ export function Resort3dViewClean({
 
   const conditions = useResortConditions(resortId, viewer, entries, !thumbCapture && !isReplayMode);
   const dayMessages = dayRouteMessages(locale);
-  const mapFree = !selectedEntry && !pickingEnd && !flightState;
+  const skiedText = skiedMessages(locale);
+  const skied = useSkied({
+    viewer,
+    entries,
+    entryById,
+    m: skiedText,
+    entryName: formatEntryName,
+    onToast: showToast,
+    onChanged: (added) => callHost((host) => host.onSkiedChanged?.(JSON.stringify(added))),
+    onClosed: () => callHost((host) => host.onSkiedClosed?.()),
+  });
+  const openSkied = (json: string) => {
+    if (!skied.open(json)) return;
+    setPage(null);
+    setSelectedEntry(null);
+    setSelectedPoi(null);
+    setSelectedSpot(null);
+    setPickingEnd(null);
+    setSheet('summary');
+  };
+  const openSkiedRef = useRef(openSkied);
+  openSkiedRef.current = openSkied;
+  const mapFree = !selectedEntry && !pickingEnd && !flightState && !skied.shown;
   const showDay = () => {
+    skied.dismiss();
     setPage(null);
     setTab('day');
     setSelectedEntry(null);
@@ -1097,6 +1130,7 @@ export function Resort3dViewClean({
       openDayRoute: () => dayRef.current.openLive(),
       openDayPlanner: () => dayRef.current.actions.newRoute(),
       showDayRoute: (json) => dayRef.current.showGuest(json),
+      showSkied: (json) => openSkiedRef.current(json),
     });
   }, [viewer]);
   const dayFitRef = useRef('');
@@ -1216,6 +1250,11 @@ export function Resort3dViewClean({
     if (flightState) return;
     setSelectedSpot(null);
     setSelectedPoi(null);
+    if (skied.editable) {
+      if (id) skied.tap(id);
+      else showToast(skiedText.hint);
+      return;
+    }
     if (day.view === 'edit' && day.onMap) {
       if (id) day.actions.addId(id);
       else showToast(dayMessages.pickHint);
@@ -1321,6 +1360,10 @@ export function Resort3dViewClean({
         if (place) setGroundPick((prev) => prev && { ...prev, place });
         else showToast(m.stay.offMap);
       }),
+      viewer.on('meetupSelected', (e) => {
+        const id = (e as { id?: string } | null)?.id;
+        if (id) callHost((host) => host.onMeetupTapped?.(id));
+      }),
       viewer.on('ended', () => {
         const currentFlight = flightRef.current;
         setFlightState(null);
@@ -1408,7 +1451,20 @@ export function Resort3dViewClean({
 
   const ready = status === 'ready' && Boolean(viewer);
 
-  const openStay = (flow: 'own' | 'app' | 'appAndOwn') => {
+  const places = useMemo(
+    () =>
+      stayFlow === 'meet'
+        ? meetPlaces(entries, [...(viewer?.lodging?.() ?? []), ...(viewer?.dining?.() ?? [])], (poi) => poiTitle(poi, locale))
+        : [],
+    [stayFlow, entries, viewer, locale],
+  );
+  const meetName = (spot: { lat: number; lon: number }) => {
+    const near = nearestMeetPlace(spot, places);
+    return near && meetPlaceName(near, m, locale, format);
+  };
+
+  const flowPage = stayFlow === 'meet' ? 'meet' : 'stay';
+  const openStay = (flow: 'own' | 'app' | 'appAndOwn' | 'meet') => {
     if (day.view === 'edit') day.actions.cancelEdit();
     setSelectedEntry(null);
     setSelectedSpot(null);
@@ -1416,23 +1472,31 @@ export function Resort3dViewClean({
     setPickingEnd(null);
     setGroundPick(null);
     setStayFlow(flow);
-    setPage('stay');
+    setPage(flow === 'meet' ? 'meet' : 'stay');
   };
   const stayForApp = stayFlow === 'app' || stayFlow === 'appAndOwn';
   const endStay = (picked: Stay | null) => {
     if (stayForApp) callHost((host) => host.onStayPicked?.(picked ? JSON.stringify(picked) : ''));
+    if (stayFlow === 'meet') {
+      const place = picked && { name: picked.name, lat: picked.lat, lon: picked.lon };
+      callHost((host) => host.onMeetupPicked?.(place ? JSON.stringify(place) : ''));
+    }
     setStayFlow(null);
     setGroundPick(null);
     setSelectedPoi(null);
     setPage(null);
   };
   const chooseStay = (stay: Stay) => {
+    if (stayFlow === 'meet') {
+      endStay({ ...stay, name: stay.name.trim().slice(0, STAY_NAME_MAX) || meetName(stay) || m.meet.unnamed });
+      return;
+    }
     const picked = { ...stay, name: stay.name.trim().slice(0, STAY_NAME_MAX) || m.stay.title };
     if (stayFlow !== 'app') showToast(saveMyStay(effectiveResortId, picked) ? m.stay.saved : m.stay.notKept);
     endStay(picked);
   };
   // Opening something else on the map ends the choice; the app must hear about that
-  const stayAbandoned = stayFlow !== null && page !== 'stay' && !selectedPoi && !groundPick;
+  const stayAbandoned = stayFlow !== null && page !== flowPage && !selectedPoi && !groundPick;
   useEffect(() => {
     if (stayAbandoned) endStay(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1458,8 +1522,15 @@ export function Resort3dViewClean({
   openStayRef.current = openStay;
   useEffect(() => {
     if (!ready) return;
-    return registerBridgeHandlers({ pickStay: (save) => openStayRef.current(save ? 'appAndOwn' : 'app') });
-  }, [ready]);
+    return registerBridgeHandlers({
+      pickStay: (save) => openStayRef.current(save ? 'appAndOwn' : 'app'),
+      pickMeetup: () => openStayRef.current('meet'),
+      showPlace: (place) => {
+        setSheet('fold');
+        viewer?.focusPlace?.(place);
+      },
+    });
+  }, [ready, viewer]);
 
   // Tells the app where this person stays, now and after every change
   const ownStayJson = JSON.stringify(myStay.own);
@@ -1471,18 +1542,26 @@ export function Resort3dViewClean({
     viewer?.setGroundPick?.(Boolean(groundPick));
   }, [viewer, groundPick]);
 
+  const flags = useSyncExternalStore(subscribeMeetupFlags, readMeetupFlags, readMeetupFlags);
+  const meetDraft = stayFlow === 'meet' ? groundPick?.place : null;
+  const meetDraftName = groundPick?.name.trim() || (meetDraft && meetName(meetDraft)) || m.meet.unnamed;
+  useEffect(() => {
+    if (!ready) return;
+    viewer?.setMeetups?.(meetDraft ? [...flags, { id: 'draft', ...meetDraft, label: meetDraftName }] : flags);
+  }, [viewer, ready, flags, meetDraft, meetDraftName]);
+
   useEffect(() => {
     const { stay, friends } = myStay;
-    const draft = groundPick?.place;
+    const draft = stayFlow === 'meet' ? null : groundPick?.place;
     viewer?.setStays?.([
       ...friends.map((s) => ({ ...s, label: s.who ?? s.name })),
       ...(draft
-        ? [{ id: 'draft', ...draft, label: groundPick.name.trim() || m.stay.title, mine: true }]
+        ? [{ id: 'draft', ...draft, label: groundPick!.name.trim() || m.stay.title, mine: true }]
         : stay
           ? [{ ...stay, label: stay.name, mine: true }]
           : []),
     ]);
-  }, [viewer, myStay, groundPick, m]);
+  }, [viewer, myStay, stayFlow, groundPick, m]);
   const formatMb = (bytes: number) => (bytes / 1e6).toFixed(1);
 
   useEffect(() => {
@@ -1820,6 +1899,8 @@ export function Resort3dViewClean({
       <FooterPortalContext.Provider value={null}>
         <div className="md-peek-pad">{entryDetail}</div>
       </FooterPortalContext.Provider>
+    ) : ready && skied.shown ? (
+      <SkiedPeek m={skiedText} skied={skied} />
     ) : ready && day.onMap && day.view !== 'list' ? (
       dayRoutePeek({ d: dayMessages, day })
     ) : ready && (fromPoint || toPoint) && tab !== 'plan' ? (
@@ -1844,6 +1925,7 @@ export function Resort3dViewClean({
         onSkiPlan={openSkiPlan || undefined}
         onAnalysis={() => setPage('analysis')}
         onStay={() => openStay('own')}
+        onMeet={appHost?.onMeetupNew ? () => callHost((host) => host.onMeetupNew?.()) : undefined}
         onDining={poiCounts.dining > 0 ? openDining : undefined}
         onAr={
           appHost?.onOpenAr ? () => callHost((host) => host.onOpenAr?.()) : undefined
@@ -1989,6 +2071,23 @@ export function Resort3dViewClean({
                   />
                 ),
               }
+            : page === 'meet'
+              ? {
+                  id: page,
+                  title: m.meet.title,
+                  content: (
+                    <MeetPlacePage
+                      m={m}
+                      locale={locale}
+                      places={places}
+                      onPick={(place, name) => endStay({ id: place.id, name, lat: place.lat, lon: place.lon })}
+                      onPickOnMap={() => {
+                        setPage(null);
+                        setGroundPick({ place: null, name: '' });
+                      }}
+                    />
+                  ),
+                }
             : page === 'dining'
               ? {
                   id: page,
@@ -2022,17 +2121,21 @@ export function Resort3dViewClean({
 
 
   const closePage = () => {
-    if (page === 'stay') endStay(null);
+    if (page === 'stay' || page === 'meet') endStay(null);
     else setPage(page === 'heatmap' ? 'layers' : null);
   };
   const closePoi = () => {
     setSelectedPoi(null);
-    if (stayFlow) setPage('stay');
+    if (stayFlow) setPage(flowPage);
     else if (diningFlow) setPage('dining');
   };
+  const meetHere = (poi: ResortPoi) => ({
+    label: m.meet.chooseHere,
+    onChoose: () => chooseStay({ ...poi, name: poiTitle(poi, locale) ?? '' }),
+  });
   const cancelGroundPick = () => {
     setGroundPick(null);
-    setPage('stay');
+    setPage(flowPage);
   };
 
   // The phone's own Back key closes one panel at a time before it leaves the map
@@ -2047,6 +2150,7 @@ export function Resort3dViewClean({
       closePoi();
     } else if (sheet === 'expand') setSheet('summary');
     else if (selectedEntry) setSelectedEntry(null);
+    else if (skied.shown) skied.close();
     else if (day.onMap && day.back()) return true;
     else return false;
     return true;
@@ -2180,6 +2284,7 @@ export function Resort3dViewClean({
             m={m}
             place={groundPick.place}
             name={groundPick.name}
+            text={stayFlow === 'meet' ? { ...m.meet, namePlaceholder: (meetDraft && meetName(meetDraft)) || m.meet.namePlaceholder } : m.stay}
             onName={(name) => setGroundPick((prev) => prev && { ...prev, name })}
             onSave={() => {
               if (groundPick.place) {
@@ -2246,7 +2351,7 @@ export function Resort3dViewClean({
                 poi={{ ...selectedPoi, dining: selectedPoi.dining }}
                 nearestLift={nearestLiftToPoi}
                 addToRoute={
-                  selectedPoi.dining.ski === undefined || isReplayMode
+                  selectedPoi.dining.ski === undefined || isReplayMode || stayFlow === 'meet'
                     ? undefined
                     : {
                         label: day.live && day.view !== 'edit' ? dayMessages.addToToday : dayMessages.addToRoute,
@@ -2259,6 +2364,7 @@ export function Resort3dViewClean({
                         },
                       }
                 }
+                choose={stayFlow === 'meet' ? meetHere(selectedPoi) : undefined}
                 onClose={closePoi}
               />
             ) : (
@@ -2269,7 +2375,9 @@ export function Resort3dViewClean({
                 poi={selectedPoi}
                 nearestLift={nearestLiftToPoi}
                 stay={
-                  selectedPoi.kind !== 'lodging'
+                  stayFlow === 'meet'
+                    ? meetHere(selectedPoi)
+                    : selectedPoi.kind !== 'lodging'
                     ? null
                     : !stayForApp && myStay.stay?.id === selectedPoi.id
                       ? { label: m.stay.chosen }

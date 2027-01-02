@@ -73,7 +73,6 @@ import androidx.compose.ui.unit.sp
 import app.skiresort3d.data.geo.GeoUtils
 import app.skiresort3d.data.geo.UserLocation
 import app.skiresort3d.data.model.UnitSystem
-import app.skiresort3d.data.team.AzureTeamBackend
 import app.skiresort3d.data.team.LiveMemberLocation
 import app.skiresort3d.data.team.TeamAvatar
 import app.skiresort3d.data.team.TeamConnection
@@ -82,6 +81,8 @@ import app.skiresort3d.data.team.TeamMember
 import app.skiresort3d.data.team.TeamProfile
 import app.skiresort3d.data.team.TeamQrHelper
 import app.skiresort3d.data.team.TeamRules
+import app.skiresort3d.service.RecordingStatus
+import app.skiresort3d.service.TeamLink
 import app.skiresort3d.ui.common.DoneKeyboardOptions
 import app.skiresort3d.ui.common.dismissKeyboardOnTouch
 import app.skiresort3d.ui.common.doneKeyboardActions
@@ -95,6 +96,7 @@ import app.skiresort3d.ui.theme.AlpineMuted
 import app.skiresort3d.ui.theme.OfflineGreen
 import app.skiresort3d.ui.theme.OfflineGreenBg
 import app.skiresort3d.ui.theme.OnlineBlueBg
+import app.skiresort3d.ui.trips.TripStrings
 import kotlinx.coroutines.delay
 
 private val DangerRed = Color(0xFFDC2626)
@@ -112,18 +114,29 @@ fun LiveTeamScreen(
     /** From an invite link; joins only after the person says yes. */
     invitedCode: String?,
     onInviteHandled: () -> Unit,
+    /** These are the people of a ski trip, which goes on when sharing with them ends. */
+    isTrip: Boolean,
+    tripStrings: TripStrings,
+    /** A typed or scanned code, which can also be for a trip. */
+    onUseCode: (String) -> Unit,
+    onStopTrip: () -> Unit,
     onSaveProfile: (TeamProfile) -> Unit,
     onCreateTeam: (String) -> Unit,
     onJoinTeam: (String) -> Unit,
     onScanQr: () -> Unit,
     onShareInvite: () -> Unit,
-    onSetSharing: (Boolean) -> Unit,
+    recordingStatus: RecordingStatus,
+    onStartRecording: () -> Unit,
+    onSetSharesWhileRecording: (Boolean) -> Unit,
+    onEndSos: () -> Unit,
     onMakeCaptain: (String) -> Unit,
     onRemoveMember: (String) -> Unit,
     onLeaveTeam: () -> Unit,
     onDisbandTeam: () -> Unit,
     onMessage: (String) -> Unit,
     modifier: Modifier = Modifier,
+    /** Meeting points, in a card below the sharing switch. */
+    meetups: @Composable () -> Unit = {},
 ) {
     val t = teamStrings
     var editingProfile by rememberSaveable { mutableStateOf(false) }
@@ -169,24 +182,20 @@ fun LiveTeamScreen(
                 item { ProfileCard(uiState, t) { editingProfile = true } }
                 item { Text(t.inviteBody, fontSize = 14.sp, color = AlpineMuted, modifier = Modifier.padding(horizontal = 4.dp)) }
                 item { CreateCard(uiState, strings, t) { name -> withProfile { onCreateTeam(name) } } }
-                item { JoinCard(uiState.isBusy, strings, { code -> withProfile { onJoinTeam(code) } }, { withProfile(onScanQr) }) }
+                item { JoinCard(uiState.isBusy, strings, { code -> onUseCode(TeamRules.normalizeInviteCode(code)) }, onScanQr) }
             } else {
                 item { TeamCard(team, strings, t, onShareInvite) }
-                item { SharingCard(uiState.isSharingWithTeam, uiState.isRemovingPosition, t, onSetSharing) }
+                item { SharingCard(uiState, recordingStatus, strings, t, onStartRecording, onSetSharesWhileRecording, onEndSos) }
+                item { meetups() }
                 item { MembersCard(uiState, team, userLocation, unitSystem, strings, t, onMakeCaptain, onRemoveMember) }
                 item { ProfileCard(uiState, t) { editingProfile = true } }
             }
-            item {
-                BleSafetyRopeCard(
-                    defaultCode = team?.inviteCode,
-                    defaultTeamName = team?.name,
-                    defaultMemberName = uiState.profile.name.ifBlank { "Skier" },
-                    strings = strings,
-                    onToast = onMessage,
-                )
-            }
             if (team != null) {
-                item { LeaveRow(uiState.isCaptain, uiState.isBusy, strings, t, onLeaveTeam, onDisbandTeam) }
+                item { BleSafetyRopeCard(uiState.isSharingWithTeam, team, userLocation, unitSystem, strings) }
+                item {
+                    if (isTrip) StopTripRow(uiState.isBusy, strings, tripStrings, onStopTrip)
+                    else LeaveRow(uiState.isCaptain, uiState.isBusy, strings, t, onLeaveTeam, onDisbandTeam)
+                }
             }
         }
     }
@@ -229,7 +238,7 @@ fun LiveTeamScreen(
 }
 
 @Composable
-private fun TeamPanel(content: @Composable ColumnScope.() -> Unit) {
+internal fun TeamPanel(content: @Composable ColumnScope.() -> Unit) {
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -354,7 +363,7 @@ private fun JoinCard(isBusy: Boolean, strings: AppStrings, onJoin: (String) -> U
         OutlinedTextField(
             value = code,
             // A pasted invite message becomes its code.
-            onValueChange = { code = if (it.contains("join/", true)) TeamRules.normalizeInviteCode(it) else it.uppercase().take(32) },
+            onValueChange = { code = if (TeamRules.isInviteLink(it)) TeamRules.normalizeInviteCode(it) else it.uppercase().take(32) },
             label = { Text(strings.teamInviteCodeLabel) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth().keyboardField(),
@@ -427,27 +436,58 @@ private fun TeamCard(team: TeamInfo, strings: AppStrings, t: TeamStrings, onShar
 }
 
 @Composable
-private fun SharingCard(sharing: Boolean, removing: Boolean, t: TeamStrings, onSetSharing: (Boolean) -> Unit) {
+private fun SharingCard(
+    uiState: TeamUiState,
+    recording: RecordingStatus,
+    strings: AppStrings,
+    t: TeamStrings,
+    onStartRecording: () -> Unit,
+    onSetSharesWhileRecording: (Boolean) -> Unit,
+    onEndSos: () -> Unit,
+) {
+    val shares = uiState.sharesWhileRecording
     TeamPanel {
+        if (uiState.isSos) {
+            Text(TeamLink.strings.sosOn, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = DangerRed)
+            Text(TeamLink.strings.sosProgress(uiState.sosDelivery), fontSize = 13.sp, color = AlpineInk)
+            OutlinedButton(onClick = onEndSos, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(TeamLink.strings.sosEnd, fontWeight = FontWeight.Bold, color = AlpineInk)
+            }
+        }
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.fillMaxWidth().toggleable(sharing, role = Role.Switch, onValueChange = onSetSharing),
+            modifier = Modifier.fillMaxWidth().toggleable(shares, role = Role.Switch, onValueChange = onSetSharesWhileRecording),
         ) {
-            Icon(Icons.Rounded.LocationOn, contentDescription = null, tint = if (sharing) OfflineGreen else AlpineMuted)
+            Icon(
+                Icons.Rounded.LocationOn,
+                contentDescription = null,
+                tint = if (uiState.isSharingWithTeam) OfflineGreen else AlpineMuted,
+            )
             Column(Modifier.weight(1f)) {
                 Text(t.shareMine, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = AlpineInk)
                 Text(
                     text = when {
-                        sharing -> t.shareOn(AzureTeamBackend.SHARING_HOURS)
-                        removing -> t.shareRemoving
-                        else -> t.shareOff
+                        uiState.isSos -> t.shareSos
+                        uiState.isSharingWithTeam -> t.shareOn
+                        uiState.isRemovingPosition -> t.shareRemoving
+                        !shares -> t.shareOff
+                        recording == RecordingStatus.PAUSED -> t.sharePaused
+                        else -> t.shareWaiting
                     },
                     fontSize = 13.sp,
                     color = AlpineMuted,
                 )
             }
-            Switch(checked = sharing, onCheckedChange = null)
+            Switch(checked = shares, onCheckedChange = null)
+        }
+        if (recording == RecordingStatus.IDLE && shares) {
+            Button(
+                onClick = onStartRecording,
+                colors = ButtonDefaults.buttonColors(containerColor = AlpineBlue),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) { Text(strings.startRecordingBtn, fontWeight = FontWeight.Bold) }
         }
     }
 }
@@ -566,10 +606,15 @@ private fun MemberRow(
             }
             val fresh = minutes == 0
             Text(
-                text = listOfNotNull(age, distance).joinToString(" · "),
+                text = listOfNotNull(
+                    "SOS".takeIf { member.isSos },
+                    age,
+                    t.nearby.takeIf { location?.isNearby == true },
+                    distance,
+                ).joinToString(" · "),
                 fontSize = 13.sp,
-                color = if (fresh) OfflineGreen else AlpineMuted,
-                fontWeight = if (fresh) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (member.isSos) DangerRed else if (fresh) OfflineGreen else AlpineMuted,
+                fontWeight = if (fresh || member.isSos) FontWeight.SemiBold else FontWeight.Normal,
             )
         }
         if (canManage) {
@@ -584,6 +629,18 @@ private fun MemberRow(
             }
         }
     }
+}
+
+@Composable
+private fun StopTripRow(isBusy: Boolean, strings: AppStrings, t: TripStrings, onStop: () -> Unit) {
+    var asking by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(t.tripTeamNote, fontSize = 13.sp, color = AlpineMuted, modifier = Modifier.padding(horizontal = 4.dp))
+        OutlinedButton(onClick = { asking = true }, enabled = !isBusy, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+            Text(t.stopUsing, fontWeight = FontWeight.Bold)
+        }
+    }
+    if (asking) ConfirmDialog(t.stopUsingConfirm, t.stopUsing, strings, { asking = false }, onStop)
 }
 
 @Composable
@@ -612,7 +669,7 @@ private fun LeaveRow(
 }
 
 @Composable
-private fun ConfirmDialog(question: String, action: String, strings: AppStrings, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+internal fun ConfirmDialog(question: String, action: String, strings: AppStrings, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         text = { Text(question, fontSize = 16.sp, color = AlpineInk) },

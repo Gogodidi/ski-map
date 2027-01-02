@@ -1,4 +1,4 @@
-import { TEAMMATE_AGE_REFRESH_MS, teammateAge } from '../core/teammateAge.ts';
+import { SOS_COLOR, TEAMMATE_AGE_REFRESH_MS, teammateAge, teammatePinColor } from '../core/teammateAge.ts';
 import { createTeammateAvatar } from '../core/teammateAvatar.ts';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { MountainSnow } from 'lucide-react';
@@ -3235,12 +3235,12 @@ export function ExplorePlannerPage({
         const el = document.createElement('div');
         el.style.cssText =
           'display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:9999px;' +
-          'background:rgba(15,23,42,0.88);color:#fff;border:1.5px solid #fff;' +
+          `background:${tm.sos ? SOS_COLOR : 'rgba(15,23,42,0.88)'};color:#fff;border:1.5px solid #fff;` +
           'font:700 11px/1.1 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;' +
-          `box-shadow:0 2px 8px rgba(15,23,42,0.35);white-space:nowrap;opacity:${stale ? '0.68' : '0.96'};`;
-        const dot = createTeammateAvatar(tm.color || '#7c3aed', tm.avatar);
+          `box-shadow:0 2px 8px rgba(15,23,42,0.35);white-space:nowrap;opacity:${stale && !tm.sos ? '0.68' : '0.96'};`;
+        const dot = createTeammateAvatar(teammatePinColor(tm, stale), tm.avatar);
         const nameEl = document.createElement('span');
-        nameEl.textContent = tm.name;
+        nameEl.textContent = tm.sos ? `SOS ${tm.name}` : tm.name;
         const badge = document.createElement('span');
         badge.textContent = ageText;
         badge.style.cssText =

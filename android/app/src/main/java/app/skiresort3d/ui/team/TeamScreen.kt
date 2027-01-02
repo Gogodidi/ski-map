@@ -146,7 +146,6 @@ fun TeamScreen(
     onShareMergedGpx: (GroupRecordingSession) -> Unit,
     onShareMemberGpx: (GroupRecordingSession, MemberTrackSummary) -> Unit = { _, _ -> },
     onDeleteSession: (String) -> Unit,
-    onRopeToast: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var selectedSubTab by remember { mutableIntStateOf(0) }
@@ -206,7 +205,6 @@ fun TeamScreen(
                 strings = strings,
                 onSignInDemo = onSignInDemo,
                 onSignInGoogle = onSignInGoogle,
-                onRopeToast = onRopeToast,
             )
 
             uiState.team == null -> NoTeamContent(
@@ -216,7 +214,6 @@ fun TeamScreen(
                 onCreateTeam = onCreateTeam,
                 onJoinTeam = onJoinTeam,
                 onScanQrToJoin = onScanQrToJoin,
-                onRopeToast = onRopeToast,
             )
 
             else -> {
@@ -252,7 +249,6 @@ fun TeamScreen(
                         onDisbandTeam = onDisbandTeam,
                         onOpenNiseko3d = onOpenNiseko3d,
                         onOpenExploreMap = onOpenExploreMap,
-                        onRopeToast = onRopeToast,
                     )
                     1 -> TeamRoutesTabContent(
                         uiState = uiState,
@@ -329,7 +325,6 @@ private fun SignedOutContent(
     strings: AppStrings,
     onSignInDemo: (String) -> Unit,
     onSignInGoogle: () -> Unit,
-    onRopeToast: (String) -> Unit,
 ) {
     var name by remember { mutableStateOf("CheAn") }
     Column(
@@ -393,14 +388,6 @@ private fun SignedOutContent(
                 }
             }
         }
-        Spacer(Modifier.height(14.dp))
-        BleSafetyRopeCard(
-            defaultCode = null,
-            defaultTeamName = null,
-            defaultMemberName = name.trim().ifBlank { "Skier" },
-            strings = strings,
-            onToast = onRopeToast,
-        )
     }
 }
 
@@ -412,7 +399,6 @@ private fun NoTeamContent(
     onCreateTeam: (String) -> Unit,
     onJoinTeam: (String) -> Unit,
     onScanQrToJoin: () -> Unit,
-    onRopeToast: (String) -> Unit,
 ) {
     var teamName by remember { mutableStateOf("Niseko Powder Crew") }
     var inviteCode by remember { mutableStateOf(if (isDemo) TeamRules.DEMO_INVITE_CODE else "") }
@@ -428,15 +414,6 @@ private fun NoTeamContent(
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 color = AlpineMuted,
-            )
-        }
-        item {
-            BleSafetyRopeCard(
-                defaultCode = null,
-                defaultTeamName = teamName,
-                defaultMemberName = userName,
-                strings = strings,
-                onToast = onRopeToast,
             )
         }
         item {
@@ -522,7 +499,6 @@ private fun SquadTabContent(
     onDisbandTeam: () -> Unit,
     onOpenNiseko3d: () -> Unit,
     onOpenExploreMap: () -> Unit,
-    onRopeToast: (String) -> Unit,
 ) {
     val team = uiState.team ?: return
     var intervalSec by remember {
@@ -588,17 +564,6 @@ private fun SquadTabContent(
                     }
                 }
             }
-        }
-
-        // Offline BLE Safety Rope card (works with zero cell signal)
-        item {
-            BleSafetyRopeCard(
-                defaultCode = team.inviteCode,
-                defaultTeamName = team.name,
-                defaultMemberName = uiState.user?.displayName ?: "Skier",
-                strings = strings,
-                onToast = onRopeToast,
-            )
         }
 
         // Live Location Sharing card

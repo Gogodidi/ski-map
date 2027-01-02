@@ -1,12 +1,12 @@
 # Team location service
 
 Lets a ski team see each other's name, avatar and last position in the iPhone and Android apps.
-Azure Functions (Flex Consumption, Node) and one Azure Table. No Firebase, no accounts.
+Azure Functions (Flex Consumption, Node) and one Azure Table. No accounts. Push messages go through Google and Apple, if their keys are set.
 
 - **Who can read a team:** only its members. Joining with the 6-character invite code gives that phone its own random token; the server keeps only the token's hash.
 - **What is kept:** each member's name, avatar and *last* position. There is no track history. A position is deleted when its owner stops sharing or leaves; until the phone can reach the service, teammates still see the last one. After 24 hours it is no longer shown, and an hourly clean-up deletes it. Someone whose phone has not been in touch for 90 days is removed, and a team without members is deleted.
 - **Invite code:** whoever has it can join and see everyone. Removing a member changes the code. Wrong codes are limited to 20 per address in 10 minutes.
-- **Secrets:** none in the apps or in this repository. The Function reads its table with a managed identity.
+- **Secrets:** none in the apps or in this repository. The Function reads its table with a managed identity. The two push keys are only in the Function's settings.
 
 | Call (under `/api`) | Does |
 |---|---|
@@ -18,6 +18,56 @@ Azure Functions (Flex Consumption, Node) and one Azure Table. No Firebase, no ac
 | `DELETE teams/{code}/me/location` | Stop sharing |
 | `DELETE teams/{code}/me` | Leave |
 | `POST teams/{code}/captain`, `DELETE teams/{code}/members/{id}`, `DELETE teams/{code}` | Captain: hand over, remove, disband |
+
+## Finding each other over Bluetooth
+
+Each answer carries `team.rope`, a random key that only members get, and a number (`slot`, 0 to 31) for each member. The apps use them to recognise each other without a signal. The key is not the invite code: every Bluetooth packet contains part of its hash, and from that a 6-character code could be worked out. It changes together with the invite code when someone is removed. Teams from before get a key with their next sync. Packets are not encrypted, so someone within Bluetooth range can read the position in them.
+
+A sync can carry `sos`, with or without a position: that member calls the team for help. Each member has `saidAt`, when they last shared, called or stopped. The apps ignore what Bluetooth heard from them before that.
+
+## Ski trips
+
+A trip is a team with a resort and dates, so joining, leaving, removing and the invite code work the same. Being in a trip or a team never shares a position by itself: apps newer than 1.4 send it only while a day is recorded, or while someone calls the team for help.
+
+- **Lodging** belongs to each member (one place, and other places for single days). Only people in the trip see it.
+- **Days** hold one note and one planned route for the whole group. A route never carries its author's start and end, which are usually their lodging. `rev` guards against overwriting a plan that someone else just changed.
+- **Invite link:** `/api/join#<code>`. The page shows the trip's name, resort, dates and the number of people, and how to get the app. It never shows who is in the trip. When TestFlight has an open link, put it in `join/text.js`.
+- **How long:** members of a trip stay until 90 days after it ends, even if they don't open the app before it.
+
+| Call (under `/api`) | Does |
+|---|---|
+| `POST teams` with `trip: {resort, start, end}` | Create a trip |
+| `GET invite/{code}` | What an invite leads to |
+| `GET join`, `GET join/…` | The invite page |
+| `GET teams/{code}/trip` | Trip, days, members and their lodging |
+| `PUT teams/{code}/trip` | Captain: name, resort, dates |
+| `PUT teams/{code}/trip/days/{date}` | Note and route of a day |
+| `PUT teams/{code}/me/lodging` | Where I stay |
+
+## Meeting points
+
+A member picks a place, a time and teammates. Only those people see it; each can accept or decline.
+
+- **Delivery:** a phone gets invitations with its next `sync`, so right away while it records or shows the team. A push message wakes it when the app is closed. `seen` tells the person who asked which version has reached each phone.
+- **Changes:** only the person who asked can change or cancel. A new time or place raises `rev` and keeps the answers.
+- **Reminders** are set on the phone itself and need no connection.
+- **When it ends:** three hours after the meeting time it is no longer sent, and the hourly clean-up deletes it.
+
+| Call (under `/api`) | Does |
+|---|---|
+| `PUT teams/{code}/meetups/{id}` | Create or change; the phone makes the id, so repeating a call is safe |
+| `DELETE teams/{code}/meetups/{id}` | Cancel |
+| `POST teams/{code}/meetups/{id}/answer` | Accept, decline, or only report what has arrived |
+| `PUT teams/{code}/me/push`, `DELETE teams/{code}/me/push` | Where to send this phone's push messages |
+
+Every team answer carries `meetups`. Older apps ignore it.
+
+### Push messages
+
+- **What Google and Apple see:** Android gets only "ask the service", and writes the notification itself. An iPhone notification holds the name of the person and the time, never the place.
+- **Keys:** `./set-push-keys.sh <folder>` stores them in the Function's settings. Without them everything else works; `PUT me/push` then answers `push: false`, and the app says that invitations arrive when it is open.
+- **A phone's push address** is kept with its member and deleted with it, never shown to others, and forgotten when Google or Apple say it is gone.
+- Apple's key is for Production, which is what TestFlight and App Store versions use. Builds put on a phone by Xcode get no push.
 
 ## Page for family
 
@@ -45,7 +95,7 @@ During a safety watch a skier can send family a link. Without the app it shows, 
 - **Terms:** both websites reserve their content. If a resort asks to stop, remove its entry from `SOURCES` in `src/conditions.js` and deploy; the apps then show `unknown`.
 
 ```bash
-node build-maps.mjs                      # maps of the family page
+node build-maps.mjs                      # maps of the family page, resort names of the invite page
 npm ci && npm test                       # against Azurite
 npx azurite-table --inMemoryPersistence & npm run dev   # local API on port 7071
 ./deploy.sh --create                     # first time

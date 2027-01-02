@@ -7,17 +7,54 @@ protocol TeamStorage: AnyObject {
     /// The code to invite others with, as last seen.
     var inviteCode: String { get set }
     var profile: TeamProfile { get set }
-    /// When sharing switches itself off; nil while it is off.
+    /// When sharing switches itself off; nil while it is off. Still set at the next start, it means the app was closed while sharing.
     var sharingUntil: Date? { get set }
     /// The last position may still be on the service and must be deleted once there is a connection.
     var mustDeletePosition: Bool { get set }
+    /// Off when the person records without sharing.
+    var sharesWhileRecording: Bool { get set }
+    /// When a call for help ends by itself; nil without one.
+    var sosUntil: Date? { get set }
+    var rope: TeamRope? { get set }
+}
+
+/// One secret in the Keychain, on this device only, so a restored backup never acts as this phone.
+struct KeychainItem {
+    let service: String
+    let account: String
+
+    private var query: [String: Any] {
+        [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+        ]
+    }
+
+    var data: Data? {
+        get {
+            var query = query
+            query[kSecReturnData as String] = true
+            var out: CFTypeRef?
+            guard SecItemCopyMatching(query as CFDictionary, &out) == errSecSuccess else { return nil }
+            return out as? Data
+        }
+        nonmutating set {
+            SecItemDelete(query as CFDictionary)
+            guard let newValue else { return }
+            var item = query
+            item[kSecValueData as String] = newValue
+            // Readable while the phone is locked in a pocket, once it has been unlocked after a restart.
+            item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            SecItemAdd(item as CFDictionary, nil)
+        }
+    }
 }
 
 /// Membership in the Keychain (this device only, so a restored backup never acts as this phone), the rest in UserDefaults.
 final class DeviceTeamStorage: TeamStorage {
     private let defaults: UserDefaults
-    private static let service = "com.ericlin.skimap.team"
-    private static let account = "membership"
+    private let keychain = KeychainItem(service: "com.ericlin.skimap.team", account: "membership")
     private static let installedKey = "team.v1.installed"
 
     init(defaults: UserDefaults = .standard) {
@@ -29,33 +66,9 @@ final class DeviceTeamStorage: TeamStorage {
         }
     }
 
-    private static var query: [String: Any] {
-        [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
-        ]
-    }
-
     var membership: TeamMembership? {
-        get {
-            var query = Self.query
-            query[kSecReturnData as String] = true
-            var out: CFTypeRef?
-            guard SecItemCopyMatching(query as CFDictionary, &out) == errSecSuccess, let data = out as? Data else {
-                return nil
-            }
-            return try? JSONDecoder().decode(TeamMembership.self, from: data)
-        }
-        set {
-            SecItemDelete(Self.query as CFDictionary)
-            guard let newValue, let data = try? JSONEncoder().encode(newValue) else { return }
-            var item = Self.query
-            item[kSecValueData as String] = data
-            // Readable while the phone is locked in a pocket, once it has been unlocked after a restart.
-            item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-            SecItemAdd(item as CFDictionary, nil)
-        }
+        get { keychain.data.flatMap { try? JSONDecoder().decode(TeamMembership.self, from: $0) } }
+        set { keychain.data = newValue.flatMap { try? JSONEncoder().encode($0) } }
     }
 
     var profile: TeamProfile {
@@ -79,6 +92,21 @@ final class DeviceTeamStorage: TeamStorage {
     var mustDeletePosition: Bool {
         get { defaults.bool(forKey: "team.v1.mustDeletePosition") }
         set { defaults.set(newValue, forKey: "team.v1.mustDeletePosition") }
+    }
+
+    var sharesWhileRecording: Bool {
+        get { defaults.object(forKey: "team.v1.sharesWhileRecording") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "team.v1.sharesWhileRecording") }
+    }
+
+    var sosUntil: Date? {
+        get { defaults.object(forKey: "team.v1.sosUntil") as? Date }
+        set { defaults.set(newValue, forKey: "team.v1.sosUntil") }
+    }
+
+    var rope: TeamRope? {
+        get { defaults.data(forKey: "team.v1.rope").flatMap { try? JSONDecoder().decode(TeamRope.self, from: $0) } }
+        set { defaults.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "team.v1.rope") }
     }
 }
 

@@ -25,6 +25,16 @@ struct TeamMembership: Codable, Equatable {
     let token: String
 }
 
+/// What goes to the team while this phone shares.
+struct TeamUpload: Equatable {
+    /// `TeamSnapshot.share` of the last answer.
+    let share: Int
+    /// I call for help. Sent each time, so that it gets through without a new position.
+    let sos: Bool
+    /// nil when there is nothing new.
+    let position: TeamPositionUpload?
+}
+
 struct TeamPositionUpload: Encodable, Equatable {
     let lat: Double
     let lon: Double
@@ -33,16 +43,16 @@ struct TeamPositionUpload: Encodable, Equatable {
     let accuracy: Double?
     /// Age of the fix instead of a clock time, so a wrong phone clock does no harm.
     let ageMs: Int64
-    /// `TeamSnapshot.share` of the last answer.
-    let share: Int
 }
 
 struct TeamSnapshot: Decodable, Equatable {
-    struct Team: Decodable, Equatable {
+    struct Team: Codable, Equatable {
         let id: String
         let code: String
         let name: String
         let captainId: String
+        /// What teammates recognise each other by over Bluetooth. It changes when someone is removed.
+        var rope: String?
     }
 
     struct Member: Decodable, Equatable {
@@ -59,7 +69,13 @@ struct TeamSnapshot: Decodable, Equatable {
         let color: String
         let emoji: String
         let photo: String
-        let location: Location?
+        var location: Location?
+        /// The member's number in Bluetooth packets, 0 to 31.
+        var slot: Int?
+        /// The member calls the team for help, maybe without a position.
+        var sos: Bool?
+        /// When the member last shared, called or stopped, on the service's clock.
+        var saidAt: Int64?
     }
 
     let now: Int64
@@ -69,18 +85,44 @@ struct TeamSnapshot: Decodable, Equatable {
     let share: Int
     let team: Team
     let members: [Member]
+    var meetups: [Meetup] = []
+}
+
+extension TeamSnapshot {
+    private enum CodingKeys: String, CodingKey { case now, me, token, share, team, members, meetups }
+
+    /// A service from before meeting points does not send any.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            now: try c.decode(Int64.self, forKey: .now),
+            me: try c.decode(String.self, forKey: .me),
+            token: try c.decodeIfPresent(String.self, forKey: .token),
+            share: try c.decode(Int.self, forKey: .share),
+            team: try c.decode(Team.self, forKey: .team),
+            members: try c.decode([Member].self, forKey: .members),
+            meetups: try c.decodeIfPresent([Meetup].self, forKey: .meetups) ?? []
+        )
+    }
 }
 
 protocol TeamApi: AnyObject {
     func create(teamName: String, profile: TeamProfile) async throws -> TeamSnapshot
     func join(code: String, profile: TeamProfile) async throws -> TeamSnapshot
-    func sync(_ membership: TeamMembership, position: TeamPositionUpload?) async throws -> TeamSnapshot
+    func sync(_ membership: TeamMembership, sent: TeamUpload?) async throws -> TeamSnapshot
     func updateProfile(_ membership: TeamMembership, profile: TeamProfile) async throws -> TeamSnapshot
     func photo(_ membership: TeamMembership, memberId: String) async throws -> Data
     func deleteMyPosition(_ membership: TeamMembership) async throws
     func leave(_ membership: TeamMembership) async throws
     func makeLeader(_ membership: TeamMembership, memberId: String) async throws -> TeamSnapshot
     func remove(_ membership: TeamMembership, memberId: String) async throws -> TeamSnapshot
+    func saveMeetup(_ membership: TeamMembership, _ meetup: Meetup) async throws -> TeamSnapshot
+    func cancelMeetup(_ membership: TeamMembership, id: String) async throws -> TeamSnapshot
+    /// Without an `answer` it only says that this version has arrived.
+    func answerMeetup(_ membership: TeamMembership, id: String, rev: Int, answer: String?) async throws -> TeamSnapshot
+    /// - Returns: whether the service can really send push messages to this phone.
+    func registerPush(_ membership: TeamMembership, _ address: PushAddress) async throws -> Bool
+    func removePush(_ membership: TeamMembership) async throws
 }
 
 final class TeamApiClient: TeamApi {
@@ -92,7 +134,7 @@ final class TeamApiClient: TeamApi {
         self.session = session ?? ServiceCall.privateSession()
     }
 
-    private struct ProfileBody: Encodable {
+    struct ProfileBody: Encodable {
         let name: String
         let emoji: String
         let photo: String?
@@ -116,8 +158,11 @@ final class TeamApiClient: TeamApi {
 
     private struct CreateBody: Encodable { let name: String; let profile: ProfileBody }
     private struct JoinBody: Encodable { let profile: ProfileBody }
-    private struct SyncBody: Encodable { let location: TeamPositionUpload?; let share: Int? }
+    private struct SyncBody: Encodable { let location: TeamPositionUpload?; let share: Int?; let sos: Bool? }
     private struct MemberBody: Encodable { let memberId: String }
+    private struct MeetupBody: Encodable { let at: Int64; let resort: String; let place: MeetPlace; let invite: [String] }
+    private struct AnswerBody: Encodable { let rev: Int; let answer: String? }
+    private struct PushReply: Decodable { let push: Bool }
 
     func create(teamName: String, profile: TeamProfile) async throws -> TeamSnapshot {
         try await snapshot("POST", "teams", body: CreateBody(name: teamName, profile: ProfileBody(profile)))
@@ -127,8 +172,8 @@ final class TeamApiClient: TeamApi {
         try await snapshot("POST", "teams/\(code)/members", body: JoinBody(profile: ProfileBody(profile)))
     }
 
-    func sync(_ m: TeamMembership, position: TeamPositionUpload?) async throws -> TeamSnapshot {
-        try await snapshot("POST", "teams/\(m.code)/sync", token: m.token, body: SyncBody(location: position, share: position?.share))
+    func sync(_ m: TeamMembership, sent: TeamUpload?) async throws -> TeamSnapshot {
+        try await snapshot("POST", "teams/\(m.code)/sync", token: m.token, body: SyncBody(location: sent?.position, share: sent?.share, sos: sent?.sos))
     }
 
     func updateProfile(_ m: TeamMembership, profile: TeamProfile) async throws -> TeamSnapshot {
@@ -161,6 +206,28 @@ final class TeamApiClient: TeamApi {
         return try Self.decode(data)
     }
 
+    func saveMeetup(_ m: TeamMembership, _ meetup: Meetup) async throws -> TeamSnapshot {
+        let body = MeetupBody(at: meetup.at, resort: meetup.resort, place: meetup.place, invite: meetup.people.map(\.id))
+        return try await snapshot("PUT", "teams/\(m.code)/meetups/\(meetup.id)", token: m.token, body: body)
+    }
+
+    func cancelMeetup(_ m: TeamMembership, id: String) async throws -> TeamSnapshot {
+        try Self.decode(try await send("DELETE", "teams/\(m.code)/meetups/\(id)", token: m.token, body: nil))
+    }
+
+    func answerMeetup(_ m: TeamMembership, id: String, rev: Int, answer: String?) async throws -> TeamSnapshot {
+        try await snapshot("POST", "teams/\(m.code)/meetups/\(id)/answer", token: m.token, body: AnswerBody(rev: rev, answer: answer))
+    }
+
+    func registerPush(_ m: TeamMembership, _ address: PushAddress) async throws -> Bool {
+        let data = try await send("PUT", "teams/\(m.code)/me/push", token: m.token, body: try JSONEncoder().encode(address))
+        return (try? JSONDecoder().decode(PushReply.self, from: data))?.push ?? false
+    }
+
+    func removePush(_ m: TeamMembership) async throws {
+        _ = try await send("DELETE", "teams/\(m.code)/me/push", token: m.token, body: nil)
+    }
+
     private func snapshot<Body: Encodable>(
         _ method: String,
         _ path: String,
@@ -184,14 +251,20 @@ final class TeamApiClient: TeamApi {
         do {
             return try await ServiceCall.send(method, baseURL.appendingPathComponent(path), token: token, body: body, session: session)
         } catch let refusal as ServiceCall.Failure {
-            switch refusal.code {
-            case nil, "server_error", "try_again": throw TeamApiError.offline
-            case "not_member": throw TeamApiError.notMember
-            case "team_not_found": throw TeamApiError.teamNotFound
-            case "team_full": throw TeamApiError.teamFull
-            case "slow_down": throw TeamApiError.slowDown
-            case let code?: throw TeamApiError.other(code)
-            }
+            throw TeamApiError(refusal)
+        }
+    }
+}
+
+extension TeamApiError {
+    init(_ refusal: ServiceCall.Failure) {
+        switch refusal.code {
+        case nil, "server_error", "try_again": self = .offline
+        case "not_member": self = .notMember
+        case "team_not_found": self = .teamNotFound
+        case "team_full": self = .teamFull
+        case "slow_down": self = .slowDown
+        case let code?: self = .other(code)
         }
     }
 }

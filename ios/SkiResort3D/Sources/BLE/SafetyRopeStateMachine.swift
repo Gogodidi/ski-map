@@ -12,14 +12,27 @@ struct SafetyRopePeer: Identifiable, Equatable {
     let memberSlot: Int
     var lastSeq: Int
     var lastSeenMs: Int64
+    /// When the teammate's phone said this. A connection can end later, and an Android phone can pass it on later.
+    var saidMs: Int64
     var rssi: Int
     var distanceM: Double?
     var packet: SafetyRopePacket
     var proximity: RopeProximity
+
+    var report: NearbyReport {
+        let position = TeamMember.Position(
+            lat: packet.lat, lon: packet.lon, ele: Double(packet.eleM), heading: nil,
+            updatedAtMs: saidMs - Int64(packet.ageSec) * 1000, isNearby: true
+        )
+        return NearbyReport(heardAtMs: saidMs, position: packet.hasGps ? position : nil, isSos: packet.sosAlert)
+    }
 }
 
 final class SafetyRopeStateMachine {
     private(set) var peers: [Int: SafetyRopePeer] = [:]
+    private var leftAtMs: [Int: Int64] = [:]
+    /// An Android phone's queue holds up to 8 packets of others and sends one every 4 s.
+    private static let relayMs: Int64 = 32_000
     let expectedTeamHash: UInt32
     let cautionDistanceM: Double
     let farDistanceM: Double
@@ -44,18 +57,6 @@ final class SafetyRopeStateMachine {
         self.mySlot = mySlot
     }
 
-    /// Slots are picked at random, so two phones can hold the same one and hide each other.
-    /// A packet that was passed on has a lower TTL and is only our own echo.
-    func slotIsTaken(by packet: SafetyRopePacket) -> Bool {
-        packet.teamHash == expectedTeamHash && packet.memberSlot == mySlot && packet.ttl == SafetyRopePacket.maxTtl
-    }
-
-    /// Slot 0 belongs to the captain.
-    func pickFreeSlot() -> Int {
-        let free = (1...15).filter { $0 != mySlot && peers[$0] == nil }
-        return free.randomElement() ?? Int.random(in: 1...15)
-    }
-
     /// The connection was there until now, so the time without contact starts here.
     func contactEnded(slot: Int, nowMs: Int64) {
         peers[slot]?.lastSeenMs = nowMs
@@ -63,6 +64,30 @@ final class SafetyRopeStateMachine {
 
     func removePeer(slot: Int) {
         peers[slot] = nil
+    }
+
+    /// What each teammate last said, by number, also that they stopped.
+    var reports: [Int: NearbyReport] {
+        leftAtMs.mapValues { NearbyReport(heardAtMs: $0, position: nil, isSos: false, hasLeft: true) }
+            .merging(peers.mapValues(\.report)) { _, heard in heard }
+    }
+
+    /// - Returns: false when something later was already heard.
+    func left(_ packet: SafetyRopePacket, nowMs: Int64) -> Bool {
+        let saidMs = Self.saidMs(packet, nowMs: nowMs)
+        guard packet.memberSlot != mySlot, isLatest(packet.memberSlot, saidMs: saidMs) else { return false }
+        leftAtMs[packet.memberSlot] = saidMs
+        peers[packet.memberSlot] = nil
+        return true
+    }
+
+    /// Each phone that passed it on may have kept it for a while. So it never counts over what was heard since.
+    private static func saidMs(_ packet: SafetyRopePacket, nowMs: Int64) -> Int64 {
+        nowMs - Int64(SafetyRopePacket.maxTtl - packet.ttl) * relayMs
+    }
+
+    private func isLatest(_ slot: Int, saidMs: Int64) -> Bool {
+        saidMs >= max(peers[slot]?.saidMs ?? .min, leftAtMs[slot] ?? .min)
     }
 
     @discardableResult
@@ -76,6 +101,9 @@ final class SafetyRopeStateMachine {
         if let existing = peers[packet.memberSlot], existing.lastSeq == packet.seq && (nowMs - existing.lastSeenMs) < 10_000 {
             return false
         }
+        let saidMs = Self.saidMs(packet, nowMs: nowMs)
+        guard isLatest(packet.memberSlot, saidMs: saidMs) else { return false }
+        leftAtMs[packet.memberSlot] = nil
 
         let distanceM: Double?
         if packet.hasGps, packet.ageSec <= Self.maxPositionAgeSec, let myLoc = myLocation {
@@ -89,6 +117,7 @@ final class SafetyRopeStateMachine {
             memberSlot: packet.memberSlot,
             lastSeq: packet.seq,
             lastSeenMs: nowMs,
+            saidMs: saidMs,
             rssi: rssi,
             distanceM: distanceM,
             packet: packet,

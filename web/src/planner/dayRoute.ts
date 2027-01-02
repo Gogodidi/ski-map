@@ -88,7 +88,7 @@ function readStop(raw: unknown): RouteStop | null {
   };
 }
 
-const readStops = (raw: unknown): RouteStop[] =>
+export const readStops = (raw: unknown): RouteStop[] =>
   Array.isArray(raw)
     ? raw.map(readStop).filter((stop): stop is RouteStop => stop !== null).slice(0, MAX_STOPS)
     : [];
