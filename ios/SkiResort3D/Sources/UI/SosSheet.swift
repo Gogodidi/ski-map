@@ -54,139 +54,167 @@ private struct SosSheetContent: View {
         )
         let contacts = ResortEmergencyDirectory.contacts(for: contactsResortId)
 
+        let notice = teamSosNotice(s)
+
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: GS.Space.s24) {
-                    // Emergency numbers first: calling is the first thing to do (NATIVE-SCREENS 8.1).
-                    section(title: s.emergencyContacts) {
-                        VStack(spacing: 0) {
-                            ForEach(Array(contacts.enumerated()), id: \.element.id) { index, contact in
-                                if index > 0 {
-                                    Divider().overlay(GS.Color.border).padding(.leading, 68)
-                                }
-                                if let telURL = URL(string: "tel:\(contact.phone)") {
-                                    if index == 0 {
-                                        contactRow(contact: contact, telURL: telURL, lang: lang, strings: s)
-                                            .accessibilityFocused($firstContactFocused)
-                                    } else {
-                                        contactRow(contact: contact, telURL: telURL, lang: lang, strings: s)
+            ScrollViewReader { scroll in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: GS.Space.s24) {
+                        if let notice {
+                            Text(notice.text)
+                                .font(GS.Font.footnote)
+                                .foregroundColor(GS.Color.text)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(GS.Space.s12)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(RoundedRectangle(cornerRadius: GS.Radius.md, style: .continuous).fill(GS.Color.surface))
+                                .overlay(RoundedRectangle(cornerRadius: GS.Radius.md, style: .continuous).strokeBorder(GS.Color.danger, lineWidth: 1))
+                        }
+
+                        // Emergency numbers first: calling is the first thing to do (NATIVE-SCREENS 8.1).
+                        section(title: s.emergencyContacts) {
+                            VStack(spacing: 0) {
+                                ForEach(Array(contacts.enumerated()), id: \.element.id) { index, contact in
+                                    if index > 0 {
+                                        Divider().overlay(GS.Color.border).padding(.leading, 68)
+                                    }
+                                    if let telURL = URL(string: "tel:\(contact.phone)") {
+                                        if index == 0 {
+                                            contactRow(contact: contact, telURL: telURL, lang: lang, strings: s)
+                                                .accessibilityFocused($firstContactFocused)
+                                        } else {
+                                            contactRow(contact: contact, telURL: telURL, lang: lang, strings: s)
+                                        }
                                     }
                                 }
                             }
+                            .background(RoundedRectangle(cornerRadius: GS.Radius.lg, style: .continuous).fill(GS.Color.surface))
+                            .overlay(RoundedRectangle(cornerRadius: GS.Radius.lg, style: .continuous).strokeBorder(GS.Color.border, lineWidth: 1))
                         }
-                        .background(RoundedRectangle(cornerRadius: GS.Radius.lg, style: .continuous).fill(GS.Color.surface))
-                        .overlay(RoundedRectangle(cornerRadius: GS.Radius.lg, style: .continuous).strokeBorder(GS.Color.border, lineWidth: 1))
-                    }
 
-                    section(title: s.sosMessage) {
-                        VStack(alignment: .leading, spacing: GS.Space.s12) {
-                            if loc == nil {
-                                HStack(alignment: .top, spacing: GS.Space.s8) {
-                                    Image(systemName: "location.slash")
-                                        .font(GS.Font.subhead)
-                                        .accessibilityHidden(true)
-                                    Text(s.sosNoLocation)
-                                        .font(GS.Font.subhead)
-                                        .fixedSize(horizontal: false, vertical: true)
+                        section(title: s.sosMessage) {
+                            VStack(alignment: .leading, spacing: GS.Space.s12) {
+                                if loc == nil {
+                                    HStack(alignment: .top, spacing: GS.Space.s8) {
+                                        Image(systemName: "location.slash")
+                                            .font(GS.Font.subhead)
+                                            .accessibilityHidden(true)
+                                        Text(s.sosNoLocation)
+                                            .font(GS.Font.subhead)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                    .foregroundColor(GS.Color.text2)
+                                    .padding(.horizontal, GS.Space.s12)
+                                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                    .background(RoundedRectangle(cornerRadius: GS.Radius.md, style: .continuous).fill(GS.Color.surface2))
+                                    .accessibilityElement(children: .combine)
                                 }
-                                .foregroundColor(GS.Color.text2)
-                                .padding(.horizontal, GS.Space.s12)
-                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                                .background(RoundedRectangle(cornerRadius: GS.Radius.md, style: .continuous).fill(GS.Color.surface2))
-                                .accessibilityElement(children: .combine)
+
+                                if loc != nil {
+                                    positionAge(since: locationManager.userLocationAt, strings: s)
+                                }
+
+                                Text(msg)
+                                    .font(.system(.body, design: .monospaced))
+                                    .foregroundColor(GS.Color.text)
+                                    .textSelection(.enabled)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(GS.Space.s12)
+                                    .background(RoundedRectangle(cornerRadius: GS.Radius.md, style: .continuous).fill(GS.Color.sunken))
+
+                                if let encoded = msg.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
+                                   let smsURL = URL(string: "sms:&body=\(encoded)") {
+                                    Link(destination: smsURL) {
+                                        Label(s.sendSms, systemImage: "message.fill")
+                                    }
+                                    .buttonStyle(.gsPrimary)
+                                }
+
+                                ViewThatFits(in: .horizontal) {
+                                    HStack(spacing: GS.Space.s8) {
+                                        copyButton(msg: msg, strings: s)
+                                        shareButton(msg: msg, strings: s)
+                                    }
+                                    VStack(spacing: GS.Space.s8) {
+                                        copyButton(msg: msg, strings: s)
+                                        shareButton(msg: msg, strings: s)
+                                    }
+                                }
                             }
+                            .gsCard(cornerRadius: GS.Radius.lg)
+                        }
 
-                            if loc != nil {
-                                positionAge(since: locationManager.userLocationAt, strings: s)
+                        if team.activeRoom != nil {
+                            Button {
+                                if team.isSos {
+                                    endedTeamSos = true
+                                    viewModel.setTeamSos(false)
+                                } else {
+                                    confirmTeamSos = true
+                                }
+                            } label: {
+                                Label(team.isSos ? s.teamSosEnd : s.teamSosSend, systemImage: "person.2.wave.2")
                             }
-
-                            Text(msg)
-                                .font(.system(.body, design: .monospaced))
-                                .foregroundColor(GS.Color.text)
-                                .textSelection(.enabled)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(GS.Space.s12)
-                                .background(RoundedRectangle(cornerRadius: GS.Radius.md, style: .continuous).fill(GS.Color.sunken))
-
-                            if let encoded = msg.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
-                               let smsURL = URL(string: "sms:&body=\(encoded)") {
-                                Link(destination: smsURL) {
-                                    Label(s.sendSms, systemImage: "message.fill")
+                            .buttonStyle(.gsSecondary)
+                            .alert(s.teamSosSend, isPresented: $confirmTeamSos) {
+                                Button(s.teamSosButton, role: .destructive) {
+                                    endedTeamSos = false
+                                    viewModel.setTeamSos(true)
                                 }
-                                .buttonStyle(.gsPrimary)
-                            }
-
-                            ViewThatFits(in: .horizontal) {
-                                HStack(spacing: GS.Space.s8) {
-                                    copyButton(msg: msg, strings: s)
-                                    shareButton(msg: msg, strings: s)
-                                }
-                                VStack(spacing: GS.Space.s8) {
-                                    copyButton(msg: msg, strings: s)
-                                    shareButton(msg: msg, strings: s)
-                                }
+                                Button(s.cancel, role: .cancel) {}
+                            } message: {
+                                Text(s.teamSosConfirm)
                             }
                         }
-                        .gsCard(cornerRadius: GS.Radius.lg)
-                    }
 
-                    if team.activeRoom != nil {
+                        if family.link != nil {
+                            Button {
+                                family.setSos(true)
+                            } label: {
+                                Label(
+                                    family.isSos ? s.familySosMarked : s.familyMarkSos,
+                                    systemImage: family.isSos ? "checkmark" : "exclamationmark.triangle"
+                                )
+                            }
+                            .buttonStyle(.gsSecondary)
+                            .disabled(family.isSos)
+                        }
+
+                        // The map has no dedicated safety-watch button, so it is reachable from here.
                         Button {
-                            if team.isSos {
-                                endedTeamSos = true
-                                viewModel.setTeamSos(false)
-                            } else {
-                                confirmTeamSos = true
-                            }
+                            openWatchAfterDismiss = true
+                            dismiss()
                         } label: {
-                            Label(team.isSos ? s.teamSosEnd : s.teamSosSend, systemImage: "person.2.wave.2")
+                            Label(s.watchTitle, systemImage: "timer")
                         }
                         .buttonStyle(.gsSecondary)
-                        .alert(s.teamSosSend, isPresented: $confirmTeamSos) {
-                            Button(s.teamSosButton, role: .destructive) {
-                                endedTeamSos = false
-                                viewModel.setTeamSos(true)
-                            }
-                            Button(s.cancel, role: .cancel) {}
-                        } message: {
-                            Text(s.teamSosConfirm)
-                        }
                     }
-
-                    if family.link != nil {
-                        Button {
-                            family.setSos(true)
-                        } label: {
-                            Label(
-                                family.isSos ? s.familySosMarked : s.familyMarkSos,
-                                systemImage: family.isSos ? "checkmark" : "exclamationmark.triangle"
-                            )
-                        }
-                        .buttonStyle(.gsSecondary)
-                        .disabled(family.isSos)
-                    }
-
-                    // The map has no dedicated safety-watch button, so it is reachable from here.
-                    Button {
-                        openWatchAfterDismiss = true
-                        dismiss()
-                    } label: {
-                        Label(s.watchTitle, systemImage: "timer")
-                    }
-                    .buttonStyle(.gsSecondary)
+                    .padding(.horizontal, GS.Space.s16)
+                    .padding(.vertical, GS.Space.s16)
+                    .frame(maxWidth: GS.Size.contentMaxWidth)
+                    .frame(maxWidth: .infinity)
+                    .id(Self.topId)
                 }
-                .padding(.horizontal, GS.Space.s16)
-                .padding(.vertical, GS.Space.s16)
-                .frame(maxWidth: GS.Size.contentMaxWidth)
-                .frame(maxWidth: .infinity)
-            }
-            // Above the part that scrolls, so that it is always seen what became of the SOS.
-            .safeAreaInset(edge: .top, spacing: 0) {
-                if team.isSos {
-                    teamSosNotice(s.teamSosOn, s.teamSosProgress(team.sosDelivery))
-                } else if endedTeamSos, team.activeRoom != nil {
-                    teamSosNotice(s.teamSosEndedByMe, s.teamSosEndedByMeBody)
+                // Only the short line stays above the part that scrolls: with the largest text the rest would push
+                // the emergency numbers off the screen.
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    if let notice {
+                        Text(notice.title)
+                            .font(GS.Font.headline)
+                            .foregroundColor(GS.Color.danger)
+                            .lineLimit(2)
+                            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                            .padding(.horizontal, GS.Space.s16)
+                            .padding(.vertical, GS.Space.s8)
+                            .frame(maxWidth: GS.Size.contentMaxWidth, alignment: .leading)
+                            .frame(maxWidth: .infinity)
+                            .background(GS.Color.bg)
+                    }
+                }
+                // The button is at the bottom, and what became of the SOS is said at the top.
+                .onChange(of: team.isSos) { _ in
+                    withAnimation { scroll.scrollTo(Self.topId, anchor: .top) }
                 }
             }
             .background(GS.Color.bg.ignoresSafeArea())
@@ -231,25 +259,12 @@ private struct SosSheetContent: View {
         }
     }
 
-    private func teamSosNotice(_ title: String, _ text: String) -> some View {
-        VStack(alignment: .leading, spacing: GS.Space.s4) {
-            Text(title)
-                .font(GS.Font.headline)
-                .foregroundColor(GS.Color.danger)
-            Text(text)
-                .font(GS.Font.footnote)
-                .foregroundColor(GS.Color.text)
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(GS.Space.s12)
-        .frame(maxWidth: GS.Size.contentMaxWidth, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: GS.Radius.md, style: .continuous).fill(GS.Color.surface))
-        .overlay(RoundedRectangle(cornerRadius: GS.Radius.md, style: .continuous).strokeBorder(GS.Color.danger, lineWidth: 1))
-        .padding(.horizontal, GS.Space.s16)
-        .padding(.vertical, GS.Space.s8)
-        .frame(maxWidth: .infinity)
-        .background(GS.Color.bg)
-        .accessibilityElement(children: .combine)
+    private static let topId = "top"
+
+    private func teamSosNotice(_ s: AppStrings) -> (title: String, text: String)? {
+        if team.isSos { return (s.teamSosOn, s.teamSosProgress(team.sosDelivery)) }
+        if endedTeamSos, team.activeRoom != nil { return (s.teamSosEndedByMe, s.teamSosEndedByMeBody) }
+        return nil
     }
 
     /// Says so when the position is two minutes old or more.
